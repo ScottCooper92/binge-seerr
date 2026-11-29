@@ -132,7 +132,10 @@ with a remote. It is only ever started by you.
   browser opens from the code.
 - **On the phone**, you scan the code, or open its link, and tap Send. Nothing is sent before that
   tap. Scanning uses Google Play services' own code scanner: the app holds no camera permission,
-  Play services shows the camera, and the app is given only the text of the code.
+  Play services shows the camera, and the app is given only the text of the code. Google says the
+  scan is processed on the device and that it does not store the image or the result; the scanner
+  module may send Google its own diagnostics, such as device model and error codes, which Google
+  describes in its ML Kit data disclosure.
 - **What crosses your network** is the server address you typed, the PIN, and, only if you switch
   it on in that sheet, your phone's session for that server, sealed with AES-256-GCM under a key
   that was in the code on the television's screen and is never sent over the network. The API key the

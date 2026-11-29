@@ -113,10 +113,32 @@ for the maintainer and Play's review; record the answer here once it is known.
 
 ## The code scanner
 
-The phone-to-TV hand-off scans with Google Play services' code scanner
-(`play-services-code-scanner`). Google's SDK data disclosure for it was not checked when this was
-written, because the page needs a browser to read. Before the next release, read it and add a line
-here, and to the form if it lists data the scanner collects.
+The phone-to-TV hand-off scans with Google Play services' code scanner (`play-services-code-scanner`,
+part of ML Kit), configured for QR codes only (`ui/handoff/ScanTvCode.kt`). Google's ML Kit Android
+data disclosure (<https://developers.google.com/ml-kit/android-data-disclosure>, last modified
+14 May 2025, read on 29 November 2026) says:
+
+- **Barcode contents and images stay on the device.** The scanner's page says all image processing
+  occurs on the device and that Google does not store the results or image data. The disclosure lists
+  no image or barcode data as collected.
+- **Auto-zoom data is collected only if auto-zoom is on.** That is a session id that is not meant to
+  identify a user or device, the zoom-level changes, and the predicted bounding box. The app does not
+  enable auto-zoom, so none of it applies.
+- **Every ML Kit feature also collects diagnostics.** Device information (make, model, Android version
+  and build, ML hardware accelerators), the host app's package name and version, per-installation
+  identifiers not meant to identify a user or device, latency and other performance metrics, the API
+  configuration, event types and error codes. The only purpose given is diagnostics and usage analytics.
+  The disclosure says this is sent over HTTPS and not transferred to third parties.
+
+By Play's definitions these are collected by Google as the maker of the module, which runs in Play
+services, not sent by the app to a destination the developer chose. The answers above therefore leave
+them out, as they leave out the poster hosts and the user's own server. They sit within the types the
+form already lists (*Device or other IDs*, *App info and performance*), and the disclosure names no
+type the form lacks, so the table needs no new row. If Play's review reads the scanner's diagnostics
+as the app's collection, that is a decision for the maintainer: the entries would be *Device or other
+IDs* and *App info and performance: Diagnostics*, both not shared and required, for *Analytics*.
+Google's page says the developer is responsible for their own form; re-read it when the scanner
+library or the form changes.
 
 ## Permissions declared
 
