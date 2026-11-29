@@ -174,4 +174,44 @@ class SeriesEpisodeViewModelTest {
         assertNull(ready(vm).upNext)
         assertEquals("Second 2", ready(vm).episode.name)
     }
+
+    @Test
+    fun `previous is the episode before this one in the same season`() {
+        val vm = SeriesEpisodeViewModel(FakeEpisode(), 1399, seasonNumber = 2, episodeNumber = 2)
+
+        assertEquals(2, ready(vm).previous?.seasonNumber)
+        assertEquals("Pilot 2", ready(vm).previous?.episode?.name)
+    }
+
+    @Test
+    fun `previous before a season's first episode is the last of the season before it`() {
+        val vm = SeriesEpisodeViewModel(FakeEpisode(), 1399, seasonNumber = 2, episodeNumber = 1)
+
+        assertEquals(1, ready(vm).previous?.seasonNumber)
+        assertEquals("Second 1", ready(vm).previous?.episode?.name)
+    }
+
+    @Test
+    fun `the show's first episode has no previous`() {
+        val vm = SeriesEpisodeViewModel(FakeEpisode(), 1399, seasonNumber = 1, episodeNumber = 1)
+
+        assertNull(ready(vm).previous)
+    }
+
+    @Test
+    fun `the specials are not walked back into`() {
+        val series = seriesFixture(listOf(seasonFixture(0), seasonFixture(1)))
+        val vm = SeriesEpisodeViewModel(FakeEpisode(series), 1399, seasonNumber = 1, episodeNumber = 1)
+
+        assertNull(ready(vm).previous)
+    }
+
+    @Test
+    fun `a previous season that fails to read leaves previous out, not the page`() {
+        val repository = FakeEpisode().apply { failingSeasons += 1 }
+        val vm = SeriesEpisodeViewModel(repository, 1399, seasonNumber = 2, episodeNumber = 1)
+
+        assertNull(ready(vm).previous)
+        assertEquals("Pilot 2", ready(vm).episode.name)
+    }
 }

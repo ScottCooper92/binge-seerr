@@ -23,8 +23,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The episode after this one: the next in its season, or the first of the next season where this one ends its season. */
-data class UpNextEpisode(
+/**
+ * An episode beside this one, in another place in the show: the next one (the next in its season, or the first of the next season where
+ * this one ends its season) or the previous one (the one before it, or the last of the previous season where this one starts its season).
+ */
+data class AdjacentEpisode(
     val seasonNumber: Int,
     val episode: SeasonEpisode,
 )
@@ -39,7 +42,7 @@ sealed interface SeriesEpisodeUiState {
     /**
      * [standard] and [fourK] are this episode's season as the request sheet lists it in each version; null where the show has no
      * such season. [requestSheetFourK] is set when the sheet was opened from the 4K request, so it starts on that version. [upNext]
-     * is the episode after this one, null where the server lists none.
+     * is the episode after this one and [previous] the one before it, each null where the server lists none.
      */
     data class Ready(
         val series: SeriesDetails,
@@ -47,7 +50,8 @@ sealed interface SeriesEpisodeUiState {
         val seasonNumber: Int,
         val standard: SeasonChoice?,
         val fourK: SeasonChoice?,
-        val upNext: UpNextEpisode? = null,
+        val upNext: AdjacentEpisode? = null,
+        val previous: AdjacentEpisode? = null,
         val requestSheetOpen: Boolean = false,
         val requestSheetFourK: Boolean = false,
     ) : SeriesEpisodeUiState {
@@ -141,6 +145,7 @@ class SeriesEpisodeViewModel
                             standard = fresh.standard,
                             fourK = fresh.fourK,
                             upNext = fresh.upNext,
+                            previous = fresh.previous,
                         )
                     }
                 }
@@ -161,6 +166,7 @@ class SeriesEpisodeViewModel
                 standard = choices.standard.firstOrNull { it.number == seasonNumber },
                 fourK = choices.fourK.firstOrNull { it.number == seasonNumber },
                 upNext = upNext(series, episodes),
+                previous = previous(series, episodes),
             )
         }
 
@@ -171,13 +177,29 @@ class SeriesEpisodeViewModel
         private suspend fun upNext(
             series: SeriesDetails,
             episodes: List<SeasonEpisode>,
-        ): UpNextEpisode? {
-            episodes.filter { it.number > episodeNumber }.minByOrNull { it.number }?.let { return UpNextEpisode(seasonNumber, it) }
+        ): AdjacentEpisode? {
+            episodes.filter { it.number > episodeNumber }.minByOrNull { it.number }?.let { return AdjacentEpisode(seasonNumber, it) }
             val nextSeason = series.seasons.filter { it.number > seasonNumber }.minByOrNull { it.number } ?: return null
             return attempt { repository.season(tmdbId, nextSeason.number) }
                 .getOrNull()
                 ?.minByOrNull { it.number }
-                ?.let { UpNextEpisode(nextSeason.number, it) }
+                ?.let { AdjacentEpisode(nextSeason.number, it) }
+        }
+
+        /**
+         * The episode before this one in its season, else the last of the season before it (the specials are not a season to walk back
+         * into). Like Up next it is an extra: a previous season that fails to read leaves it out rather than failing the page.
+         */
+        private suspend fun previous(
+            series: SeriesDetails,
+            episodes: List<SeasonEpisode>,
+        ): AdjacentEpisode? {
+            episodes.filter { it.number < episodeNumber }.maxByOrNull { it.number }?.let { return AdjacentEpisode(seasonNumber, it) }
+            val earlier = series.seasons.filter { it.number in 1 until seasonNumber }.maxByOrNull { it.number } ?: return null
+            return attempt { repository.season(tmdbId, earlier.number) }
+                .getOrNull()
+                ?.maxByOrNull { it.number }
+                ?.let { AdjacentEpisode(earlier.number, it) }
         }
 
         private fun updateReady(transform: (SeriesEpisodeUiState.Ready) -> SeriesEpisodeUiState.Ready) =

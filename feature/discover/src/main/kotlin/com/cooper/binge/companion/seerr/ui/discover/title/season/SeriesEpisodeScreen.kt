@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.discover.title.season
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -90,7 +91,7 @@ fun SeriesEpisodeScreen(
                 callbacks = MediaDetailCallbacks(onBack = actions.onBack),
                 modifier = modifier,
                 primary = { primaryModifier -> SeasonPrimary(state, actions, primaryModifier) },
-                atEnd = state.upNext?.let { next -> { UpNextSection(next, actions.onOpenEpisode) } },
+                atEnd = adjacentSections(state, actions),
                 overlays = {
                     if (state.requestSheetOpen) {
                         RequestSheet(
@@ -200,15 +201,30 @@ private fun SeasonPrimary(
     }
 }
 
-/** The episode after this one, a row that opens its page, as Binge's Up next is. */
+/** The previous and the next episode under the page, null where there is neither. */
+private fun adjacentSections(
+    state: SeriesEpisodeUiState.Ready,
+    actions: SeriesEpisodeActions,
+): (@Composable () -> Unit)? {
+    if (state.previous == null && state.upNext == null) return null
+    return {
+        Column {
+            state.previous?.let { AdjacentSection(R.string.episode_page_previous, it, actions.onOpenEpisode) }
+            state.upNext?.let { AdjacentSection(R.string.episode_page_up_next, it, actions.onOpenEpisode) }
+        }
+    }
+}
+
+/** An episode beside this one, a row that opens its page, as Binge's Up next is. */
 @Composable
-private fun UpNextSection(
-    next: UpNextEpisode,
+private fun AdjacentSection(
+    @StringRes title: Int,
+    next: AdjacentEpisode,
     onOpenEpisode: (seasonNumber: Int, episodeNumber: Int) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     Column {
-        SectionHeader(title = stringResource(R.string.episode_page_up_next), horizontalPadding = readingInset())
+        SectionHeader(title = stringResource(title), horizontalPadding = readingInset())
         EpisodeListRow(
             episodeNumber = next.episode.number,
             name = next.episode.name,
