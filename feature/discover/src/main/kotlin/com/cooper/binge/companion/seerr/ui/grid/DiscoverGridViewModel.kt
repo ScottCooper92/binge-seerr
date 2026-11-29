@@ -151,6 +151,9 @@ class DiscoverGridViewModel
         /** The sheet's Where to watch page is open on [region]: its streaming providers are loaded once. */
         fun onProvidersNeeded(region: String) = loader.needProviders(region)
 
+        /** The filter sheet opened: asks again for any filter list that failed, so its rows come back without a title-list failure. */
+        fun onFilterSheetOpened() = loader.retryFailed()
+
         fun onKeywordQuery(query: String) = loader.searchKeywords(query)
 
         fun onKeywordsNeeded(ids: Set<Int>) = loader.nameKeywords(ids)
