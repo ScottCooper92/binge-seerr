@@ -11,8 +11,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * The television shell of the app's own UI: setup while no server is saved, and once one is, the tab shell. The tabs are
- * [TvTab]'s; Account and Settings open above the current tab from the bar's end.
+ * The television shell of the app's own UI: setup while no server is saved, and once one is, the tab shell: the account avatar,
+ * the tabs ([TvTab]) and the Settings gear across the bar. The account menu opens from the avatar at the bar's start, and
+ * Settings opens as a sheet over the current tab.
  */
 @Composable
 internal fun TvSeerrShell(
