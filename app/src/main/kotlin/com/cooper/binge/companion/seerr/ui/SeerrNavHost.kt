@@ -36,6 +36,7 @@ import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubEntry
 import com.cooper.binge.companion.seerr.ui.requests.LocalRequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailFromViewModel
 import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchEntry
+import com.cooper.binge.companion.seerr.ui.shell.KeepDiscoverAcrossFold
 import com.cooper.binge.companion.seerr.ui.shell.SeerrTab
 import com.cooper.binge.companion.seerr.ui.shell.SeerrTabShell
 import com.cooper.binge.companion.seerr.ui.state.LoadingScreen
@@ -72,6 +73,7 @@ fun SeerrNavHost(
     LaunchedEffect(connected, root, shell, backStack.size) { backStack.settleHome(connected, shell) }
     // A page parked on a hidden tab belongs to the session it was opened in: a sign-out starts the shell over, so the next one does not open it.
     if (tabs != null) RestartOnSessionEnd(connected, tabs, backStack)
+    if (tabs != null) KeepDiscoverAcrossFold(tabs, backStack)
     // The default section is off the stack, so Back from it leaves; the host's own Back shares the once-only exit.
     val exit = rememberExitOnce(onExit)
     // A disconnect still waiting on the server is not a connection to ask a review of: its card would show as the user leaves.
