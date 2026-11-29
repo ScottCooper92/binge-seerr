@@ -40,7 +40,6 @@ data class FilterVocabulary(
     val genres: List<FilterOption> = emptyList(),
     val languages: List<FilterOption> = emptyList(),
     val capabilities: FilterCapabilities = FilterCapabilities(),
-    val regions: List<FilterOption> = emptyList(),
     val defaultRegion: String? = null,
     val providers: Map<String, List<FilterOption>> = emptyMap(),
     val providersFailed: Set<String> = emptySet(),

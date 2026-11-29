@@ -253,4 +253,4 @@ class FilterLoads(
  * providers and ratings are another set. The lists both kinds share stay.
  */
 private fun FilterVocabulary.forOtherKind() =
-    copy(genres = emptyList(), regions = emptyList(), providers = emptyMap(), certifications = emptyMap())
+    copy(genres = emptyList(), defaultRegion = null, providers = emptyMap(), certifications = emptyMap())

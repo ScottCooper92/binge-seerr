@@ -61,9 +61,9 @@ class FilterVocabularyLoader(
     }
 
     private suspend fun loadWatch() {
-        val regions = attempt { lookups.regions() }.onFailure { listsFailed = true }.getOrDefault(emptyList())
-        val default = attempt { lookups.defaultRegion() }.getOrNull()?.takeIf { code -> regions.any { it.id == code } }
-        state.update { it.copy(regions = regions, defaultRegion = default) }
+        // No default region is not a failure: a user with no region, on a server with none, on a phone with no country has none to offer.
+        val default = attempt { lookups.defaultRegion() }.onFailure { listsFailed = true }.getOrNull()
+        state.update { it.copy(defaultRegion = default) }
         default?.let { providersFor(it) }
     }
 

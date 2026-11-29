@@ -74,7 +74,7 @@ enum class DiscoverFilterSection(
         when (this) {
             Genres -> vocabulary.genres.isNotEmpty()
             Language -> vocabulary.languages.isNotEmpty()
-            WhereToWatch -> vocabulary.capabilities.watch && vocabulary.regions.isNotEmpty()
+            WhereToWatch -> vocabulary.capabilities.watch && vocabulary.defaultRegion != null
             Certification -> vocabulary.capabilities.certification && vocabulary.certifications.isNotEmpty()
             Keywords -> vocabulary.capabilities.keywords
             ExcludeKeywords -> vocabulary.capabilities.excludeKeywords

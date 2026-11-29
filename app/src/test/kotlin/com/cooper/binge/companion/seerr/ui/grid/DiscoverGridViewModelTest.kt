@@ -80,9 +80,9 @@ class DiscoverGridViewModelTest {
 
         override suspend fun capabilities() = capabilities
 
-        override suspend fun regions() = listOf(FilterOption("GB", "United Kingdom"), FilterOption("US", "United States"))
+        var defaultRegion: String? = "GB"
 
-        override suspend fun defaultRegion() = "GB"
+        override suspend fun defaultRegion() = defaultRegion
 
         override suspend fun providers(
             kind: TitleKind,
@@ -455,6 +455,21 @@ class DiscoverGridViewModelTest {
     }
 
     @Test
+    fun `with no region to read services in, the sheet has no default region and the row is not offered`() {
+        lookups.defaultRegion = null
+        runVm { vm ->
+            val words = (vm.uiState.value as DiscoverGridUiState.Ready).controls.vocabulary
+            assertTrue(words.capabilities.watch)
+            assertEquals(null, words.defaultRegion)
+            assertFalse(DiscoverFilterSection.WhereToWatch.isOffered(words, TitleKind.Movie))
+            assertTrue(
+                vm.uiState.value.controls.vocabulary.providers
+                    .isEmpty(),
+            )
+        }
+    }
+
+    @Test
     fun `the sheet offers the services of the user's region, the ratings and the keywords`() =
         runVm { vm ->
             val words = (vm.uiState.value as DiscoverGridUiState.Ready).controls.vocabulary
@@ -540,7 +555,7 @@ class DiscoverGridViewModelTest {
             advanceUntilIdle()
             val words = (bare.uiState.value as DiscoverGridUiState.Ready).controls.vocabulary
             assertEquals(FilterCapabilities(), words.capabilities)
-            assertTrue(words.regions.isEmpty() && words.certifications.isEmpty())
+            assertTrue(words.certifications.isEmpty())
             collector.cancel()
         }
 
