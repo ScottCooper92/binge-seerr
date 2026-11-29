@@ -567,6 +567,68 @@ class UsersViewModelTest {
             assertEquals(ManageablePermission.Request.bit, cache.rows.first { it.id == 10 }.permissions)
         }
 
+    /** The list and the cache say both users hold ManageIssues; the server says Ida's was revoked since, and 12 is not in the list. */
+    private fun serveStaleListAndFreshUsers() {
+        val request = ManageablePermission.Request.bit
+        val manageIssues = ManageablePermission.ManageIssues.bit
+        seerr.dispatcher = { req ->
+            received += req
+            when (req.method + " " + req.url.encodedPath) {
+                "GET /api/v1/auth/me" -> json("""{"id":1,"displayName":"Admin","permissions":$ADMIN}""")
+                "GET /api/v1/status" -> json("""{"version":"3.1.0"}""")
+                "GET /api/v1/settings/public" -> json("""{"mediaServerType":2}""")
+                "GET /api/v1/user" ->
+                    json(
+                        """{"pageInfo":{"pages":1,"results":2},"results":[
+                           {"id":10,"displayName":"Ida","permissions":${request or manageIssues},"userType":3,"requestCount":0},
+                           {"id":11,"displayName":"Jo","permissions":${request or manageIssues},"userType":3,"requestCount":0}]}""",
+                    )
+                "GET /api/v1/user/10" -> json("""{"id":10,"displayName":"Ida","permissions":$request,"userType":3,"requestCount":0}""")
+                "GET /api/v1/user/11" ->
+                    json("""{"id":11,"displayName":"Jo","permissions":${request or manageIssues},"userType":3,"requestCount":0}""")
+                "GET /api/v1/user/12" ->
+                    json("""{"id":12,"displayName":"Kit","permissions":$request,"userType":3,"requestCount":0}""")
+                else -> FakeResponse(code = 404)
+            }
+        }
+    }
+
+    @Test
+    fun `a bulk edit opens with each user's permissions as the server has them, not as a cached copy says`() =
+        runTest {
+            serveStaleListAndFreshUsers()
+            val vm = viewModel()
+            vm.awaitReady()
+            vm.users.asSnapshot()
+            vm.toggleSelected(10)
+            vm.toggleSelected(11)
+            vm.awaitReady { it.selection == setOf(10, 11) }
+
+            vm.startBulkEdit()
+            val edit = vm.awaitReady { it.edit?.saving == false }.edit
+
+            assertEquals(setOf(ManageablePermission.Request), edit?.selected)
+            assertEquals(setOf(ManageablePermission.ManageIssues), edit?.mixed)
+        }
+
+    @Test
+    fun `a selected user with no cached row still counts in what the users share`() =
+        runTest {
+            serveStaleListAndFreshUsers()
+            val vm = viewModel()
+            vm.awaitReady()
+            vm.users.asSnapshot()
+            vm.toggleSelected(11)
+            vm.toggleSelected(12)
+            vm.awaitReady { it.selection == setOf(11, 12) }
+
+            vm.startBulkEdit()
+            val edit = vm.awaitReady { it.edit?.saving == false }.edit
+
+            assertEquals(setOf(ManageablePermission.Request), edit?.selected)
+            assertEquals(setOf(ManageablePermission.ManageIssues), edit?.mixed)
+        }
+
     @Test
     fun `a bulk edit over users who differ writes only what was toggled, and each keeps the rest of their own`() =
         runTest {

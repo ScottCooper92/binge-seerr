@@ -266,7 +266,7 @@ class ListCacheDaoTest {
         }
 
     @Test
-    fun `users page in server order and permissions are read and written across every order`() =
+    fun `users page in server order and a permission write reaches every order`() =
         runBlocking {
             val dao = db.userDao()
             dao.upsertAll(
@@ -274,15 +274,12 @@ class ListCacheDaoTest {
             )
 
             assertEquals(listOf(1, 2), dao.pagingSource("created").rows().map { it.id })
-            assertEquals(listOf(4, 4), dao.permissionsFor(listOf(1)).map { it.permissions })
+            assertEquals(listOf(4, 2), dao.pagingSource("created").rows().map { it.permissions })
 
             dao.updatePermissions(ids = listOf(1, 2), permissions = 8)
 
-            assertEquals(
-                listOf(1 to 8, 1 to 8, 2 to 8),
-                dao.permissionsFor(listOf(1, 2)).map { it.id to it.permissions }.sortedBy { it.first },
-            )
-            assertEquals(emptyList<UserPermissionsRow>(), dao.permissionsFor(listOf(99)))
+            assertEquals(listOf(1 to 8, 2 to 8), dao.pagingSource("created").rows().map { it.id to it.permissions })
+            assertEquals(listOf(1 to 8), dao.pagingSource("name").rows().map { it.id to it.permissions })
         }
 
     @Test
