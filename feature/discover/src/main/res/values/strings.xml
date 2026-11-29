@@ -302,6 +302,7 @@
     <string name="episode_request_season">Request %1$s</string>
     <string name="episode_page_number">S%1$02d · E%2$02d</string>
     <string name="episode_page_aired">Aired</string>
+    <string name="episode_page_previous">Previous</string>
     <string name="episode_page_up_next">Up next</string>
     <string name="episode_page_view_show">View show</string>
     <string name="episode_fact_show">Show</string>

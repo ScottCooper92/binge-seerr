@@ -13,10 +13,10 @@ import com.cooper.binge.companion.seerr.preview.SeerrScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
 import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.discover.title.season.AdjacentEpisode
 import com.cooper.binge.companion.seerr.ui.discover.title.season.SeriesEpisodeActions
 import com.cooper.binge.companion.seerr.ui.discover.title.season.SeriesEpisodeScreen
 import com.cooper.binge.companion.seerr.ui.discover.title.season.SeriesEpisodeUiState
-import com.cooper.binge.companion.seerr.ui.discover.title.season.UpNextEpisode
 
 private const val EPISODE_VOTES = 412
 private const val PAGE_END_PX = 100_000
@@ -53,7 +53,18 @@ private fun episodePage(
         seasonNumber = 1,
         standard = SeasonChoice(first.number, first.name, first.episodeCount, availability),
         fourK = null,
-        upNext = UpNextEpisode(1, list[1]),
+        upNext = AdjacentEpisode(1, list[1]),
+    )
+}
+
+/** The same page in the middle of a season: the episode before it as previous, and the one after as up next. */
+private fun middleEpisodePage(): SeriesEpisodeUiState.Ready {
+    val page = episodePage()
+    val list = episodes()
+    return page.copy(
+        episode = list[1].copy(voteCount = EPISODE_VOTES),
+        previous = AdjacentEpisode(1, list[0]),
+        upNext = AdjacentEpisode(1, list[2]),
     )
 }
 
@@ -70,6 +81,12 @@ class SeriesEpisodeScreenshotTest {
     @SeerrScreenStatePreview
     @Composable
     fun pageEnd() = Frame(episodePage(), rememberScrollState(initial = PAGE_END_PX))
+
+    /** The end of the page in the middle of a season: the episode before it as previous, and the one after as up next. */
+    @PreviewTest
+    @SeerrScreenStatePreview
+    @Composable
+    fun pageEndMiddle() = Frame(middleEpisodePage(), rememberScrollState(initial = PAGE_END_PX))
 
     /** A season already in the library: the primary is its status, which opens the show. */
     @PreviewTest
