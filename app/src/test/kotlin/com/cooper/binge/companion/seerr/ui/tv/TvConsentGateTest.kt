@@ -30,7 +30,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import com.cooper.homelab.core.uiandroid.R as CoreR
+import com.cooper.homelab.core.uiglue.R as GlueR
 
 private const val CONTENT = "Setup goes on"
 private const val WAIT_MILLIS = 5_000L
@@ -58,7 +58,7 @@ class TvConsentGateTest {
         composeTestRule.setContent { BingeTvTheme { TvConsentScreen(onChoice = { choices += it }) } }
         composeTestRule.waitForIdle()
 
-        answer(CoreR.string.consent_accept).assertIsFocused()
+        answer(GlueR.string.consent_accept).assertIsFocused()
         press(Key.DirectionCenter)
 
         assertEquals(listOf(true), choices)
@@ -71,7 +71,7 @@ class TvConsentGateTest {
         composeTestRule.waitForIdle()
 
         press(Key.DirectionRight)
-        answer(CoreR.string.consent_decline).assertIsFocused()
+        answer(GlueR.string.consent_decline).assertIsFocused()
         press(Key.DirectionCenter)
 
         assertEquals(listOf(false), choices)
@@ -88,7 +88,7 @@ class TvConsentGateTest {
         val viewModel = ConsentViewModel(prefs, Dispatchers.IO)
         composeTestRule.setContent { BingeTvTheme { TvConsentGate(viewModel = viewModel) { Text(CONTENT) } } }
 
-        composeTestRule.waitUntil(WAIT_MILLIS) { answerExists(CoreR.string.consent_decline) }
+        composeTestRule.waitUntil(WAIT_MILLIS) { answerExists(GlueR.string.consent_decline) }
         composeTestRule.onNodeWithText(CONTENT).assertDoesNotExist()
         press(Key.DirectionRight)
         press(Key.DirectionCenter)
