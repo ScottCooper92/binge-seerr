@@ -26,12 +26,16 @@ import com.cooper.homelab.core.server.network.DataStoreCleartextConsent
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import com.cooper.homelab.core.testing.InMemoryDataStore
 import com.cooper.homelab.core.testing.RecordingAnalytics
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import okhttp3.Headers.Companion.headersOf
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
@@ -45,6 +49,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Setup on the shared connect machine: the address and sign-in steps, read through the screens' own [SetupUiState]; the flow's
@@ -129,6 +135,18 @@ class SharedSetupViewModelTest {
 
     private suspend fun SharedSetupViewModel.awaitSignIn(match: (SetupUiState.SignIn) -> Boolean = { true }): SetupUiState.SignIn =
         uiState.first { it is SetupUiState.SignIn && match(it) } as SetupUiState.SignIn
+
+    /**
+     * The sign-in progress the phone is told, once it has failed. The error reaches the screen's state and the session's progress
+     * through different reads, so a test that has seen the one waits here for the other rather than reading it at once (#2873).
+     */
+    private suspend fun FakeSession.awaitFailedProgress(): HandOffProgress.SignIn =
+        withContext(Dispatchers.Default) {
+            withTimeout(PROGRESS_TIMEOUT) {
+                while ((progress() as? HandOffProgress.SignIn)?.failed != true) delay(PROGRESS_POLL)
+                progress() as HandOffProgress.SignIn
+            }
+        }
 
     private suspend fun SharedSetupViewModel.awaitConnected(): SetupUiState.Connected =
         uiState.first { it is SetupUiState.Connected } as SetupUiState.Connected
@@ -399,8 +417,7 @@ class SharedSetupViewModelTest {
             val refused = vm.awaitSignIn { it.error != null }
             assertEquals("ana@example.com", refused.form.email)
             assertEquals(SetupError.Rejected, refused.error)
-            val progress = session.progress() as HandOffProgress.SignIn
-            assertTrue(progress.failed)
+            val progress = session.awaitFailedProgress()
             assertEquals(1, progress.attempt)
         }
 
@@ -483,8 +500,7 @@ class SharedSetupViewModelTest {
             session.sendCredentials(HandOffCredentials(mode = "Local", email = "ana@example.com", password = "wrong"))
             vm.awaitSignIn { it.error != null }
 
-            val progress = session.progress() as HandOffProgress.SignIn
-            assertTrue("the session is gone, so the refusal is the phone's to hear", progress.failed)
+            session.awaitFailedProgress()
         }
 
     @Test
@@ -622,8 +638,7 @@ class SharedSetupViewModelTest {
             val refused = vm.awaitSignIn { it.error != null }
 
             assertEquals(SetupError.HandOffSessionRejected, refused.error)
-            val progress = session.progress() as HandOffProgress.SignIn
-            assertTrue(progress.failed)
+            val progress = session.awaitFailedProgress()
             assertEquals(1, progress.attempt)
             vm.editForm { copy(apiKey = "typed") }
             assertNull(vm.awaitSignIn { it.form.apiKey == "typed" }.error)
@@ -633,4 +648,9 @@ class SharedSetupViewModelTest {
         body: String,
         headers: okhttp3.Headers = headersOf(),
     ): FakeResponse = FakeResponse(code = 200, headers = headers.newBuilder().add("Content-Type", "application/json").build(), body = body)
+
+    private companion object {
+        val PROGRESS_TIMEOUT = 10.seconds
+        val PROGRESS_POLL = 10.milliseconds
+    }
 }
