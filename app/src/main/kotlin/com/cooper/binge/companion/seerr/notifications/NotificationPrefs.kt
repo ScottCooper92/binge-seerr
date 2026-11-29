@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** Set by [PollReactor] when the server rejects the saved credentials, cleared by [forgetServer]. */
+/** Set by the shared poll reactor when the server rejects the saved credentials, cleared by [forgetServer]. */
 private val PAUSED_FOR_AUTH_FAILURE = booleanPreferencesKey("paused_for_auth_failure")
 
 /**
@@ -70,7 +70,7 @@ class NotificationPrefs(
     /**
      * Whether a poll's rejected credentials have paused the schedule. Tracked independently of the
      * credentials themselves so re-entering the same, still-rejected key does not look like a no-op
-     * to [NotificationPlanner]: re-arming the poll needs its own signal, not structural equality.
+     * to the shared planner: re-arming the poll needs its own signal, not structural equality.
      */
     val pausedForAuthFailure: Flow<Boolean> = dataStore.data.map { it[PAUSED_FOR_AUTH_FAILURE] ?: false }.distinctUntilChanged()
 
