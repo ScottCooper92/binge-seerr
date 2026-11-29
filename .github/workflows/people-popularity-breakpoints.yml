@@ -1,0 +1,88 @@
+name: People popularity breakpoints
+
+# TMDB gives a person a popularity number with no documented scale (a household name is about 12,
+# most people are under 0.1). The app names a tier by comparing a person's number against percentile
+# breakpoints (top 10%, 5%, 1%, 0.1%, 0.01%), and this keeps those breakpoints current: once a month it reads TMDB's daily person
+# export, works out the percentiles, and writes them to the Remote Config parameter
+# `people_popularity_breakpoints` as JSON, e.g. {"p90":0.16,"p95":0.26,"p99":0.64,"p999":1.84,"p9999":4.26}.
+#
+# Remote Config has no draft for API writes, so a real run is live at once. The script refuses a
+# short export, a flat or unordered result, and any breakpoint that moved more than 3x since the
+# published value; a run that refuses fails and leaves the published value alone. The app ships
+# its own defaults for the parameter, so a missing or failed fetch changes nothing.
+#
+# A manual run can be a dry run, which asks Firebase to validate the write and publishes nothing.
+on:
+  schedule:
+    - cron: '17 4 3 * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Validate with Firebase but publish nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: people-popularity-breakpoints
+  cancel-in-progress: false
+
+jobs:
+  breakpoints:
+    name: Compute and publish
+    # Not in a fork, where the secret is absent and the run could only fail.
+    if: github.repository == 'ScottCooper92/binge-seerr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Install the Google auth libraries
+        run: python3 -m pip install --user --quiet google-auth requests
+
+      - name: Test the scripts
+        run: python3 -I .github/scripts/people-popularity-breakpoints.test.py
+
+      # TMDB publishes the export each morning (UTC); the newest may not be up yet, so walk back.
+      - name: Download the person export
+        run: |
+          for days_ago in 0 1 2 3; do
+            stamp=$(date -u -d "-${days_ago} day" +%m_%d_%Y)
+            url="http://files.tmdb.org/p/exports/person_ids_${stamp}.json.gz"
+            if curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/people.json.gz" "$url"; then
+              echo "Using $url"
+              exit 0
+            fi
+          done
+          echo "::error::No person export found for the last four days."
+          exit 1
+
+      - name: Compute the breakpoints
+        id: compute
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          previous=$(python3 .github/scripts/remote-config-parameter.py get people_popularity_breakpoints)
+          if [ -n "$previous" ]; then
+            value=$(python3 -I .github/scripts/people-popularity-breakpoints.py "$RUNNER_TEMP/people.json.gz" --previous "$previous")
+          else
+            value=$(python3 -I .github/scripts/people-popularity-breakpoints.py "$RUNNER_TEMP/people.json.gz")
+          fi
+          echo "previous: ${previous:-none}"
+          echo "new:      $value"
+          echo "value=$value" >> "$GITHUB_OUTPUT"
+
+      - name: Write to Remote Config
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VALUE: ${{ steps.compute.outputs.value }}
+          # A scheduled run has no inputs and publishes; a manual run is a dry run unless unticked.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          flags=()
+          if [ "$DRY_RUN" = "true" ]; then flags+=(--dry-run); fi
+          python3 .github/scripts/remote-config-parameter.py set people_popularity_breakpoints "$VALUE" "${flags[@]}"
