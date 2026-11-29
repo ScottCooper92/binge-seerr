@@ -53,8 +53,8 @@ private val WATCHED_REQUEST_IDS = stringSetPreferencesKey("own_requests_watching
  */
 class NotificationPrefs(
     private val dataStore: DataStore<Preferences>,
-    /** Starts a signal's cursor over wherever the cursors are kept; [CursorReset.None] while they are the preferences below. */
-    private val cursorReset: CursorReset = CursorReset.None,
+    /** Starts a signal's cursor over in the shared library's per-server store. */
+    private val cursorReset: CursorReset,
 ) {
     /** The interval is the shared library's. It stores under `poll_interval_minutes`, the key this app always has. */
     private val pollPrefs = PollPrefs(dataStore, DEFAULT_POLL_INTERVAL_MINUTES)
@@ -110,15 +110,6 @@ class NotificationPrefs(
         }
     }
 
-    suspend fun cursor(signal: NotificationSignal): Int? = dataStore.data.first()[signal.cursorKey()]
-
-    suspend fun setCursor(
-        signal: NotificationSignal,
-        id: Int,
-    ) {
-        dataStore.edit { it[signal.cursorKey()] = id }
-    }
-
     suspend fun notifiedIds(signal: NotificationSignal): Set<Int>? =
         dataStore.data.first()[signal.notifiedKey()]?.mapNotNullTo(mutableSetOf()) { it.toIntOrNull() }
 
@@ -171,6 +162,7 @@ class NotificationPrefs(
     }
 }
 
+/** Also drops the cursor the app's earlier poll kept in a preference, which nothing reads any more. */
 private fun MutablePreferences.clearDedup(signal: NotificationSignal) {
     remove(signal.cursorKey())
     remove(signal.notifiedKey())

@@ -8,6 +8,10 @@ import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
 import com.cooper.binge.companion.seerr.ui.users.settings.REQUEST
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.FakeTitleDao
+import com.cooper.homelab.core.foundation.ServerId
+import com.cooper.homelab.core.notifications.DataStoreFeedCursorStore
+import com.cooper.homelab.core.notifications.FeedCursorKey
+import com.cooper.homelab.core.notifications.FeedCursorStore
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -39,6 +43,9 @@ private fun ownRequests(
     }
 
 /** The poll over a scripted server and a real DataStore; the notifier is a fake that records. */
+private val SERVER = ServerId("server-1")
+private const val VIEWER = "7"
+
 class NotificationsCheckerTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -62,8 +69,18 @@ class NotificationsCheckerTest {
     @After
     fun tearDown() = seerr.close()
 
-    private fun TestScope.prefs(): NotificationPrefs =
-        NotificationPrefs(PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("n${stores++}.preferences_pb") })
+    private lateinit var cursors: FeedCursorStore
+    private lateinit var pollUser: PollUserStore
+
+    private fun TestScope.prefs(): NotificationPrefs {
+        val data = PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("n${stores++}.preferences_pb") }
+        cursors = DataStoreFeedCursorStore(data, FEED_CURSOR_KEY_PREFIX)
+        pollUser = PollUserStore(data)
+        return NotificationPrefs(data, SharedCursorReset(cursors, { SERVER }, pollUser))
+    }
+
+    /** A signal's cursor in the shared store, for the viewer these tests run as (user 7). */
+    private suspend fun cursor(signal: NotificationSignal): Int? = cursors.get(FeedCursorKey(SERVER, VIEWER, signal.key))?.toInt()
 
     private suspend fun TestScope.checker(
         prefs: NotificationPrefs,
@@ -76,7 +93,7 @@ class NotificationsCheckerTest {
             connection,
             NotificationFeeds(connection, TitleCache(FakeTitleDao()), DiscardLogger),
             notifier,
-            PrefsCursorFeeds(prefs),
+            SharedCursorFeeds(cursors, { SERVER }, pollUser, DiscardLogger),
         )
     }
 
@@ -99,14 +116,14 @@ class NotificationsCheckerTest {
 
             assertEquals(CheckResult.Ok, checker.check())
             assertTrue(notifier.newRequests.isEmpty())
-            assertEquals(3, prefs.cursor(NotificationSignal.PendingRequests))
+            assertEquals(3, cursor(NotificationSignal.PendingRequests))
             // A seed announces nothing, so it titles nothing: no TMDB lookup per row.
             assertTrue(seerr.received.none { it.url.encodedPath.startsWith("/api/v1/movie/") })
 
             seerr.serve("GET /api/v1/request", requestsPage(listOf(5, 4, 3), pages = 2))
             assertEquals(CheckResult.Ok, checker.check())
             assertEquals(listOf(listOf(5, 4)), notifier.newRequests)
-            assertEquals(5, prefs.cursor(NotificationSignal.PendingRequests))
+            assertEquals(5, cursor(NotificationSignal.PendingRequests))
 
             assertEquals(CheckResult.Ok, checker.check())
             assertEquals(1, notifier.newRequests.size)
@@ -118,7 +135,7 @@ class NotificationsCheckerTest {
             val prefs = prefs()
             val checker = checker(prefs, NotificationSignal.PendingRequests)
             checker.check()
-            assertEquals(0, prefs.cursor(NotificationSignal.PendingRequests))
+            assertEquals(0, cursor(NotificationSignal.PendingRequests))
 
             // Row 9 is the newest and maps to neither movie nor tv, so `toRequestItem` drops it.
             seerr.serve(
@@ -132,7 +149,7 @@ class NotificationsCheckerTest {
             assertEquals(listOf(listOf(8)), notifier.newRequests)
             // 9, not 8: the cursor follows what the server offered, so the dropped row is not
             // re-fetched for good, and a row arriving above 8 is not announced twice.
-            assertEquals(9, prefs.cursor(NotificationSignal.PendingRequests))
+            assertEquals(9, cursor(NotificationSignal.PendingRequests))
         }
 
     @Test
@@ -141,7 +158,7 @@ class NotificationsCheckerTest {
             val prefs = prefs()
             val checker = checker(prefs, NotificationSignal.PendingRequests)
             checker.check()
-            assertEquals(0, prefs.cursor(NotificationSignal.PendingRequests))
+            assertEquals(0, cursor(NotificationSignal.PendingRequests))
 
             seerr.serve("GET /api/v1/request", requestsPage(listOf(1)))
             checker.check()
@@ -161,12 +178,12 @@ class NotificationsCheckerTest {
 
             assertEquals(CheckResult.Ok, checker.check())
             assertTrue(seerr.received.none { it.url.encodedPath == "/api/v1/request" })
-            assertEquals(9, prefs.cursor(NotificationSignal.OpenIssues))
-            assertNull(prefs.cursor(NotificationSignal.PendingRequests))
+            assertEquals(9, cursor(NotificationSignal.OpenIssues))
+            assertNull(cursor(NotificationSignal.PendingRequests))
 
             seerr.serve("GET /api/v1/issue", "", code = 500)
             assertEquals(CheckResult.TransientFailure, checker.check())
-            assertEquals(9, prefs.cursor(NotificationSignal.OpenIssues))
+            assertEquals(9, cursor(NotificationSignal.OpenIssues))
 
             // A dead session: auth/me refuses the same credentials, so the 401 is the session, not a refusal (#997).
             seerr.serve("GET /api/v1/issue", "", code = 401)

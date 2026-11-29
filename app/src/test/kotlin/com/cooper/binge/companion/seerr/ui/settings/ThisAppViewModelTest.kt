@@ -15,6 +15,7 @@ import com.cooper.binge.companion.seerr.notifications.FakeScheduler
 import com.cooper.binge.companion.seerr.notifications.NotificationPrefs
 import com.cooper.binge.companion.seerr.notifications.NotificationSignal
 import com.cooper.binge.companion.seerr.notifications.seerrForwarding
+import com.cooper.binge.companion.seerr.notifications.testNotificationPrefs
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import com.cooper.binge.companion.seerr.seerr.SeerrLoginRequest
 import com.cooper.binge.companion.seerr.ui.Ticker
@@ -127,7 +128,7 @@ class ThisAppViewModelTest {
             )
         connection.logIn(seerr.url("/"), SeerrLoginRequest.Local("s@example.com", "pw")).getOrThrow()
         val notificationsStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("n.preferences_pb") }
-        prefs = NotificationPrefs(notificationsStore)
+        prefs = testNotificationPrefs(notificationsStore)
         telemetryPrefs =
             TelemetryPrefs(
                 PreferenceDataStoreFactory.create(scope = backgroundScope) {
