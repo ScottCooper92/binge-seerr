@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.util.ReversingCipher
 import com.cooper.binge.companion.seerr.util.enqueueProfile
 import com.cooper.binge.companion.seerr.util.routeProfiles
 import com.cooper.homelab.core.foundation.ServerVersion
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Headers.Companion.headersOf
@@ -35,6 +37,7 @@ import retrofit2.HttpException
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** Connecting, logging in and the cached user, against a real HTTP server on the JVM. */
 class SeerrConnectionTest {
@@ -64,6 +67,8 @@ class SeerrConnectionTest {
      * timeout ahead while the call is still out on OkHttp's thread, so the logout is cancelled before the server sees it.
      */
     private suspend fun <T> ioTime(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
+
+    private val carriedByCarrier = mutableListOf<CarriedCredentials>()
 
     @After
     fun tearDown() = server.close()
@@ -627,6 +632,59 @@ class SeerrConnectionTest {
 
             assertEquals(false, sut.disconnecting.value)
             assertNull(sut.credentials.first())
+        }
+
+    @Test
+    fun `a connect cancelled after the store write still finishes what the write started`() =
+        runTest {
+            server.enqueue(json("""{"id":1,"permissions":2}"""))
+            server.enqueueProfile(json("""{"version":"3.1.0"}"""), json("""{"initialized":true}"""))
+            val events = mutableListOf<String>()
+            val inCarrier = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val carrier =
+                object : ConnectionCarrier {
+                    override suspend fun put(carried: CarriedCredentials) {
+                        events += "carrier"
+                        inCarrier.complete(Unit)
+                        release.await()
+                        carriedByCarrier += carried
+                    }
+
+                    override suspend fun read(): CarriedCredentials? = null
+
+                    override suspend fun clear() = Unit
+                }
+            val monitor = SeerrHealth.standalone()
+            val store =
+                LegacyCredentialStore(
+                    PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("c.preferences_pb") },
+                    ReversingCipher,
+                    UnconfinedTestDispatcher(testScheduler),
+                )
+            val sut =
+                SeerrConnection(
+                    store = store,
+                    apis = SeerrApiFactory(logRequests = false, health = monitor),
+                    healthMonitor = monitor,
+                    carrier = carrier,
+                    onServerChanged = { events += "serverChanged" },
+                )
+
+            val connecting = launch(Dispatchers.IO) { sut.connect(baseUrl, SeerrAuth.ApiKey("k3y")) }
+            withContext(Dispatchers.Default) { withTimeout(5.seconds) { inCarrier.await() } }
+            // The credentials are saved and the connection is mid-way through finishing: the caller goes away here.
+            connecting.cancel()
+            release.complete(Unit)
+            connecting.join()
+
+            assertEquals(listOf("serverChanged", "carrier"), events)
+            assertEquals(1, carriedByCarrier.size)
+            assertEquals(carriedByCarrier.single().credentials, sut.credentials.first())
+            assertEquals(SeerrConnectionHealth.Healthy, sut.health.first())
+            val requests = server.requestCount
+            sut.profile()
+            assertEquals("the profile read on connect is cached", requests, server.requestCount)
         }
 
     @Test
