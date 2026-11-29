@@ -23,6 +23,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** The episode after this one: the next in its season, or the first of the next season where this one ends its season. */
+data class UpNextEpisode(
+    val seasonNumber: Int,
+    val episode: SeasonEpisode,
+)
+
 sealed interface SeriesEpisodeUiState {
     data object Loading : SeriesEpisodeUiState
 
@@ -32,7 +38,8 @@ sealed interface SeriesEpisodeUiState {
 
     /**
      * [standard] and [fourK] are this episode's season as the request sheet lists it in each version; null where the show has no
-     * such season. [requestSheetFourK] is set when the sheet was opened from the 4K request, so it starts on that version.
+     * such season. [requestSheetFourK] is set when the sheet was opened from the 4K request, so it starts on that version. [upNext]
+     * is the episode after this one, null where the server lists none.
      */
     data class Ready(
         val series: SeriesDetails,
@@ -40,6 +47,7 @@ sealed interface SeriesEpisodeUiState {
         val seasonNumber: Int,
         val standard: SeasonChoice?,
         val fourK: SeasonChoice?,
+        val upNext: UpNextEpisode? = null,
         val requestSheetOpen: Boolean = false,
         val requestSheetFourK: Boolean = false,
     ) : SeriesEpisodeUiState {
@@ -126,15 +134,24 @@ class SeriesEpisodeViewModel
         private fun reload() {
             viewModelScope.launch {
                 attempt { read() }.onSuccess { fresh ->
-                    updateReady { it.copy(series = fresh.series, episode = fresh.episode, standard = fresh.standard, fourK = fresh.fourK) }
+                    updateReady {
+                        it.copy(
+                            series = fresh.series,
+                            episode = fresh.episode,
+                            standard = fresh.standard,
+                            fourK = fresh.fourK,
+                            upNext = fresh.upNext,
+                        )
+                    }
                 }
             }
         }
 
         private suspend fun read(): SeriesEpisodeUiState.Ready {
             val series = repository.series(tmdbId)
+            val episodes = repository.season(tmdbId, seasonNumber)
             val episode =
-                repository.season(tmdbId, seasonNumber).firstOrNull { it.number == episodeNumber }
+                episodes.firstOrNull { it.number == episodeNumber }
                     ?: throw NoSuchElementException("episode $seasonNumber x $episodeNumber")
             val choices = series.seasonChoices
             return SeriesEpisodeUiState.Ready(
@@ -143,7 +160,24 @@ class SeriesEpisodeViewModel
                 seasonNumber = seasonNumber,
                 standard = choices.standard.firstOrNull { it.number == seasonNumber },
                 fourK = choices.fourK.firstOrNull { it.number == seasonNumber },
+                upNext = upNext(series, episodes),
             )
+        }
+
+        /**
+         * The next episode of this season, else the first of the season after it. Up next is an extra, so a next season that fails to
+         * read leaves it out rather than failing the page.
+         */
+        private suspend fun upNext(
+            series: SeriesDetails,
+            episodes: List<SeasonEpisode>,
+        ): UpNextEpisode? {
+            episodes.filter { it.number > episodeNumber }.minByOrNull { it.number }?.let { return UpNextEpisode(seasonNumber, it) }
+            val nextSeason = series.seasons.filter { it.number > seasonNumber }.minByOrNull { it.number } ?: return null
+            return attempt { repository.season(tmdbId, nextSeason.number) }
+                .getOrNull()
+                ?.minByOrNull { it.number }
+                ?.let { UpNextEpisode(nextSeason.number, it) }
         }
 
         private fun updateReady(transform: (SeriesEpisodeUiState.Ready) -> SeriesEpisodeUiState.Ready) =

@@ -1235,6 +1235,13 @@ feature/discover:collection_page_films  611a57fff3f8
 feature/discover:collection_page_meta  29160b761e52
 feature/discover:collection_page_parts_heading  ef9e821ac893
 feature/discover:collection_page_unblock  9580ed81054d
+feature/discover:episode_fact_air_date  0eb56ae91427
+feature/discover:episode_fact_season  bad2b893e5a4
+feature/discover:episode_fact_show  0df6f1cad36c
+feature/discover:episode_page_aired  6eb0fc53e602
+feature/discover:episode_page_number  21bce5a8d53e
+feature/discover:episode_page_up_next  e31da5b25f8b
+feature/discover:episode_page_view_show  097891a38ae3
 feature/discover:episode_request_season  c2012f4d09b0
 feature/discover:external_link_imdb  061f3a4e4a30
 feature/discover:external_link_tmdb  d48b09a78b6d

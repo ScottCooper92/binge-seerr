@@ -126,6 +126,7 @@ class SeerrSeriesRepository(
                     airDate = it.airDate?.takeIf(String::isNotBlank),
                     stillUrl = it.stillPath?.toTmdbBackdropUrl(),
                     rating = it.voteAverage?.toFloat()?.takeIf { rating -> rating > 0f },
+                    voteCount = it.voteCount?.takeIf { votes -> votes > 0 },
                 )
             }
         }
