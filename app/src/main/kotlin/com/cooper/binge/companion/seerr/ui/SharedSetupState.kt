@@ -129,7 +129,42 @@ internal data class SeerrConnectUi(
     val resetBusy: Boolean = false,
     val resetError: SetupError? = null,
     val link: LinkState? = null,
+    /** The television's hand-off plate and its live code, which the machine knows nothing of. */
+    val handOff: AddressHandOff? = null,
+    val code: AddressHandOff.Listening? = null,
+    /** A phone's session was sent and the server turned it down, so the sign-in step says so. */
+    val handOffRejected: Boolean = false,
 )
+
+/** The sign-in step as the television's sign-in pages still read it; they move onto [ConnectState.SignIn] in the next change. */
+internal fun SeerrConnectUi.toSignInState(step: ConnectState.SignIn<SetupServer>): SetupUiState.SignIn =
+    SetupUiState.SignIn(
+        server = step.server.preview,
+        form = step.form.toSetupForm(),
+        isConnecting = step.isConnecting || resetBusy,
+        link = link?.toLinkFlow(step.form.mode),
+        error = step.error.toSetupError() ?: resetError ?: SetupError.HandOffSessionRejected.takeIf { handOffRejected },
+        notice = notice,
+        code = code,
+        resetCoolingDown = resetCoolingDown,
+    )
+
+/** The address step's error as the pages say it: an address a phone sent that cannot be reached says so more usefully. */
+internal fun ConnectState.Address.setupError(received: Boolean): SetupError? = error.toSetupError()?.forAddress(address, received)
+
+/** Whether the demo is offered here: never when a phone sent the address. */
+internal fun ConnectState.Address.demoOffered(received: Boolean): Boolean = canTryDemo && !received
+
+/**
+ * A phone sent an address, and the TV waits for its user to confirm it with the remote before reading it (#1084). The PIN and
+ * token cross the network in the clear, so a peer that saw them could send an address of its own; the TV's screen is the one
+ * place such a peer cannot write to.
+ */
+internal fun ConnectState.Address.awaitingConfirm(received: Boolean): Boolean = received && !isInspecting && error == null
+
+/** A phone sent an address on plain HTTP to a public host, and the TV waits for the user to agree to it on screen (#907). */
+internal fun ConnectState.Address.awaitingCleartextConsent(received: Boolean): Boolean =
+    received && insecure && !cleartextAllowed && !isInspecting
 
 /** The code waiting to be approved, as the screens that still read [LinkFlow] show it: Plex's carries the page to open. */
 internal fun LinkState.toLinkFlow(mode: SignInMode?): LinkFlow =

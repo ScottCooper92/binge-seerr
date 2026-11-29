@@ -140,6 +140,9 @@ class SharedSetupViewModel
                     beside.resetBusy,
                     beside.resetError,
                     view.link,
+                    beside.handOff,
+                    beside.code,
+                    beside.handOffRejected,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SeerrConnectUi(ConnectState.Loading))
 

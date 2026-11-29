@@ -168,11 +168,11 @@ internal fun TvEditConnectionOverlay(
     onDone: () -> Unit,
     viewModel: SharedSetupViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.connectUi.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.beginEdit() }
-    rememberEnteredEditingGuard(state, onDone)
+    rememberEnteredEditingGuard(state.state, onDone)
     BackHandler(onBack = onDone)
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TvSetupScreen(state = state, actions = viewModel.actions(tv = true, onDisconnect = null), offerHandOff = true)
+        TvSetupScreen(ui = state, actions = viewModel.actions(tv = true, onDisconnect = null), offerHandOff = true)
     }
 }

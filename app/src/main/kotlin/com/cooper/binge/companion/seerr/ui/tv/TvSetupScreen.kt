@@ -27,13 +27,18 @@ import com.binge.designsystem.tv.focus.tvArrivalTarget
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
+import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupServer
 import com.cooper.binge.companion.seerr.ui.SetupUiState
 import com.cooper.binge.companion.seerr.ui.SignInForm
+import com.cooper.binge.companion.seerr.ui.awaitingCleartextConsent
+import com.cooper.binge.companion.seerr.ui.awaitingConfirm
 import com.cooper.binge.companion.seerr.ui.label
 import com.cooper.binge.companion.seerr.ui.messageRes
+import com.cooper.binge.companion.seerr.ui.toSignInState
+import com.cooper.homelab.core.presentation.connect.ConnectState
 import kotlinx.coroutines.delay
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -43,20 +48,22 @@ internal enum class TvSetupFocus { Address, Continue, Credential, Connect }
 
 /**
  * The two steps to a connection, on a television: the address, then the sign-ins a remote can finish.
- * The same ViewModel and the same [SetupUiState] as the phone's setup. Quick Connect and Plex both
+ * The same ViewModel and the same connect state ([SeerrConnectUi]) as the phone's setup. Quick Connect and Plex both
  * finish elsewhere rather than typed — a code approved in another Jellyfin app, or typed at
  * plex.tv/link — so the television only has to show the code and wait.
  */
 @Composable
 internal fun TvSetupScreen(
-    state: SetupUiState,
+    ui: SeerrConnectUi,
     actions: SetupActions,
     modifier: Modifier = Modifier,
     initialFocus: TvSetupFocus? = null,
     offerHandOff: Boolean = false,
 ) {
+    val step = ui.state
     // An address from a phone waits on this screen's form for the user to go on, not on the code page (#907, #1084).
-    val awaitingTv = (state as? SetupUiState.Address)?.let { it.awaitingConfirm || it.awaitingCleartextConsent } == true
+    val awaitingTv =
+        (step as? ConnectState.Address)?.let { it.awaitingConfirm(ui.received) || it.awaitingCleartextConsent(ui.received) } == true
     // The phone does the setup; typing with the remote is the fallback, chosen on purpose and left on purpose.
     var manual by rememberSaveable { mutableStateOf(!offerHandOff || awaitingTv) }
     val scanInstead = {
@@ -64,18 +71,18 @@ internal fun TvSetupScreen(
         actions.onStartHandOff()
     }
     // Back from the fallback goes back to the code, as "Scan a QR" does, rather than out of the app.
-    val typing = manual && offerHandOff && (state is SetupUiState.Address || state is SetupUiState.SignIn && state.link == null)
+    val typing = manual && offerHandOff && (step is ConnectState.Address || step is ConnectState.SignIn && ui.link == null)
     LaunchedEffect(awaitingTv) { if (awaitingTv) manual = true }
     BackHandler(enabled = typing) {
-        if (state is SetupUiState.Address) scanInstead() else manual = false
+        if (step is ConnectState.Address) scanInstead() else manual = false
     }
-    when {
+    when (step) {
         // The home swaps to the connected plate on the credentials landing; this is the frame in between.
-        state == SetupUiState.Loading || state is SetupUiState.Connected -> TvLoadingPlate(modifier = modifier)
-        state is SetupUiState.NotSetUp -> TvSetupNotSetUpPage(state = state, actions = actions, modifier = modifier)
-        state is SetupUiState.SignIn ->
+        ConnectState.Loading, ConnectState.Connected -> TvLoadingPlate(modifier = modifier)
+        is ConnectState.NotSetUp -> TvSetupNotSetUpPage(state = step, actions = actions, modifier = modifier)
+        is ConnectState.SignIn ->
             TvSetupSignInStep(
-                state = state,
+                state = ui.toSignInState(step),
                 actions = actions,
                 modifier = modifier,
                 initialFocus = initialFocus,
@@ -83,9 +90,10 @@ internal fun TvSetupScreen(
                 onScan = if (offerHandOff) ({ manual = false }) else null,
                 onType = { manual = true },
             )
-        state is SetupUiState.Address ->
+        is ConnectState.Address ->
             TvSetupAddressPage(
-                state = state,
+                state = step,
+                ui = ui,
                 actions = actions,
                 modifier = modifier,
                 initialFocus = initialFocus,
