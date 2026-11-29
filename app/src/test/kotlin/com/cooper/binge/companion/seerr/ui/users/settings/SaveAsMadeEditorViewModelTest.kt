@@ -35,7 +35,7 @@ class SaveAsMadeEditorViewModelTest {
         dispatcher: CoroutineDispatcher,
         private val onLoad: suspend () -> Int,
         private val onWrite: suspend (Int) -> Int,
-    ) : SaveAsMadeEditorViewModel<Int>(dispatcher, scope) {
+    ) : SaveAsMadeEditorViewModel<Int>(dispatcher, scope, WriteReporting {}) {
         override suspend fun load(): Int = onLoad()
 
         override suspend fun write(draft: Int): Int = onWrite(draft)

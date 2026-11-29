@@ -4,6 +4,7 @@ import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
 import com.cooper.binge.companion.seerr.ui.users.settings.SaveAsMadeEditorViewModel
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,7 +25,7 @@ class NetworkViewModel
         @IoDispatcher dispatcher: CoroutineDispatcher,
         @ApplicationScope appScope: CoroutineScope,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SaveAsMadeEditorViewModel<NetworkForm>(dispatcher, appScope) {
+    ) : SaveAsMadeEditorViewModel<NetworkForm>(dispatcher, appScope, WriteReporting(analytics, connection, "network_save")) {
         init {
             reload()
         }

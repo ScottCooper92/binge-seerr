@@ -47,7 +47,12 @@ class GeneralSettingsViewModel
         @Assisted private val userId: Int,
         private val settingsChanges: UserSettingsChanges = UserSettingsChanges(),
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SaveAsMadeEditorWithExtrasViewModel<GeneralSettings, UserGeneralExtras>(UserGeneralExtras(), dispatcher, appScope) {
+    ) : SaveAsMadeEditorWithExtrasViewModel<GeneralSettings, UserGeneralExtras>(
+            UserGeneralExtras(),
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "user_general_save"),
+        ) {
         init {
             reload()
         }

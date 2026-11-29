@@ -9,6 +9,7 @@ import com.cooper.binge.companion.seerr.notifications.ApplicationScope
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SaveAsMadeEditorWithExtrasViewModel
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,7 +36,12 @@ class ServerGeneralViewModel
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         @ApplicationScope appScope: CoroutineScope,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SaveAsMadeEditorWithExtrasViewModel<ServerGeneralSettings, ServerGeneralExtras>(ServerGeneralExtras(), dispatcher, appScope) {
+    ) : SaveAsMadeEditorWithExtrasViewModel<ServerGeneralSettings, ServerGeneralExtras>(
+            ServerGeneralExtras(),
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "server_general_save"),
+        ) {
         init {
             reload()
         }

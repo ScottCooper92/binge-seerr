@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 /** A minimal [DualModeEditorViewModel] (committing) whose extras are a plain counter, for driving [editExtras] directly. */
 private class CounterEditorViewModel(
     dispatcher: CoroutineDispatcher,
-) : DualModeEditorViewModel<Unit, Int>(initialExtras = 0, dispatcher = dispatcher, appScope = null) {
+) : DualModeEditorViewModel<Unit, Int>(initialExtras = 0, dispatcher = dispatcher, appScope = null, reporting = WriteReporting {}) {
     override suspend fun load() = Unit
 
     override suspend fun write(draft: Unit) = draft

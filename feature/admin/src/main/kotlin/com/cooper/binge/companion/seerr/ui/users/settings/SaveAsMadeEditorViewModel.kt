@@ -29,6 +29,7 @@ import com.cooper.homelab.core.presentation.editor.EditorEvent as EngineEvent
 abstract class SaveAsMadeEditorViewModel<T>(
     private val dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
+    reporting: WriteReporting,
 ) : ViewModel() {
     /** The throwable [classify] last read, for the refusal that follows it: the library's failure keeps no exception. */
     @Volatile private var lastFailure: Throwable? = null
@@ -45,7 +46,7 @@ abstract class SaveAsMadeEditorViewModel<T>(
             appScope = appScope,
             dispatcher = dispatcher,
             load = { attempt { load() }.onFailure { lastLoadFailure = it }.getOrThrow() },
-            write = ::write,
+            write = reporting.around(::write),
             classify = ::classify,
             canSave = ::canSave,
         )

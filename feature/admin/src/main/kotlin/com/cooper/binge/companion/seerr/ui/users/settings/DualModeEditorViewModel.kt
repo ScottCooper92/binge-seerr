@@ -36,6 +36,7 @@ abstract class DualModeEditorViewModel<T, X>(
     initialExtras: X,
     private val dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope?,
+    reporting: WriteReporting,
     protected val draftKeeper: DraftKeeper<T>? = null,
 ) : ViewModel() {
     /** The throwable [classify][toEngineFailure] last read, for the event that follows it: the library's failure keeps no exception. */
@@ -48,6 +49,8 @@ abstract class DualModeEditorViewModel<T, X>(
     @Volatile private var refusal: SeerrError? = null
 
     private val loadRecord: suspend () -> T = { attempt { load() }.onFailure { lastLoadFailure = it }.getOrThrow() }
+
+    private val reportedWrite: suspend (T) -> T = reporting.around(::write)
 
     private val classifyFailure: suspend (Throwable) -> ServerFailure = { failure ->
         lastFailure = failure
@@ -63,7 +66,7 @@ abstract class DualModeEditorViewModel<T, X>(
                 scope = viewModelScope,
                 dispatcher = dispatcher,
                 load = loadRecord,
-                write = ::write,
+                write = reportedWrite,
                 classify = classifyFailure,
                 canCommit = ::canSave,
                 draftKeeper = draftKeeper,
@@ -78,7 +81,7 @@ abstract class DualModeEditorViewModel<T, X>(
                 appScope = it,
                 dispatcher = dispatcher,
                 load = loadRecord,
-                write = ::write,
+                write = reportedWrite,
                 classify = classifyFailure,
                 canSave = ::canSave,
             )

@@ -12,6 +12,7 @@ import com.cooper.binge.companion.seerr.telemetry.operationFailed
 import com.cooper.binge.companion.seerr.ui.users.settings.DualModeEditorViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SavedDraft
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.assisted.Assisted
@@ -47,6 +48,7 @@ class DiscoverSliderViewModel
             // leaves it without a title or the data its kind needs (a new kind drops the old kind's data) is held until it is
             // whole again. A new slider keeps its explicit Create.
             appScope.takeIf { id != null },
+            WriteReporting(analytics, connection, "discover_slider_save"),
             // A new slider's form, kept across the process being killed (#1246). It holds no credential. An existing slider has
             // no unsaved draft to keep.
             SavedDraft(savedState, serializer<SliderForm>()).takeIf { id == null },

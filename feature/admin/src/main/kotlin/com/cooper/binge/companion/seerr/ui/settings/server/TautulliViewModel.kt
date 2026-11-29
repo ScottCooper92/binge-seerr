@@ -5,6 +5,7 @@ import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.ui.users.settings.CommitFormViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.SavedDraft
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -27,6 +28,7 @@ class TautulliViewModel
     ) : CommitFormViewModel<TautulliForm, Unit>(
             Unit,
             dispatcher,
+            WriteReporting(analytics, connection, "tautulli_save"),
             // A connection form, kept across the process being killed (#1246). The API key is not kept: the record's goes back in.
             SavedDraft(
                 savedState,

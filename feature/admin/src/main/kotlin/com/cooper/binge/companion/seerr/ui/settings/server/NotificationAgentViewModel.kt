@@ -13,6 +13,7 @@ import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.SaveAsMadeEditorWithExtrasViewModel
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.CrashBreadcrumbs
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
@@ -49,7 +50,12 @@ class NotificationAgentViewModel
         @ApplicationScope appScope: CoroutineScope,
         private val crashBreadcrumbs: CrashBreadcrumbs = NoOpCrashBreadcrumbs,
         private val agentChanges: NotificationAgentChanges = NotificationAgentChanges(),
-    ) : SaveAsMadeEditorWithExtrasViewModel<AgentForm, AgentExtras>(AgentExtras(), dispatcher, appScope) {
+    ) : SaveAsMadeEditorWithExtrasViewModel<AgentForm, AgentExtras>(
+            AgentExtras(),
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "notification_agent_save"),
+        ) {
         var soundsDebounceMillis = SOUNDS_DEBOUNCE_MILLIS
 
         init {

@@ -117,6 +117,7 @@ abstract class SettingsEditorViewModel<T, X>(
 abstract class CommitFormViewModel<T, X>(
     initialExtras: X,
     dispatcher: CoroutineDispatcher,
+    reporting: WriteReporting,
     draftKeeper: DraftKeeper<T>? = null,
 ) : ViewModel() {
     private val page = PageEvents()
@@ -127,7 +128,7 @@ abstract class CommitFormViewModel<T, X>(
             scope = viewModelScope,
             dispatcher = dispatcher,
             load = { attempt { load() }.getOrThrow() },
-            write = ::write,
+            write = reporting.around(::write),
             classify = ::classify,
             canCommit = ::canSave,
             draftKeeper = draftKeeper,
