@@ -20,7 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
-private val REGIONS = listOf(FilterOption("ES", "Spain"), FilterOption("GB", "United Kingdom"), FilterOption("US", "United States"))
 private val PROVIDERS =
     listOf(
         FilterOption("8", "Netflix"),
@@ -30,7 +29,6 @@ private val PROVIDERS =
     )
 private val WORDS =
     FilterVocabulary(
-        regions = REGIONS,
         defaultRegion = "GB",
         languages = listOf(FilterOption("en", "English"), FilterOption("ja", "Japanese")),
         providers = mapOf("GB" to PROVIDERS),

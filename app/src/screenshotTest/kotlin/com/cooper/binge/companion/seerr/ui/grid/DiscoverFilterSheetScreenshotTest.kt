@@ -32,14 +32,6 @@ private val WORDS =
         genres = listOf(FilterOption("18", "Drama"), FilterOption("35", "Comedy"), FilterOption("878", "Science Fiction")),
         languages = listOf(FilterOption("en", "English"), FilterOption("ja", "Japanese"), FilterOption("es", "Spanish")),
         capabilities = FilterCapabilities(watch = true, certification = true, keywords = true, excludeKeywords = true, status = true),
-        regions =
-            listOf(
-                FilterOption("ES", "Spain"),
-                FilterOption("GB", "United Kingdom"),
-                FilterOption("US", "United States"),
-                FilterOption("FR", "France"),
-                FilterOption("DE", "Germany"),
-            ),
         defaultRegion = "GB",
         providers =
             mapOf(
