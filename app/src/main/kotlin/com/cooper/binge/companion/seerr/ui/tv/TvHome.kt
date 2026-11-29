@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * The television shell of the app's own UI: setup while no server is saved, and once one is, Home. Home is the only
- * destination: Account, Issues and Settings open above it from its top row.
+ * The television shell of the app's own UI: setup while no server is saved, and once one is, the tab shell. The tabs are
+ * [TvTab]'s; Account and Settings open above the current tab from the bar's end.
  */
 @Composable
 internal fun TvSeerrShell(
