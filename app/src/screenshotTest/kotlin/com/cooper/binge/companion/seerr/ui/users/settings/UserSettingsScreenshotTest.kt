@@ -110,17 +110,19 @@ class UserGeneralSettingsScreenshotTest {
     @SeerrScreenStatePreview
     @Composable
     fun saving() =
-        GeneralFrame(ExtrasEditorUiState.Ready(draft = managerGeneral(), saved = managerGeneral(), extras = GENERAL_EXTRAS, saving = true))
+        GeneralFrame(
+            EditorState.Ready(draft = managerGeneral(), saved = managerGeneral(), extras = GENERAL_EXTRAS, saveStatus = WriteStatus.Saving),
+        )
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun loading() = GeneralFrame(ExtrasEditorUiState.Loading)
+    fun loading() = GeneralFrame(EditorState.Loading)
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun failed() = GeneralFrame(ExtrasEditorUiState.Error(SeerrError.Server))
+    fun failed() = GeneralFrame(EditorState.Failed(ServerFailure.ServerError))
 }
 
 class UserPasswordScreenshotTest {
@@ -427,14 +429,14 @@ private fun IndexFrame(state: UserSettingsUiState) =
 
 private val GENERAL_EXTRAS = UserGeneralExtras(serverDefaults = ServerDiscoverDefaults(region = "GB"))
 
-private fun settledGeneral(form: GeneralSettings) = ExtrasEditorUiState.Ready(draft = form, saved = form, extras = GENERAL_EXTRAS)
+private fun settledGeneral(form: GeneralSettings) = EditorState.Ready(draft = form, saved = form, extras = GENERAL_EXTRAS)
 
 @Composable
 private fun GeneralFrame(
-    state: ExtrasEditorUiState<GeneralSettings, UserGeneralExtras>,
+    state: EditorState<GeneralSettings, UserGeneralExtras>,
     extras: UserGeneralExtras? = null,
 ) = GeneralSettingsScreen(
-    state = if (extras != null && state is ExtrasEditorUiState.Ready) state.copy(extras = extras) else state,
+    state = if (extras != null && state is EditorState.Ready) state.copy(extras = extras) else state,
     events = emptyFlow(),
     actions = noActions(),
 )

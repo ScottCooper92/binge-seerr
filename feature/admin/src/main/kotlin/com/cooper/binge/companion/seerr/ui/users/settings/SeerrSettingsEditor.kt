@@ -57,10 +57,12 @@ abstract class SettingsEditorViewModel<T, X>(
     initialExtras: X,
     dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
+    reporting: WriteReporting,
 ) : ViewModel() {
     private val page = PageEvents()
 
-    private val editor = seerrSettingsEditor(initialExtras, viewModelScope, appScope, dispatcher, ::load, ::write, ::canSave)
+    private val editor =
+        seerrSettingsEditor(initialExtras, viewModelScope, appScope, dispatcher, ::load, reporting.around(::write), ::canSave)
 
     /** What the screen shows: the editor's own state. */
     val state: StateFlow<EditorState<T, X>> = editor.state

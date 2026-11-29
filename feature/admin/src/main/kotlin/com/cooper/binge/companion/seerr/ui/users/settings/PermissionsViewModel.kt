@@ -37,7 +37,12 @@ class PermissionsViewModel
         @ApplicationScope appScope: CoroutineScope,
         @Assisted private val userId: Int,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SettingsEditorViewModel<PermissionSettings, Unit>(Unit, dispatcher, appScope) {
+    ) : SettingsEditorViewModel<PermissionSettings, Unit>(
+            Unit,
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "user_permissions_save"),
+        ) {
         init {
             reload()
         }
