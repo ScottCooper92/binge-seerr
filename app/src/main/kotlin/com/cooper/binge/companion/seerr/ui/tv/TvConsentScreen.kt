@@ -18,7 +18,7 @@ import com.binge.designsystem.tv.template.TvPageHosting
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.consent.ConsentViewModel
 import com.cooper.homelab.core.telemetry.AnalyticsConsent
-import com.cooper.homelab.core.uiandroid.R as CoreR
+import com.cooper.homelab.core.uiglue.R as GlueR
 
 /** The phone's consent gate on a television: the same question, before setup and Home. */
 @Composable
@@ -51,14 +51,14 @@ internal fun TvConsentScreen(
     TvDecisionPage(
         copy =
             DecisionCopy(
-                title = stringResource(CoreR.string.consent_title),
-                subtitle = stringResource(CoreR.string.consent_subtitle),
-                kicker = stringResource(CoreR.string.consent_kicker),
+                title = stringResource(GlueR.string.consent_title),
+                subtitle = stringResource(GlueR.string.consent_subtitle),
+                kicker = stringResource(GlueR.string.consent_kicker),
                 note = stringResource(R.string.tv_consent_reassurance),
             ),
         points = tvConsentPoints(),
-        accept = ScreenAction(stringResource(CoreR.string.consent_accept), onClick = { onChoice(true) }),
-        decline = ScreenAction(stringResource(CoreR.string.consent_decline), onClick = { onChoice(false) }),
+        accept = ScreenAction(stringResource(GlueR.string.consent_accept), onClick = { onChoice(true) }),
+        decline = ScreenAction(stringResource(GlueR.string.consent_decline), onClick = { onChoice(false) }),
         modifier = modifier,
         // A gate before setup and Home, so the page places its own first focus on Share.
         hosting = TvPageHosting.PreShell,
@@ -74,13 +74,13 @@ private fun tvConsentPoints(): List<DecisionPoint> =
     listOf(
         DecisionPoint(
             Icons.Filled.BarChart,
-            stringResource(CoreR.string.consent_point_shared_title),
-            stringResource(CoreR.string.consent_point_shared_detail),
+            stringResource(GlueR.string.consent_point_shared_title),
+            stringResource(GlueR.string.consent_point_shared_detail),
         ),
         DecisionPoint(
             Icons.Filled.VisibilityOff,
-            stringResource(CoreR.string.consent_point_never_title),
-            stringResource(CoreR.string.consent_point_never_detail),
+            stringResource(GlueR.string.consent_point_never_title),
+            stringResource(GlueR.string.consent_point_never_detail),
         ),
         DecisionPoint(
             Icons.Filled.ToggleOff,

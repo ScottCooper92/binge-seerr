@@ -10,7 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
-import com.cooper.homelab.core.uiandroid.R as CoreR
+import com.cooper.homelab.core.uiglue.R as GlueR
 
 /**
  * A screen's failure for a server Android will not let this app reach reads as the hub does: the same words and Allow,
@@ -27,7 +27,7 @@ class LocalNetworkDeniedScreenTest {
 
         rule.onNode(hasText(string(UiR.string.hub_local_network_headline))).assertExists()
         rule.onNode(hasText(string(UiR.string.hub_local_network_body))).assertExists()
-        rule.onNode(hasText(string(CoreR.string.connect_local_network_allow))).assertExists()
+        rule.onNode(hasText(string(GlueR.string.connect_local_network_allow))).assertExists()
         rule.onNode(hasText(string(UiR.string.action_try_again))).assertDoesNotExist()
     }
 
@@ -35,6 +35,6 @@ class LocalNetworkDeniedScreenTest {
     fun `a failure that is only unreachable still offers to try again`() {
         rule.setContent { SeerrTheme { ErrorScreen(error = SeerrError.Unreachable, onRetry = {}) } }
 
-        rule.onNode(hasText(string(CoreR.string.connect_local_network_allow))).assertDoesNotExist()
+        rule.onNode(hasText(string(GlueR.string.connect_local_network_allow))).assertDoesNotExist()
     }
 }

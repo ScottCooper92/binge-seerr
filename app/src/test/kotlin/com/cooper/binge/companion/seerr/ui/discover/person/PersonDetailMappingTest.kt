@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
-import com.cooper.homelab.core.uiandroid.R as CoreR
+import com.cooper.homelab.core.uiglue.R as GlueR
 
 @RunWith(RobolectricTestRunner::class)
 class PersonDetailMappingTest {
@@ -64,13 +64,13 @@ class PersonDetailMappingTest {
     fun `a server Android will not let this app reach offers Allow in place of Try again`() {
         var allowed = 0
         val allow =
-            AllowLocalNetwork(CoreR.string.connect_local_network_allow, CoreR.string.connect_local_network_allow_short) { allowed++ }
+            AllowLocalNetwork(GlueR.string.connect_local_network_allow, GlueR.string.connect_local_network_allow_short) { allowed++ }
 
         val failed =
             PersonPageUiState.Error(SeerrError.LocalNetworkDenied).toDetailState(resources, Locale.US, allow) as PersonDetailState.Failed
 
         assertFalse(failed.retryable)
-        assertEquals(resources.getString(CoreR.string.connect_local_network_allow), failed.secondary?.label)
+        assertEquals(resources.getString(GlueR.string.connect_local_network_allow), failed.secondary?.label)
         failed.secondary?.onClick?.invoke()
         assertEquals(1, allowed)
     }

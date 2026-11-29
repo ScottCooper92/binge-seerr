@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
-import com.cooper.homelab.core.uiandroid.R as CoreR
+import com.cooper.homelab.core.uiglue.R as GlueR
 
 /** A television page for a server Android will not let this app reach offers Allow, as the hub does, not a retry (#1507). */
 @RunWith(RobolectricTestRunner::class)
@@ -26,7 +26,7 @@ class TvLocalNetworkDeniedTest {
         rule.setContent { BingeTvTheme { TvSeerrErrorPage(error = SeerrError.LocalNetworkDenied, onRetry = {}) } }
 
         rule.onNode(hasText(string(UiR.string.hub_local_network_headline))).assertExists()
-        rule.onNode(hasText(string(CoreR.string.connect_local_network_allow_short))).assertExists()
+        rule.onNode(hasText(string(GlueR.string.connect_local_network_allow_short))).assertExists()
         rule.onNode(hasText(string(UiR.string.action_try_again))).assertDoesNotExist()
     }
 
@@ -42,7 +42,7 @@ class TvLocalNetworkDeniedTest {
             }
         }
 
-        rule.onNode(hasText(string(CoreR.string.connect_local_network_allow_short))).assertExists()
+        rule.onNode(hasText(string(GlueR.string.connect_local_network_allow_short))).assertExists()
         rule.onNode(hasText(string(R.string.tv_list_load_failed))).assertDoesNotExist()
     }
 }
