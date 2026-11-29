@@ -27,6 +27,7 @@ import com.cooper.binge.companion.seerr.ui.settings.server.limitRows
 import com.cooper.binge.companion.seerr.ui.settings.server.regionSettingItem
 import com.cooper.binge.companion.seerr.ui.state.labelRes
 import com.cooper.binge.companion.seerr.ui.users.labelRes
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -38,19 +39,18 @@ import kotlinx.coroutines.flow.Flow
  */
 @Composable
 fun GeneralSettingsScreen(
-    state: ExtrasEditorUiState<GeneralSettings, UserGeneralExtras>,
-    events: Flow<EditorEvent>,
+    state: EditorState<GeneralSettings, UserGeneralExtras>,
+    events: Flow<PageEvent>,
     actions: EditorActions<GeneralSettings>,
     onLoadList: (ServerList) -> Unit = {},
 ) {
-    val extras = (state as? ExtrasEditorUiState.Ready<GeneralSettings, UserGeneralExtras>)?.extras ?: UserGeneralExtras()
-    EditorPage(
+    val extras = (state as? EditorState.Ready<GeneralSettings, UserGeneralExtras>)?.extras ?: UserGeneralExtras()
+    SettingsEditorPage(
         title = stringResource(R.string.user_settings_page_general),
-        state = state.toEditorUiState(),
+        state = state,
         events = events,
         actions = actions,
         canSave = { it.valid },
-        saveAsMade = true,
     ) { draft, enabled ->
         ProfileGroup(draft, extras, enabled, actions)
         DiscoverGroup(draft, extras, enabled, onLoadList, actions)

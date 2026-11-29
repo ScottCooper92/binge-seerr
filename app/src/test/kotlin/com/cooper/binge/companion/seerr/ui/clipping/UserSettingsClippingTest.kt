@@ -7,7 +7,6 @@ import com.cooper.binge.companion.seerr.ui.users.UserOrigin
 import com.cooper.binge.companion.seerr.ui.users.settings.AgentField
 import com.cooper.binge.companion.seerr.ui.users.settings.AgentSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettingsScreen
 import com.cooper.binge.companion.seerr.ui.users.settings.LinkedAccount
@@ -114,7 +113,7 @@ class UserSettingsClippingTest {
             )
         GeneralSettingsScreen(
             state =
-                ExtrasEditorUiState.Ready(
+                EditorState.Ready(
                     draft = form,
                     saved = form,
                     extras =

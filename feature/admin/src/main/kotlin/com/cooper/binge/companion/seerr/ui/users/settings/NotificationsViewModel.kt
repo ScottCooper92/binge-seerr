@@ -34,7 +34,12 @@ class NotificationsViewModel
         @ApplicationScope appScope: CoroutineScope,
         @Assisted private val userId: Int,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SettingsEditorViewModel<NotificationSettings, Unit>(Unit, dispatcher, appScope) {
+    ) : SettingsEditorViewModel<NotificationSettings, Unit>(
+            Unit,
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "user_notifications_save"),
+        ) {
         init {
             reload()
         }

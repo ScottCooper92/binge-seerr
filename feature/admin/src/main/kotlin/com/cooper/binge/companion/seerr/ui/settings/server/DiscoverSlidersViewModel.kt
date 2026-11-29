@@ -10,6 +10,7 @@ import com.cooper.binge.companion.seerr.notifications.ApplicationScope
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewModel
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,7 +35,12 @@ class DiscoverSlidersViewModel
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         @ApplicationScope appScope: CoroutineScope,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SettingsEditorViewModel<List<DiscoverSlider>, SliderNames>(SliderNames(), dispatcher, appScope) {
+    ) : SettingsEditorViewModel<List<DiscoverSlider>, SliderNames>(
+            SliderNames(),
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "discover_sliders_save"),
+        ) {
         private val names =
             SliderNameLoader(
                 scope = viewModelScope,

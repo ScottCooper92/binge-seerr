@@ -54,7 +54,7 @@ internal fun UserSettingsPageEntry(
                 hiltViewModel<GeneralSettingsViewModel, GeneralSettingsViewModel.Factory>(creationCallback = { factory ->
                     factory.create(userId)
                 })
-            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val state by viewModel.state.collectAsStateWithLifecycle()
             GeneralSettingsScreen(
                 state = state,
                 events = viewModel.events,

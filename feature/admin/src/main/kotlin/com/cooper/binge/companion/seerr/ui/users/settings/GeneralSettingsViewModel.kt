@@ -47,7 +47,7 @@ class GeneralSettingsViewModel
         @Assisted private val userId: Int,
         private val settingsChanges: UserSettingsChanges = UserSettingsChanges(),
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SaveAsMadeEditorWithExtrasViewModel<GeneralSettings, UserGeneralExtras>(
+    ) : SettingsEditorViewModel<GeneralSettings, UserGeneralExtras>(
             UserGeneralExtras(),
             dispatcher,
             appScope,

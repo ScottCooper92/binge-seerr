@@ -9,6 +9,7 @@ import com.cooper.binge.companion.seerr.seerr.permissionScope
 import com.cooper.binge.companion.seerr.ui.users.OWNER_USER_ID
 import com.cooper.binge.companion.seerr.ui.users.settings.PermissionSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewModel
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.binge.companion.seerr.ui.users.settings.lockedFor
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
@@ -32,7 +33,12 @@ class DefaultPermissionsViewModel
         @IoDispatcher dispatcher: CoroutineDispatcher,
         @ApplicationScope appScope: CoroutineScope,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SettingsEditorViewModel<PermissionSettings, Unit>(Unit, dispatcher, appScope) {
+    ) : SettingsEditorViewModel<PermissionSettings, Unit>(
+            Unit,
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "default_permissions_save"),
+        ) {
         init {
             reload()
         }

@@ -10,6 +10,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrMetadataTestResultDto
 import com.cooper.binge.companion.seerr.seerr.peekedBody
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewModel
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,7 +31,12 @@ class MetadataViewModel
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         @ApplicationScope appScope: CoroutineScope,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SettingsEditorViewModel<MetadataForm, MetadataExtras>(MetadataExtras(), dispatcher, appScope) {
+    ) : SettingsEditorViewModel<MetadataForm, MetadataExtras>(
+            MetadataExtras(),
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "metadata_save"),
+        ) {
         init {
             reload()
         }
