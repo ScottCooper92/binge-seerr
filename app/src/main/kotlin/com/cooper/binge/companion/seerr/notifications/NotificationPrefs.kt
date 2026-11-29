@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** Set by [PollReactor] when the server rejects the saved credentials, cleared by [forgetServer]. */
+/** Set by the shared poll reactor when the server rejects the saved credentials, cleared by [forgetServer]. */
 private val PAUSED_FOR_AUTH_FAILURE = booleanPreferencesKey("paused_for_auth_failure")
 
 /**
@@ -53,8 +53,8 @@ private val WATCHED_REQUEST_IDS = stringSetPreferencesKey("own_requests_watching
  */
 class NotificationPrefs(
     private val dataStore: DataStore<Preferences>,
-    /** Starts a signal's cursor over wherever the cursors are kept; [CursorReset.None] while they are the preferences below. */
-    private val cursorReset: CursorReset = CursorReset.None,
+    /** Starts a signal's cursor over in the shared library's per-server store. */
+    private val cursorReset: CursorReset,
 ) {
     /** The interval is the shared library's. It stores under `poll_interval_minutes`, the key this app always has. */
     private val pollPrefs = PollPrefs(dataStore, DEFAULT_POLL_INTERVAL_MINUTES)
@@ -70,7 +70,7 @@ class NotificationPrefs(
     /**
      * Whether a poll's rejected credentials have paused the schedule. Tracked independently of the
      * credentials themselves so re-entering the same, still-rejected key does not look like a no-op
-     * to [NotificationPlanner]: re-arming the poll needs its own signal, not structural equality.
+     * to the shared planner: re-arming the poll needs its own signal, not structural equality.
      */
     val pausedForAuthFailure: Flow<Boolean> = dataStore.data.map { it[PAUSED_FOR_AUTH_FAILURE] ?: false }.distinctUntilChanged()
 
@@ -108,15 +108,6 @@ class NotificationPrefs(
                 }
             }
         }
-    }
-
-    suspend fun cursor(signal: NotificationSignal): Int? = dataStore.data.first()[signal.cursorKey()]
-
-    suspend fun setCursor(
-        signal: NotificationSignal,
-        id: Int,
-    ) {
-        dataStore.edit { it[signal.cursorKey()] = id }
     }
 
     suspend fun notifiedIds(signal: NotificationSignal): Set<Int>? =
@@ -171,6 +162,7 @@ class NotificationPrefs(
     }
 }
 
+/** Also drops the cursor the app's earlier poll kept in a preference, which nothing reads any more. */
 private fun MutablePreferences.clearDedup(signal: NotificationSignal) {
     remove(signal.cursorKey())
     remove(signal.notifiedKey())

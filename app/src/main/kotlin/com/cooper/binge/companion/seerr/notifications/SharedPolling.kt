@@ -21,18 +21,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import javax.inject.Qualifier
 import com.cooper.homelab.core.notifications.CheckResult as SharedCheckResult
 import com.cooper.homelab.core.notifications.PollOutcome as SharedPollOutcome
 import com.cooper.homelab.core.notifications.PollReactor as SharedPollReactor
-
-/** Marks the one boolean that says whether the poll runs on the shared library's reactor, planner, scheduler and cursor store. */
-@Qualifier
-@Retention(AnnotationRetention.BINARY)
-annotation class SharedPollingEnabled
-
-/** The preference key in the debug overrides file that turns the shared polling off. A shipped build never reads it. */
-internal const val SHARED_POLLING_OVERRIDE = "override_shared_polling"
 
 /** The unique work name the poll has shipped under. WorkManager keeps work by it across updates, so it never changes. */
 internal const val NOTIFICATION_WORK_NAME = "seerr_notifications"
@@ -43,19 +34,6 @@ internal const val FEED_CURSOR_KEY_PREFIX = "feed_cursor"
 /** One run of the poll, as the worker sees it: check, react, and say whether it succeeded or hit a transient failure. */
 interface NotificationPoll {
     suspend fun run(): PollOutcome
-}
-
-/** The poll as it has always run: the checker, then this app's reactor. */
-class LegacyNotificationPoll(
-    private val checker: NotificationsChecker,
-    private val reactor: PollReactor,
-    private val prefs: NotificationPrefs,
-) : NotificationPoll {
-    override suspend fun run(): PollOutcome {
-        val result = checker.check()
-        prefs.setLastRun(System.currentTimeMillis())
-        return reactor.react(result)
-    }
 }
 
 /** The same poll reacting through the shared library's reactor, for the one server this app holds. */
@@ -158,13 +136,6 @@ interface CursorReset {
     suspend fun reset(signal: NotificationSignal)
 
     suspend fun resetAll()
-
-    /** Nothing to reset: the cursors are in [NotificationPrefs], which drops them itself. */
-    object None : CursorReset {
-        override suspend fun reset(signal: NotificationSignal) = Unit
-
-        override suspend fun resetAll() = Unit
-    }
 }
 
 /** [CursorReset] for the shared store. One signal goes with the current user; every server cursor goes when the server changes. */

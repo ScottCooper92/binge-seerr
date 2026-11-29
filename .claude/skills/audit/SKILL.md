@@ -126,7 +126,7 @@ a screen reads the *gate*, not the raw facts. Cross-check `docs/server-compatibi
   `remember {}`; un-hoisted lazy-container state where scroll must survive.
 - **Persistence**: Room schema vs exported schemas and migrations (`SeerrCacheDatabase`); renamed
   pref/store keys without migration; cache staleness (`TitleCache`, `MediaStatusFreshness`).
-- **Notifications**: `NotificationWorker`/`PollReactor` duplicate notifications, channel ids
+- **Notifications**: `NotificationWorker` and the shared poll reactor duplicate notifications, channel ids
   renamed, work not cancelled on sign-out.
 - **Weak spots the coverage figure admits**: `ui/state` and `ui/tv` — read these for logic that no
   test reaches.

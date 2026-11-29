@@ -20,14 +20,18 @@ class NotificationPrefsTest {
     @Test
     fun `every signal is off until turned on, and turning one on drops what it had seen`() =
         runTest {
-            val prefs = NotificationPrefs(PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("p.preferences_pb") })
+            val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("p.preferences_pb") }
+            val prefs = testNotificationPrefs(store)
             assertFalse(prefs.anyEnabled.first())
 
-            prefs.setCursor(NotificationSignal.PendingRequests, 4)
+            store.edit { it[intPreferencesKey("signal_pending_requests_cursor")] = 4 }
             prefs.setNotifiedIds(NotificationSignal.RequestApproved, setOf(1, 2))
             prefs.setEnabled(NotificationSignal.PendingRequests, true)
             assertTrue(prefs.anyEnabled.first())
-            assertNull(prefs.cursor(NotificationSignal.PendingRequests))
+            assertNull(
+                "the cursor the earlier poll kept is dropped",
+                store.data.first()[intPreferencesKey("signal_pending_requests_cursor")],
+            )
             assertEquals(setOf(1, 2), prefs.notifiedIds(NotificationSignal.RequestApproved))
 
             prefs.forgetServer()
@@ -38,7 +42,8 @@ class NotificationPrefsTest {
     @Test
     fun `forgetServer also clears a pause left by a rejected credential`() =
         runTest {
-            val prefs = NotificationPrefs(PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("p.preferences_pb") })
+            val prefs =
+                testNotificationPrefs(PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("p.preferences_pb") })
             assertFalse(prefs.pausedForAuthFailure.first())
 
             prefs.setPausedForAuthFailure(true)
@@ -52,7 +57,7 @@ class NotificationPrefsTest {
     fun `an interval stored before the shared library still reads, and an unknown one falls back`() =
         runTest {
             val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("p.preferences_pb") }
-            val prefs = NotificationPrefs(store)
+            val prefs = testNotificationPrefs(store)
             assertEquals(DEFAULT_POLL_INTERVAL_MINUTES, prefs.pollIntervalMinutes.first())
 
             store.edit { it[intPreferencesKey("poll_interval_minutes")] = 120 }
@@ -67,7 +72,7 @@ class NotificationPrefsTest {
         runTest {
             val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("p.preferences_pb") }
 
-            NotificationPrefs(store).setPollIntervalMinutes(360)
+            testNotificationPrefs(store).setPollIntervalMinutes(360)
 
             assertEquals(360, store.data.first()[intPreferencesKey("poll_interval_minutes")])
         }
