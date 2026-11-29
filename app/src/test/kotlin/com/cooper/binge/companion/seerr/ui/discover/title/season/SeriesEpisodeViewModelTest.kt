@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -20,6 +21,7 @@ private class FakeEpisode(
 ) : SeriesDetailsRepository {
     val seriesReads = mutableListOf<Int>()
     var gate: CompletableDeferred<Unit>? = null
+    val failingSeasons = mutableSetOf<Int>()
 
     override suspend fun series(tmdbId: Int): SeriesDetails {
         seriesReads += tmdbId
@@ -31,10 +33,14 @@ private class FakeEpisode(
         tmdbId: Int,
         seasonNumber: Int,
     ): List<SeasonEpisode> =
-        listOf(
-            SeasonEpisode(1, "Pilot $seasonNumber", "A synopsis.", null, null, null),
-            SeasonEpisode(2, "Second $seasonNumber", null, null, null, null),
-        )
+        if (seasonNumber in failingSeasons) {
+            error("season $seasonNumber failed")
+        } else {
+            listOf(
+                SeasonEpisode(1, "Pilot $seasonNumber", "A synopsis.", null, null, null),
+                SeasonEpisode(2, "Second $seasonNumber", null, null, null, null),
+            )
+        }
 
     override suspend fun extras(tmdbId: Int): TitleExtras = error("not read here")
 
@@ -135,5 +141,37 @@ class SeriesEpisodeViewModelTest {
 
         assertTrue(ready(vm).requestSheetOpen)
         assertTrue(ready(vm).requestSheetFourK)
+    }
+
+    @Test
+    fun `up next is the next episode of the same season`() {
+        val vm = SeriesEpisodeViewModel(FakeEpisode(), 1399, seasonNumber = 2, episodeNumber = 1)
+
+        assertEquals(2, ready(vm).upNext?.seasonNumber)
+        assertEquals("Second 2", ready(vm).upNext?.episode?.name)
+    }
+
+    @Test
+    fun `up next after a season's last episode is the next season's first`() {
+        val vm = SeriesEpisodeViewModel(FakeEpisode(), 1399, seasonNumber = 2, episodeNumber = 2)
+
+        assertEquals(3, ready(vm).upNext?.seasonNumber)
+        assertEquals("Pilot 3", ready(vm).upNext?.episode?.name)
+    }
+
+    @Test
+    fun `the show's last episode has no up next`() {
+        val vm = SeriesEpisodeViewModel(FakeEpisode(), 1399, seasonNumber = 3, episodeNumber = 2)
+
+        assertNull(ready(vm).upNext)
+    }
+
+    @Test
+    fun `a next season that fails to read leaves up next out, not the page`() {
+        val repository = FakeEpisode().apply { failingSeasons += 3 }
+        val vm = SeriesEpisodeViewModel(repository, 1399, seasonNumber = 2, episodeNumber = 2)
+
+        assertNull(ready(vm).upNext)
+        assertEquals("Second 2", ready(vm).episode.name)
     }
 }

@@ -103,7 +103,10 @@ data class SeriesDetails(
             )
 }
 
-/** One episode of a season. [airDate] is a `yyyy-mm-dd` date and null for one the server has none for; [stillUrl] is a full URL. */
+/**
+ * One episode of a season. [airDate] is a `yyyy-mm-dd` date and null for one the server has none for; [stillUrl] is a full URL.
+ * [voteCount] is how many votes [rating] is the average of, null where the server gave none.
+ */
 data class SeasonEpisode(
     val number: Int,
     val name: String,
@@ -111,4 +114,5 @@ data class SeasonEpisode(
     val airDate: String?,
     val stillUrl: String?,
     val rating: Float?,
+    val voteCount: Int? = null,
 )

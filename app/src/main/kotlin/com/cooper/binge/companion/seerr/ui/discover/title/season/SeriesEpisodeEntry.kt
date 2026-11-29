@@ -14,10 +14,11 @@ import com.cooper.binge.companion.seerr.ui.discover.request.messageRes
 @Composable
 internal fun SeriesEpisodeEntry(
     tmdbId: Int,
-    seriesName: String,
     seasonNumber: Int,
     episodeNumber: Int,
     onBack: () -> Unit,
+    onOpenShow: () -> Unit,
+    onOpenEpisode: (seasonNumber: Int, episodeNumber: Int) -> Unit,
 ) {
     val viewModel =
         hiltViewModel<SeriesEpisodeViewModel, SeriesEpisodeViewModel.Factory>(
@@ -35,13 +36,17 @@ internal fun SeriesEpisodeEntry(
         }
     }
     SeriesEpisodeScreen(
-        title = seriesName,
         state = state,
         snackbar = snackbar,
-        onBack = onBack,
-        onRetry = viewModel::load,
-        onRequest = viewModel::openRequestSheet,
-        onRequestSheetClose = viewModel::closeRequestSheet,
-        onRequested = viewModel::requested,
+        actions =
+            SeriesEpisodeActions(
+                onBack = onBack,
+                onRetry = viewModel::load,
+                onRequest = viewModel::openRequestSheet,
+                onRequestSheetClose = viewModel::closeRequestSheet,
+                onRequested = viewModel::requested,
+                onOpenShow = onOpenShow,
+                onOpenEpisode = onOpenEpisode,
+            ),
     )
 }

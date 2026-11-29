@@ -298,6 +298,13 @@
     <string name="season_name">Temporada %1$d</string>
     <string name="season_specials">Especiales</string>
     <string name="episode_request_season">Pedir %1$s</string>
+    <string name="episode_page_number">T%1$02d · E%2$02d</string>
+    <string name="episode_page_aired">Emitido</string>
+    <string name="episode_page_up_next">A continuación</string>
+    <string name="episode_page_view_show">Ver serie</string>
+    <string name="episode_fact_show">Serie</string>
+    <string name="episode_fact_season">Temporada</string>
+    <string name="episode_fact_air_date">Fecha de emisión</string>
     <plurals name="season_episodes">
         <item quantity="one">%1$d episodio</item>
         <item quantity="many">%1$d de episodios</item>
