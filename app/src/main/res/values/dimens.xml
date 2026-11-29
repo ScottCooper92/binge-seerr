@@ -11,8 +11,6 @@
     <dimen name="tv_form_field_width">520dp</dimen>
     <!-- TvCheckboxRow: the box, and its outline -->
     <!-- The television shell: boards, list rows, the action sheet and the list/pane board. -->
-    <dimen name="tv_list_row_poster_width">40dp</dimen>
-    <dimen name="tv_list_row_poster_height">60dp</dimen>
     <dimen name="tv_bug_report_code_size">240dp</dimen>
     <dimen name="tv_poster_chip_size">28dp</dimen>
     <dimen name="tv_poster_chip_icon">18dp</dimen>
@@ -27,7 +25,6 @@
     <dimen name="tv_detail_season_card_width">140dp</dimen>
     <dimen name="tv_detail_download_card_width">260dp</dimen>
     <dimen name="tv_detail_card_height">112dp</dimen>
-    <dimen name="tv_form_top_inset">96dp</dimen>
     <dimen name="tv_form_commit_min_width">200dp</dimen>
     <!-- The sign-in mode tabs sit inside the step's own gutter, so the row adds none: its first tab starts at the fields' edge -->
     <dimen name="setup_mode_tabs_edge_padding">0dp</dimen>
