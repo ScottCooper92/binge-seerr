@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +49,7 @@ fun DiscoverFilterSheet(
     // Whether the sheet is the side sheet, which draws its own Back bar over a pushed page; a bottom sheet draws none, so a page brings its own.
     val expanded = isExpandedLayout()
     val words = if (draft.kind == kind) vocabulary else vocabulary.forOtherKind()
+    LaunchedEffect(Unit) { loads.onOpened() }
     BingeAdaptiveSheet(
         kind = BingeSheetKind.Task,
         onDismissRequest = onDismiss,
@@ -235,11 +237,15 @@ private const val SORT_SECTION = "sort"
 
 private fun TitleKind.contentLabel(): Int = if (this == TitleKind.Series) R.string.grid_content_tv else R.string.grid_content_movies
 
-/** What the sheet asks its view model to load as a page opens or a keyword is typed. */
+/**
+ * What the sheet asks its view model to load as a page opens or a keyword is typed. [onOpened] runs once each time the sheet
+ * opens, so a filter list that failed while the titles loaded is asked for again.
+ */
 class FilterLoads(
     val onProviders: (String) -> Unit,
     val onKeywordQuery: (String) -> Unit,
     val onNameKeywords: (Set<Int>) -> Unit,
+    val onOpened: () -> Unit = {},
 )
 
 /**

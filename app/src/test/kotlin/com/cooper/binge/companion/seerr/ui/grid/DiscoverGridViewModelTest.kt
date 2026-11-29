@@ -51,10 +51,12 @@ class DiscoverGridViewModelTest {
     ) : DiscoverGridRepository {
         val requests = mutableListOf<Pair<GridRequest, Int>>()
         var failGenres = false
+        var genresCalls = 0
 
         override suspend fun canRefine(preset: GridPreset) = refinable
 
         override suspend fun genres(kind: TitleKind): List<FilterOption> {
+            genresCalls++
             if (failGenres) throw IOException("down")
             return listOf(FilterOption("18", "Drama"), FilterOption("35", "Comedy"))
         }
@@ -377,6 +379,37 @@ class DiscoverGridViewModelTest {
             )
         }
     }
+
+    @Test
+    fun `opening the filter sheet asks again for a filter list that failed while the titles loaded`() {
+        grid.failGenres = true
+        runVm { vm ->
+            assertTrue(vm.uiState.value is DiscoverGridUiState.Ready)
+            assertEquals(
+                emptyList<String>(),
+                vm.uiState.value.controls.vocabulary.genres
+                    .map { it.name },
+            )
+            grid.failGenres = false
+            vm.onFilterSheetOpened()
+            advanceUntilIdle()
+            assertEquals(
+                listOf("Drama", "Comedy"),
+                vm.uiState.value.controls.vocabulary.genres
+                    .map { it.name },
+            )
+        }
+    }
+
+    @Test
+    fun `opening the filter sheet when every list loaded asks for nothing again`() =
+        runVm { vm ->
+            val genres = vm.uiState.value.controls.vocabulary.genres
+            vm.onFilterSheetOpened()
+            advanceUntilIdle()
+            assertEquals(genres, vm.uiState.value.controls.vocabulary.genres)
+            assertEquals(1, grid.genresCalls)
+        }
 
     @Test
     fun `opening a card sends it with the server's page`() =
