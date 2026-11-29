@@ -16,7 +16,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.navigation3.runtime.NavKey
+import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
+import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.HomeRoute
 import com.cooper.binge.companion.seerr.ui.ShellRoute
@@ -82,7 +84,7 @@ class DiscoverTabJourneyTest {
     }
 
     @Test
-    fun `a window that is no longer tablet width takes the tab out and lands on the start tab`() {
+    fun `a window that is no longer tablet width takes the tab out and keeps the grid above the start tab`() {
         NavHostActivity.discoveryEnabled = true
         host.connectDemo()
         host.launch(HomeRoute)
@@ -93,7 +95,46 @@ class DiscoverTabJourneyTest {
         host.rotate(PHONE)
 
         host.compose.onAllNodes(hasTestTag("tab_discover")).assertCountEquals(0)
+        awaitFilters()
+        val stack = host.stack()
+        assertEquals("the grid the user was on is pushed above the shell", ShellRoute, stack.first())
+        val grid = stack.last() as DiscoverGridRoute
+        assertEquals(2, stack.size)
+        assertEquals(TitleKind.Movie to GridPreset.Popular, grid.kind to grid.preset)
+        host.back()
         host.awaitShowing(host.string(DiscoverR.string.hubs_browse_all_movies))
+        assertEquals("Back returns to the start tab", listOf<NavKey>(ShellRoute), host.stack())
+    }
+
+    @Test
+    fun `a window that is tablet width again pops the pushed grid and selects the tab`() {
+        NavHostActivity.discoveryEnabled = true
+        host.connectDemo()
+        host.launch(HomeRoute)
+        host.awaitShowing(host.string(DiscoverR.string.hubs_row_recently_added))
+        host.compose.onNodeWithTag("tab_discover").performClick()
+        awaitFilters()
+
+        host.rotate(PHONE)
+        awaitFilters()
+        host.rotate(TABLET)
+
+        host.compose.onNodeWithTag("tab_discover").assertIsDisplayed()
+        awaitFilters()
+        assertEquals("the pushed grid is gone", listOf<NavKey>(ShellRoute), host.stack())
+    }
+
+    @Test
+    fun `a window that stops being tablet width with another tab selected pushes nothing`() {
+        NavHostActivity.discoveryEnabled = true
+        host.connectDemo()
+        host.launch(HomeRoute)
+        host.awaitShowing(host.string(DiscoverR.string.hubs_row_recently_added))
+
+        host.rotate(PHONE)
+
+        host.awaitShowing(host.string(DiscoverR.string.hubs_browse_all_movies))
+        assertEquals(listOf<NavKey>(ShellRoute), host.stack())
     }
 
     @Test
@@ -114,9 +155,8 @@ class DiscoverTabJourneyTest {
         host.awaitShowing(RATED)
 
         host.rotate(PHONE)
-        host.awaitShowing(host.string(DiscoverR.string.hubs_browse_all_movies))
+        host.awaitShowing(RATED)
         host.rotate(TABLET)
-        host.compose.onNodeWithTag("tab_discover").performClick()
 
         host.awaitShowing(RATED)
     }
@@ -172,10 +212,9 @@ class DiscoverTabJourneyTest {
         assertNotEquals("the grid did not scroll, so the test proves nothing", atTop, scrolled)
 
         host.rotate(PHONE)
-        host.awaitShowing(host.string(DiscoverR.string.hubs_browse_all_movies))
+        awaitFilters()
         host.rotate(NARROW_TABLET)
-        host.awaitShowing(host.string(DiscoverR.string.hubs_row_recently_added))
-        host.compose.onNodeWithTag("tab_discover").performClick()
+        host.compose.onNodeWithTag("tab_discover").assertIsDisplayed()
         awaitFilters()
         host.await("the same cards are on screen") { displayedCards() == scrolled }
     }

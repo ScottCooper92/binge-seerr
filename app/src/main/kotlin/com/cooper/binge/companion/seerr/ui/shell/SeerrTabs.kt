@@ -22,6 +22,7 @@ import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.SeerrRoute
+import com.cooper.binge.companion.seerr.ui.ShellRoute
 import com.cooper.binge.companion.seerr.ui.hub.AccountBarState
 import com.cooper.binge.companion.seerr.ui.hub.HubAccount
 import com.cooper.binge.companion.seerr.ui.state.EmptyScreen
@@ -61,6 +62,42 @@ internal fun TabShellState<SeerrTab>.openLink(
 ) {
     appStack.replaceAll(routes)
     show(SeerrTab.Settings)
+}
+
+/**
+ * A window that stops being tablet-width takes Discover out of the bar. A user on the Discover tab stays on the grid they were
+ * on: it is pushed on the app's stack, just above the shell, and the start tab is selected under it, so Back returns to the start
+ * tab as it would on a phone. When the window is wide again the pushed grid is popped and Discover is selected, so its own stack is
+ * the one the user left. Anything the user opened from the grid stays above the shell either way. The grid's filters start again
+ * across the move: its view model belongs to its entry on the stack (#2149).
+ */
+@Composable
+internal fun KeepDiscoverAcrossFold(
+    tabs: TabShellState<SeerrTab>,
+    appStack: NavBackStack<NavKey>,
+) {
+    val discoverShown = showDiscoverTab()
+    // Kept as a stack so it survives the recreate a fold causes.
+    val carried = rememberNavBackStack()
+    LaunchedEffect(discoverShown, tabs.selected) {
+        val shellAt = appStack.indexOfFirst { it is ShellRoute }
+        if (!discoverShown && tabs.selected == SeerrTab.Discover) {
+            val route = tabs.stack(SeerrTab.Discover).lastOrNull()
+            if (route != null && shellAt >= 0) {
+                appStack.add(shellAt + 1, route)
+                carried.clear()
+                carried.add(route)
+            }
+            tabs.show(tabs.startTab)
+        } else if (discoverShown && carried.isNotEmpty()) {
+            val route = carried.single()
+            carried.clear()
+            if (shellAt >= 0 && appStack.getOrNull(shellAt + 1) == route) {
+                appStack.removeAt(shellAt + 1)
+                tabs.show(SeerrTab.Discover)
+            }
+        }
+    }
 }
 
 @Composable
@@ -115,9 +152,6 @@ internal fun SeerrTabShell(
     onReselect: (SeerrTab) -> Unit = {},
     settings: @Composable () -> Unit,
 ) {
-    // A window that stops being tablet-width takes Discover out of the bar: leave it for the start tab.
-    val discoverShown = showDiscoverTab()
-    LaunchedEffect(discoverShown, tabs.selected) { if (!discoverShown && tabs.selected == SeerrTab.Discover) tabs.show(tabs.startTab) }
     TabShell(
         state = tabs,
         items = seerrTabItems((account as? AccountBarState.Ready)?.bar?.account),
