@@ -252,7 +252,9 @@ class UsersViewModel
          * Opens the editor ticked with what every selected user already has: the intersection, never the union, which would
          * offer each user's permissions to all the others (#1007). A permission only some of them have is [BulkEdit.mixed]: it
          * starts unticked, and the save leaves it as each user has it unless it is toggled. Only the bits the server offers are
-         * read: a managed bit the editor hides can't be changed, so it never counts.
+         * read: a managed bit the editor hides can't be changed, so it never counts. Each user's bitmask is read from the server,
+         * as the save reads it, never from the cache: a cached copy can be one of several per sort and out of date, and a user with
+         * no cached row would be left out of the intersection.
          */
         fun startBulkEdit() {
             val ids = selection.value.toList()
@@ -260,13 +262,20 @@ class UsersViewModel
             edit.value = BulkEdit(saving = true)
             val offered = offeredNow().also { offeredAtStart = it }
             viewModelScope.launch(dispatcher) {
-                val held =
-                    store.permissionsFor(ids).values.map { bitmask ->
-                        ManageablePermission.decode(bitmask).filter { it in offered }.toSet()
+                attempt { readPermissions(ids) }
+                    .onSuccess { bitmasks ->
+                        val held =
+                            bitmasks.values.map { bitmask ->
+                                ManageablePermission.decode(bitmask).filter { it in offered }.toSet()
+                            }
+                        val shared = held.reduceOrNull { acc, permissions -> acc intersect permissions }.orEmpty()
+                        val any = held.fold(emptySet<ManageablePermission>()) { acc, permissions -> acc + permissions }
+                        edit.value = BulkEdit(selected = shared, mixed = any - shared)
+                    }.onFailure { failure ->
+                        analytics.operationFailed("user_bulk_permissions", failure, connection)
+                        edit.value = null
+                        eventFlow.emit(UsersEvent.Failed(failure.toSeerrError()))
                     }
-                val shared = held.reduceOrNull { acc, permissions -> acc intersect permissions }.orEmpty()
-                val any = held.fold(emptySet<ManageablePermission>()) { acc, permissions -> acc + permissions }
-                edit.value = BulkEdit(selected = shared, mixed = any - shared)
             }
         }
 
@@ -288,6 +297,12 @@ class UsersViewModel
         /** What the editor offers right now; before the profile is read this is the default scope's rows, not none. */
         private fun offeredNow(): Set<ManageablePermission> = (uiState.value as? UsersUiState.Ready)?.offered?.toSet().orEmpty()
 
+        /** Each of [ids]' raw permission bitmask as the server has it now. */
+        private suspend fun readPermissions(ids: List<Int>): Map<Int, Int> {
+            val api = connection.api()
+            return ids.associateWith { id -> api.user(id).permissions ?: error("No permissions for user $id") }
+        }
+
         fun cancelBulkEdit() {
             if (edit.value?.saving != true) edit.value = null
         }
@@ -303,8 +318,7 @@ class UsersViewModel
                 attempt {
                     // The baseline is each user's bitmask read from the server now, never the cache, which a refresh
                     // can have emptied or an older sort can have left stale. Only toggled bits change it (#1007).
-                    val api = connection.api()
-                    val baselines = ids.associateWith { id -> api.user(id).permissions ?: error("No permissions for user $id") }
+                    val baselines = readPermissions(ids)
                     val touched = current.touched.filter { it in offered }.toSet()
                     val results =
                         ids
