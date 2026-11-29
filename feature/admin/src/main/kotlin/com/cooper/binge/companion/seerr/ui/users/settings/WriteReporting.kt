@@ -23,7 +23,7 @@ class WriteReporting(
 
 /**
  * Counts a page's failed write under [operation], one of this app's fixed names. What `operationFailed` leaves out (a dead session,
- * a network failure, a refusal the server meant) records nothing.
+ * a network failure, a cancellation) records nothing.
  */
 fun WriteReporting(
     analytics: Analytics,
