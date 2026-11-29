@@ -2,9 +2,9 @@ name: People popularity breakpoints
 
 # TMDB gives a person a popularity number with no documented scale (a household name is about 12,
 # most people are under 0.1). The app names a tier by comparing a person's number against percentile
-# breakpoints, and this keeps those breakpoints current: once a month it reads TMDB's daily person
+# breakpoints (top 10%, 5%, 1%, 0.1%, 0.01%), and this keeps those breakpoints current: once a month it reads TMDB's daily person
 # export, works out the percentiles, and writes them to the Remote Config parameter
-# `people_popularity_breakpoints` as JSON, e.g. {"p50":0.04,"p90":0.16,"p99":0.64,"p999":1.84,"p9999":4.26}.
+# `people_popularity_breakpoints` as JSON, e.g. {"p90":0.16,"p95":0.26,"p99":0.64,"p999":1.84,"p9999":4.26}.
 #
 # Remote Config has no draft for API writes, so a real run is live at once. The script refuses a
 # short export, a flat or unordered result, and any breakpoint that moved more than 3x since the

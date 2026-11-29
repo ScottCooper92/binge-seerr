@@ -4,9 +4,9 @@
 Reads the export (newline-delimited JSON, optionally gzipped) and prints one line of JSON, the
 Remote Config value for `people_popularity_breakpoints`:
 
-    {"p50":0.03,"p90":0.14,"p99":0.6,"p999":1.7,"p9999":6.1}
+    {"p90":0.16,"p95":0.26,"p99":0.64,"p999":1.84,"p9999":4.26}
 
-The app compares a person's popularity against these to name a tier. TMDB publishes no scale for
+The app compares a person's popularity against these to find the top 10%, 5%, 1%, 0.1% or 0.01%. TMDB publishes no scale for
 the number, so the scale is read from the data. Most people sit near zero (about a seventh score
 exactly zero), so the breakpoints are over everyone with a score above zero, adults excluded, and
 the top tiers are the ones that mean something.
@@ -21,7 +21,7 @@ import json
 import sys
 
 # The quantile for each key; the keys are plain identifiers so they work as JSON names in the app.
-KEYS = {"p50": 0.5, "p90": 0.9, "p99": 0.99, "p999": 0.999, "p9999": 0.9999}
+KEYS = {"p90": 0.9, "p95": 0.95, "p99": 0.99, "p999": 0.999, "p9999": 0.9999}
 
 MIN_PEOPLE = 1_000_000
 
