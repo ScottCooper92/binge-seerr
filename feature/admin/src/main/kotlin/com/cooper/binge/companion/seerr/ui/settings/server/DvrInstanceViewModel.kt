@@ -12,6 +12,7 @@ import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.users.settings.CommitFormViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SavedDraft
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.CrashBreadcrumbs
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
@@ -44,6 +45,7 @@ class DvrInstanceViewModel
     ) : CommitFormViewModel<DvrForm, DvrExtras>(
             DvrExtras(),
             dispatcher,
+            WriteReporting(analytics, connection, "dvr_instance_save"),
             // A long form, kept across the process being killed (#1026). The API key is not kept: the record's goes back in.
             SavedDraft(
                 savedState,

@@ -26,7 +26,7 @@ class PasswordViewModel
         @IoDispatcher dispatcher: CoroutineDispatcher,
         @Assisted private val userId: Int,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : CommitFormViewModel<PasswordSettings, Unit>(Unit, dispatcher) {
+    ) : CommitFormViewModel<PasswordSettings, Unit>(Unit, dispatcher, WriteReporting(analytics, connection, "user_password_save")) {
         init {
             reload()
         }

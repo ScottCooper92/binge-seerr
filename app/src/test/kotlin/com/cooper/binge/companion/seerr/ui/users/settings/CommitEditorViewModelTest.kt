@@ -30,7 +30,7 @@ private class MemoryKeeper(
 private class StringEditorViewModel(
     dispatcher: CoroutineDispatcher,
     keeper: DraftKeeper<String>? = null,
-) : CommitEditorViewModel<String>(dispatcher, keeper) {
+) : CommitEditorViewModel<String>(dispatcher, WriteReporting {}, keeper) {
     var server = "saved"
     var failure: Throwable? = null
     val writes = mutableListOf<String>()

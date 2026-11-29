@@ -17,6 +17,7 @@ import com.cooper.binge.companion.seerr.telemetry.operationFailed
 import com.cooper.binge.companion.seerr.ui.users.settings.CommitFormViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SavedDraft
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.foundation.ServerFailure
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
@@ -51,6 +52,7 @@ class MediaServerViewModel
     ) : CommitFormViewModel<MediaServerForm, MediaServerExtras>(
             MediaServerExtras(),
             dispatcher,
+            WriteReporting(analytics, connection, "media_server_save"),
             // A connection form, kept across the process being killed (#1246). The API key is not kept: the record's goes back
             // in. A draft of another media server's kind is dropped, since the server's kind is read, not chosen.
             SavedDraft(
@@ -96,7 +98,6 @@ class MediaServerViewModel
         override suspend fun write(draft: MediaServerForm): MediaServerForm =
             attempt { send(draft) }
                 .onFailure {
-                    analytics.operationFailed("media_server_save", it, connection)
                     if (it.isMediaServerUnreachable()) notify(PageEvent.Failed.from(it))
                 }.getOrThrow()
 

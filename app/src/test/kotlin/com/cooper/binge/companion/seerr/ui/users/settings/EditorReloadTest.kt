@@ -25,7 +25,7 @@ import retrofit2.Response
 private class NumberEditorViewModel(
     dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
-) : DualModeEditorViewModel<Int, Unit>(Unit, dispatcher, appScope) {
+) : DualModeEditorViewModel<Int, Unit>(Unit, dispatcher, appScope, WriteReporting {}) {
     var server = 0
     val writes = mutableListOf<CompletableDeferred<Unit>>()
 

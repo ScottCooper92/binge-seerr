@@ -14,6 +14,7 @@ import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.users.settings.DualModeEditorViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SavedDraft
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.CrashBreadcrumbs
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
@@ -59,6 +60,7 @@ class OverrideRuleViewModel
             dispatcher,
             // An existing rule saves as it changes, on the application's scope (#930).
             appScope.takeIf { id != null },
+            WriteReporting(analytics, connection, "override_rule_save"),
             // A new rule's form, kept across the process being killed (#1246). It holds no credential. An existing rule has no
             // unsaved draft to keep.
             SavedDraft(savedState, serializer<OverrideRuleForm>()).takeIf { id == null },

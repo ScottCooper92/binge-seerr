@@ -29,6 +29,7 @@ abstract class SaveAsMadeEditorWithExtrasViewModel<T, X>(
     initialExtras: X,
     private val dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
+    reporting: WriteReporting,
 ) : ViewModel() {
     /** The throwable [classify] last read, for the refusal that follows it: the library's failure keeps no exception. */
     @Volatile private var lastFailure: Throwable? = null
@@ -46,7 +47,7 @@ abstract class SaveAsMadeEditorWithExtrasViewModel<T, X>(
             appScope = appScope,
             dispatcher = dispatcher,
             load = { attempt { load() }.onFailure { lastLoadFailure = it }.getOrThrow() },
-            write = ::write,
+            write = reporting.around(::write),
             classify = { failure ->
                 lastFailure = failure
                 failure.toEngineFailure()

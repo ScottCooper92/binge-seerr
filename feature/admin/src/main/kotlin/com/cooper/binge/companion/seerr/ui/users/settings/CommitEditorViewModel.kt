@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
  */
 abstract class CommitEditorViewModel<T>(
     private val dispatcher: CoroutineDispatcher,
+    reporting: WriteReporting,
     draftKeeper: DraftKeeper<T>? = null,
 ) : ViewModel() {
     /** The throwable [CommitForm]'s classifier last read, for the failure that follows it: the library's failure keeps no exception. */
@@ -40,7 +41,7 @@ abstract class CommitEditorViewModel<T>(
             scope = viewModelScope,
             dispatcher = dispatcher,
             load = { attempt { load() }.onFailure { lastLoadFailure = it }.getOrThrow() },
-            write = ::write,
+            write = reporting.around(::write),
             classify = { failure ->
                 lastFailure = failure
                 failure.toEngineFailure()
