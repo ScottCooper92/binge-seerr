@@ -644,6 +644,38 @@ class SharedSetupViewModelTest {
             assertNull(vm.awaitSignIn { it.form.apiKey == "typed" }.error)
         }
 
+    @Test
+    fun `selecting a mode and typing into a field reach the form one change at a time`() =
+        runTest {
+            val vm = viewModel()
+            vm.read("""{"version":"2.0.0"}""", """{"mediaServerType":2,"localLogin":true}""")
+
+            vm.selectMode(SeerrSignInMode.Local)
+            vm.editField(FIELD_EMAIL, "s@example.com")
+            vm.editField(FIELD_PASSWORD, "pw")
+
+            val form = vm.awaitSignIn { it.form.password == "pw" }.form
+            assertEquals(SeerrSignInMode.Local, form.mode)
+            assertEquals("s@example.com", form.email)
+            assertEquals("", form.apiKey)
+        }
+
+    @Test
+    fun `typing into a field clears the error the last attempt left`() =
+        runTest {
+            val vm = viewModel()
+            vm.read("""{"version":"3.0.0"}""", """{"mediaServerType":2}""")
+            vm.selectMode(SeerrSignInMode.ApiKey)
+            vm.editField(FIELD_API_KEY, "bad")
+            seerr.enqueue(FakeResponse(code = 401))
+            vm.connect()
+            assertEquals(SetupError.Rejected, vm.awaitSignIn { it.error != null }.error)
+
+            vm.editField(FIELD_API_KEY, "better")
+
+            assertNull(vm.awaitSignIn { it.form.apiKey == "better" }.error)
+        }
+
     private fun json(
         body: String,
         headers: okhttp3.Headers = headersOf(),

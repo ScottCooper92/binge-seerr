@@ -1,11 +1,16 @@
 package com.cooper.binge.companion.seerr.ui
 
+import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
+
 /** Everything the setup screen can ask of its ViewModel, in one place so the entry stays a wiring. */
 class SetupActions(
     val onEditAddress: (String) -> Unit,
     val onInspect: () -> Unit,
     val onChangeServer: () -> Unit,
-    val onEditForm: (SignInForm.() -> SignInForm) -> Unit,
+    /** Picks the sign-in method the form shows. */
+    val onSelectMode: (SeerrSignInMode) -> Unit,
+    /** Types [value] into the field named by the id (`FIELD_*`) of the sign-in form. */
+    val onEditField: (id: String, value: String) -> Unit,
     val onConnect: () -> Unit,
     val onPlexLaunched: () -> Unit,
     val onCancelLink: () -> Unit,
@@ -30,3 +35,16 @@ class SetupActions(
     /** Reads a server again that said it was not set up. Defaulted: only that state offers it. */
     val onCheckAgain: () -> Unit = {},
 )
+
+/**
+ * Runs [transform] on [current], the form the page is showing, and sends the mode and each field it changed through the actions, so a
+ * page that edits the form as a value still reaches the machine one change at a time.
+ */
+internal fun SetupActions.editForm(
+    current: SignInForm,
+    transform: SignInForm.() -> SignInForm,
+) {
+    val after = current.transform()
+    if (after.mode != current.mode) onSelectMode(after.mode)
+    SIGN_IN_FIELD_IDS.forEach { id -> if (after.field(id) != current.field(id)) onEditField(id, after.field(id)) }
+}

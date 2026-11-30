@@ -81,6 +81,21 @@ internal fun ConnectState<SetupServer>.toSetupUiState(
         ConnectState.Connected -> saved?.let { SetupUiState.Connected(it) } ?: SetupUiState.Loading
     }
 
+/** The ids of the sign-in form's fields, in the order the screens' form keeps them. */
+internal val SIGN_IN_FIELD_IDS = listOf(FIELD_API_KEY, FIELD_USERNAME, FIELD_EMAIL, FIELD_PASSWORD)
+
+/** [this] with field [id] set to [value]. */
+internal fun SignInForm.withField(
+    id: String,
+    value: String,
+): SignInForm =
+    when (id) {
+        FIELD_API_KEY -> copy(apiKey = value)
+        FIELD_USERNAME -> copy(username = value)
+        FIELD_EMAIL -> copy(email = value)
+        else -> copy(password = value)
+    }
+
 /** What field [id] holds, as the screens' form keeps it. */
 internal fun SignInForm.field(id: String): String =
     when (id) {
@@ -106,7 +121,8 @@ internal fun SharedSetupViewModel.actions(
         onInspect = ::inspect,
         onChangeServer = ::changeServer,
         onCheckAgain = ::inspect,
-        onEditForm = ::editForm,
+        onSelectMode = ::selectMode,
+        onEditField = ::editField,
         onConnect = { connect(tv) },
         onPlexLaunched = links::launched,
         onCancelLink = links::cancel,

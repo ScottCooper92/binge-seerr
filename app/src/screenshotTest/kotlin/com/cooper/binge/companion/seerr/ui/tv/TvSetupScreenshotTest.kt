@@ -291,4 +291,4 @@ class TvSetupScreenshotTest {
 
 private val ForgotForm = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com", password = "hunter22")
 
-private val ReconnectActions = SetupActions({}, {}, {}, {}, {}, {}, {}, {}, onDisconnect = {})
+private val ReconnectActions = SetupActions({}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, onDisconnect = {})

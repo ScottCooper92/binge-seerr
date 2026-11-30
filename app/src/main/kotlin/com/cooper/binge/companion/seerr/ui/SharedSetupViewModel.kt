@@ -256,6 +256,21 @@ class SharedSetupViewModel
             machine.changeServer()
         }
 
+        /** Picks the sign-in method. A change clears what the last attempt left on the page. */
+        fun selectMode(mode: SeerrSignInMode) {
+            app.update { it.copy(notice = null, handOffRejected = false, resetError = null) }
+            mode.formMode()?.let(machine::selectMode)
+        }
+
+        /** Types [value] into the field [id]. A change clears what the last attempt left on the page. */
+        fun editField(
+            id: String,
+            value: String,
+        ) {
+            app.update { it.copy(notice = null, handOffRejected = false, resetError = null) }
+            machine.editForm { with(id, value) }
+        }
+
         fun editForm(transform: SignInForm.() -> SignInForm) {
             val before =
                 machine.draft.value.form
@@ -263,15 +278,8 @@ class SharedSetupViewModel
             val after = before.transform()
             app.update { it.copy(notice = null, handOffRejected = false, resetError = null) }
             if (after.mode != before.mode) after.mode.formMode()?.let(machine::selectMode)
-            val typed =
-                mapOf(
-                    FIELD_API_KEY to after.apiKey,
-                    FIELD_USERNAME to after.username,
-                    FIELD_EMAIL to after.email,
-                    FIELD_PASSWORD to after.password,
-                )
-            val changed = typed.filter { (id, value) -> value != before.field(id) }
-            if (changed.isNotEmpty()) machine.editForm { changed.entries.fold(this) { form, (id, value) -> form.with(id, value) } }
+            val changed = SIGN_IN_FIELD_IDS.filter { id -> after.field(id) != before.field(id) }
+            if (changed.isNotEmpty()) machine.editForm { changed.fold(this) { form, id -> form.with(id, after.field(id)) } }
         }
 
         /** A sign-in with fields runs on the machine; one with none (Plex, Quick Connect) asks for its code, a short one for a television. */

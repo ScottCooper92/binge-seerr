@@ -34,7 +34,7 @@ import com.cooper.homelab.core.presentation.connect.SignInForm as ConnectForm
  */
 
 /** The setup screens' actions, none of which does anything: a frame is a still. Shared with the screenshot frames. */
-internal val NoSetupActions = SetupActions({}, {}, {}, {}, {}, {}, {}, {})
+internal val NoSetupActions = SetupActions({}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {})
 
 internal val SampleSetupServer =
     SetupServer(

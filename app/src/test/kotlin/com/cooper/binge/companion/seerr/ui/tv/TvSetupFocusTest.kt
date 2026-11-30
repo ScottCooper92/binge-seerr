@@ -34,6 +34,7 @@ import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupServer
 import com.cooper.binge.companion.seerr.ui.SetupUiState
 import com.cooper.binge.companion.seerr.ui.SignInForm
+import com.cooper.binge.companion.seerr.ui.withField
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.isFocusableLeaf
 import com.cooper.binge.companion.seerr.util.string
@@ -62,7 +63,8 @@ class TvSetupFocusTest {
     val composeTestRule = createSeerrKeyboardAndroidComposeRule<ComponentActivity>()
 
     private val edits = mutableListOf<String>()
-    private val formEdits = mutableListOf<SignInForm.() -> SignInForm>()
+    private val selectedModes = mutableListOf<SeerrSignInMode>()
+    private val fieldEdits = mutableListOf<Pair<String, String>>()
     private var inspected = 0
     private var connected = 0
     private var changedServer = 0
@@ -77,7 +79,8 @@ class TvSetupFocusTest {
             onEditAddress = { edits += it },
             onInspect = { inspected++ },
             onChangeServer = { changedServer++ },
-            onEditForm = { formEdits += it },
+            onSelectMode = { selectedModes += it },
+            onEditField = { id, value -> fieldEdits += id to value },
             onConnect = { connected++ },
             onPlexLaunched = {},
             onCancelLink = {
@@ -633,8 +636,8 @@ class TvSetupFocusTest {
         pressUp()
         modeRow(R.string.setup_mode_local).assertIsFocused()
 
-        val applied = formEdits.fold(SignInForm(mode = SeerrSignInMode.ApiKey)) { form, edit -> form.edit() }
-        assertEquals(SeerrSignInMode.Local, applied.mode)
+        assertEquals(listOf(SeerrSignInMode.Local), selectedModes)
+        assertTrue("choosing a method types nothing", fieldEdits.isEmpty())
     }
 
     @Test
@@ -649,7 +652,7 @@ class TvSetupFocusTest {
         modeRow(R.string.setup_mode_api_key).assertIsFocused()
         pressOk()
 
-        assertTrue("re-pressing the chosen mode must not re-commit it", formEdits.isEmpty())
+        assertTrue("re-pressing the chosen mode must not re-commit it", selectedModes.isEmpty() && fieldEdits.isEmpty())
     }
 
     /**
@@ -666,8 +669,7 @@ class TvSetupFocusTest {
             ),
         )
 
-        val applied = formEdits.fold(SignInForm(mode = SeerrSignInMode.Local)) { form, edit -> form.edit() }
-        assertEquals(SeerrSignInMode.ApiKey, applied.mode)
+        assertEquals(listOf(SeerrSignInMode.ApiKey), selectedModes)
     }
 
     /** Every known mode finishes on TV now; a server profile with none recognised is the one thing left to guard. */
@@ -691,7 +693,8 @@ class TvSetupFocusTest {
                     onEditAddress = {},
                     onInspect = {},
                     onChangeServer = {},
-                    onEditForm = { edit -> state = state.copy(form = state.form.edit()) },
+                    onSelectMode = { mode -> state = state.copy(form = state.form.copy(mode = mode)) },
+                    onEditField = { id, value -> state = state.copy(form = state.form.withField(id, value)) },
                     onConnect = { connected++ },
                     onPlexLaunched = {},
                     onCancelLink = {},
