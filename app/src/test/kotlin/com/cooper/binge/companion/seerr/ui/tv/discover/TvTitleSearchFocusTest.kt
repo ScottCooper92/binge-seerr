@@ -5,9 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.isFocusable
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -20,14 +22,12 @@ import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.search.title.SearchType
 import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchUiState
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
-import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /** The Search tab under a real D-pad: a result opens by OK, a failed search offers a focusable Try again, and an empty one says so. */
 @RunWith(RobolectricTestRunner::class)
@@ -64,8 +64,10 @@ class TvTitleSearchFocusTest {
     fun okOnAResultOpensIt() {
         setPage()
 
-        composeTestRule.onNode(hasText("Alpha Film") and isFocusable()).requestFocus()
+        val cell = composeTestRule.onAllNodes(hasText("Alpha Film", substring = true) and isFocusable()).onLast()
+        cell.requestFocus()
         composeTestRule.waitForIdle()
+        cell.assertIsFocused()
         press(Key.DirectionCenter)
 
         assertEquals(listOf("Alpha Film"), opened.map { it.name })
@@ -76,8 +78,10 @@ class TvTitleSearchFocusTest {
         state = TitleSearchUiState.Error("alpha", SeerrError.Unreachable)
         setPage()
 
-        composeTestRule.onNode(hasTextExactly(string(UiR.string.action_try_again)) and isFocusable()).requestFocus()
+        val retry = composeTestRule.onNode(hasText("Try again", substring = true, ignoreCase = true) and isFocusable())
+        retry.requestFocus()
         composeTestRule.waitForIdle()
+        retry.assertIsFocused()
         press(Key.DirectionCenter)
 
         assertEquals(1, retries)
@@ -88,7 +92,7 @@ class TvTitleSearchFocusTest {
         state = TitleSearchUiState.NoResults("zzz", "zzz", SearchType.All)
         setPage()
 
-        composeTestRule.onNode(hasText("zzz", substring = true)).assertExists()
+        composeTestRule.onAllNodes(hasText("zzz", substring = true)).assertCountEquals(2)
     }
 
     private fun press(key: Key) {
