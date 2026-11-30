@@ -19,7 +19,6 @@ import com.cooper.binge.companion.seerr.ui.LinkFlow
 import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupServer
-import com.cooper.binge.companion.seerr.ui.SetupUiState
 import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.issues.commonIssueDetail
@@ -57,6 +56,7 @@ import com.cooper.binge.companion.seerr.ui.tv.settings.PAGE_SETTINGS
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsSheet
 import com.cooper.binge.companion.seerr.ui.tv.settings.groupPage
+import com.cooper.binge.companion.seerr.ui.tv.setupAddress
 import com.cooper.binge.companion.seerr.ui.tv.setupSignIn
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import com.cooper.binge.companion.seerr.util.requestDetail
@@ -126,7 +126,7 @@ class TvPagesClippingTest {
     @Test fun `the quick connect plate at 1_3`() =
         rule.assertNoTvClippingAt(FONT_SCALE_13) {
             TvSetupScreen(
-                state = setupSignIn(form = SignInForm(mode = SeerrSignInMode.QuickConnect), link = LinkFlow.QuickConnect(code = "472913")),
+                ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.QuickConnect), link = LinkFlow.QuickConnect(code = "472913")),
                 actions = NoSetupActions,
             )
         }
@@ -293,15 +293,7 @@ class TvPagesClippingTest {
     @Composable
     private fun SetupAddress() =
         TvSetupScreen(
-            state =
-                SetupUiState.Address(
-                    serverUrl = LONG_ADDRESS,
-                    insecure = true,
-                    isInspecting = false,
-                    error = SetupError.UnreachableNotLocal,
-                    cleartextAllowed = false,
-                    needsLocalNetwork = false,
-                ),
+            ui = setupAddress(serverUrl = LONG_ADDRESS, insecure = true, error = SetupError.UnreachableNotLocal),
             actions = NoSetupActions,
             offerHandOff = true,
         )
@@ -312,8 +304,8 @@ class TvPagesClippingTest {
         error: SetupError? = null,
         notice: SetupNotice? = null,
     ) = TvSetupScreen(
-        state =
-            SetupUiState.SignIn(
+        ui =
+            setupSignIn(
                 server =
                     SetupServer(
                         baseUrl = LONG_ADDRESS,
@@ -332,8 +324,6 @@ class TvPagesClippingTest {
                         password = "hunter2",
                         apiKey = "MTc0NDE1NzQ0MjQyMzFhYzY0",
                     ),
-                isConnecting = false,
-                link = null,
                 error = error,
                 notice = notice,
             ),

@@ -18,7 +18,7 @@ class TvAddressHandOffPlateScreenshotTest {
     @Composable
     fun listening() =
         TvSetupScreen(
-            state = setupAddress().copy(handOff = HAND_OFF_CODE, code = HAND_OFF_CODE),
+            ui = setupAddress().copy(handOff = HAND_OFF_CODE, code = HAND_OFF_CODE),
             actions = NoSetupActions,
             offerHandOff = true,
         )
@@ -27,19 +27,19 @@ class TvAddressHandOffPlateScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun checking() =
-        TvSetupScreen(state = setupAddress().copy(code = HAND_OFF_CODE, isInspecting = true), actions = NoSetupActions, offerHandOff = true)
+        TvSetupScreen(ui = setupAddress(isInspecting = true).copy(code = HAND_OFF_CODE), actions = NoSetupActions, offerHandOff = true)
 
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun foundTheServer() = TvSetupScreen(state = setupSignIn().copy(code = HAND_OFF_CODE), actions = NoSetupActions, offerHandOff = true)
+    fun foundTheServer() = TvSetupScreen(ui = setupSignIn().copy(code = HAND_OFF_CODE), actions = NoSetupActions, offerHandOff = true)
 
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
     fun noLocalNetwork() =
         TvSetupScreen(
-            state = setupAddress().copy(handOff = AddressHandOff.Unavailable(AddressHandOff.Reason.NoLocalNetwork)),
+            ui = setupAddress().copy(handOff = AddressHandOff.Unavailable(AddressHandOff.Reason.NoLocalNetwork)),
             actions = NoSetupActions,
             offerHandOff = true,
         )
@@ -48,7 +48,7 @@ class TvAddressHandOffPlateScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun preparing() = TvSetupScreen(state = setupAddress(), actions = NoSetupActions, offerHandOff = true)
+    fun preparing() = TvSetupScreen(ui = setupAddress(), actions = NoSetupActions, offerHandOff = true)
 
     /** The address the phone sent did not answer: the line under the code is the error. */
     @PreviewTest
@@ -56,7 +56,7 @@ class TvAddressHandOffPlateScreenshotTest {
     @Composable
     fun addressFailed() =
         TvSetupScreen(
-            state = setupAddress(error = SetupError.Unreachable).copy(code = HAND_OFF_CODE),
+            ui = setupAddress(error = SetupError.Unreachable).copy(code = HAND_OFF_CODE),
             actions = NoSetupActions,
             offerHandOff = true,
         )
@@ -67,7 +67,7 @@ class TvAddressHandOffPlateScreenshotTest {
     @Composable
     fun foundOnTv() =
         TvSetupScreen(
-            state =
+            ui =
                 setupSignIn(server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.Plex, SeerrSignInMode.QuickConnect)))
                     .copy(code = HAND_OFF_CODE),
             actions = NoSetupActions,
@@ -79,7 +79,7 @@ class TvAddressHandOffPlateScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun signingIn() =
-        TvSetupScreen(state = setupSignIn(isConnecting = true).copy(code = HAND_OFF_CODE), actions = NoSetupActions, offerHandOff = true)
+        TvSetupScreen(ui = setupSignIn(isConnecting = true).copy(code = HAND_OFF_CODE), actions = NoSetupActions, offerHandOff = true)
 
     /** The server refused the phone's sign-in: the line under the code is the error. */
     @PreviewTest
@@ -87,7 +87,7 @@ class TvAddressHandOffPlateScreenshotTest {
     @Composable
     fun signInFailed() =
         TvSetupScreen(
-            state = setupSignIn(error = SetupError.Rejected).copy(code = HAND_OFF_CODE),
+            ui = setupSignIn(error = SetupError.Rejected).copy(code = HAND_OFF_CODE),
             actions = NoSetupActions,
             offerHandOff = true,
         )
@@ -98,7 +98,7 @@ class TvAddressHandOffPlateScreenshotTest {
     @Composable
     fun couldNotListen() =
         TvSetupScreen(
-            state = setupAddress().copy(handOff = AddressHandOff.Unavailable(AddressHandOff.Reason.CouldNotListen)),
+            ui = setupAddress().copy(handOff = AddressHandOff.Unavailable(AddressHandOff.Reason.CouldNotListen)),
             actions = NoSetupActions,
             offerHandOff = true,
         )
