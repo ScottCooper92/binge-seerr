@@ -13,6 +13,9 @@ import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.formatRanges
 import com.binge.designsystem.formatRelativeOrAbsolute
 import com.binge.designsystem.template.ScreenAction
+import com.binge.designsystem.tv.component.TvPosterCard
+import com.binge.designsystem.tv.template.TvBackdropArtwork
+import com.binge.designsystem.tv.template.TvBackdropCopy
 import com.binge.designsystem.tv.template.TvHubRow
 import com.binge.designsystem.tv.template.TvImmersiveHub
 import com.binge.designsystem.tv.template.TvMessagePage
@@ -24,12 +27,9 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestsUiState
 import com.cooper.binge.companion.seerr.ui.requests.labelRes
 import com.cooper.binge.companion.seerr.ui.requests.statusChip
 import com.cooper.binge.companion.seerr.ui.tv.TV_ROW_ITEM_CAP
-import com.cooper.binge.companion.seerr.ui.tv.TvBackdropArtwork
-import com.cooper.binge.companion.seerr.ui.tv.TvBackdropCopy
 import com.cooper.binge.companion.seerr.ui.tv.TvHubLoading
 import com.cooper.binge.companion.seerr.ui.tv.TvLocalNetworkDeniedPage
 import com.cooper.binge.companion.seerr.ui.tv.TvPagedRows
-import com.cooper.binge.companion.seerr.ui.tv.TvPosterCard
 import com.cooper.binge.companion.seerr.ui.tv.TvRowsFallback
 import com.cooper.binge.companion.seerr.ui.tv.hubFailure
 import com.cooper.binge.companion.seerr.ui.tv.rememberRowsRevealed
