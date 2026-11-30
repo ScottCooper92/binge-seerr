@@ -1,10 +1,9 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -28,7 +27,7 @@ internal fun ColumnScope.TvSetupLinkContent(link: LinkFlow) {
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
-        modifier = Modifier.width(dimensionResource(R.dimen.tv_form_field_width)),
+        modifier = Modifier.fillMaxWidth(),
     )
     // Monospace so a remote-read code cannot be mistaken a character at a time across the room. Set in the page's own
     // colour: the default is dark, which is unreadable here.

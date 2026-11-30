@@ -1,6 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,10 +88,13 @@ class TvSetupFocusTest {
             onCancelHandOff = { cancelledHandOff++ },
         )
 
-    /** The remote came to type: the page lands on the field, and focus alone doesn't raise the keyboard. */
+    /** The page lands on the chosen method (#2628); right reaches the field, and focus alone doesn't raise the keyboard. */
     @Test
-    fun theTypedAddressLandsOnTheFieldWithoutEditingIt() {
+    fun theTypedAddressLandsOnItsMethodAndRightReachesTheFieldWithoutEditingIt() {
         setScreen(address("http://seerr.lan:5055"))
+
+        modeRow(R.string.tv_setup_type_address).assertIsFocused()
+        pressRight()
 
         addressField().assertIsFocused()
         textInput().assertIsNotFocused()
@@ -105,57 +109,68 @@ class TvSetupFocusTest {
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_preparing)).assertIsDisplayed()
     }
 
-    /** The code tab is where the page lands, on its own tab; the address tab is one press along, with nothing to confirm. */
+    /** The code method is where the page lands; the address method is one press down, with nothing to confirm. */
     @Test
-    fun theCodeTabLandsOnItsTabAndRightOpensTheAddressTab() {
+    fun theCodeMethodLandsOnItselfAndDownOpensTheAddressMethod() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
         setScreen(address("").copy(handOff = code, code = code), offerHandOff = true)
 
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_waiting)).assertIsDisplayed()
         tab(R.string.tv_setup_send_from_phone).assertIsFocused()
-        pressRight()
+        pressDown()
 
         assertEquals(1, cancelledHandOff)
         addressField().assertIsDisplayed()
     }
 
-    /** #907: a phone's plain-HTTP public address waits on the opt-in, so the TV leaves its code page for it. */
+    /**
+     * #907: a phone's plain-HTTP public address waits on the opt-in, so the TV leaves its code for the typed address, with
+     * the opt-in in view. The page still lands on the method (#2628), as it does everywhere.
+     */
     @Test
-    fun anAddressFromAPhoneThatNeedsTheOptInLandsOnTheOptIn() {
+    fun anAddressFromAPhoneThatNeedsTheOptInShowsTheOptIn() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
         setScreen(address("http://example.com:5055").copy(insecure = true, received = true, code = code), offerHandOff = true)
 
-        composeTestRule.onNodeWithText(string(R.string.setup_allow_cleartext)).assertIsFocused()
+        modeRow(R.string.tv_setup_type_address).assertIsFocused()
+        composeTestRule.onNodeWithText(string(R.string.setup_allow_cleartext)).assertIsDisplayed()
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_waiting)).assertDoesNotExist()
     }
 
-    /** #1084: any address a phone sent waits for the TV's user, so the page lands on Continue with the address in view. */
+    /** #1084: any address a phone sent waits for the TV's user, with the address in view; Continue is two presses away. */
     @Test
-    fun anAddressFromAPhoneLandsOnContinueAndOkReadsIt() {
+    fun anAddressFromAPhoneWaitsForContinueAndOkReadsIt() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
         setScreen(address("http://192.168.1.10:5055").copy(received = true, code = code), offerHandOff = true)
 
         composeTestRule.onNodeWithText(string(R.string.tv_setup_confirm_sent_address)).assertIsDisplayed()
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_waiting)).assertDoesNotExist()
+        modeRow(R.string.tv_setup_type_address).assertIsFocused()
+        pressRight()
+        pressDown()
         continueButton().assertIsFocused()
         pressOk()
 
         assertEquals(1, inspected)
     }
 
-    /** The typed form is a detour from the code, so Back returns to the code rather than leaving the app. */
+    /** Back always steps back (#2628): the address is the first step, so Back leaves it from any method, not to the code. */
     @Test
-    fun backFromTheTypedAddressReturnsToTheCode() {
+    fun backFromTheTypedAddressLeavesTheStep() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
-        setScreen(address("").copy(handOff = code, code = code), offerHandOff = true)
-        pressRight()
+        var left = 0
+        composeTestRule.setContent {
+            BackHandler { left++ }
+            BingeTvTheme { TvSetupScreen(state = address("").copy(handOff = code, code = code), actions = actions, offerHandOff = true) }
+        }
+        composeTestRule.waitForIdle()
+        pressDown()
         addressField().assertIsDisplayed()
 
         pressBack()
 
-        assertEquals(1, startedHandOff)
-        addressField().assertDoesNotExist()
-        composeTestRule.onNodeWithText(string(R.string.tv_setup_status_waiting)).assertIsDisplayed()
+        assertEquals("Back leaves the address step", 1, left)
+        assertEquals("Back does not go back to the code", 0, startedHandOff)
     }
 
     /** Back from any sign-in tab is one press back to the address, as Change server is; none swallows it or leaves the app. */
@@ -219,11 +234,11 @@ class TvSetupFocusTest {
         )
         assertEquals(0, connected)
 
-        pressRight()
+        pressDown()
         modeRow(R.string.setup_mode_quick_connect).assertIsFocused()
         assertEquals("the code is asked for at once, not after a dwell", 1, connected)
-        pressRight()
-        pressRight()
+        pressDown()
+        pressDown()
         modeRow(R.string.setup_mode_api_key).assertIsFocused()
 
         assertEquals("a sweep across Jellyfin, Quick Connect, Local account and API key mints one code", 1, connected)
@@ -241,6 +256,7 @@ class TvSetupFocusTest {
     fun okOnTheFieldStartsEditingAndTypingReportsEachEdit() {
         setScreen(address(""))
 
+        pressRight()
         pressOk()
         textInput().assertIsFocused()
         textInput().performTextInput("h")
@@ -253,6 +269,7 @@ class TvSetupFocusTest {
     fun okOnAFilledFieldPutsTheCaretAtTheEndSoTypingAppends() {
         setScreen(address("http://seerr.lan"))
 
+        pressRight()
         pressOk()
         textInput().performTextInput("e")
 
@@ -263,6 +280,7 @@ class TvSetupFocusTest {
     fun downFromTheFieldReachesContinueAndOkInspects() {
         setScreen(address("http://seerr.lan:5055"))
 
+        pressRight()
         pressDown()
         continueButton().assertIsFocused()
         pressOk()
@@ -274,20 +292,22 @@ class TvSetupFocusTest {
     fun upFromContinueReachesTheField() {
         setScreen(address("http://seerr.lan:5055"))
 
+        pressRight()
         pressDown()
         pressUp()
 
         addressField().assertIsFocused()
     }
 
-    /** The field is disabled while the address is inspected; when the inspection fails the remote is still on it (#1044). */
+    /** The field is disabled while the address is inspected; when the inspection fails the remote lands on the method (#1044, #2628). */
     @Test
-    fun aFailedInspectionPutsTheRemoteBackOnTheField() {
+    fun aFailedInspectionPutsTheRemoteBackOnTheMethod() {
         var state by mutableStateOf<SetupUiState>(address("http://seerr.lan:5055"))
         composeTestRule.setContent {
             BingeTvTheme { TvSetupScreen(state = state, actions = actions) }
         }
         composeTestRule.waitForIdle()
+        pressRight()
         addressField().assertIsFocused()
 
         state = SetupUiState.Address(serverUrl = "http://seerr.lan:5055", insecure = false, isInspecting = true, error = null)
@@ -296,17 +316,18 @@ class TvSetupFocusTest {
             SetupUiState.Address(serverUrl = "http://seerr.lan:5055", insecure = false, isInspecting = false, error = SetupError.NotSeerr)
         composeTestRule.waitForIdle()
 
-        addressField().assertIsFocused()
+        modeRow(R.string.tv_setup_type_address).assertIsFocused()
     }
 
-    /** Continue cannot hold focus while the address is inspected; after a failure the remote is back on the field (#1044). */
+    /** Continue cannot hold focus while the address is inspected; after a failure the remote is back on the method (#1044). */
     @Test
-    fun aFailedInspectionFromContinuePutsTheRemoteBackOnTheField() {
+    fun aFailedInspectionFromContinuePutsTheRemoteBackOnTheMethod() {
         var state by mutableStateOf<SetupUiState>(address("http://seerr.lan:5055"))
         composeTestRule.setContent {
             BingeTvTheme { TvSetupScreen(state = state, actions = actions) }
         }
         composeTestRule.waitForIdle()
+        pressRight()
         pressDown()
         continueButton().assertIsFocused()
 
@@ -316,7 +337,7 @@ class TvSetupFocusTest {
             SetupUiState.Address(serverUrl = "http://seerr.lan:5055", insecure = false, isInspecting = false, error = SetupError.NotSeerr)
         composeTestRule.waitForIdle()
 
-        addressField().assertIsFocused()
+        modeRow(R.string.tv_setup_type_address).assertIsFocused()
     }
 
     /** A disabled Continue is not a stop: the remote passes it until there is an address to continue with. */
@@ -324,6 +345,7 @@ class TvSetupFocusTest {
     fun anEmptyAddressLeavesContinueOutOfReach() {
         setScreen(address(""))
 
+        pressRight()
         pressDown()
         continueButton().assertIsNotFocused()
         assertEquals("a blank address must not be inspected", 0, inspected)
@@ -446,7 +468,7 @@ class TvSetupFocusTest {
         )
 
         modeRow(R.string.setup_mode_api_key).assertIsFocused()
-        pressDown()
+        pressRight()
         field(R.string.setup_api_key).assertIsFocused()
         pressDown()
         button(R.string.setup_connect).assertIsFocused()
@@ -470,7 +492,7 @@ class TvSetupFocusTest {
         )
 
         modeRow(R.string.setup_mode_local).assertIsFocused()
-        pressDown()
+        pressRight()
         field(AdminR.string.setup_email).assertIsFocused()
         pressDown()
         field(AdminR.string.setup_password).assertIsFocused()
@@ -482,6 +504,25 @@ class TvSetupFocusTest {
 
         assertEquals(1, resetRequests)
         assertEquals(0, connected)
+    }
+
+    /** Left from anywhere in the card comes back to the selected method, not whichever method sits level with it. */
+    @Test
+    fun leftFromTheCardComesBackToTheSelectedMethod() {
+        setScreen(
+            signIn(
+                modes = listOf(SeerrSignInMode.Local, SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.ApiKey),
+                form = SignInForm(mode = SeerrSignInMode.Local, email = "a@example.com", password = "secret"),
+            ),
+        )
+        pressRight()
+        pressDown()
+        pressDown()
+        button(R.string.setup_sign_in).assertIsFocused()
+
+        pressLeft()
+
+        modeRow(R.string.setup_mode_local).assertIsFocused()
     }
 
     @Test
@@ -523,9 +564,9 @@ class TvSetupFocusTest {
         composeTestRule.onAllNodes(hasText(string(R.string.setup_forgot_password))).assertCountEquals(0)
     }
 
-    /** The tabs follow focus, as tabs do: moving onto one selects it, with nothing to press. */
+    /** The methods follow focus, as tabs do: moving onto one selects it, with nothing to press. */
     @Test
-    fun movingAcrossTheTabsSelectsEachOne() {
+    fun movingAcrossTheMethodsSelectsEachOne() {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
@@ -534,7 +575,7 @@ class TvSetupFocusTest {
         )
 
         modeRow(R.string.setup_mode_api_key).assertIsFocused()
-        pressLeft()
+        pressUp()
         modeRow(R.string.setup_mode_local).assertIsFocused()
 
         val applied = formEdits.fold(SignInForm(mode = SeerrSignInMode.ApiKey)) { form, edit -> form.edit() }

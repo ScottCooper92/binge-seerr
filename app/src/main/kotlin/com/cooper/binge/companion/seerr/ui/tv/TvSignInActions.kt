@@ -2,14 +2,18 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.DISABLED_ALPHA
-import com.binge.designsystem.tv.component.TvCompactButton
+import com.binge.designsystem.tv.component.TvButton
+import com.binge.designsystem.tv.component.TvButtonShape
+import com.binge.designsystem.tv.focus.tvEntryFocusGroup
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
@@ -35,16 +39,23 @@ internal fun TvSignInActions(
     state: SetupUiState.SignIn,
     actions: SetupActions,
     initialFocus: TvSetupFocus?,
+    entry: FocusRequester? = null,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_m))) {
-        TvSignInCommit(state, actions, state.canCommit, initialFocus)
+    // Down from the fields lands on the commit, not on whichever button sits nearer the middle of the field above.
+    val commit = remember { FocusRequester() }
+    Row(
+        modifier = Modifier.tvEntryFocusGroup(commit),
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_m)),
+    ) {
+        TvSignInCommit(state, actions, state.canCommit, initialFocus, entry, commit)
         if (state.form.mode == SeerrSignInMode.Local && state.server.canResetPassword) {
             val canReset = state.form.canRequestReset && !state.isConnecting && state.link == null && !state.resetCoolingDown
-            TvCompactButton(
+            TvButton(
                 label = stringResource(R.string.setup_forgot_password),
                 onClick = actions.onRequestPasswordReset,
                 style = TvButtonStyle.Secondary,
                 enabled = canReset,
+                shape = TvButtonShape.Rounded,
                 modifier = Modifier.alpha(if (canReset) 1f else DISABLED_ALPHA),
             )
         }
@@ -58,6 +69,8 @@ private fun TvSignInCommit(
     actions: SetupActions,
     canCommit: Boolean,
     initialFocus: TvSetupFocus?,
+    entry: FocusRequester?,
+    commit: FocusRequester,
 ) {
     val label =
         when {
@@ -66,16 +79,18 @@ private fun TvSignInCommit(
             state.form.mode in CodeModes -> UiR.string.action_try_again
             else -> state.form.mode.submitLabelRes()
         }
-    TvCompactButton(
+    TvButton(
         label = stringResource(label),
         onClick = actions.onConnect,
         style = TvButtonStyle.Primary,
         enabled = canCommit,
+        shape = TvButtonShape.Rounded,
         initiallyFocused = initialFocus == TvSetupFocus.Connect,
-        // Dimmed as a whole, so it can't be read as the outlined button it replaces, and one width for every mode's label.
+        // Dimmed as a whole, so it can't be read as the outlined button it replaces. Its label's width, so Forgot password?
+        // beside it keeps room for its own in the card.
         modifier =
-            Modifier
-                .widthIn(min = dimensionResource(R.dimen.tv_form_commit_min_width))
+            (entry?.let { Modifier.focusRequester(it) } ?: Modifier)
+                .focusRequester(commit)
                 .alpha(if (canCommit) 1f else DISABLED_ALPHA),
     )
 }

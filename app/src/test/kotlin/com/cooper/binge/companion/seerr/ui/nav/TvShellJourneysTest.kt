@@ -79,7 +79,7 @@ class TvShellJourneysTest {
     fun `a link sent while no server is saved waits, and opens its page after the connection`() {
         serveHome()
         host.launch(link = DeepLinks.request(11))
-        host.awaitShowing(host.string(R.string.tv_setup_code_headline))
+        host.awaitShowing(host.string(R.string.tv_setup_address_headline))
         assertFalse("the page opened with no server", host.isShowing(OVERVIEW))
 
         host.saveConnection()
