@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -25,12 +26,11 @@ import com.binge.designsystem.tv.component.TvSideSheetStepFocus
 import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.request.SeasonChoice
-import com.cooper.binge.companion.seerr.ui.discover.request.RequestProblem
-import com.cooper.binge.companion.seerr.ui.discover.request.RequestProblemCause
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetEvent
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetUiState
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetViewModel
+import com.cooper.binge.companion.seerr.ui.discover.request.toDialogMessage
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -86,6 +86,7 @@ private fun ColumnScope.TvRequestForm(
     entryFocus: FocusRequester,
 ) {
     val seasons = state.seasons
+    val resources = LocalContext.current.resources
     TvSideSheetRows {
         if (state.canToggle4k) {
             TvOptionRow(
@@ -105,7 +106,7 @@ private fun ColumnScope.TvRequestForm(
             }
         }
         if (state.quotaSpent) TvSideSheetBody(stringResource(DiscoverR.string.request_sheet_quota_spent))
-        state.problem?.let { TvSideSheetBody(stringResource(it.messageRes())) }
+        state.problem?.let { problem -> TvSideSheetBody(problem.toDialogMessage(resources::getString).body) }
         TvSaveStatus(
             status = if (state.failure != null) SaveStatus.Failed else SaveStatus.Idle,
             onRetry = viewModel::submit,
@@ -136,11 +137,3 @@ private fun TvSeasonRow(
         supportingText = pluralStringResource(AdminR.plurals.request_episodes, season.episodeCount, season.episodeCount),
     )
 }
-
-private fun RequestProblem.messageRes(): Int =
-    when (cause) {
-        RequestProblemCause.Quota -> DiscoverR.string.request_problem_quota
-        RequestProblemCause.NotAllowed -> DiscoverR.string.request_problem_not_allowed
-        RequestProblemCause.Unreachable -> DiscoverR.string.request_problem_unreachable
-        RequestProblemCause.Other -> DiscoverR.string.request_problem_other
-    }

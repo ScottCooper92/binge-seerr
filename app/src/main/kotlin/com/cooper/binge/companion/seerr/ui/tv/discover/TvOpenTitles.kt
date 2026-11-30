@@ -52,8 +52,6 @@ internal class TvOpenTitles(
         if (!closeTop()) otherwise()
     }
 
-    fun clear() = stack.clear()
-
     companion object {
         val Saver =
             listSaver<TvOpenTitles, String>(
