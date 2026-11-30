@@ -15,15 +15,24 @@ internal const val POPULAR_FIRST = 1
 internal const val UPCOMING_FIRST = 101
 private const val CARDS = 4
 
-internal fun movieCard(id: Int) =
+private fun HubTab.kind() = if (this == HubTab.Movies) TitleKind.Movie else TitleKind.Series
+
+private fun HubTab.noun() = if (this == HubTab.Movies) "Movie" else "Show"
+
+private fun HubTab.path() = if (this == HubTab.Movies) "movie" else "tv"
+
+internal fun card(
+    tab: HubTab,
+    id: Int,
+) =
     HubCard(
-        TitleKind.Movie,
+        tab.kind(),
         id,
-        "Movie $id",
+        "${tab.noun()} $id",
         "2024",
         null,
         TitleAvailability.None,
-        "https://server.example/movie/$id",
+        "https://server.example/${tab.path()}/$id",
         7.4f,
         overview = "A washed-up bounty hunter takes one last job, and the job takes the rest of what he had left to lose.",
         backdropUrl = "https://preview.invalid/backdrop-$id.jpg",
@@ -31,33 +40,35 @@ internal fun movieCard(id: Int) =
     )
 
 /** A card whose list gave nothing but its name: no year, score, synopsis, backdrop or genres. */
-internal fun bareCard(id: Int) =
-    HubCard(TitleKind.Movie, id, "Movie $id", null, null, TitleAvailability.None, "https://server.example/movie/$id")
+internal fun bareCard(
+    tab: HubTab,
+    id: Int,
+) = HubCard(tab.kind(), id, "${tab.noun()} $id", null, null, TitleAvailability.None, "https://server.example/${tab.path()}/$id")
 
-internal fun hero() =
+internal fun hero(tab: HubTab = HubTab.Movies) =
     HubHero(
-        TitleKind.Movie,
+        tab.kind(),
         HERO_ID,
-        "Hero Movie",
+        "Hero ${tab.noun()}",
         "https://preview.invalid/backdrop.jpg",
         "2024",
         TitleAvailability.None,
-        "https://server.example/movie/$HERO_ID",
+        "https://server.example/${tab.path()}/$HERO_ID",
         genres = listOf("Drama"),
         rank = 1,
         rating = 8.1f,
     )
 
 /** A hero the trending list gave only a name and a backdrop for. */
-internal fun bareHero() =
+internal fun bareHero(tab: HubTab = HubTab.Movies) =
     HubHero(
-        TitleKind.Movie,
+        tab.kind(),
         HERO_ID,
-        "Hero Movie",
+        "Hero ${tab.noun()}",
         "https://preview.invalid/backdrop.jpg",
         null,
         TitleAvailability.None,
-        "https://server.example/movie/$HERO_ID",
+        "https://server.example/${tab.path()}/$HERO_ID",
     )
 
 /** The server's rows in its order: popular, a genre tile row the television leaves out, then upcoming. [bare] gives every title only its name. */
@@ -65,14 +76,15 @@ internal fun readyState(
     hero: List<HubHero> = listOf(hero()),
     pending: Int = 0,
     bare: Boolean = false,
+    tab: HubTab = HubTab.Movies,
 ): DiscoverHubUiState.Ready {
-    val card: (Int) -> HubCard = if (bare) ::bareCard else ::movieCard
+    val titleCard: (Int) -> HubCard = { if (bare) bareCard(tab, it) else card(tab, it) }
     return DiscoverHubUiState.Ready(
         rows =
             listOf(
-                HubRowUi.Cards(HubRow.Popular(1, null, HubTab.Movies), List(CARDS) { card(POPULAR_FIRST + it) }),
-                HubRowUi.Tiles(HubRow.Genres(2, null, HubTab.Movies), listOf(HubTile(1, "Drama", null))),
-                HubRowUi.Cards(HubRow.Upcoming(3, "Coming soon", HubTab.Movies), List(CARDS) { card(UPCOMING_FIRST + it) }),
+                HubRowUi.Cards(HubRow.Popular(1, null, tab), List(CARDS) { titleCard(POPULAR_FIRST + it) }),
+                HubRowUi.Tiles(HubRow.Genres(2, null, tab), listOf(HubTile(1, "Drama", null))),
+                HubRowUi.Cards(HubRow.Upcoming(3, "Coming soon", tab), List(CARDS) { titleCard(UPCOMING_FIRST + it) }),
             ),
         pending = pending,
         refreshing = false,
