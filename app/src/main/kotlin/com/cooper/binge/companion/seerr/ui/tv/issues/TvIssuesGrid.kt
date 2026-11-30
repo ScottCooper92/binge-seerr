@@ -2,16 +2,16 @@ package com.cooper.binge.companion.seerr.ui.tv.issues
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.binge.designsystem.tv.component.TvPosterCard
+import com.binge.designsystem.tv.template.TvBackdropArtwork
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.issues.IssueCounts
 import com.cooper.binge.companion.seerr.ui.issues.IssueFilter
 import com.cooper.binge.companion.seerr.ui.issues.IssueItem
 import com.cooper.binge.companion.seerr.ui.issues.emptyMessageRes
 import com.cooper.binge.companion.seerr.ui.issues.labelRes
-import com.cooper.binge.companion.seerr.ui.tv.TvBackdropArtwork
 import com.cooper.binge.companion.seerr.ui.tv.TvPagedGridScreen
 import com.cooper.binge.companion.seerr.ui.tv.TvPagedRows
-import com.cooper.binge.companion.seerr.ui.tv.TvPosterCard
 import com.cooper.binge.companion.seerr.ui.requests.labelRes as mediaTypeLabelRes
 
 /**

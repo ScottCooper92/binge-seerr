@@ -192,11 +192,18 @@ class TvMoviesTabFocusTest {
 
     @Test
     fun anEmptyHubSaysSoAndLeavesFocusOnTheBar() {
-        state = DiscoverHubUiState.Empty
         setShell()
+        press(Key.DirectionUp)
+        item(R.string.shell_tab_movies).assertIsFocused()
+
+        state = DiscoverHubUiState.Empty
+        composeTestRule.waitForIdle()
 
         composeTestRule.onNode(hasText(string(DiscoverR.string.hubs_empty_message))).assertExists()
         composeTestRule.onNode(hasText(string(UiR.string.action_try_again))).assertDoesNotExist()
+        item(R.string.shell_tab_movies).assertIsFocused()
+        press(Key.DirectionDown)
+        item(R.string.shell_tab_movies).assertIsFocused()
     }
 
     private fun item(labelRes: Int) = composeTestRule.onNode(hasContentDescription(string(labelRes)))

@@ -13,6 +13,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.binge.designsystem.tv.focus.TvOverlayCloser
+import com.binge.designsystem.tv.nav.TvPageWithOverlay
 import com.cooper.binge.companion.seerr.demo.isDemoOrigin
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.flags.TvDiscoveryEnabled
@@ -91,7 +92,6 @@ internal fun TvConnectedShell(
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
     val content = remember { FocusRequester() }
     TvOverlayHost(stack) {
-        ShellFocusReturn(stack, content)
         TvTabShell(
             tab = tab,
             tabs = tabs,

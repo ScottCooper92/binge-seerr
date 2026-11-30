@@ -73,33 +73,16 @@ class TvOverlayStackTest {
     }
 
     @Test
-    fun theShellOwesFocusOnceAfterItWasCoveredAndNotAfterAPageOverAPage() {
-        val stack = TvOverlayStack()
-        assertFalse("a first showing owes nothing", stack.takeShellFocusOwed())
-
-        stack.open(grid)
-        stack.open(movie)
-
-        assertTrue(stack.takeShellFocusOwed())
-        assertFalse("owed once", stack.takeShellFocusOwed())
-        stack.open(series)
-        assertFalse("a page over a page leaves the shell as it is", stack.takeShellFocusOwed())
-    }
-
-    @Test
-    fun theOpenPagesAndWhatTheShellOwesComeBackAfterTheProcessWasKilled() {
+    fun theOpenPagesComeBackAfterTheProcessWasKilled() {
         val handle = SavedStateHandle()
         val stack = TvOverlayStack(handle)
         stack.open(grid)
         stack.open(movie)
 
         // What the system keeps of the handle across a kill, and nothing of the view model: a new stack reads only that.
-        val restoredHandle = survivingKill(handle)
-        val restored = TvOverlayStack(restoredHandle)
+        val restored = TvOverlayStack(survivingKill(handle))
 
         assertEquals(listOf<Any>(TvShellRoute, grid, movie), restored.backStack.toList())
-        assertTrue("the shell still owes the focus it was covered with", restored.takeShellFocusOwed())
-        assertFalse("and once paid, a second kill does not owe it again", TvOverlayStack(survivingKill(restoredHandle)).shellOwesFocus)
     }
 
     @Test

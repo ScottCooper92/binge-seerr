@@ -2,16 +2,16 @@ package com.cooper.binge.companion.seerr.ui.tv.requests
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.binge.designsystem.tv.component.TvPosterCard
+import com.binge.designsystem.tv.template.TvBackdropArtwork
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.requests.RequestCounts
 import com.cooper.binge.companion.seerr.ui.requests.RequestFilter
 import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.emptyMessageRes
 import com.cooper.binge.companion.seerr.ui.requests.labelRes
-import com.cooper.binge.companion.seerr.ui.tv.TvBackdropArtwork
 import com.cooper.binge.companion.seerr.ui.tv.TvPagedGridScreen
 import com.cooper.binge.companion.seerr.ui.tv.TvPagedRows
-import com.cooper.binge.companion.seerr.ui.tv.TvPosterCard
 
 /** Every request behind one filter's row, as a paged grid; OK on a card opens its detail page. */
 @Composable
