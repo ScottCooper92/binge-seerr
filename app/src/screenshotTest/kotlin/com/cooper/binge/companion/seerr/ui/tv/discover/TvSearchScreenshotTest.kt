@@ -23,12 +23,17 @@ private fun result(
     year: String? = "2024",
 ) = TitleResult(kind, id, "Result $id", year, null, null, null, null, TitleAvailability.None, null)
 
-private fun ready(bare: Boolean = false): TitleSearchUiState.Ready {
+private fun ready(
+    bare: Boolean = false,
+    typed: String = "result",
+    recents: List<String> = emptyList(),
+    trending: Trending = Trending.Loading,
+): TitleSearchUiState.Ready {
     val all =
         listOf(TitleKind.Movie, TitleKind.Series, TitleKind.Person, TitleKind.Movie, TitleKind.Series, TitleKind.Movie)
             .mapIndexed { i, kind -> result(kind, i + 1, year = "2024".takeUnless { bare }) }
     return TitleSearchUiState.Ready(
-        text = "result",
+        text = typed,
         results = all,
         loaded = all.size,
         type = SearchType.All,
@@ -37,7 +42,9 @@ private fun ready(bare: Boolean = false): TitleSearchUiState.Ready {
         hasMore = false,
         appending = false,
         appendFailed = false,
-        query = "result",
+        query = typed,
+        recents = recents,
+        trending = trending,
     )
 }
 
@@ -78,6 +85,27 @@ class TvSearchScreenshotTest {
     @SeerrTvFontScaleScreenPreviews
     @Composable
     fun ResultsLargeText() = Page(ready())
+
+    private fun typing() =
+        ready(
+            typed = "in",
+            recents = listOf("Inception", "Interstellar", "Dune"),
+            trending =
+                Trending.Ready(
+                    listOf(result(TitleKind.Movie, 21).copy(name = "Indiana Jones")),
+                    listOf(result(TitleKind.Series, 22).copy(name = "Industry")),
+                ),
+        )
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun ResultsWithSuggestionsWhileTyping() = Page(typing())
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun ResultsWithSuggestionsWhileTypingLargeText() = Page(typing())
 
     @PreviewTest
     @SeerrTvScreenPreviews

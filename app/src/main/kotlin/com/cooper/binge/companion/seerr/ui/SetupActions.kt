@@ -35,3 +35,16 @@ class SetupActions(
     /** Reads a server again that said it was not set up. Defaulted: only that state offers it. */
     val onCheckAgain: () -> Unit = {},
 )
+
+/**
+ * Runs [transform] on [current], the form the page is showing, and sends the mode and each field it changed through the actions, so a
+ * page that edits the form as a value still reaches the machine one change at a time.
+ */
+internal fun SetupActions.editForm(
+    current: SignInForm,
+    transform: SignInForm.() -> SignInForm,
+) {
+    val after = current.transform()
+    if (after.mode != current.mode) onSelectMode(after.mode)
+    SIGN_IN_FIELD_IDS.forEach { id -> if (after.field(id) != current.field(id)) onEditField(id, after.field(id)) }
+}

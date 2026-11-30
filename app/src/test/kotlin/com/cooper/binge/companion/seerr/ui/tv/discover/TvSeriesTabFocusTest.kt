@@ -26,11 +26,13 @@ import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private val Tabs = listOf(TvTab.Search, TvTab.Tv, TvTab.Requests)
@@ -103,6 +105,15 @@ class TvSeriesTabFocusTest {
     }
 
     @Test
+    fun theHeroAndTheFocusedCardsNamesAreDrawn() {
+        setShell()
+
+        assertTrue("the hero's name", composeTestRule.onAllNodes(hasText("Hero Show")).fetchSemanticsNodes().isNotEmpty())
+        press(Key.DirectionDown)
+        assertTrue("the focused card's name", composeTestRule.onAllNodes(hasText("Show $POPULAR_FIRST")).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
     fun aFailedExtrasReadLeavesTheHeroUsable() {
         extrasFail = true
         setShell()
@@ -143,10 +154,18 @@ class TvSeriesTabFocusTest {
 
     @Test
     fun anEmptyHubSaysSoAndLeavesFocusOnTheBar() {
-        state = DiscoverHubUiState.Empty
         setShell()
+        press(Key.DirectionUp)
+        item(R.string.shell_tab_tv).assertIsFocused()
+
+        state = DiscoverHubUiState.Empty
+        composeTestRule.waitForIdle()
 
         composeTestRule.onNode(hasText(string(DiscoverR.string.hubs_empty_message))).assertExists()
+        composeTestRule.onNode(hasText(string(UiR.string.action_try_again))).assertDoesNotExist()
+        item(R.string.shell_tab_tv).assertIsFocused()
+        press(Key.DirectionDown)
+        item(R.string.shell_tab_tv).assertIsFocused()
     }
 
     private fun item(labelRes: Int) = composeTestRule.onNode(hasContentDescription(string(labelRes)))
