@@ -497,7 +497,13 @@ class TvSettingsSheetFocusTest {
         open(string(AdminR.string.settings_agent_discord))
 
         composeTestRule.onNodeWithText(string(R.string.tv_settings_agent_setup_first)).assertExists()
-        composeTestRule.onNode(hasText(string(AdminR.string.settings_agent_discord)) and isFocusable()).assertDoesNotExist()
+        // A disabled row is dimmed and focusable, and pressing it does nothing.
+        val toggle = composeTestRule.onNode(hasText(string(AdminR.string.settings_agent_discord)) and isFocusable())
+        toggle.assertIsFocused().assert(isSwitch(ToggleableState.Off))
+        press(Key.DirectionCenter)
+
+        assertEquals(emptyList<Boolean>(), agentEnabled)
+        toggle.assert(isSwitch(ToggleableState.Off))
     }
 
     @Test
