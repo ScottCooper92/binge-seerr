@@ -71,12 +71,13 @@ internal fun TvSetupScreen(
         manual = false
         actions.onStartHandOff()
     }
-    // Back from the fallback goes back to the code, as "Scan a QR" does, rather than out of the app.
+    // On the address step, Back from the typed fallback goes back to the code, as "Scan a QR" does, rather than out of the app.
     val typing = manual && offerHandOff && step is ConnectState.Address
     LaunchedEffect(awaitingTv) { if (awaitingTv) manual = true }
     BackHandler(enabled = typing) { scanInstead() }
-    // First-run setup only ([backStepsToAddress]): Back from any sign-in tab is one step back, to the address, as Change server is, and
-    // a waiting code takes the press first. The edit overlay closes on Back and the reconnect page is a root, so neither sets it.
+    // Back from any sign-in tab is one press, with no detour through the phone tab. First-run setup ([backStepsToAddress]) goes back
+    // to the address, as Change server does; where it is off, this screen does not take Back, so the edit overlay's own handler closes
+    // the overlay and the reconnect page, a root, leaves the app.
     BackHandler(enabled = backStepsToAddress && step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
     when (step) {
         // The home swaps to the connected plate on the credentials landing; this is the frame in between.

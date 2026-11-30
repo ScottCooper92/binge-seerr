@@ -198,7 +198,7 @@ class TvSetupFocusTest {
         assertEquals(1, changedServer)
     }
 
-    /** The edit-connection overlay sets no step-back: its own Back closes it in one press, from its sign-in step too. */
+    /** The edit overlay sets no step-back: from a typed tab its own Back closes it once, with no detour through the phone tab. */
     @Test
     fun backOnTheEditOverlaysSignInStepClosesTheOverlay() {
         var closed = 0
@@ -214,6 +214,8 @@ class TvSetupFocusTest {
             }
         }
         composeTestRule.waitForIdle()
+        pressRight()
+        field(AdminR.string.setup_email).assertIsDisplayed()
 
         pressBack()
 
@@ -221,10 +223,12 @@ class TvSetupFocusTest {
         assertEquals(0, changedServer)
     }
 
-    /** The reconnect page is a root with nothing to return to: Back is not consumed by the setup screen. */
+    /** The reconnect page is a root with nothing to return to: Back from a typed tab is not consumed, so it leaves the app. */
     @Test
     fun backOnTheReconnectPageIsNotConsumed() {
-        setScreen(signIn(modes = listOf(SeerrSignInMode.Local)), backStepsToAddress = false)
+        setScreen(signIn(modes = listOf(SeerrSignInMode.Local)), offerHandOff = true, backStepsToAddress = false)
+        pressRight()
+        field(AdminR.string.setup_email).assertIsDisplayed()
 
         pressBack()
 
