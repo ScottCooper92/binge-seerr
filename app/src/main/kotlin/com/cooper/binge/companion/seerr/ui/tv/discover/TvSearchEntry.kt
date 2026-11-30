@@ -13,10 +13,10 @@ import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchViewModel
 /**
  * The Search tab: the phone Search's view model, on its own instance so the two keep their own query. A title's page is not on
  * television for a person or a collection, so a result of those kinds does nothing. A movie or a series opens through
- * [onOpenTitle], which the host does not wire yet, as title navigation is being settled.
+ * [onOpenTitle], the entry the hub cards use. #2903 moves that onto Navigation 3 routes, which changes the host's callback and not this page.
  */
 @Composable
-internal fun TvSearchEntry(onOpenTitle: (TvTitleRef) -> Unit = {}) {
+internal fun TvSearchEntry(onOpenTitle: (TvTitleRef) -> Unit) {
     val model = hiltViewModel<TitleSearchViewModel>(key = TV_SEARCH_KEY)
     val state by model.uiState.collectAsStateWithLifecycle()
     val open by rememberUpdatedState(onOpenTitle)
