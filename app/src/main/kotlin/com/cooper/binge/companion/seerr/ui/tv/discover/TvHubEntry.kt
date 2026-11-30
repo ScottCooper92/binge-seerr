@@ -8,12 +8,21 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.ui.hubs.HubViewModel
 
 /**
- * A discovery tab: the hub the phone's tab of the same kind shows, on its own view model per [tab], so the two load and refresh apart. A
- * title's page is not on television yet, so a card does nothing.
+ * A discovery tab: the hub the phone's tab of the same kind shows, on its own view model per [tab], so the two load and refresh apart. A card
+ * opens its title's page over the shell, through [onOpenTitle].
  */
 @Composable
-internal fun TvHubEntry(tab: HubTab) {
+internal fun TvHubEntry(
+    tab: HubTab,
+    onOpenTitle: (TvTitleRef) -> Unit,
+) {
     val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = "tv-hub-$tab", creationCallback = { it.create(tab) })
     val state by model.uiState.collectAsStateWithLifecycle()
-    TvDiscoverHub(tab = tab, state = state, onRetry = model::refresh, onOpenTitle = {}, loadExtras = model::titleExtras)
+    TvDiscoverHub(
+        tab = tab,
+        state = state,
+        onRetry = model::refresh,
+        onOpenTitle = { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) },
+        loadExtras = model::titleExtras,
+    )
 }
