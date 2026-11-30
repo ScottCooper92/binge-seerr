@@ -122,7 +122,7 @@ internal fun TvConnectedShell(
             } else {
                 tvTitleLayer(titles) ?: destination?.let { detailPage(it, pages[it], onIssueChanged = issuesViewModel::refreshCounts) }
             },
-        onCloseTopLayer = { if (editingConnection) editingConnection = false else titles.closeTopOr { destination?.let(pages::closeDetail) } },
+        onCloseTopLayer = { if (editingConnection) editingConnection = false else titles.closeTopOr { pages.closeDetail(destination) } },
         sheet = { closer -> TvSettingsEntry(onDismissRequest = closer::close, closer = closer, viewModel = settingsViewModel) },
     ) { current ->
         val overlay = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }?.let { tabPages(it, pages, seeAllAccountId = account?.id) }
