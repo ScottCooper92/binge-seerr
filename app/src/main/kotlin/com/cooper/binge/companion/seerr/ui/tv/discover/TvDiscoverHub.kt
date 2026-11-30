@@ -21,7 +21,9 @@ import com.binge.designsystem.tv.template.TvMessagePage
 import com.binge.designsystem.tv.template.TvPageHosting
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
+import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
+import com.cooper.binge.companion.seerr.discover.sliders.HubTile
 import com.cooper.binge.companion.seerr.discover.sliders.titleKind
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
@@ -39,8 +41,10 @@ private const val SLIDER_KEY = "slider-"
  * One discovery hub on television, Movies or TV: a hero, then the server's rows of posters in the server's order, each loading
  * on its own. It is the design system's expanding-rows hub over the phone hub's state, and the hero is the shell's arrival target.
  *
- * Tile rows (genres, studios, networks) are left out: a tile opens a grid television has no page for yet. [loadExtras] reads a focused
- * title's synopsis, length and age rating, once per title. [onOpenTitle] may do nothing until there is a title page.
+ * A tile row (genres, studios, networks) is a row of the same kind, its tiles drawn as the design system's cards, and a tile opens its
+ * filtered grid through [onOpenTile]. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
+ * [onOpenTitle] may do nothing until there is a title page. [overlayOpen] is true while a page the caller drew over the hub is up, and
+ * focus returns to the card the user left when it goes.
  */
 @Composable
 internal fun TvDiscoverHub(
@@ -49,6 +53,8 @@ internal fun TvDiscoverHub(
     onRetry: () -> Unit,
     onOpenTitle: (HubCard) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenTile: (HubRow, HubTile) -> Unit = { _, _ -> },
+    overlayOpen: Boolean = false,
     loadExtras: LoadHubExtras = NoHubExtras,
     initialFocusedKey: String? = null,
 ) {
@@ -68,14 +74,20 @@ internal fun TvDiscoverHub(
                 val rows = tvHubRows(tab, ready)
                 TvExpandingRowsHub(
                     rows = rows,
-                    item = HubCard::toHubItem,
+                    item = TvHubTitle::toHubItem,
                     onItemClick = { id -> ready?.hero?.firstOrNull { it.tmdbId == id }?.let { onOpenTitle(it.toCard()) } },
-                    onRowItemClick = { _, card -> onOpenTitle(card) },
-                    titleExtras = { card -> loadExtras.forTitle(card.kind, card.tmdbId, card.year) },
+                    onRowItemClick = { _, title ->
+                        when (title) {
+                            is TvHubTitle.Card -> onOpenTitle(title.card)
+                            is TvHubTitle.Tile -> onOpenTile(title.row, title.tile)
+                        }
+                    },
+                    titleExtras = { title -> (title as? TvHubTitle.Card)?.card?.let { loadExtras.forTitle(it.kind, it.tmdbId, it.year) } },
                     heroExtras = { hero -> loadExtras.forTitle(tab.titleKind(), hero.id, hero.year) },
                     heroItems = ready?.hero.orEmpty().toHeroItems(),
                     loading = ready == null,
                     takeFocusOnEntry = holdsFocus,
+                    overlayOpen = overlayOpen,
                     initialFocusedKey = initialFocusedKey,
                 )
             }
@@ -91,18 +103,51 @@ internal fun TvDiscoverHub(
 private fun tvHubRows(
     tab: HubTab,
     ready: DiscoverHubUiState.Ready?,
-): List<TvHubRow<HubCard>> {
+): List<TvHubRow<TvHubTitle>> {
     if (ready == null) return emptyList()
-    val cards =
-        ready.rows.filterIsInstance<HubRowUi.Cards>().map { row ->
-            TvHubRow(key = SLIDER_KEY + row.row.sliderId, title = row.row.title(tab), items = row.cards)
+    val loaded =
+        ready.rows.map { row ->
+            val items =
+                when (row) {
+                    is HubRowUi.Cards -> row.cards.map { TvHubTitle.Card(it) }
+                    is HubRowUi.Tiles -> row.tiles.map { TvHubTitle.Tile(row.row, it) }
+                }
+            TvHubRow(key = SLIDER_KEY + row.row.sliderId, title = row.row.title(tab), items = items)
         }
-    val pending = List(ready.pending) { TvHubRow<HubCard>(key = PENDING_KEY + it, title = "", items = emptyList(), isLoading = true) }
-    return cards + pending
+    val pending = List(ready.pending) { TvHubRow<TvHubTitle>(key = PENDING_KEY + it, title = "", items = emptyList(), isLoading = true) }
+    return loaded + pending
 }
 
+/** What a hub row holds: a poster, or a category tile whose OK opens its grid. */
+internal sealed interface TvHubTitle {
+    data class Card(
+        val card: HubCard,
+    ) : TvHubTitle
+
+    data class Tile(
+        val row: HubRow,
+        val tile: HubTile,
+    ) : TvHubTitle
+}
+
+/** A tile as the hub draws it: its name over the genre's backdrop or the company's logo. The key names the row, as ids repeat across kinds. */
+private fun TvHubTitle.Tile.tileItem(): TvHubItem =
+    TvHubItem(
+        key = "tile-${row.sliderId}-${tile.id}",
+        title = tile.name,
+        posterUrl = tile.imageUrl,
+        rating = null,
+        backdropUrl = tile.imageUrl,
+    )
+
+private fun TvHubTitle.toHubItem(): TvHubItem =
+    when (this) {
+        is TvHubTitle.Card -> card.cardItem()
+        is TvHubTitle.Tile -> tileItem()
+    }
+
 /** A card as the hub draws it. Its key names the kind, since a movie and a series can share a TMDB id. */
-private fun HubCard.toHubItem(): TvHubItem =
+private fun HubCard.cardItem(): TvHubItem =
     TvHubItem(
         key = "${kind.name}-$tmdbId",
         title = name,
