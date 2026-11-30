@@ -44,6 +44,11 @@ internal class TvOpenPages(
 
     fun anyOpen(tab: TvDestination): Boolean = tabs[tab]?.anyOpen == true
 
+    /** Closes [tab]'s detail page, leaving a see-all grid under it up. */
+    fun closeDetail(tab: TvDestination) {
+        tabs[tab]?.detailId = null
+    }
+
     fun clear(tab: TvDestination) {
         tabs[tab]?.clear()
     }
