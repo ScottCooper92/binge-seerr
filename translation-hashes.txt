@@ -380,9 +380,9 @@ app:tv_setup_status_signing_in  b2344a820268
 app:tv_setup_status_waiting  3c5ba65f33ad
 app:tv_setup_step_address  da72cec0b18e
 app:tv_setup_step_sign_in  d5ebde772030
-app:tv_setup_try_demo_hint  c52cd8b0ed40
+app:tv_setup_try_demo_hint  4d9e97f8e5ee
 app:tv_setup_type_address  70c6d11652e3
-app:tv_setup_type_address_hint  0cdaefa233dd
+app:tv_setup_type_address_hint  454c0d008c51
 app:tv_sheet_close  7d9eb7acb13e
 app:version_standard  ef6691545d2c
 core/ui:action_try_again  d8b8392e2c54

@@ -417,9 +417,9 @@
     <string name="tv_setup_step_sign_in">Inicio de sesión · Paso 2 de 2</string>
     <string name="tv_setup_address_headline">Conéctate a tu servidor de Seerr</string>
     <string name="tv_setup_address_body">Funciona con Seerr, Jellyseerr y Overseerr. Elige cómo darle la dirección a este televisor.</string>
-    <string name="tv_setup_send_from_phone_hint">Escanea el código. El móvil escribe por ti.</string>
-    <string name="tv_setup_type_address_hint">Con el mando, si el móvil no llega a este televisor.</string>
-    <string name="tv_setup_try_demo_hint">Echa un vistazo con datos de ejemplo. No hace falta servidor.</string>
+    <string name="tv_setup_send_from_phone_hint">Escanea el código. El móvil lo escribe.</string>
+    <string name="tv_setup_type_address_hint">Usa el mando a distancia.</string>
+    <string name="tv_setup_try_demo_hint">Datos de ejemplo, sin servidor.</string>
     <string name="tv_setup_scan_instruction">Escanea con la cámara del móvil o con la app de Seerr y escribe el PIN.</string>
     <string name="tv_setup_demo_preview_description">La pantalla de inicio de la demo, con solicitudes pendientes de aprobación</string>
     <string name="tv_setup_methods_label_address">Elige cómo añadir tu servidor</string>
