@@ -21,6 +21,7 @@ import com.binge.designsystem.tv.component.TvDetailInfoFooterSection
 import com.binge.designsystem.tv.component.TvHeroOverview
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.component.TvSaveStatus
+import com.binge.designsystem.tv.template.TvBackdropArtwork
 import com.binge.designsystem.tv.template.TvDetailPageScope
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetail
@@ -28,7 +29,6 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.labelRes
 import com.cooper.binge.companion.seerr.ui.requests.statusChip
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
-import com.cooper.binge.companion.seerr.ui.tv.TvBackdropArtwork
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 

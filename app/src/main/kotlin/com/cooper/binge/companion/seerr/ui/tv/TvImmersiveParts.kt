@@ -3,14 +3,8 @@ package com.cooper.binge.companion.seerr.ui.tv
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Warning
@@ -21,30 +15,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
-import coil3.compose.AsyncImage
 import com.binge.companion.sdk.attempt
 import com.binge.designsystem.template.ScreenAction
-import com.binge.designsystem.theme.BingeShapes
-import com.binge.designsystem.theme.BingeTheme
-import com.binge.designsystem.tv.focus.tvClickable
-import com.binge.designsystem.tv.focus.tvFocusIndicator
 import com.binge.designsystem.tv.template.TvHubRowFailure
 import com.binge.designsystem.tv.template.TvImmersiveGrid
 import com.binge.designsystem.tv.template.TvImmersiveHubSkeleton
@@ -56,133 +33,6 @@ import com.cooper.binge.companion.seerr.ui.state.messageRes
 import kotlinx.coroutines.delay
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
-
-private const val POSTER_ASPECT_RATIO = 2f / 3f
-private const val CHIP_SCRIM_ALPHA = 0.7f
-
-/** A poster as a focusable card for an immersive hub or grid; the backdrop names it, so there is no caption. */
-@Composable
-internal fun TvPosterCard(
-    title: String,
-    posterUrl: String?,
-    isFocused: Boolean,
-    onFocusChanged: (Boolean) -> Unit,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    badge: (@Composable BoxScope.() -> Unit)? = null,
-) {
-    Box(
-        modifier =
-            modifier
-                .aspectRatio(POSTER_ASPECT_RATIO)
-                .tvFocusIndicator(isFocused = isFocused, shape = BingeShapes.MediaCard)
-                .clip(BingeShapes.MediaCard)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .semantics { contentDescription = title }
-                .tvClickable(onFocusChanged = onFocusChanged, enabled = enabled, onClick = onClick),
-    ) {
-        posterUrl?.let {
-            AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        }
-        badge?.invoke(this)
-    }
-}
-
-/**
- * A small round icon chip for the corner of a poster — a state in a glyph, over a scrim so it reads on any artwork.
- * Place it in [TvPosterCard]'s `badge` slot.
- */
-@Composable
-internal fun BoxScope.TvPosterIconChip(
-    icon: ImageVector,
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier =
-            modifier
-                .align(Alignment.TopEnd)
-                .padding(dimensionResource(R.dimen.tv_poster_chip_inset))
-                .size(dimensionResource(R.dimen.tv_poster_chip_size))
-                .clip(CircleShape)
-                .background(BingeTheme.colors.scrim.copy(alpha = CHIP_SCRIM_ALPHA)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(dimensionResource(R.dimen.tv_poster_chip_icon)),
-        )
-    }
-}
-
-/** The focused title's backdrop, falling back to its poster, then a flat plate. */
-@Composable
-internal fun TvBackdropArtwork(
-    backdropUrl: String?,
-    posterUrl: String?,
-) {
-    val url = backdropUrl ?: posterUrl
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (url != null) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        }
-    }
-}
-
-/** The backdrop's text band: a meta line, the title, a coloured status line and an optional synopsis. */
-@Composable
-internal fun ColumnScope.TvBackdropCopy(
-    meta: String,
-    title: String,
-    status: String,
-    statusColor: Color,
-    synopsis: String?,
-) {
-    Text(
-        text = meta,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-    Text(
-        text = title,
-        style = MaterialTheme.typography.displaySmall,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-    Text(
-        text = status,
-        style = MaterialTheme.typography.titleMedium,
-        color = statusColor,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-    synopsis?.takeIf { it.isNotBlank() }?.let { text ->
-        // The band is a fixed height, so the synopsis takes the lines the rest leaves it, up to two: at a large font the
-        // lines above it grow and it gives one up, rather than running past the band's end.
-        val style = MaterialTheme.typography.bodyMedium
-        BoxWithConstraints(modifier = Modifier.weight(1f, fill = false)) {
-            val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
-            val lines = (maxHeight / lineHeight).toInt().coerceIn(0, SYNOPSIS_LINES)
-            if (lines > 0) {
-                Text(
-                    text = text,
-                    style = style,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = lines,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-private const val SYNOPSIS_LINES = 2
 
 /**
  * A hub row's failure, while its list could not be read and it has nothing to show: the row then says so in its slot,

@@ -14,9 +14,6 @@
     <!-- TvCheckboxRow: the box, and its outline -->
     <!-- The television shell: boards, list rows, the action sheet and the list/pane board. -->
     <dimen name="tv_bug_report_code_size">240dp</dimen>
-    <dimen name="tv_poster_chip_size">28dp</dimen>
-    <dimen name="tv_poster_chip_icon">18dp</dimen>
-    <dimen name="tv_poster_chip_inset">6dp</dimen>
     <dimen name="tv_download_progress_height">6dp</dimen>
     <!-- The hub bar's account action (#1325): the quota ring, its stroke, and the avatar inside it. -->
     <dimen name="hub_account_ring_size">40dp</dimen>
