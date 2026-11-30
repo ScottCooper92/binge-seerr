@@ -1,7 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.tv.material3.MaterialTheme
 import com.cooper.binge.companion.seerr.ui.state.RequestStateTone
