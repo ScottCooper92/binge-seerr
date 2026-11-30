@@ -40,8 +40,8 @@ class DemoHubCardsTest {
         runBlocking {
             apis.anonymous(DEMO_ORIGIN) { api ->
                 val profile = SeerrServerProfile(variant = SeerrVariant.Seerr, version = ServerVersion.of(3, 2, 0))
-                val titles =
-                    SeerrTitleListRepository(api = { api }, profile = { profile }, io = Dispatchers.Unconfined, titles = TitleCache(FakeTitleDao()))
+                val cache = TitleCache(FakeTitleDao())
+                val titles = SeerrTitleListRepository(api = { api }, profile = { profile }, io = Dispatchers.Unconfined, titles = cache)
                 HubCardLoader(titles, Media()).load(HubRow.Popular(1, null, tab))
             }
         }
