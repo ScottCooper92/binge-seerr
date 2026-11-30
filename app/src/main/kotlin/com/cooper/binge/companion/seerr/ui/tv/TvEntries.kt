@@ -33,6 +33,8 @@ import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SettingsViewModel
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvHubEntry
+import com.cooper.binge.companion.seerr.ui.tv.discover.rememberTvOpenTitles
+import com.cooper.binge.companion.seerr.ui.tv.discover.tvTitleLayer
 import com.cooper.binge.companion.seerr.ui.tv.requests.KEY_MY_REQUESTS
 import com.cooper.homelab.core.uiandroid.flags.LocalFlags
 import kotlinx.coroutines.flow.Flow
@@ -88,6 +90,7 @@ internal fun TvConnectedShell(
         sheet,
     ) { analytics.screen((if (sheet) TvDestination.Settings else tab.destination ?: TvDestination.Hub).screenName()) }
     var editingConnection by rememberSaveable { mutableStateOf(false) }
+    val titles = rememberTvOpenTitles()
     val destination = tab.destination
     val content = remember { FocusRequester() }
     TvTabShell(
@@ -117,9 +120,9 @@ internal fun TvConnectedShell(
             if (editingConnection) {
                 { closer -> ScopedViewModels("edit-connection") { TvEditConnectionOverlay(onDone = closer::close) } }
             } else {
-                destination?.let { detailPage(it, pages[it], onIssueChanged = issuesViewModel::refreshCounts) }
+                tvTitleLayer(titles) ?: destination?.let { detailPage(it, pages[it], onIssueChanged = issuesViewModel::refreshCounts) }
             },
-        onCloseTopLayer = { if (editingConnection) editingConnection = false else destination?.let { pages[it].detailId = null } },
+        onCloseTopLayer = { if (editingConnection) editingConnection = false else titles.closeTopOr { pages.closeDetail(destination) } },
         sheet = { closer -> TvSettingsEntry(onDismissRequest = closer::close, closer = closer, viewModel = settingsViewModel) },
     ) { current ->
         val overlay = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }?.let { tabPages(it, pages, seeAllAccountId = account?.id) }
@@ -138,8 +141,8 @@ internal fun TvConnectedShell(
                         onOpenIssue = { pages[TvDestination.Issues].detailId = it },
                         onSeeAll = { pages[TvDestination.Issues].seeAll = it.name },
                     )
-                TvTab.Movies -> TvHubEntry(HubTab.Movies)
-                TvTab.Tv -> TvHubEntry(HubTab.Series)
+                TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = titles::open)
+                TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = titles::open)
                 // Search is not here yet, so a tab that is switched on for a check shows no board.
                 TvTab.Search -> TvEmptyTab()
             }
