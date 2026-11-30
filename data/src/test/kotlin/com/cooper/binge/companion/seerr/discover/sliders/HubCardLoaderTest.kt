@@ -34,8 +34,15 @@ class HubCardLoaderTest {
     private class FakeTitles(
         private val results: List<TitleResult>,
         private val supported: Boolean = true,
+        private val names: Map<Int, String>? = emptyMap(),
     ) : TitleListRepository {
         var loaded: TitleSource? = null
+        var nameReads = 0
+
+        override suspend fun genreNames(kind: TitleKind): Map<Int, String> {
+            nameReads++
+            return names ?: error("no names")
+        }
 
         override suspend fun supports(source: TitleSource) = supported
 
@@ -49,6 +56,53 @@ class HubCardLoaderTest {
 
         override suspend fun genres(kind: TitleKind): List<GenreTile> = emptyList()
     }
+
+    @Test
+    fun `a card carries the list's synopsis, backdrop and up to three genre names`() {
+        val full =
+            result(TitleKind.Movie, 1).copy(
+                overview = "A story.",
+                backdropPath = "/b1.jpg",
+                genreIds = listOf(28, 18, 35, 16, 99),
+            )
+        val card = full.toCard("https://s/", mapOf(28 to "Action", 18 to "Drama", 35 to "Comedy", 16 to "Animation"))
+        assertEquals("A story.", card.overview)
+        assertEquals("https://image.tmdb.org/t/p/w1280/b1.jpg", card.backdropUrl)
+        assertEquals(listOf("Action", "Drama", "Comedy"), card.genres)
+    }
+
+    @Test
+    fun `a title with no synopsis, backdrop or genres gets none, and a blank synopsis is none`() {
+        val bare = result(TitleKind.Movie, 1).copy(overview = "  ", backdropPath = "")
+        val card = bare.toCard("https://s/")
+        assertEquals(null, card.overview)
+        assertEquals(null, card.backdropUrl)
+        assertEquals(emptyList<String>(), card.genres)
+    }
+
+    @Test
+    fun `the loader names a row's genres and reads the names once for the rows that follow`() =
+        runTest {
+            val titles = FakeTitles(listOf(result(TitleKind.Movie, 1).copy(genreIds = listOf(28))), names = mapOf(28 to "Action"))
+            val loader = HubCardLoader(titles, FakeMedia())
+
+            val first = loader.load(HubRow.Trending(1, null, HubTab.Movies))
+            loader.load(HubRow.Popular(2, null, HubTab.Movies))
+
+            assertEquals(listOf("Action"), first.single().genres)
+            assertEquals(1, titles.nameReads)
+        }
+
+    @Test
+    fun `a server that cannot name genres still gives the row, without a genre line`() =
+        runTest {
+            val titles = FakeTitles(listOf(result(TitleKind.Movie, 1).copy(genreIds = listOf(28))), names = null)
+
+            val cards = HubCardLoader(titles, FakeMedia()).load(HubRow.Trending(1, null, HubTab.Movies))
+
+            assertEquals(listOf(1), cards.map { it.tmdbId })
+            assertEquals(emptyList<String>(), cards.single().genres)
+        }
 
     private class FakeMedia(
         val added: List<SeerrRequestMediaDto> = emptyList(),

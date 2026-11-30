@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.di.IoDispatcher
+import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleStatusMap
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverGridRepository
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
@@ -20,6 +21,8 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
 import com.cooper.binge.companion.seerr.discover.sliders.HubTileLoader
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtrasSource
 import com.cooper.binge.companion.seerr.discover.sliders.SliderListState
 import com.cooper.binge.companion.seerr.discover.sliders.isTileRow
 import com.cooper.binge.companion.seerr.discover.sliders.rowsFor
@@ -108,6 +111,7 @@ class HubViewModel
         @Assisted private val tab: HubTab,
         private val statuses: TitleStatusStore = TitleStatusStore(),
         firstFrames: HubFirstFrames = HubFirstFrames { HubFirstFrame() },
+        private val extras: HubTitleExtrasSource = HubTitleExtrasSource { _, _ -> null },
     ) : ViewModel() {
         private val firstFrame = firstFrames.read()
 
@@ -149,6 +153,12 @@ class HubViewModel
             }
             load()
         }
+
+        /** A title's synopsis, length and age rating for a television hub; null where the read failed, and kept once it worked. */
+        suspend fun titleExtras(
+            kind: TitleKind,
+            tmdbId: Int,
+        ): HubTitleExtras? = extras.load(kind, tmdbId)
 
         /** Reads the slider list, the hero and every row again, as a pull to refresh does. */
         fun refresh() {

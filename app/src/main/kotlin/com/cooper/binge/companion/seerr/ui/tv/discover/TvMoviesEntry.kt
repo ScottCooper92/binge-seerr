@@ -15,7 +15,7 @@ import com.cooper.binge.companion.seerr.ui.hubs.HubViewModel
 internal fun TvMoviesEntry() {
     val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = TV_MOVIES_KEY, creationCallback = { it.create(HubTab.Movies) })
     val state by model.uiState.collectAsStateWithLifecycle()
-    TvDiscoverHub(tab = HubTab.Movies, state = state, onRetry = model::refresh, onOpenTitle = {})
+    TvDiscoverHub(tab = HubTab.Movies, state = state, onRetry = model::refresh, onOpenTitle = {}, loadExtras = model::titleExtras)
 }
 
 private const val TV_MOVIES_KEY = "tv-movies"

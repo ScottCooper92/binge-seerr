@@ -11,7 +11,10 @@ import com.cooper.binge.companion.seerr.ui.tv.PreviewTabShell
 import com.cooper.binge.companion.seerr.ui.tv.TvTab
 import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 
-/** The television Movies hub: the hero and rows at rest, a row focused, a late row, loading, empty and failed, under the app's top bar. */
+/**
+ * The television Movies hub under the app's top bar: the hero and rows at rest and a row focused, with every field and with only names,
+ * a late row, loading, empty and failed. The focused card's synopsis and age rating load after the first frame, so a frame cannot show them.
+ */
 class TvMoviesScreenshotTest {
     @Composable
     private fun Hub(
@@ -41,6 +44,22 @@ class TvMoviesScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun RowFocused() = Hub(readyState(), focusedRow = "slider-1")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun RowFocusedLargeText() = Hub(readyState(), focusedRow = "slider-1")
+
+    /** Every title has only its name: no year, score, synopsis, genres or backdrop, and the hero has no genres, score or rank. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun HeroAndRowsNoFields() = Hub(readyState(hero = listOf(bareHero()), bare = true))
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun RowFocusedNoFields() = Hub(readyState(hero = emptyList(), bare = true), focusedRow = "slider-1")
 
     @PreviewTest
     @SeerrTvScreenPreviews
