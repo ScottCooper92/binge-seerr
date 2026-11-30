@@ -206,13 +206,58 @@ class TvSetupFocusTest {
         assertEquals(1, changedServer)
     }
 
+    /** A waiting Quick Connect code: one Back cancels it and leaves for the address, not a second press. */
     @Test
-    fun backFromASignInTabKeepsItsOwnBackWhereTheHostDoesNotAskForTheStep() {
-        setScreen(signIn(modes = listOf(SeerrSignInMode.Local), form = SignInForm(mode = SeerrSignInMode.Local)), backToAddress = false)
+    fun backOnAWaitingQuickConnectCodeCancelsItAndStepsBackToTheAddressInOnePress() {
+        setScreen(
+            signIn(
+                modes = listOf(SeerrSignInMode.QuickConnect),
+                link = LinkFlow.QuickConnect(code = "A1B2C3"),
+            ),
+        )
+
+        pressBack()
+
+        assertEquals(1, cancelledLink)
+        assertEquals(1, changedServer)
+    }
+
+    /** The edit overlay sets no step-back: from a typed method its own Back closes it once, with no detour through the phone method. */
+    @Test
+    fun backOnTheEditOverlaysSignInStepClosesTheOverlay() {
+        var closed = 0
+        composeTestRule.setContent {
+            BingeTvTheme {
+                androidx.activity.compose.BackHandler { closed++ }
+                TvSetupScreen(
+                    state = signIn(modes = listOf(SeerrSignInMode.Local, SeerrSignInMode.ApiKey)),
+                    actions = actions,
+                    offerHandOff = true,
+                    backStepsToAddress = false,
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        pressDown()
+        field(AdminR.string.setup_email).assertIsDisplayed()
+
+        pressBack()
+
+        assertEquals(1, closed)
+        assertEquals(0, changedServer)
+    }
+
+    /** The reconnect page is a root with nothing to return to: Back from a typed tab is not consumed, so it leaves the app. */
+    @Test
+    fun backOnTheReconnectPageIsNotConsumed() {
+        setScreen(signIn(modes = listOf(SeerrSignInMode.Local)), offerHandOff = true, backStepsToAddress = false)
+        pressDown()
+        field(AdminR.string.setup_email).assertIsDisplayed()
 
         pressBack()
 
         assertEquals(0, changedServer)
+        assertEquals(0, cancelledLink)
     }
 
     private fun backFromTab(mode: SeerrSignInMode) {
@@ -660,11 +705,11 @@ class TvSetupFocusTest {
     private fun setScreen(
         state: SetupUiState,
         offerHandOff: Boolean = false,
-        backToAddress: Boolean = true,
+        backStepsToAddress: Boolean = true,
     ) {
         composeTestRule.setContent {
             BingeTvTheme {
-                TvSetupScreen(state = state, actions = actions, offerHandOff = offerHandOff, backToAddress = backToAddress)
+                TvSetupScreen(state = state, actions = actions, offerHandOff = offerHandOff, backStepsToAddress = backStepsToAddress)
             }
         }
         composeTestRule.waitForIdle()

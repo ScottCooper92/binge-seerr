@@ -55,7 +55,8 @@ internal enum class TvSetupFocus { Address, Continue, Credential, Connect }
  * The two steps to a connection, on a television: the address, then the sign-ins a remote can finish.
  * The same ViewModel and the same connect state ([SeerrConnectUi]) as the phone's setup. Quick Connect and Plex both
  * finish elsewhere rather than typed — a code approved in another Jellyfin app, or typed at
- * plex.tv/link — so the television only has to show the code and wait.
+ * plex.tv/link — so the television only has to show the code and wait. [backStepsToAddress] is the first-run setup's: Back from a
+ * sign-in method returns to the address.
  */
 @Composable
 internal fun TvSetupScreen(
@@ -64,7 +65,7 @@ internal fun TvSetupScreen(
     modifier: Modifier = Modifier,
     initialFocus: TvSetupFocus? = null,
     offerHandOff: Boolean = false,
-    backToAddress: Boolean = false,
+    backStepsToAddress: Boolean = false,
     lanPrefix: String? = rememberTvLanPrefix(),
 ) {
     val step = ui.state
@@ -74,9 +75,10 @@ internal fun TvSetupScreen(
     // The phone does the setup; typing with the remote is the fallback, chosen on purpose and left on purpose.
     var manual by rememberSaveable { mutableStateOf(!offerHandOff || awaitingTv) }
     LaunchedEffect(awaitingTv) { if (awaitingTv) manual = true }
-    // Back steps back (#2628): from sign-in to the address, as Change server does, after a waiting code takes the press. The
-    // address is the first step, so Back leaves it. The reconnect page and the edit overlay keep their own Back.
-    BackHandler(enabled = backToAddress && step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
+    // Back steps back (#2628), in one press. First-run setup ([backStepsToAddress]) goes from sign-in to the address, as Change
+    // server does; where it is off, this screen does not take Back, so the edit overlay's own handler closes the overlay and the
+    // reconnect page, a root, leaves the app. The address is the first step, so Back leaves it.
+    BackHandler(enabled = backStepsToAddress && step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
     when (step) {
         // The home swaps to the connected plate on the credentials landing; this is the frame in between.
         ConnectState.Loading, ConnectState.Connected -> TvLoadingPlate(modifier = modifier)
@@ -90,6 +92,7 @@ internal fun TvSetupScreen(
                 scanSelected = offerHandOff && !manual,
                 onScan = if (offerHandOff) ({ manual = false }) else null,
                 onType = { manual = true },
+                backStepsToAddress = backStepsToAddress,
             )
         is ConnectState.Address ->
             TvSetupAddressPage(
@@ -131,6 +134,7 @@ private fun TvSetupSignInStep(
     scanSelected: Boolean = false,
     onScan: (() -> Unit)? = null,
     onType: () -> Unit = {},
+    backStepsToAddress: Boolean = false,
 ) {
     val offered = state.server.modes.filter { it.finishableOnTv }
     // The form opens on the server's first mode, which may be one this surface cannot finish.
@@ -151,8 +155,7 @@ private fun TvSetupSignInStep(
             actions.onConnect()
         }
     }
-    // Back abandons a code that is waiting, as Cancel does, rather than leaving the app with the link still open.
-    BackHandler(enabled = state.link != null, onBack = actions.onCancelLink)
+    WaitingCodeBackHandler(waiting = state.link != null, actions = actions, backStepsToAddress = backStepsToAddress)
     // Put up by the app itself when the server rejected the session (#810): it says so, then the same methods.
     val rejected = state.notice == SetupNotice.SessionRejected
     val methods = signInMethods(state, offered, offerScan = onScan != null)
@@ -238,6 +241,22 @@ private fun TvSignInMessages(
     val note = Modifier.fillMaxWidth()
     if (showsForm) state.error?.let { error -> TvFormNote(stringResource(error.messageRes()), note, TvFormNoteTone.Error) }
     state.notice?.takeUnless { rejected }?.let { notice -> TvFormNote(stringResource(notice.messageRes()), note, notice.tone) }
+}
+
+/**
+ * Back abandons a code that is [waiting], as Cancel does, rather than leaving the app with the link still open. First-run setup
+ * leaves the step in the same press: the code is cancelled as part of going back to the address.
+ */
+@Composable
+private fun WaitingCodeBackHandler(
+    waiting: Boolean,
+    actions: SetupActions,
+    backStepsToAddress: Boolean,
+) {
+    BackHandler(enabled = waiting) {
+        actions.onCancelLink()
+        if (backStepsToAddress) actions.onChangeServer()
+    }
 }
 
 /** The step's methods: the phone first where a code is on offer, then each mode this TV can finish. */
