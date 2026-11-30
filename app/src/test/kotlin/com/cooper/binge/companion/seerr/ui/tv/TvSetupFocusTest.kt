@@ -158,18 +158,61 @@ class TvSetupFocusTest {
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_waiting)).assertIsDisplayed()
     }
 
+    /** Back from any sign-in tab is one press back to the address, as Change server is; none swallows it or leaves the app. */
     @Test
-    fun backFromTheTypedSignInReturnsToTheCode() {
+    fun backFromTheTypedSignInStepsBackToTheAddress() = backFromTab(SeerrSignInMode.Local)
+
+    @Test
+    fun backFromTheApiKeyTabStepsBackToTheAddress() = backFromTab(SeerrSignInMode.ApiKey)
+
+    @Test
+    fun backFromTheJellyfinTabStepsBackToTheAddress() = backFromTab(SeerrSignInMode.Jellyfin)
+
+    @Test
+    fun backFromTheQuickConnectTabStepsBackToTheAddress() = backFromTab(SeerrSignInMode.QuickConnect)
+
+    @Test
+    fun backFromThePhoneCodeTabOfTheSignInStepStepsBackToTheAddress() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
         setScreen(signIn(modes = listOf(SeerrSignInMode.Local)).copy(code = code), offerHandOff = true)
         tab(R.string.tv_setup_send_from_phone).assertIsFocused()
-        pressRight()
-        field(AdminR.string.setup_email).assertIsDisplayed()
 
         pressBack()
 
-        composeTestRule.onNodeWithText(string(R.string.tv_setup_status_found, "Living room")).assertIsDisplayed()
-        field(AdminR.string.setup_email).assertDoesNotExist()
+        assertEquals(1, changedServer)
+    }
+
+    private fun backFromTab(mode: SeerrSignInMode) {
+        setScreen(signIn(modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.Local, SeerrSignInMode.ApiKey), form = SignInForm(mode = mode)))
+
+        pressBack()
+
+        assertEquals(1, changedServer)
+    }
+
+    /**
+     * The code tab asks for its code as it is settled on, with no timer, and a sweep across the tabs asks for one code
+     * in all: the tabs either side of it ask for none.
+     */
+    @Test
+    fun sweepingAcrossTheTabsMintsOneCodeAndNeedsNoClock() {
+        composeTestRule.mainClock.autoAdvance = false
+        setLiveScreen(
+            signIn(
+                modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
+                form = SignInForm(mode = SeerrSignInMode.Jellyfin),
+            ),
+        )
+        assertEquals(0, connected)
+
+        pressRight()
+        modeRow(R.string.setup_mode_quick_connect).assertIsFocused()
+        assertEquals("the code is asked for at once, not after a dwell", 1, connected)
+        pressRight()
+        pressRight()
+        modeRow(R.string.setup_mode_api_key).assertIsFocused()
+
+        assertEquals("a sweep across Jellyfin, Quick Connect, Local account and API key mints one code", 1, connected)
     }
 
     /** A screen reader on the editable node reads the label with the value, not "edit box" and the value alone (#1040). */
