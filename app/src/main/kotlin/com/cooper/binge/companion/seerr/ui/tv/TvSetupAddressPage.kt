@@ -121,6 +121,8 @@ internal fun TvSetupAddressPage(
                 else -> null
             },
         messages = if (selected == ADDRESS_KEY) ({ TvSetupAddressNotes(state, ui) }) else null,
+        // The code for the phone is centred in the card, with the whole card to grow into.
+        centered = selected == SCAN_KEY,
     ) {
         when (selected) {
             DEMO_KEY -> TvSetupCardHeading(stringResource(R.string.demo_indicator), stringResource(R.string.setup_try_demo_note))

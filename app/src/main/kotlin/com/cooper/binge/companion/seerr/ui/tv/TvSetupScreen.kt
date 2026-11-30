@@ -74,10 +74,8 @@ internal fun TvSetupScreen(
     // The phone does the setup; typing with the remote is the fallback, chosen on purpose and left on purpose.
     var manual by rememberSaveable { mutableStateOf(!offerHandOff || awaitingTv) }
     LaunchedEffect(awaitingTv) { if (awaitingTv) manual = true }
-    // Back steps back (#2628): the address step is the first, so Back leaves it, whichever method is chosen. Moving between
-    // methods is the list's job, not Back's.
-    // First-run setup only: Back from any sign-in tab is one step back, to the address, as Change server is; a waiting code
-    // takes the press first. The reconnect page and the edit overlay keep their own Back.
+    // Back steps back (#2628): from sign-in to the address, as Change server does, after a waiting code takes the press. The
+    // address is the first step, so Back leaves it. The reconnect page and the edit overlay keep their own Back.
     BackHandler(enabled = backToAddress && step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
     when (step) {
         // The home swaps to the connected plate on the credentials landing; this is the frame in between.
@@ -160,6 +158,7 @@ private fun TvSetupSignInStep(
     // Connecting while the request is pending or in flight; a code abandoned with Back is neither, so it gets the commit.
     val connecting = mintsCode && state.error == null && (!requested || state.isConnecting)
     val showsForm = state.link == null && !scanSelected && offered.isNotEmpty() && !connecting
+    val codeShown = scanSelected || state.link != null
     TvSetupPage(
         eyebrow = stringResource(if (rejected) R.string.hub_unauthorized_headline else R.string.tv_setup_step_sign_in),
         tone = if (rejected) TvSetupTone.Attention else TvSetupTone.Step,
@@ -174,33 +173,12 @@ private fun TvSetupSignInStep(
         hosting = TvPageHosting.PreShell,
         cardEntry = cardEntry,
         // Where Change server is on every method, so the remote finds it without looking.
-        footer = {
-            TvChangeServerButton(actions, leads = methods.isEmpty(), arrival = arrival.takeIf { methods.isEmpty() })
-            // Leaving the server altogether is only offered where the app put this page up for a session the server rejected.
-            actions.onDisconnect?.let { disconnect ->
-                TvCompactButton(
-                    label = stringResource(R.string.hub_disconnect),
-                    onClick = disconnect,
-                    style = TvButtonStyle.TextDestructive,
-                )
-            }
-        },
+        footer = { TvSignInFooter(actions, leadArrival = arrival.takeIf { methods.isEmpty() }) },
         methods = {
             TvMethodList(
                 methods = methods,
                 selectedKey = if (scanSelected) SCAN_KEY else state.form.mode.name,
-                onSelect = { key ->
-                    // Leaving a method leaves its code behind, whether the code has come back yet or the request for it is still out.
-                    if (state.link != null || state.form.mode in CodeModes) actions.onCancelLink()
-                    if (key == SCAN_KEY) {
-                        onScan?.invoke()
-                    } else {
-                        offered.firstOrNull { it.name == key }?.let { mode ->
-                            onType()
-                            actions.onEditForm { copy(mode = mode) }
-                        }
-                    }
-                },
+                onSelect = { key -> selectSignInMethod(key, state, actions, offered, onScan, onType) },
                 arrival = arrival.takeIf { methods.isNotEmpty() },
             )
         },
@@ -211,14 +189,56 @@ private fun TvSetupSignInStep(
             } else {
                 null
             },
-        messages = {
-            val note = Modifier.fillMaxWidth()
-            if (showsForm) state.error?.let { error -> TvFormNote(stringResource(error.messageRes()), note, TvFormNoteTone.Error) }
-            state.notice?.takeUnless { rejected }?.let { notice -> TvFormNote(stringResource(notice.messageRes()), note, notice.tone) }
-        },
+        // A code, for the phone or for another app, is centred in the card, with the whole card to grow into.
+        messages = if (codeShown) null else ({ TvSignInMessages(state, showsForm = showsForm, rejected = rejected) }),
+        centered = codeShown,
     ) {
         TvSignInBody(state, actions, offered, scanSelected, connecting, initialFocus, cardEntry)
     }
+}
+
+/** Change server, and Sign out where the app put this page up for a session the server rejected. [leadArrival] is set when there is no method to land on. */
+@Composable
+private fun TvSignInFooter(
+    actions: SetupActions,
+    leadArrival: TvArrivalFocus?,
+) {
+    TvChangeServerButton(actions, leads = leadArrival != null, arrival = leadArrival)
+    actions.onDisconnect?.let { disconnect ->
+        TvCompactButton(label = stringResource(R.string.hub_disconnect), onClick = disconnect, style = TvButtonStyle.TextDestructive)
+    }
+}
+
+/** Moving onto a method selects it. Leaving one leaves its code behind, whether it has come back yet or is still being asked for. */
+private fun selectSignInMethod(
+    key: String,
+    state: SetupUiState.SignIn,
+    actions: SetupActions,
+    offered: List<SeerrSignInMode>,
+    onScan: (() -> Unit)?,
+    onType: () -> Unit,
+) {
+    if (state.link != null || state.form.mode in CodeModes) actions.onCancelLink()
+    if (key == SCAN_KEY) {
+        onScan?.invoke()
+    } else {
+        offered.firstOrNull { it.name == key }?.let { mode ->
+            onType()
+            actions.onEditForm { copy(mode = mode) }
+        }
+    }
+}
+
+/** The card's message area: the attempt's error under the form, and a notice other than the rejection the page already says. */
+@Composable
+private fun TvSignInMessages(
+    state: SetupUiState.SignIn,
+    showsForm: Boolean,
+    rejected: Boolean,
+) {
+    val note = Modifier.fillMaxWidth()
+    if (showsForm) state.error?.let { error -> TvFormNote(stringResource(error.messageRes()), note, TvFormNoteTone.Error) }
+    state.notice?.takeUnless { rejected }?.let { notice -> TvFormNote(stringResource(notice.messageRes()), note, notice.tone) }
 }
 
 /** The step's methods: the phone first where a code is on offer, then each mode this TV can finish. */

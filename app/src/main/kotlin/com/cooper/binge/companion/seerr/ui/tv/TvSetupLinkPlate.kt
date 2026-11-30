@@ -5,20 +5,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.binge.designsystem.tv.component.TvCodePanel
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.LinkFlow
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /**
- * A sign-in that finishes somewhere else, on a television: the code to enter, and the wait, in the tab that asked for
- * it, as the code tab shows its own.
+ * A sign-in that finishes somewhere else, on a television: the code to enter, on its panel, and the wait, in the card of the
+ * method that asked for it.
  *
  * The polling is the ViewModel's and is the same the phone drives, so this is only the code on screen. There is no
- * button: Back, or moving to another tab, abandons it.
+ * button: Back, or moving to another method, abandons it.
  */
 @Composable
 internal fun ColumnScope.TvSetupLinkContent(link: LinkFlow) {
@@ -29,19 +29,12 @@ internal fun ColumnScope.TvSetupLinkContent(link: LinkFlow) {
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )
-    // Monospace so a remote-read code cannot be mistaken a character at a time across the room. Set in the page's own
-    // colour: the default is dark, which is unreadable here.
-    Text(
-        text = link.code,
-        style = MaterialTheme.typography.displayMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontFamily = FontFamily.Monospace,
-    )
+    // Large and monospace on its own panel, so a remote-read code cannot be mistaken a character at a time across the room.
+    TvCodePanel(code = link.code)
     Text(
         text = stringResource(UiR.string.link_waiting),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
     )
 }
 

@@ -447,4 +447,5 @@
     <string name="tv_setup_type_address_hint">With the remote, if your phone can\'t reach this TV.</string>
     <string name="tv_setup_try_demo_hint">Look around on sample data. No server needed.</string>
     <string name="tv_setup_server_identity" translatable="false">%1$s · %2$s</string>
+    <string name="tv_setup_scan_instruction">Scan with your phone\'s camera or the Seerr app, then enter the PIN.</string>
 </resources>

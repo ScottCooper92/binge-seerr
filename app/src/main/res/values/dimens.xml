@@ -9,8 +9,8 @@
     <dimen name="hub_download_strip_spacing">10dp</dimen>
     <!-- The television surface: the two-pane form page, its text fields and option rows. -->
     <dimen name="tv_form_field_width">520dp</dimen>
-    <!-- The QR code in the TV setup card, with the PIN beside it -->
-    <dimen name="tv_setup_qr_size">160dp</dimen>
+    <!-- The QR code in the TV setup card: as large as the card allows with a line above it and the PIN, status and address under it -->
+    <dimen name="tv_setup_qr_size">224dp</dimen>
     <!-- TvCheckboxRow: the box, and its outline -->
     <!-- The television shell: boards, list rows, the action sheet and the list/pane board. -->
     <dimen name="tv_bug_report_code_size">240dp</dimen>
