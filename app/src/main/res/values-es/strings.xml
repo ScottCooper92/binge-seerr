@@ -424,4 +424,20 @@
     <string name="tv_setup_demo_preview_description">La pantalla de inicio de la demo, con solicitudes pendientes de aprobación</string>
     <string name="tv_setup_methods_label_address">Elige cómo añadir tu servidor</string>
     <string name="tv_setup_methods_label_sign_in">Elige cómo iniciar sesión</string>
+    <string name="tv_grid_no_filters">Sin filtros</string>
+    <plurals name="tv_grid_filter_count">
+        <item quantity="one">%1$d filtro</item>
+        <item quantity="many">%1$d filtros</item>
+        <item quantity="other">%1$d filtros</item>
+    </plurals>
+    <string name="tv_grid_none_selected">Ninguno seleccionado</string>
+    <plurals name="tv_grid_selected_count">
+        <item quantity="one">%1$d seleccionado</item>
+        <item quantity="many">%1$d seleccionados</item>
+        <item quantity="other">%1$d seleccionados</item>
+    </plurals>
+    <string name="tv_grid_excluded">no %1$s</string>
+    <string name="tv_grid_minimum">Mínimo</string>
+    <string name="tv_grid_maximum">Máximo</string>
+    <string name="tv_grid_stale">No se pudieron cargar más títulos.</string>
 </resources>

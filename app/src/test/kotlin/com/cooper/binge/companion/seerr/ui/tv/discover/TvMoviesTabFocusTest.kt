@@ -43,7 +43,7 @@ private val Tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests)
 
 /**
  * The Movies hub as the shell hosts it, under a real D-pad: the hub claims the shell's arrival, Up reaches the Movies tab, Back goes
- * page to tab, a title is observed by what OK opens, and the failed and empty pages. Tile rows are left out of the hub.
+ * page to tab, a title is observed by what OK opens, and the failed and empty pages. A tile row is in the hub, and OK on a tile opens its grid.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w960dp-h540dp-television-xhdpi")
@@ -52,6 +52,7 @@ class TvMoviesTabFocusTest {
     val composeTestRule = createSeerrKeyboardAndroidComposeRule<ComponentActivity>()
 
     private val opened = mutableListOf<Int>()
+    private val tiles = mutableListOf<Int>()
     private var retries = 0
     private val extrasReads = mutableListOf<Pair<TitleKind, Int>>()
     private var extrasFail = false
@@ -77,6 +78,7 @@ class TvMoviesTabFocusTest {
                         state = state,
                         onRetry = { retries++ },
                         onOpenTitle = { card: HubCard -> opened += card.tmdbId },
+                        onOpenTile = { _, tile -> tiles += tile.id },
                         loadExtras = { kind, id ->
                             extrasReads += kind to id
                             if (extrasFail) null else HubTitleExtras("A synopsis.", "2024", 112, null, "PG-13")
@@ -147,14 +149,20 @@ class TvMoviesTabFocusTest {
     }
 
     @Test
-    fun theRowsFollowTheServersOrderAndTileRowsAreLeftOut() {
+    fun theRowsFollowTheServersOrderAndATileRowIsAmongThem() {
         setShell()
 
         press(Key.DirectionDown)
         press(Key.DirectionDown)
         press(Key.DirectionCenter)
 
-        assertEquals("the second row is Upcoming, not the genre tiles between", listOf(UPCOMING_FIRST), opened)
+        assertEquals("the second row is the genre tiles, and OK opens the tile", listOf(1), tiles)
+        assertEquals(emptyList<Int>(), opened)
+
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+
+        assertEquals("the third row is Upcoming", listOf(UPCOMING_FIRST), opened)
     }
 
     @Test

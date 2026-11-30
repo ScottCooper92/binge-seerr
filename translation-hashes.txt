@@ -320,6 +320,14 @@ app:tv_detail_report_scan_hint  a1e64b82f599
 app:tv_detail_report_version_4k  0f07082e4214
 app:tv_download_percent  0edb69de9be1
 app:tv_filter_with_count  f7da0939cc40
+app:tv_grid_excluded  0cac1d53d53a
+app:tv_grid_filter_count  46802494a03a
+app:tv_grid_maximum  66c9ab177708
+app:tv_grid_minimum  735beee2e390
+app:tv_grid_no_filters  40fdc03b4809
+app:tv_grid_none_selected  557832355c85
+app:tv_grid_selected_count  fa8598338a9d
+app:tv_grid_stale  217508a2170b
 app:tv_handoff_code_description  1d5d01b0c49b
 app:tv_handoff_could_not_listen  9b2ceb3a1d16
 app:tv_handoff_no_network  23bbba026c2f

@@ -451,4 +451,18 @@
     <string name="tv_setup_demo_preview_description">The demo\'s home screen, with requests waiting for approval</string>
     <string name="tv_setup_methods_label_address">Choose how to add your server</string>
     <string name="tv_setup_methods_label_sign_in">Choose how to sign in</string>
+    <string name="tv_grid_no_filters">No filters</string>
+    <plurals name="tv_grid_filter_count">
+        <item quantity="one">%1$d filter</item>
+        <item quantity="other">%1$d filters</item>
+    </plurals>
+    <string name="tv_grid_none_selected">None selected</string>
+    <plurals name="tv_grid_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="tv_grid_excluded">not %1$s</string>
+    <string name="tv_grid_minimum">Minimum</string>
+    <string name="tv_grid_maximum">Maximum</string>
+    <string name="tv_grid_stale">Couldn\'t load more titles.</string>
 </resources>
