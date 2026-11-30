@@ -46,6 +46,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
+import com.cooper.homelab.core.uiglue.R as UiGlueR
 
 /**
  * The setup steps under a real D-pad. Robolectric hosts Compose on the JVM, and the television qualifier
@@ -123,35 +124,43 @@ class TvSetupFocusTest {
         addressField().assertIsDisplayed()
     }
 
-    /**
-     * #907: a phone's plain-HTTP public address waits on the opt-in, so the TV leaves its code for the typed address, with
-     * the opt-in in view. The page still lands on the method (#2628), as it does everywhere.
-     */
+    /** #907: a phone's plain-HTTP public address waits on the opt-in, so the TV leaves its code and focuses the opt-in. */
     @Test
-    fun anAddressFromAPhoneThatNeedsTheOptInShowsTheOptIn() {
+    fun anAddressFromAPhoneThatNeedsTheOptInFocusesTheOptIn() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
         setScreen(address("http://example.com:5055").copy(insecure = true, received = true, code = code), offerHandOff = true)
 
-        modeRow(R.string.tv_setup_type_address).assertIsFocused()
-        composeTestRule.onNodeWithText(string(R.string.setup_allow_cleartext)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(string(R.string.setup_allow_cleartext)).assertIsFocused()
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_waiting)).assertDoesNotExist()
+        assertEquals("the phone is waiting, so nothing is cancelled", 0, cancelledHandOff)
     }
 
-    /** #1084: any address a phone sent waits for the TV's user, with the address in view; Continue is two presses away. */
+    /** #1084: any address a phone sent waits for the TV's user, with the address in view and focus on Continue. */
     @Test
-    fun anAddressFromAPhoneWaitsForContinueAndOkReadsIt() {
+    fun anAddressFromAPhoneFocusesContinueAndOkReadsIt() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
         setScreen(address("http://192.168.1.10:5055").copy(received = true, code = code), offerHandOff = true)
 
         composeTestRule.onNodeWithText(string(R.string.tv_setup_confirm_sent_address)).assertIsDisplayed()
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_waiting)).assertDoesNotExist()
-        modeRow(R.string.tv_setup_type_address).assertIsFocused()
-        pressRight()
-        pressDown()
         continueButton().assertIsFocused()
+        assertEquals("the phone is waiting, so nothing is cancelled", 0, cancelledHandOff)
         pressOk()
 
         assertEquals(1, inspected)
+    }
+
+    /** #1099: a sent address that waits on the local-network permission focuses Allow, since Continue could only fail. */
+    @Test
+    fun anAddressFromAPhoneThatNeedsTheLocalNetworkFocusesAllow() {
+        val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
+        setScreen(address("http://192.168.1.10:5055").copy(received = true, needsLocalNetwork = true, code = code), offerHandOff = true)
+
+        val allow =
+            hasText(string(UiGlueR.string.connect_local_network_allow_short)) or
+                hasText(string(UiGlueR.string.connect_local_network_open_settings))
+        composeTestRule.onNode(allow and isFocusableLeaf()).assertIsFocused()
+        assertEquals("the phone is waiting, so nothing is cancelled", 0, cancelledHandOff)
     }
 
     /** Back always steps back (#2628): the address is the first step, so Back leaves it from any method, not to the code. */

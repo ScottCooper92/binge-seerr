@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -38,12 +39,14 @@ import com.binge.designsystem.tv.component.TvTextField
 import com.binge.designsystem.tv.focus.TvArrivalFocus
 import com.binge.designsystem.tv.focus.TvArrivalFocusEffect
 import com.binge.designsystem.tv.focus.rememberTvArrivalFocus
+import com.binge.designsystem.tv.focus.tvArrivalTarget
 import com.binge.designsystem.tv.template.TvPageHosting
 import com.binge.designsystem.tv.template.TvSetupPage
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
+import com.cooper.binge.companion.seerr.ui.awaitingCleartextConsent
 import com.cooper.binge.companion.seerr.ui.awaitingConfirm
 import com.cooper.binge.companion.seerr.ui.demoOffered
 import com.cooper.binge.companion.seerr.ui.messageRes
@@ -88,6 +91,9 @@ internal fun TvSetupAddressPage(
         }
     // While the address waits on the local-network permission, asking for it is the way on: Continue could only fail (#1099).
     val allow = if (selected == ADDRESS_KEY && state.needsLocalNetwork) rememberAllowLocalNetwork(actions.onLocalNetworkChanged) else null
+    val consent = state.awaitingCleartextConsent(ui.received)
+    val sent = selected == ADDRESS_KEY && (consent || state.awaitingConfirm(ui.received))
+    val wayOnTarget = sentAddressWayOn(sent, consent, allow != null, arrival)
     TvSetupPage(
         eyebrow = stringResource(R.string.tv_setup_step_address),
         headline = stringResource(R.string.tv_setup_address_headline),
@@ -108,13 +114,22 @@ internal fun TvSetupAddressPage(
                         else -> actions.onCancelHandOff()
                     }
                 },
-                arrival = arrival,
+                // A sent address lands on its way on instead.
+                arrival = arrival.takeUnless { sent },
             )
         },
         actions =
             when (selected) {
                 ADDRESS_KEY -> {
-                    { TvAddressWayOn(state, actions, initialFocus, allow?.let { it.shortLabel to it.run }) }
+                    {
+                        TvAddressWayOn(
+                            state,
+                            actions,
+                            initialFocus,
+                            allow?.let { it.shortLabel to it.run },
+                            wayOnTarget.takeUnless { consent },
+                        )
+                    }
                 }
                 DEMO_KEY -> {
                     {
@@ -137,7 +152,16 @@ internal fun TvSetupAddressPage(
         when (selected) {
             DEMO_KEY -> TvDemoPreview()
             SCAN_KEY -> TvAddressCodeContent(state, ui, actions)
-            else -> TvSetupAddressFields(state, actions, initialFocus, onDone = allow?.run, cardEntry, lanPrefix)
+            else ->
+                TvSetupAddressFields(
+                    state,
+                    actions,
+                    initialFocus,
+                    onDone = allow?.run,
+                    cardEntry,
+                    lanPrefix,
+                    wayOnTarget.takeIf { consent },
+                )
         }
     }
 }
@@ -204,6 +228,28 @@ private fun TvDemoPreview() {
 }
 
 /**
+ * An address a phone sent waits for the user to go on, so focus moves straight to its way on (#907, #1084): the opt-in for a
+ * plain-HTTP public address, Allow while the permission is wanted, or else Continue. The returned modifier marks that control,
+ * as the page's arrival too, so the method list does not take focus back; it is empty when no address was sent.
+ */
+@Composable
+private fun sentAddressWayOn(
+    sent: Boolean,
+    consent: Boolean,
+    allowing: Boolean,
+    arrival: TvArrivalFocus,
+): Modifier {
+    val wayOn = remember { FocusRequester() }
+    LaunchedEffect(sent, consent, allowing) {
+        if (sent) {
+            withFrameNanos {}
+            attempt { wayOn.requestFocus() }
+        }
+    }
+    return if (sent) Modifier.focusRequester(wayOn).tvArrivalTarget(arrival) else Modifier
+}
+
+/**
  * Puts the remote back where the page lands once an inspection ends on this page, as a failure does (#1044). The field
  * can't hold focus while it is disabled, and a disabled button that picks focus up keeps it when it is enabled again.
  */
@@ -232,6 +278,7 @@ private fun ColumnScope.TvSetupAddressFields(
     onDone: (() -> Unit)?,
     entry: FocusRequester,
     lanPrefix: String?,
+    consentTarget: Modifier?,
 ) {
     TvTextField(
         value = state.address,
@@ -260,6 +307,7 @@ private fun ColumnScope.TvSetupAddressFields(
             checked = state.cleartextAllowed,
             onCheckedChange = actions.onAllowCleartext,
             enabled = !state.isInspecting,
+            modifier = consentTarget ?: Modifier,
         )
     }
 }
@@ -271,6 +319,7 @@ private fun RowScope.TvAddressWayOn(
     actions: SetupActions,
     initialFocus: TvSetupFocus?,
     allow: Pair<Int, () -> Unit>?,
+    target: Modifier?,
 ) {
     if (allow != null) {
         TvButton(
@@ -279,6 +328,7 @@ private fun RowScope.TvAddressWayOn(
             style = TvButtonStyle.Primary,
             initiallyFocused = initialFocus == TvSetupFocus.Continue,
             shape = TvButtonShape.Rounded,
+            modifier = target ?: Modifier,
         )
     } else {
         TvButton(
@@ -289,7 +339,7 @@ private fun RowScope.TvAddressWayOn(
             initiallyFocused = initialFocus == TvSetupFocus.Continue,
             shape = TvButtonShape.Rounded,
             // Disabled, it is not a stop: the remote skips it until there is an address to continue with.
-            modifier = Modifier.focusProperties { canFocus = state.canContinue },
+            modifier = (target ?: Modifier).focusProperties { canFocus = state.canContinue },
         )
     }
 }
