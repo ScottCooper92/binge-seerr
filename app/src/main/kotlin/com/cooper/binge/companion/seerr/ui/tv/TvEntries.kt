@@ -1,8 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,12 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.binge.designsystem.tv.focus.TvOverlayCloser
-import com.binge.designsystem.tv.focus.TvShellArrivalNone
 import com.cooper.binge.companion.seerr.demo.isDemoOrigin
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.flags.TvDiscoveryEnabled
@@ -148,13 +144,6 @@ internal fun TvConnectedShell(
             }
         }
     }
-}
-
-/** A discovery tab that has no screen yet: nothing to focus, so it settles the shell's arrival. */
-@Composable
-private fun TvEmptyTab() {
-    TvShellArrivalNone()
-    Box(modifier = Modifier.fillMaxSize())
 }
 
 private fun SettingsUiState.signsInWithSession(): Boolean = (this as? SettingsUiState.Ready)?.connection?.signInKind == SignInKind.Session
