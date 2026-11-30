@@ -183,7 +183,12 @@ class TvSetupFocusTest {
     }
 
     private fun backFromTab(mode: SeerrSignInMode) {
-        setScreen(signIn(modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.Local, SeerrSignInMode.ApiKey), form = SignInForm(mode = mode)))
+        setScreen(
+            signIn(
+                modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
+                form = SignInForm(mode = mode),
+            ),
+        )
 
         pressBack()
 
