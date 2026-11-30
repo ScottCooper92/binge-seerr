@@ -114,7 +114,15 @@ internal fun gridReady(
     hasMore: Boolean = false,
     appendFailed: Boolean = false,
     controls: GridControls = gridControls(),
-) = DiscoverGridUiState.Ready(controls, List(cards) { movieCard(GRID_FIRST + it) }, hasMore, appending = false, appendFailed = appendFailed)
+) = DiscoverGridUiState.Ready(
+    controls,
+    List(cards) {
+        card(HubTab.Movies, GRID_FIRST + it)
+    },
+    hasMore,
+    appending = false,
+    appendFailed = appendFailed,
+)
 
 internal const val GRID_FIRST = 200
 private const val GRID_CARDS = 15
