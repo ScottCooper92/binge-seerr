@@ -122,10 +122,13 @@ class TvDiscoverGridFocusTest {
         gridOpen = true
         setHub()
 
+        press(Key.DirectionDown)
         press(Key.DirectionCenter)
-        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
 
-        composeTestRule.onNode(hasText("Action")).assertExists()
+        assertEquals("one pick is one change", 1, applied.size)
+        assertEquals(DiscoverSort.PopularityDesc, applied.single().first)
+        assertEquals("the pick adds a genre to the one the grid opened with", setOf(18, 28), applied.single().second.genres)
     }
 
     @Test
