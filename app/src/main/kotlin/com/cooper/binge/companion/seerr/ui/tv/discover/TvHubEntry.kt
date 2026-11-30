@@ -18,13 +18,13 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 
 /**
- * The Movies tab: the hub the phone's Movies tab shows, on its own view model, so the two load and refresh apart. A genre or studio
- * tile opens its filtered grid over the hub, and Back returns to the same tile. A title's page is not on television yet, so a card
- * does nothing.
+ * A discovery tab: the hub the phone's tab of the same kind shows, on its own view model per [tab], so the two load and refresh apart.
+ * A genre, studio or network tile opens its filtered grid over the hub, and Back returns to the same tile. A title's page is not on
+ * television yet, so a card does nothing.
  */
 @Composable
-internal fun TvMoviesEntry() {
-    val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = TV_MOVIES_KEY, creationCallback = { it.create(HubTab.Movies) })
+internal fun TvHubEntry(tab: HubTab) {
+    val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = "tv-hub-$tab", creationCallback = { it.create(tab) })
     val state by model.uiState.collectAsStateWithLifecycle()
     var grid by rememberSaveable(stateSaver = GridRouteSaver) { mutableStateOf<DiscoverGridRoute?>(null) }
     TvPageWithOverlay(
@@ -38,7 +38,7 @@ internal fun TvMoviesEntry() {
             },
     ) {
         TvDiscoverHub(
-            tab = HubTab.Movies,
+            tab = tab,
             state = state,
             onRetry = model::refresh,
             onOpenTitle = {},
@@ -48,8 +48,6 @@ internal fun TvMoviesEntry() {
         )
     }
 }
-
-private const val TV_MOVIES_KEY = "tv-movies"
 
 /** An open grid survives a rotation as its route, which the app already serialises for the phone's back stack. */
 private val GridRouteSaver: Saver<DiscoverGridRoute?, String> =
