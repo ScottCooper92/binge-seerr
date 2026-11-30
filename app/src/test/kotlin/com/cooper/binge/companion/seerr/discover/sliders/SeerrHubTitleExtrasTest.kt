@@ -1,0 +1,130 @@
+package com.cooper.binge.companion.seerr.discover.sliders
+
+import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.title.MovieDetails
+import com.cooper.binge.companion.seerr.discover.title.SeasonEpisode
+import com.cooper.binge.companion.seerr.discover.title.SeriesDetails
+import com.cooper.binge.companion.seerr.discover.title.SeriesDetailsRepository
+import com.cooper.binge.companion.seerr.discover.title.TitleDetailsRepository
+import com.cooper.binge.companion.seerr.discover.title.TitleExtras
+import com.cooper.binge.companion.seerr.seerr.SeerrServerProfile
+import com.cooper.binge.companion.seerr.ui.discover.title.movieFixture
+import com.cooper.binge.companion.seerr.ui.discover.title.seriesFixture
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.io.IOException
+
+/** What a television hub reads of a focused title: the mapping for each kind, that a read that worked is kept, and that one that failed is not. */
+class SeerrHubTitleExtrasTest {
+    private class Movies(
+        var failing: Boolean = false,
+    ) : TitleDetailsRepository {
+        var reads = 0
+
+        override suspend fun movie(tmdbId: Int): MovieDetails {
+            reads++
+            if (failing) throw IOException("down")
+            return movieFixture()
+        }
+
+        override suspend fun unblock(tmdbId: Int) = error("unused")
+
+        override suspend fun block(
+            tmdbId: Int,
+            title: String,
+        ) = error("unused")
+
+        override suspend fun serverProfile(): SeerrServerProfile? = error("unused")
+
+        override suspend fun setWatchlist(
+            tmdbId: Int,
+            title: String,
+            onList: Boolean,
+        ) = error("unused")
+
+        override suspend fun collectionParts(collectionId: Int): List<TitleResult> = error("unused")
+
+        override suspend fun extras(
+            kind: TitleKind,
+            tmdbId: Int,
+        ): TitleExtras = error("unused")
+    }
+
+    private class Shows : SeriesDetailsRepository {
+        var reads = 0
+
+        override suspend fun series(tmdbId: Int): SeriesDetails {
+            reads++
+            return seriesFixture()
+        }
+
+        override suspend fun unblock(tmdbId: Int) = error("unused")
+
+        override suspend fun block(
+            tmdbId: Int,
+            title: String,
+        ) = error("unused")
+
+        override suspend fun serverProfile(): SeerrServerProfile? = error("unused")
+
+        override suspend fun setWatchlist(
+            tmdbId: Int,
+            title: String,
+            onList: Boolean,
+        ) = error("unused")
+
+        override suspend fun extras(tmdbId: Int): TitleExtras = error("unused")
+
+        override suspend fun season(
+            tmdbId: Int,
+            seasonNumber: Int,
+        ): List<SeasonEpisode> = error("unused")
+    }
+
+    @Test
+    fun `a film's extras are its synopsis, runtime and certification`() =
+        runTest {
+            val extras = SeerrHubTitleExtras(Movies(), Shows()).load(TitleKind.Movie, 603)
+
+            assertEquals(HubTitleExtras("A hacker.", "1999", 136, null, "R"), extras)
+        }
+
+    @Test
+    fun `a show's extras are its synopsis, seasons and certification, with no runtime`() =
+        runTest {
+            val extras = SeerrHubTitleExtras(Movies(), Shows()).load(TitleKind.Series, 1399)
+
+            assertEquals("A story.", extras?.overview)
+            assertEquals("2011", extras?.year)
+            assertNull(extras?.runtimeMinutes)
+            assertEquals(2, extras?.seasons)
+            assertEquals("TV-MA", extras?.certification)
+        }
+
+    @Test
+    fun `a title read once is not read again`() =
+        runTest {
+            val movies = Movies()
+            val source = SeerrHubTitleExtras(movies, Shows())
+
+            source.load(TitleKind.Movie, 603)
+            source.load(TitleKind.Movie, 603)
+
+            assertEquals(1, movies.reads)
+        }
+
+    @Test
+    fun `a failed read answers null and is asked again rather than kept`() =
+        runTest {
+            val movies = Movies(failing = true)
+            val source = SeerrHubTitleExtras(movies, Shows())
+
+            assertNull(source.load(TitleKind.Movie, 603))
+            movies.failing = false
+            assertEquals("A hacker.", source.load(TitleKind.Movie, 603)?.overview)
+            assertEquals(2, movies.reads)
+        }
+}

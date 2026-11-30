@@ -18,8 +18,10 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
+import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.tv.TvTab
@@ -50,6 +52,8 @@ class TvMoviesTabFocusTest {
 
     private val opened = mutableListOf<Int>()
     private var retries = 0
+    private val extrasReads = mutableListOf<Pair<TitleKind, Int>>()
+    private var extrasFail = false
     private var state: DiscoverHubUiState by mutableStateOf(readyState())
     private var tab by mutableStateOf(TvTab.Movies)
 
@@ -72,6 +76,10 @@ class TvMoviesTabFocusTest {
                         state = state,
                         onRetry = { retries++ },
                         onOpenTitle = { card: HubCard -> opened += card.tmdbId },
+                        loadExtras = { kind, id ->
+                            extrasReads += kind to id
+                            if (extrasFail) null else HubTitleExtras("A synopsis.", "2024", 112, null, "PG-13")
+                        },
                     )
                 }
             }
@@ -81,6 +89,35 @@ class TvMoviesTabFocusTest {
 
     @Test
     fun theHeroTakesTheShellsArrivalAndOkOpensItsTitle() {
+        setShell()
+
+        press(Key.DirectionCenter)
+
+        assertEquals(listOf(HERO_ID), opened)
+    }
+
+    @Test
+    fun theHeroReadsItsExtrasForTheHubsKindAndItsOwnId() {
+        setShell()
+
+        assertEquals(listOf(TitleKind.Movie to HERO_ID), extrasReads.filter { it.second == HERO_ID })
+    }
+
+    @Test
+    fun aTitleIsReadOnceHoweverOftenFocusReturnsToIt() {
+        setShell()
+
+        press(Key.DirectionDown)
+        press(Key.DirectionUp)
+        press(Key.DirectionDown)
+
+        assertEquals(1, extrasReads.count { it.second == HERO_ID })
+        assertEquals(1, extrasReads.count { it.second == POPULAR_FIRST })
+    }
+
+    @Test
+    fun aFailedExtrasReadLeavesTheHeroUsable() {
+        extrasFail = true
         setShell()
 
         press(Key.DirectionCenter)

@@ -19,10 +19,10 @@ import com.binge.designsystem.tv.template.TvHubItem
 import com.binge.designsystem.tv.template.TvHubRow
 import com.binge.designsystem.tv.template.TvMessagePage
 import com.binge.designsystem.tv.template.TvPageHosting
-import com.binge.designsystem.tv.template.TvTitleExtras
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
+import com.cooper.binge.companion.seerr.discover.sliders.titleKind
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.hubs.HubRowUi
@@ -39,8 +39,8 @@ private const val SLIDER_KEY = "slider-"
  * One discovery hub on television, Movies or TV: a hero, then the server's rows of posters in the server's order, each loading
  * on its own. It is the design system's expanding-rows hub over the phone hub's state, and the hero is the shell's arrival target.
  *
- * Tile rows (genres, studios, networks) are left out: a tile opens a grid television has no page for yet. A title has no logo or
- * certification yet (#2890) but resolves at once, so its name is drawn. [onOpenTitle] may do nothing until there is a title page.
+ * Tile rows (genres, studios, networks) are left out: a tile opens a grid television has no page for yet. [loadExtras] reads a focused
+ * title's synopsis, length and age rating, once per title. [onOpenTitle] may do nothing until there is a title page.
  */
 @Composable
 internal fun TvDiscoverHub(
@@ -49,6 +49,7 @@ internal fun TvDiscoverHub(
     onRetry: () -> Unit,
     onOpenTitle: (HubCard) -> Unit,
     modifier: Modifier = Modifier,
+    loadExtras: LoadHubExtras = NoHubExtras,
     initialFocusedKey: String? = null,
 ) {
     // Whether focus is anywhere in the page, read while it is still on the node a state change swaps, so the plate the state resolves
@@ -70,8 +71,8 @@ internal fun TvDiscoverHub(
                     item = HubCard::toHubItem,
                     onItemClick = { id -> ready?.hero?.firstOrNull { it.tmdbId == id }?.let { onOpenTitle(it.toCard()) } },
                     onRowItemClick = { _, card -> onOpenTitle(card) },
-                    titleExtras = { card -> TvTitleExtras(logoUrl = null, certification = null, year = card.year) },
-                    heroExtras = { TvTitleExtras(logoUrl = null, certification = null) },
+                    titleExtras = { card -> loadExtras.forTitle(card.kind, card.tmdbId, card.year) },
+                    heroExtras = { hero -> loadExtras.forTitle(tab.titleKind(), hero.id, hero.year) },
                     heroItems = ready?.hero.orEmpty().toHeroItems(),
                     loading = ready == null,
                     takeFocusOnEntry = holdsFocus,
@@ -107,6 +108,9 @@ private fun HubCard.toHubItem(): TvHubItem =
         title = name,
         posterUrl = artworkUrl,
         rating = rating,
+        backdropUrl = backdropUrl,
+        genres = genres,
         year = year,
+        overview = overview,
         posterKind = if (kind == TitleKind.Series) TvImageKind.TvShow else TvImageKind.Movie,
     )
