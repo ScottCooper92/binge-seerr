@@ -27,8 +27,18 @@ private fun ready(bare: Boolean = false): TitleSearchUiState.Ready {
     val all =
         listOf(TitleKind.Movie, TitleKind.Series, TitleKind.Person, TitleKind.Movie, TitleKind.Series, TitleKind.Movie)
             .mapIndexed { i, kind -> result(kind, i + 1, year = "2024".takeUnless { bare }) }
-    return TitleSearchUiState.Ready("result", all, loaded = all.size, type = SearchType.All, counts = emptyMap(), genreNames = emptyMap(),
-        hasMore = false, appending = false, appendFailed = false, query = "result")
+    return TitleSearchUiState.Ready(
+        text = "result",
+        results = all,
+        loaded = all.size,
+        type = SearchType.All,
+        counts = emptyMap(),
+        genreNames = emptyMap(),
+        hasMore = false,
+        appending = false,
+        appendFailed = false,
+        query = "result",
+    )
 }
 
 /** The television Search tab under the top bar: idle with recents and trending, results, a result with only its name, loading, empty and failed. */
@@ -43,7 +53,11 @@ class TvSearchScreenshotTest {
     }
 
     private fun idle() =
-        TitleSearchUiState.Idle("", listOf("Inception", "Dune"), Trending.Ready(listOf(result(TitleKind.Movie, 11)), listOf(result(TitleKind.Series, 12))))
+        TitleSearchUiState.Idle(
+            "",
+            listOf("Inception", "Dune"),
+            Trending.Ready(listOf(result(TitleKind.Movie, 11)), listOf(result(TitleKind.Series, 12))),
+        )
 
     @PreviewTest
     @SeerrTvScreenPreviews

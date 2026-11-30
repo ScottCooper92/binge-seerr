@@ -20,7 +20,11 @@ internal fun TvSearchEntry(onOpenTitle: (TvTitleRef) -> Unit) {
     val state by model.uiState.collectAsStateWithLifecycle()
     val open by rememberUpdatedState(onOpenTitle)
     LaunchedEffect(model) {
-        model.events.collect { event -> if (event is TitleSearchEvent.Open && event.card.kind.hasTitlePage()) open(TvTitleRef(event.card.kind, event.card.tmdbId)) }
+        model.events.collect { event ->
+            if (event is TitleSearchEvent.Open && event.card.kind.hasTitlePage()) {
+                open(TvTitleRef(event.card.kind, event.card.tmdbId))
+            }
+        }
     }
     TvTitleSearch(
         state = state,
