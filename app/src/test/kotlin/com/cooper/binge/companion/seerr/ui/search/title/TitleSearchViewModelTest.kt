@@ -42,6 +42,10 @@ private fun title(
     kind: TitleKind = TitleKind.Movie,
 ) = TitleResult(kind, id, "Title $id", "2020", "/p$id.jpg", null, null, null, TitleAvailability.None, null)
 
+/** The no-results state without the recents and the trending beside it, which other tests read, so a whole-state comparison stays about the rest. */
+private fun TitleSearchUiState.withoutSuggestions() =
+    (this as TitleSearchUiState.NoResults).copy(recents = emptyList(), trending = Trending.Loading)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class TitleSearchViewModelTest {
     @get:Rule
@@ -264,7 +268,7 @@ class TitleSearchViewModelTest {
             titles.answer = { _, page -> TitlePage(emptyList(), page, 1) }
             vm.onQueryChange("zzzz")
             advanceUntilIdle()
-            assertEquals(TitleSearchUiState.NoResults("zzzz", "zzzz", SearchType.All), vm.uiState.value)
+            assertEquals(TitleSearchUiState.NoResults("zzzz", "zzzz", SearchType.All), vm.uiState.value.withoutSuggestions())
         }
 
     @Test
@@ -276,7 +280,10 @@ class TitleSearchViewModelTest {
             titles.answer = { _, page -> TitlePage(emptyList(), page, 1) }
             fresh.onQueryChange("zzzz")
             advanceUntilIdle()
-            assertEquals(TitleSearchUiState.NoResults("zzzz", "zzzz", SearchType.All, browseAll = false), fresh.uiState.value)
+            assertEquals(
+                TitleSearchUiState.NoResults("zzzz", "zzzz", SearchType.All, browseAll = false),
+                fresh.uiState.value.withoutSuggestions(),
+            )
             collector.cancel()
         }
 
@@ -323,6 +330,79 @@ class TitleSearchViewModelTest {
             vm.onForgetRecents()
             advanceUntilIdle()
             assertEquals(emptyList<String>(), (vm.uiState.value as TitleSearchUiState.Idle).recents)
+        }
+
+    @Test
+    fun `a submitted query is remembered and listed when the field is cleared`() =
+        runVm { vm ->
+            vm.onQueryChange("matrix")
+            vm.onSubmit()
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value is TitleSearchUiState.Ready)
+
+            vm.onClear()
+            advanceUntilIdle()
+
+            assertEquals(listOf("matrix", "alien"), (vm.uiState.value as TitleSearchUiState.Idle).recents)
+        }
+
+    @Test
+    fun `a query with no results is not remembered`() =
+        runVm { vm ->
+            titles.answer = { _, page -> TitlePage(emptyList(), page, 1) }
+            vm.onQueryChange("zzz")
+            vm.onSubmit()
+            advanceUntilIdle()
+
+            vm.onClear()
+            advanceUntilIdle()
+
+            assertEquals(listOf("alien"), (vm.uiState.value as TitleSearchUiState.Idle).recents)
+        }
+
+    @Test
+    fun `the recents and the trending stay in the state while results are shown`() =
+        runVm { vm ->
+            vm.onQueryChange("matrix")
+            vm.onSubmit()
+            advanceUntilIdle()
+
+            val ready = vm.uiState.value as TitleSearchUiState.Ready
+            assertEquals(listOf("matrix", "alien"), ready.recents)
+            assertEquals(listOf(101), (ready.trending as Trending.Ready).movies.map { it.tmdbId })
+        }
+
+    @Test
+    fun `the recents and the trending stay in the state for no results and a failure`() =
+        runVm { vm ->
+            titles.answer = { _, page -> TitlePage(emptyList(), page, 1) }
+            vm.onQueryChange("zzz")
+            vm.onSubmit()
+            advanceUntilIdle()
+            val empty = vm.uiState.value as TitleSearchUiState.NoResults
+            assertEquals(listOf("alien"), empty.recents)
+            assertTrue(empty.trending is Trending.Ready)
+
+            titles.answer = { _, _ -> throw IOException("offline") }
+            vm.onQueryChange("matrix")
+            vm.onSubmit()
+            advanceUntilIdle()
+            val failed = vm.uiState.value as TitleSearchUiState.Error
+            assertEquals(listOf("alien"), failed.recents)
+            assertTrue(failed.trending is Trending.Ready)
+        }
+
+    @Test
+    fun `forgetting the recents empties them in every state`() =
+        runVm { vm ->
+            vm.onQueryChange("matrix")
+            vm.onSubmit()
+            advanceUntilIdle()
+
+            vm.onForgetRecents()
+            advanceUntilIdle()
+
+            assertEquals(emptyList<String>(), (vm.uiState.value as TitleSearchUiState.Ready).recents)
         }
 
     @Test
