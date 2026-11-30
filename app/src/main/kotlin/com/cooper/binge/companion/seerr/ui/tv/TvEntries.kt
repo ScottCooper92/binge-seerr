@@ -134,27 +134,38 @@ internal fun TvConnectedShell(
                         )
                     }?.let { tabPages(it, pages, seeAllAccountId = account?.id) }
             TvPageWithOverlay(overlay) {
-                when (current) {
-                    // Requests is what needs attention: the rows over a backdrop, once the server answers.
-                    TvTab.Requests ->
-                        TvHomeEntry(
-                            onReconnect = { editingConnection = true },
-                            onOpenRequest = { pages[TvDestination.Hub].detailId = it },
-                            onSeeAll = { pages[TvDestination.Hub].seeAll = it.name },
-                            onSeeAllMine = { pages[TvDestination.Hub].seeAll = SEE_ALL_MINE },
-                        )
-                    TvTab.Issues ->
-                        TvIssuesEntry(
-                            onOpenIssue = { pages[TvDestination.Issues].detailId = it },
-                            onSeeAll = { pages[TvDestination.Issues].seeAll = it.name },
-                        )
-                    TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = stack::open, onOpenGrid = stack::open)
-                    TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = stack::open, onOpenGrid = stack::open)
-                    // Search is not here yet, so a tab that is switched on for a check shows no board.
-                    TvTab.Search -> TvEmptyTab()
-                }
+                TvTabPage(current, pages, stack, onReconnect = { editingConnection = true })
             }
         }
+    }
+}
+
+/** The page of one tab: the board each is, or for a discovery tab the hub, whose pages open over the shell through [stack]. */
+@Composable
+private fun TvTabPage(
+    tab: TvTab,
+    pages: TvOpenPages,
+    stack: TvOverlayStack,
+    onReconnect: () -> Unit,
+) {
+    when (tab) {
+        // Requests is what needs attention: the rows over a backdrop, once the server answers.
+        TvTab.Requests ->
+            TvHomeEntry(
+                onReconnect = onReconnect,
+                onOpenRequest = { pages[TvDestination.Hub].detailId = it },
+                onSeeAll = { pages[TvDestination.Hub].seeAll = it.name },
+                onSeeAllMine = { pages[TvDestination.Hub].seeAll = SEE_ALL_MINE },
+            )
+        TvTab.Issues ->
+            TvIssuesEntry(
+                onOpenIssue = { pages[TvDestination.Issues].detailId = it },
+                onSeeAll = { pages[TvDestination.Issues].seeAll = it.name },
+            )
+        TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = stack::open, onOpenGrid = stack::open)
+        TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = stack::open, onOpenGrid = stack::open)
+        // Search is not here yet, so a tab that is switched on for a check shows no board.
+        TvTab.Search -> TvEmptyTab()
     }
 }
 
