@@ -111,7 +111,7 @@ internal fun TvTitleLoadingPage(
         modifier = modifier,
         loading = TvDetailLoading,
         loadingHasActions = false,
-    )
+    ) {}
 }
 
 @Composable
