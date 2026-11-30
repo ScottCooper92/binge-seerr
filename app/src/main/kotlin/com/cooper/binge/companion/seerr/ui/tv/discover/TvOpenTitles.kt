@@ -44,9 +44,8 @@ internal class TvOpenTitles(
         if (title.kind.hasTvTitlePage() && title != top) stack.add(title)
     }
 
-    fun closeTop() {
-        if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex)
-    }
+    /** Closes the top page; false where none was open. */
+    fun closeTop(): Boolean = stack.isNotEmpty() && stack.removeAt(stack.lastIndex).let { true }
 
     fun clear() = stack.clear()
 

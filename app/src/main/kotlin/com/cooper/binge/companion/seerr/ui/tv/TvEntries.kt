@@ -89,9 +89,7 @@ internal fun TvConnectedShell(
         sheet,
     ) { analytics.screen((if (sheet) TvDestination.Settings else tab.destination ?: TvDestination.Hub).screenName()) }
     var editingConnection by rememberSaveable { mutableStateOf(false) }
-    // The title pages open over the bar, opened from a discovery card: the last of them is the layer, and Back peels one off.
     val titles = rememberTvOpenTitles()
-    val titleLayer = tvTitleLayer(titles)
     val destination = tab.destination
     val content = remember { FocusRequester() }
     TvTabShell(
@@ -121,14 +119,10 @@ internal fun TvConnectedShell(
             if (editingConnection) {
                 { closer -> ScopedViewModels("edit-connection") { TvEditConnectionOverlay(onDone = closer::close) } }
             } else {
-                titleLayer ?: destination?.let { detailPage(it, pages[it], onIssueChanged = issuesViewModel::refreshCounts) }
+                tvTitleLayer(titles) ?: destination?.let { detailPage(it, pages[it], onIssueChanged = issuesViewModel::refreshCounts) }
             },
         onCloseTopLayer = {
-            when {
-                editingConnection -> editingConnection = false
-                titles.top != null -> titles.closeTop()
-                else -> destination?.let { pages[it].detailId = null }
-            }
+            if (editingConnection) editingConnection = false else if (!titles.closeTop()) destination?.let { pages[it].detailId = null }
         },
         sheet = { closer -> TvSettingsEntry(onDismissRequest = closer::close, closer = closer, viewModel = settingsViewModel) },
     ) { current ->

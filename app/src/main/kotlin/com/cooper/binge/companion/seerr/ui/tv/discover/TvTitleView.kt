@@ -187,4 +187,3 @@ private fun SeriesPageUiState.Ready.seasonsView(): TvSeasonsView? {
         }
     return TvSeasonsView(pills, current.toString(), episodes, (this.episodes[current] as? EpisodesState.Error)?.error)
 }
-

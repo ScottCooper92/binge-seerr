@@ -25,7 +25,7 @@ import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageViewModel
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 
 /**
- * The open title's page as the shell's top layer, or null with none open. Each page has its own view models, cleared when it closes, so
+ * The open title's page as the shell's top layer, or null with none open: opened from a discovery card, over the bar. Each page has its own view models, cleared when it closes, so
  * a reopened page reads the title again and nothing piles up in the activity's store. Back closes the layer from the last page, and
  * shows the one beneath from a page opened over another, which has no closer of its own to wait on.
  */
