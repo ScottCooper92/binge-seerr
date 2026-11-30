@@ -35,6 +35,7 @@ import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupUiState
 import com.cooper.binge.companion.seerr.ui.awaitingCleartextConsent
 import com.cooper.binge.companion.seerr.ui.awaitingConfirm
+import com.cooper.binge.companion.seerr.ui.editForm
 import com.cooper.binge.companion.seerr.ui.editionLabel
 import com.cooper.binge.companion.seerr.ui.label
 import com.cooper.binge.companion.seerr.ui.messageRes
@@ -133,7 +134,7 @@ private fun TvSetupSignInStep(
     // The form opens on the server's first mode, which may be one this surface cannot finish.
     val modeOffered = state.form.mode in offered
     LaunchedEffect(modeOffered, offered) {
-        if (!modeOffered && offered.isNotEmpty()) actions.onEditForm { copy(mode = offered.first()) }
+        if (!modeOffered && offered.isNotEmpty()) actions.onSelectMode(offered.first())
     }
     val arrival = rememberTvArrivalFocus()
     TvArrivalFocusEffect(arrival)
@@ -219,7 +220,7 @@ private fun selectSignInMethod(
     } else {
         offered.firstOrNull { it.name == key }?.let { mode ->
             onType()
-            actions.onEditForm { copy(mode = mode) }
+            actions.onSelectMode(mode)
         }
     }
 }
@@ -287,7 +288,7 @@ private fun ColumnScope.TvSignInBody(
             TvModeFields(
                 form = state.form,
                 server = state.server,
-                onEdit = actions.onEditForm,
+                onEdit = { edit -> actions.editForm(state.form, edit) },
                 credentialFocused = initialFocus == TvSetupFocus.Credential,
                 onDone = actions.onConnect,
                 entry = cardEntry,
