@@ -32,16 +32,18 @@ internal fun DiscoverGridUiState.toTvResults(loadMore: () -> Unit): TvGridResult
         is DiscoverGridUiState.Loading -> TvGridResults.Loading
         is DiscoverGridUiState.Empty -> TvGridResults.Empty
         is DiscoverGridUiState.Error -> TvGridResults.Error(error.toErrorKind())
-        is DiscoverGridUiState.Ready ->
+        is DiscoverGridUiState.Ready -> {
+            val canLoadMore = hasMore && !appending && !appendFailed
             TvGridResults.Items(
                 count = cards.size,
                 key = { index -> cards[index].gridKey() },
                 at = { index ->
-                    if (hasMore && !appending && !appendFailed && index >= cards.size - PREFETCH_CELLS) loadMore()
+                    if (canLoadMore && index >= cards.size - PREFETCH_CELLS) loadMore()
                     cards.getOrNull(index)
                 },
                 stale = appendFailed,
             )
+        }
     }
 
 /** A card's identity in the grid: a movie and a series can share a TMDB id. */
@@ -78,7 +80,17 @@ internal fun gridCategories(
                     label = labels.genre,
                     values =
                         vocabulary.genres.map {
-                            TvFilterValue(it.id, it.name, if (it.id.toInt() in filters.genres) IncludeExcludeState.Include else IncludeExcludeState.Neutral)
+                            TvFilterValue(
+                                it.id,
+                                it.name,
+                                if (it.id.toInt() in
+                                    filters.genres
+                                ) {
+                                    IncludeExcludeState.Include
+                                } else {
+                                    IncludeExcludeState.Neutral
+                                },
+                            )
                         },
                     multiSelect = true,
                 ),
@@ -118,7 +130,8 @@ internal fun toggled(
         CATEGORY_SORT -> (DiscoverSort.forKind(kind).firstOrNull { it.value == valueKey } ?: sort) to filters
         CATEGORY_GENRE -> {
             val id = valueKey.toIntOrNull()
-            sort to if (id == null) filters else filters.copy(genres = if (id in filters.genres) filters.genres - id else filters.genres + id)
+            sort to
+                if (id == null) filters else filters.copy(genres = if (id in filters.genres) filters.genres - id else filters.genres + id)
         }
         CATEGORY_LANGUAGE -> sort to filters.copy(language = valueKey.takeUnless { it == filters.language })
         else -> sort to filters

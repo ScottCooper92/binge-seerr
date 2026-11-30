@@ -86,7 +86,6 @@ class TvDiscoverGridFocusTest {
         composeTestRule.waitForIdle()
     }
 
-
     @Test
     fun theGridTakesFocusWhenItOpensAndOkOnATitleHandsItUp() {
         setHub()

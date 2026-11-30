@@ -123,8 +123,14 @@ class TvDiscoverGridModelTest {
         val order = DiscoverSort.RatingDesc
 
         assertEquals(DiscoverSort.PopularityDesc to filters, clearedCategory(CATEGORY_SORT, order, filters, DiscoverSort.PopularityDesc))
-        assertEquals(order to filters.copy(genres = emptySet(), genresAny = false), clearedCategory(CATEGORY_GENRE, order, filters, DiscoverSort.PopularityDesc))
-        assertEquals(order to filters.copy(language = null), clearedCategory(CATEGORY_LANGUAGE, order, filters, DiscoverSort.PopularityDesc))
+        assertEquals(
+            order to filters.copy(genres = emptySet(), genresAny = false),
+            clearedCategory(CATEGORY_GENRE, order, filters, DiscoverSort.PopularityDesc),
+        )
+        assertEquals(
+            order to filters.copy(language = null),
+            clearedCategory(CATEGORY_LANGUAGE, order, filters, DiscoverSort.PopularityDesc),
+        )
     }
 
     @Test

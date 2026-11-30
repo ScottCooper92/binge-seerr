@@ -94,7 +94,8 @@ internal fun TvDiscoverGridPage(
 }
 
 /** A title as the grid's poster: its art and name, and OK opens it. */
-private fun HubCard.toCell(onOpen: (HubCard) -> Unit): TvPosterCell = TvPosterCell(imageUrl = artworkUrl, title = name, onClick = { onOpen(this) })
+private fun HubCard.toCell(onOpen: (HubCard) -> Unit): TvPosterCell =
+    TvPosterCell(imageUrl = artworkUrl, title = name, onClick = { onOpen(this) })
 
 @Composable
 private fun paneCopy(): TvFilterPaneCopy {
