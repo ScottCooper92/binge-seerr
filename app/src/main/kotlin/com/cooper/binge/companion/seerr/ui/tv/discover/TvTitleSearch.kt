@@ -8,8 +8,6 @@ import com.binge.designsystem.tv.template.TvSearchCell
 import com.binge.designsystem.tv.template.TvSearchPage
 import com.binge.designsystem.tv.template.TvSearchSeededFocus
 import com.binge.designsystem.tv.template.TvSearchState
-import com.binge.designsystem.tv.template.TvSearchSuggestion
-import com.binge.designsystem.tv.template.TvSearchSuggestionSource
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
@@ -36,8 +34,9 @@ internal class TvTitleSearchActions(
 private const val LOAD_MORE_WITHIN = 6
 
 /**
- * The Search tab: the design system's search page over the phone Search's state. Idle shows the trending titles as the grid and the
- * recent searches as the list; a query shows the movies, series and people it found. A result is a poster and its kind and year.
+ * The Search tab: the design system's search page over the phone Search's state. Idle shows the trending titles as the grid; a query
+ * shows the movies, series and people it found. The list under the field is the recent searches and the trending names in every state,
+ * narrowed by what is typed ([tvSearchSuggestions]). A result is a poster and its kind and year.
  * A next page is asked for when focus gets within [LOAD_MORE_WITHIN] cells of the last one loaded, so it needs no timer.
  */
 @Composable
@@ -56,7 +55,10 @@ internal fun TvTitleSearch(
         placeholder = stringResource(DiscoverR.string.title_search_placeholder),
         onQueryChange = actions.onQueryChange,
         onSubmit = actions.onSubmit,
-        suggestions = remember(state.recents()) { state.recents().map { TvSearchSuggestion(it, TvSearchSuggestionSource.Recent) } },
+        suggestions =
+            remember(state.recents, state.trending, state.text) {
+                tvSearchSuggestions(state.recents, state.trending.names(), state.text)
+            },
         onSuggestionSelected = actions.onRecent,
         state = state.toTvState(actions.onRetry),
         cells = cells,
@@ -77,8 +79,6 @@ private fun TitleSearchUiState.titles(): List<TitleResult> =
         is TitleSearchUiState.NoResults -> emptyList()
         is TitleSearchUiState.Loading, is TitleSearchUiState.Error -> emptyList()
     }
-
-private fun TitleSearchUiState.recents(): List<String> = (this as? TitleSearchUiState.Idle)?.recents.orEmpty()
 
 @Composable
 private fun TitleSearchUiState.toTvState(onRetry: () -> Unit): TvSearchState =

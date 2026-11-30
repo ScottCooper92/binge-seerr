@@ -76,7 +76,6 @@ class TvOverlayHostFocusTest {
                     gridEntry = { GridStandIn(owned) },
                 ) {
                     shellProbe = viewModel<StoreProbe>()
-                    ShellFocusReturn(owned, content)
                     TvTabShell(
                         tab = TvTab.Movies,
                         tabs = listOf(TvTab.Movies, TvTab.Requests),

@@ -11,11 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -31,7 +30,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.tv.material3.MaterialTheme
-import com.binge.companion.sdk.attempt
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -62,10 +60,6 @@ internal class TvOverlayStack(
             saved.get<ArrayList<String>>(SAVED_PAGES)?.mapNotNull(::decodePage)?.let(::addAll)
         }
 
-    /** Set when the shell is covered and cleared once it has taken focus back, so a return to it puts focus on the page and a first showing does not. */
-    var shellOwesFocus = saved.get<Boolean>(SAVED_OWES) ?: false
-        private set
-
     /** Whether a page is open over the shell. */
     val covered: Boolean get() = backStack.size > 1
 
@@ -73,7 +67,6 @@ internal class TvOverlayStack(
     fun open(route: NavKey) {
         if (route is TvTitleRef && !route.kind.hasTvTitlePage()) return
         if (route == backStack.last()) return
-        if (backStack.size == 1) shellOwesFocus = true
         backStack.add(route)
         save()
     }
@@ -91,22 +84,13 @@ internal class TvOverlayStack(
         return true
     }
 
-    /** True once if the shell was covered since it last took focus back. */
-    fun takeShellFocusOwed(): Boolean =
-        shellOwesFocus.also {
-            shellOwesFocus = false
-            save()
-        }
-
     private fun save() {
         saved[SAVED_PAGES] = ArrayList(backStack.drop(1).mapNotNull(::encodePage))
-        saved[SAVED_OWES] = shellOwesFocus
     }
 }
 
 private const val FADE_MILLIS = 220
 private const val SAVED_PAGES = "pages"
-private const val SAVED_OWES = "owes"
 private const val TITLE_PREFIX = "title:"
 private const val GRID_PREFIX = "grid:"
 
@@ -203,17 +187,4 @@ internal fun Modifier.tvBackOnKeyUp(): Modifier {
             true
         }
     }
-}
-
-/**
- * Puts focus back on the shell's page when the shell is shown again after a page over it closed. Navigation 3 disposes the shell entry while
- * a page is on top, so this runs on the new composition, asked of the requester held above the host; the page's own memory then lands the card that
- * opened the page. A first showing owes nothing.
- */
-@Composable
-internal fun ShellFocusReturn(
-    stack: TvOverlayStack,
-    content: FocusRequester,
-) {
-    LaunchedEffect(Unit) { if (stack.takeShellFocusOwed()) attempt { content.requestFocus() } }
 }
