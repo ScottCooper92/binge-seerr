@@ -92,9 +92,10 @@ class TvTitlePageFocusTest {
         view = previewTitleView(request = null)
         setPage()
 
+        press(Key.DirectionDown)
         press(Key.DirectionRight)
         press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+        press(Key.DirectionDown)
         press(Key.DirectionCenter)
 
         assertEquals(listOf(TvTitleRef(TitleKind.Movie, PREVIEW_SIMILAR_ID)), opened)
