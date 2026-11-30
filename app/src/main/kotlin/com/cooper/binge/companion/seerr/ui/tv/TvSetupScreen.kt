@@ -35,6 +35,7 @@ import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupUiState
 import com.cooper.binge.companion.seerr.ui.awaitingCleartextConsent
 import com.cooper.binge.companion.seerr.ui.awaitingConfirm
+import com.cooper.binge.companion.seerr.ui.editForm
 import com.cooper.binge.companion.seerr.ui.editionLabel
 import com.cooper.binge.companion.seerr.ui.label
 import com.cooper.binge.companion.seerr.ui.messageRes
