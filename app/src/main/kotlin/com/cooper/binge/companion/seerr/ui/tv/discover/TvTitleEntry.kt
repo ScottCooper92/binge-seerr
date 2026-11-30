@@ -20,8 +20,10 @@ import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageViewModel
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 
-/** A title's page, a film's or a show's, over the phone's view model for it: loading, failed in place with Retry, or ready. It is an entry
-on the overlay stack, so its view models are the entry's own and end with it, and Back is the surface's. */
+/**
+ * A title's page, a film's or a show's, over the phone's view model for it: loading, failed in place with Retry, or ready. It is an
+ * entry on the overlay stack, so its view models are the entry's own and end with it, and Back is the surface's.
+ */
 @Composable
 internal fun TvTitleEntry(
     ref: TvTitleRef,

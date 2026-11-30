@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.binge.designsystem.tv.focus.TvShellArrivalNone
 import com.cooper.binge.companion.seerr.demo.isDemoOrigin
@@ -89,7 +88,7 @@ internal fun TvConnectedShell(
         sheet,
     ) { analytics.screen((if (sheet) TvDestination.Settings else tab.destination ?: TvDestination.Hub).screenName()) }
     var editingConnection by rememberSaveable { mutableStateOf(false) }
-    val stack = viewModel<TvOverlayStack>()
+    val stack = rememberTvOverlayStack()
     val destination = tab.destination
     val content = remember { FocusRequester() }
     TvOverlayHost(stack) {
@@ -128,11 +127,8 @@ internal fun TvConnectedShell(
         ) { current ->
             val overlay =
                 destination
-                    ?.takeIf {
-                        pages[it].drawsSeeAll(
-                            account?.id,
-                        )
-                    }?.let { tabPages(it, pages, seeAllAccountId = account?.id) }
+                    ?.takeIf { pages[it].drawsSeeAll(account?.id) }
+                    ?.let { tabPages(it, pages, seeAllAccountId = account?.id) }
             TvPageWithOverlay(overlay) {
                 TvTabPage(current, pages, stack, onReconnect = { editingConnection = true })
             }

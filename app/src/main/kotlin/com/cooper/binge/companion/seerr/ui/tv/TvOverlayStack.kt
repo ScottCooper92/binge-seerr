@@ -11,8 +11,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
@@ -20,11 +24,11 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.tv.material3.MaterialTheme
@@ -44,16 +48,17 @@ import kotlinx.serialization.Serializable
 internal data object TvShellRoute : NavKey
 
 /**
- * The pages open over the tab shell, in a view model so they outlive the shell entry (Navigation 3 disposes the entry under an overlay)
- * and a configuration change. The shell is the base route and is never popped; a title page ([TvTitleRef]) and a tile's grid
- * ([DiscoverGridRoute]) are pushed above it, a title opened from a grid above the grid.
+ * The pages open over the tab shell. It is held above the navigation display, so it outlives the shell entry (Navigation 3 disposes the
+ * entry under an overlay), and it is saved, so the pages come back after a configuration change and after the process is killed. The shell
+ * is the base route and is never popped; a title page ([TvTitleRef]) and a tile's grid ([DiscoverGridRoute]) are pushed above it, a title
+ * opened from a grid above the grid.
  */
-internal class TvOverlayStack : ViewModel() {
-    val backStack = NavBackStack<NavKey>(TvShellRoute)
-
+internal class TvOverlayStack(
+    val backStack: NavBackStack<NavKey> = NavBackStack(TvShellRoute),
+    private val owed: MutableState<Boolean> = mutableStateOf(false),
+) {
     /** Set when the shell is covered and cleared once it has taken focus back, so a return to it puts focus on the page and a first showing does not. */
-    var shellOwesFocus = false
-        private set
+    val shellOwesFocus: Boolean get() = owed.value
 
     /** Whether a page is open over the shell. */
     val covered: Boolean get() = backStack.size > 1
@@ -62,7 +67,7 @@ internal class TvOverlayStack : ViewModel() {
     fun open(route: NavKey) {
         if (route is TvTitleRef && !route.kind.hasTvTitlePage()) return
         if (route == backStack.last()) return
-        if (backStack.size == 1) shellOwesFocus = true
+        if (backStack.size == 1) owed.value = true
         backStack.add(route)
     }
 
@@ -79,7 +84,15 @@ internal class TvOverlayStack : ViewModel() {
     }
 
     /** True once if the shell was covered since it last took focus back. */
-    fun takeShellFocusOwed(): Boolean = shellOwesFocus.also { shellOwesFocus = false }
+    fun takeShellFocusOwed(): Boolean = owed.value.also { owed.value = false }
+}
+
+/** The [TvOverlayStack] of this place in the composition, its pages and its focus debt kept through recreation and process death. */
+@Composable
+internal fun rememberTvOverlayStack(): TvOverlayStack {
+    val backStack = rememberNavBackStack(TvShellRoute)
+    val owed = rememberSaveable { mutableStateOf(false) }
+    return remember(backStack, owed) { TvOverlayStack(backStack, owed) }
 }
 
 private const val FADE_MILLIS = 220

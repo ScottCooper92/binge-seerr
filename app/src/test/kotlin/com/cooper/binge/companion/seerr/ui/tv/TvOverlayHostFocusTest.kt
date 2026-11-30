@@ -16,7 +16,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -57,7 +56,7 @@ class TvOverlayHostFocusTest {
     private fun setHost() {
         composeTestRule.setContent {
             BingeTvTheme {
-                val owned = viewModel<TvOverlayStack>()
+                val owned = rememberTvOverlayStack()
                 stack = owned
                 val content = remember { FocusRequester() }
                 TvOverlayHost(

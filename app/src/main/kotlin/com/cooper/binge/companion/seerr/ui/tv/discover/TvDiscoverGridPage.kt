@@ -39,8 +39,8 @@ internal class TvDiscoverGridActions(
 /**
  * The "see all" grid on television: the design system's filter page, the pane of the order, genres and language beside the server's
  * filterable poster grid. Every pick applies at once and the grid starts again from its first page. The page claims first focus
- * for itself when it opens, since it is drawn over the hub and not entered through the shell, and it is opaque, since the filter page
- * draws no background of its own and the hub is still composed beneath it. [defaultSort] is what Clear returns
+ * for itself when it opens, since it is an overlay entry and not entered through the shell, and it draws a background, since the
+ * filter page draws none of its own. The overlay surface is opaque too; the hub is composed beneath only during the fade. [defaultSort] is what Clear returns
  * the order to.
  */
 @Composable
