@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.isFocused
@@ -67,6 +68,7 @@ class TvTitleSearchFocusTest {
     fun okOnAResultOpensIt() {
         setPage()
 
+        focusField()
         val cell = composeTestRule.onAllNodes(hasContentDescription("Alpha Film", substring = true) and isFocusable()).onLast()
         cell.requestFocus()
         composeTestRule.waitForIdle()
@@ -79,6 +81,7 @@ class TvTitleSearchFocusTest {
     @Test
     fun aFailureMovesFocusFromTheFocusedResultToTryAgainAndOkRetries() {
         setPage()
+        focusField()
         val cell = composeTestRule.onAllNodes(hasContentDescription("Alpha Film", substring = true) and isFocusable()).onLast()
         cell.requestFocus()
         composeTestRule.waitForIdle()
@@ -98,6 +101,14 @@ class TvTitleSearchFocusTest {
         setPage()
 
         composeTestRule.onAllNodes(hasText("zzz", substring = true)).assertCountEquals(2)
+    }
+
+    /** The design system's own tests put focus in the field first: a request on a cell alone does not take. */
+    private fun focusField() {
+        val field = composeTestRule.onNode(hasContentDescription("Search movies", substring = true) and !hasSetTextAction())
+        field.requestFocus()
+        composeTestRule.waitForIdle()
+        field.assertIsFocused()
     }
 
     private fun press(key: Key) {
