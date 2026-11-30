@@ -91,7 +91,6 @@ internal fun TvConnectedShell(
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
     val content = remember { FocusRequester() }
     TvOverlayHost(stack) {
-        ShellFocusReturn(stack, content)
         TvTabShell(
             tab = tab,
             tabs = tabs,
