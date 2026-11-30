@@ -8,6 +8,7 @@ import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.tv.PreviewTabShell
+import com.cooper.binge.companion.seerr.ui.tv.TvTab
 import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 
 /** The television Movies hub: the hero and rows at rest, a row focused, a late row, loading, empty and failed, under the app's top bar. */
@@ -17,7 +18,11 @@ class TvMoviesScreenshotTest {
         state: DiscoverHubUiState,
         focusedRow: String? = null,
     ) {
-        PreviewTabShell(account = TvTopBarAccount(name = "Scott Cooper", avatarUrl = null)) {
+        PreviewTabShell(
+            account = TvTopBarAccount(name = "Scott Cooper", avatarUrl = null),
+            tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests, TvTab.Issues),
+            tab = TvTab.Movies,
+        ) {
             TvDiscoverHub(tab = HubTab.Movies, state = state, onRetry = {}, onOpenTitle = {}, initialFocusedKey = focusedRow)
         }
     }

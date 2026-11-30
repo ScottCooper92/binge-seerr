@@ -19,6 +19,7 @@ import com.binge.designsystem.tv.template.TvHubItem
 import com.binge.designsystem.tv.template.TvHubRow
 import com.binge.designsystem.tv.template.TvMessagePage
 import com.binge.designsystem.tv.template.TvPageHosting
+import com.binge.designsystem.tv.template.TvTitleExtras
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
@@ -36,11 +37,10 @@ private const val SLIDER_KEY = "slider-"
 
 /**
  * One discovery hub on television, Movies or TV: a hero, then the server's rows of posters in the server's order, each loading
- * on its own. It is the design system's expanding-rows hub over the phone hub's state, so both read the sliders the same way, and
- * the hub owns its focus: the hero is the shell's arrival target.
+ * on its own. It is the design system's expanding-rows hub over the phone hub's state, and the hero is the shell's arrival target.
  *
- * Tile rows (genres, studios, networks) are left out, since a tile opens a grid television has no page for yet. [onOpenTitle] may
- * do nothing until it has one. Stateless over [DiscoverHubUiState], so a frame renders the real hub; [initialFocusedKey] seeds a frame.
+ * Tile rows (genres, studios, networks) are left out: a tile opens a grid television has no page for yet. A title has no logo or
+ * certification yet (#2890) but resolves at once, so its name is drawn. [onOpenTitle] may do nothing until there is a title page.
  */
 @Composable
 internal fun TvDiscoverHub(
@@ -70,6 +70,8 @@ internal fun TvDiscoverHub(
                     item = HubCard::toHubItem,
                     onItemClick = { id -> ready?.hero?.firstOrNull { it.tmdbId == id }?.let { onOpenTitle(it.toCard()) } },
                     onRowItemClick = { _, card -> onOpenTitle(card) },
+                    titleExtras = { card -> TvTitleExtras(logoUrl = null, certification = null, year = card.year) },
+                    heroExtras = { TvTitleExtras(logoUrl = null, certification = null) },
                     heroItems = ready?.hero.orEmpty().toHeroItems(),
                     loading = ready == null,
                     takeFocusOnEntry = holdsFocus,
