@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
+import androidx.lifecycle.SavedStateHandle
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
@@ -84,4 +85,34 @@ class TvOverlayStackTest {
         stack.open(series)
         assertFalse("a page over a page leaves the shell as it is", stack.takeShellFocusOwed())
     }
+
+    @Test
+    fun theOpenPagesAndWhatTheShellOwesComeBackAfterTheProcessWasKilled() {
+        val handle = SavedStateHandle()
+        val stack = TvOverlayStack(handle)
+        stack.open(grid)
+        stack.open(movie)
+
+        // What the system keeps of the handle across a kill, and nothing of the view model: a new stack reads only that.
+        val restoredHandle = survivingKill(handle)
+        val restored = TvOverlayStack(restoredHandle)
+
+        assertEquals(listOf<Any>(TvShellRoute, grid, movie), restored.backStack.toList())
+        assertTrue("the shell still owes the focus it was covered with", restored.takeShellFocusOwed())
+        assertFalse("and once paid, a second kill does not owe it again", TvOverlayStack(survivingKill(restoredHandle)).shellOwesFocus)
+    }
+
+    @Test
+    fun aPopIsSavedToo() {
+        val handle = SavedStateHandle()
+        val stack = TvOverlayStack(handle)
+        stack.open(movie)
+        stack.pop()
+
+        val restored = TvOverlayStack(survivingKill(handle))
+
+        assertEquals(listOf<Any>(TvShellRoute), restored.backStack.toList())
+    }
+
+    private fun survivingKill(handle: SavedStateHandle) = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
 }

@@ -91,6 +91,7 @@ internal fun TvConnectedShell(
     var editingConnection by rememberSaveable { mutableStateOf(false) }
     val stack = viewModel<TvOverlayStack>()
     val destination = tab.destination
+    val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
     val content = remember { FocusRequester() }
     TvOverlayHost(stack) {
         ShellFocusReturn(stack, content)
@@ -126,13 +127,7 @@ internal fun TvConnectedShell(
             onCloseTopLayer = { if (editingConnection) editingConnection = false else pages.closeDetail(destination) },
             sheet = { closer -> TvSettingsEntry(onDismissRequest = closer::close, closer = closer, viewModel = settingsViewModel) },
         ) { current ->
-            val overlay =
-                destination
-                    ?.takeIf {
-                        pages[it].drawsSeeAll(
-                            account?.id,
-                        )
-                    }?.let { tabPages(it, pages, seeAllAccountId = account?.id) }
+            val overlay = seeAllPage?.let { tabPages(it, pages, seeAllAccountId = account?.id) }
             TvPageWithOverlay(overlay) {
                 TvTabPage(current, pages, stack, onReconnect = { editingConnection = true })
             }

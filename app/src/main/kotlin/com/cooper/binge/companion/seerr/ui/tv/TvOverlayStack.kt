@@ -20,6 +20,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -38,6 +39,8 @@ import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.hasTvTitlePage
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 
 /** The base route of the TV host: the tab shell, its bar and the current tab's page. Everything above it on the stack is an overlay. */
 @Serializable
@@ -45,14 +48,20 @@ internal data object TvShellRoute : NavKey
 
 /**
  * The pages open over the tab shell, in a view model so they outlive the shell entry (Navigation 3 disposes the entry under an overlay)
- * and a configuration change. The shell is the base route and is never popped; a title page ([TvTitleRef]) and a tile's grid
- * ([DiscoverGridRoute]) are pushed above it, a title opened from a grid above the grid.
+ * and a configuration change, and in its [saved] state so they come back after the process was killed. The shell is the base route and
+ * is never popped; a title page ([TvTitleRef]) and a tile's grid ([DiscoverGridRoute]) are pushed above it, a title opened from a grid
+ * above the grid.
  */
-internal class TvOverlayStack : ViewModel() {
-    val backStack = NavBackStack<NavKey>(TvShellRoute)
+internal class TvOverlayStack(
+    private val saved: SavedStateHandle = SavedStateHandle(),
+) : ViewModel() {
+    val backStack =
+        NavBackStack<NavKey>(TvShellRoute).apply {
+            saved.get<ArrayList<String>>(SAVED_PAGES)?.mapNotNull(::decodePage)?.let(::addAll)
+        }
 
     /** Set when the shell is covered and cleared once it has taken focus back, so a return to it puts focus on the page and a first showing does not. */
-    var shellOwesFocus = false
+    var shellOwesFocus = saved.get<Boolean>(SAVED_OWES) ?: false
         private set
 
     /** Whether a page is open over the shell. */
@@ -64,6 +73,7 @@ internal class TvOverlayStack : ViewModel() {
         if (route == backStack.last()) return
         if (backStack.size == 1) shellOwesFocus = true
         backStack.add(route)
+        save()
     }
 
     fun openTitle(
@@ -75,14 +85,46 @@ internal class TvOverlayStack : ViewModel() {
     fun pop(): Boolean {
         if (!covered) return false
         backStack.removeAt(backStack.lastIndex)
+        save()
         return true
     }
 
     /** True once if the shell was covered since it last took focus back. */
-    fun takeShellFocusOwed(): Boolean = shellOwesFocus.also { shellOwesFocus = false }
+    fun takeShellFocusOwed(): Boolean =
+        shellOwesFocus.also {
+            shellOwesFocus = false
+            save()
+        }
+
+    private fun save() {
+        saved[SAVED_PAGES] = ArrayList(backStack.drop(1).mapNotNull(::encodePage))
+        saved[SAVED_OWES] = shellOwesFocus
+    }
 }
 
 private const val FADE_MILLIS = 220
+private const val SAVED_PAGES = "pages"
+private const val SAVED_OWES = "owes"
+private const val TITLE_PREFIX = "title:"
+private const val GRID_PREFIX = "grid:"
+
+/** A page as saved state keeps it: a title by its kind and id, a grid by its route, which the app already serialises. */
+private fun encodePage(key: NavKey): String? =
+    when (key) {
+        is TvTitleRef -> TITLE_PREFIX + key.key
+        is DiscoverGridRoute -> GRID_PREFIX + Json.encodeToString(serializer<DiscoverGridRoute>(), key)
+        else -> null
+    }
+
+private fun decodePage(saved: String): NavKey? =
+    when {
+        saved.startsWith(TITLE_PREFIX) ->
+            saved.removePrefix(TITLE_PREFIX).split(':').takeIf { it.size == 2 }?.let { (kind, id) ->
+                TitleKind.entries.firstOrNull { it.name == kind }?.let { TvTitleRef(it, id.toIntOrNull() ?: return null) }
+            }
+        saved.startsWith(GRID_PREFIX) -> Json.decodeFromString(serializer<DiscoverGridRoute>(), saved.removePrefix(GRID_PREFIX))
+        else -> null
+    }
 
 /**
  * The TV app's one navigation host: [shell] is the base entry, and the title and grid pages are entries above it on [stack], each
