@@ -1,9 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -11,12 +9,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.binge.designsystem.tv.component.TvSideSheet
-import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.binge.designsystem.tv.template.TvPageHosting
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
-import com.cooper.binge.companion.seerr.ui.ScopedViewModels
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
 import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageViewModel
@@ -24,34 +20,13 @@ import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageViewModel
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 
-/**
- * The open title's page as the shell's top layer, or null with none open: opened from a discovery card, over the bar. Each page has its own view models, cleared when it closes, so
- * a reopened page reads the title again and nothing piles up in the activity's store. Back closes the layer from the last page, and
- * shows the one beneath from a page opened over another, which has no closer of its own to wait on.
- */
-internal fun tvTitleLayer(titles: TvOpenTitles): (@Composable (TvOverlayCloser) -> Unit)? {
-    val ref = titles.top ?: return null
-    return { closer ->
-        key(ref.key) {
-            ScopedViewModels("tv-title-${ref.key}") {
-                TvTitleEntry(
-                    ref = ref,
-                    onOpenTitle = titles::open,
-                    onClose = { if (titles.hasBelow) titles.closeTop() else closer.close() },
-                )
-            }
-        }
-    }
-}
-
-/** A title's page, a film's or a show's, over the phone's view model for it: loading, failed in place with Retry, or ready. */
+/** A title's page, a film's or a show's, over the phone's view model for it: loading, failed in place with Retry, or ready. It is an entry
+on the overlay stack, so its view models are the entry's own and end with it, and Back is the surface's. */
 @Composable
 internal fun TvTitleEntry(
     ref: TvTitleRef,
     onOpenTitle: (TvTitleRef) -> Unit,
-    onClose: () -> Unit,
 ) {
-    BackHandler(onBack = onClose)
     when (ref.kind) {
         TitleKind.Series -> TvSeriesEntry(ref.tmdbId, onOpenTitle)
         else -> TvMovieEntry(ref.tmdbId, onOpenTitle)

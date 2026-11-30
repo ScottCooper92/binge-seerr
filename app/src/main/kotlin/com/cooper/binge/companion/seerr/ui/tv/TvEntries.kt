@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.binge.designsystem.tv.focus.TvShellArrivalNone
 import com.cooper.binge.companion.seerr.demo.isDemoOrigin
@@ -33,8 +34,6 @@ import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SettingsViewModel
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvHubEntry
-import com.cooper.binge.companion.seerr.ui.tv.discover.rememberTvOpenTitles
-import com.cooper.binge.companion.seerr.ui.tv.discover.tvTitleLayer
 import com.cooper.binge.companion.seerr.ui.tv.requests.KEY_MY_REQUESTS
 import com.cooper.homelab.core.uiandroid.flags.LocalFlags
 import kotlinx.coroutines.flow.Flow
@@ -90,61 +89,70 @@ internal fun TvConnectedShell(
         sheet,
     ) { analytics.screen((if (sheet) TvDestination.Settings else tab.destination ?: TvDestination.Hub).screenName()) }
     var editingConnection by rememberSaveable { mutableStateOf(false) }
-    val titles = rememberTvOpenTitles()
+    val stack = viewModel<TvOverlayStack>()
     val destination = tab.destination
     val content = remember { FocusRequester() }
-    TvTabShell(
-        tab = tab,
-        tabs = tabs,
-        home = home,
-        pendingTabs = pending,
-        overlayOpen = destination?.let { pages[it].drawsSeeAll(account?.id) } == true,
-        onSelectTab = { selected -> if (selected == tab) destination?.let(pages::clear) else chosenTab = selected },
-        sheetOpen = sheet,
-        onOpenSheet = { openSheet(TvDestination.Settings) },
-        onCloseSheet = { sheet = false },
-        account =
-            rememberTvAccount(
-                hubViewModel = hubViewModel,
-                hub = hub,
-                demo = (hub as? HubUiState.Ready)?.server?.baseUrl?.isDemoOrigin() == true,
-                // Only a session sign-in has a session to end; a server's API key has nothing to sign out of.
-                onSignOut = settingsViewModel::signOut.takeIf { settings.signsInWithSession() },
-                onOpenAccount = {
-                    chosenTab = TvTab.Requests
-                    pages[TvDestination.Hub].seeAll = SEE_ALL_MINE
+    TvOverlayHost(stack) {
+        ShellFocusReturn(stack, content)
+        TvTabShell(
+            tab = tab,
+            tabs = tabs,
+            home = home,
+            pendingTabs = pending,
+            overlayOpen = destination?.let { pages[it].drawsSeeAll(account?.id) } == true,
+            onSelectTab = { selected -> if (selected == tab) destination?.let(pages::clear) else chosenTab = selected },
+            sheetOpen = sheet,
+            onOpenSheet = { openSheet(TvDestination.Settings) },
+            onCloseSheet = { sheet = false },
+            account =
+                rememberTvAccount(
+                    hubViewModel = hubViewModel,
+                    hub = hub,
+                    demo = (hub as? HubUiState.Ready)?.server?.baseUrl?.isDemoOrigin() == true,
+                    // Only a session sign-in has a session to end; a server's API key has nothing to sign out of.
+                    onSignOut = settingsViewModel::signOut.takeIf { settings.signsInWithSession() },
+                    onOpenAccount = {
+                        chosenTab = TvTab.Requests
+                        pages[TvDestination.Hub].seeAll = SEE_ALL_MINE
+                    },
+                ),
+            contentRequester = content,
+            topLayer =
+                if (editingConnection) {
+                    { closer -> ScopedViewModels("edit-connection") { TvEditConnectionOverlay(onDone = closer::close) } }
+                } else {
+                    destination?.let { detailPage(it, pages[it], onIssueChanged = issuesViewModel::refreshCounts) }
                 },
-            ),
-        contentRequester = content,
-        topLayer =
-            if (editingConnection) {
-                { closer -> ScopedViewModels("edit-connection") { TvEditConnectionOverlay(onDone = closer::close) } }
-            } else {
-                tvTitleLayer(titles) ?: destination?.let { detailPage(it, pages[it], onIssueChanged = issuesViewModel::refreshCounts) }
-            },
-        onCloseTopLayer = { if (editingConnection) editingConnection = false else titles.closeTopOr { pages.closeDetail(destination) } },
-        sheet = { closer -> TvSettingsEntry(onDismissRequest = closer::close, closer = closer, viewModel = settingsViewModel) },
-    ) { current ->
-        val overlay = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }?.let { tabPages(it, pages, seeAllAccountId = account?.id) }
-        TvPageWithOverlay(overlay) {
-            when (current) {
-                // Requests is what needs attention: the rows over a backdrop, once the server answers.
-                TvTab.Requests ->
-                    TvHomeEntry(
-                        onReconnect = { editingConnection = true },
-                        onOpenRequest = { pages[TvDestination.Hub].detailId = it },
-                        onSeeAll = { pages[TvDestination.Hub].seeAll = it.name },
-                        onSeeAllMine = { pages[TvDestination.Hub].seeAll = SEE_ALL_MINE },
-                    )
-                TvTab.Issues ->
-                    TvIssuesEntry(
-                        onOpenIssue = { pages[TvDestination.Issues].detailId = it },
-                        onSeeAll = { pages[TvDestination.Issues].seeAll = it.name },
-                    )
-                TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = titles::open)
-                TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = titles::open)
-                // Search is not here yet, so a tab that is switched on for a check shows no board.
-                TvTab.Search -> TvEmptyTab()
+            onCloseTopLayer = { if (editingConnection) editingConnection = false else pages.closeDetail(destination) },
+            sheet = { closer -> TvSettingsEntry(onDismissRequest = closer::close, closer = closer, viewModel = settingsViewModel) },
+        ) { current ->
+            val overlay =
+                destination
+                    ?.takeIf {
+                        pages[it].drawsSeeAll(
+                            account?.id,
+                        )
+                    }?.let { tabPages(it, pages, seeAllAccountId = account?.id) }
+            TvPageWithOverlay(overlay) {
+                when (current) {
+                    // Requests is what needs attention: the rows over a backdrop, once the server answers.
+                    TvTab.Requests ->
+                        TvHomeEntry(
+                            onReconnect = { editingConnection = true },
+                            onOpenRequest = { pages[TvDestination.Hub].detailId = it },
+                            onSeeAll = { pages[TvDestination.Hub].seeAll = it.name },
+                            onSeeAllMine = { pages[TvDestination.Hub].seeAll = SEE_ALL_MINE },
+                        )
+                    TvTab.Issues ->
+                        TvIssuesEntry(
+                            onOpenIssue = { pages[TvDestination.Issues].detailId = it },
+                            onSeeAll = { pages[TvDestination.Issues].seeAll = it.name },
+                        )
+                    TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = stack::open, onOpenGrid = stack::open)
+                    TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = stack::open, onOpenGrid = stack::open)
+                    // Search is not here yet, so a tab that is switched on for a check shows no board.
+                    TvTab.Search -> TvEmptyTab()
+                }
             }
         }
     }

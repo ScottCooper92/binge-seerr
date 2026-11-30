@@ -43,8 +43,7 @@ private const val SLIDER_KEY = "slider-"
  *
  * A tile row (genres, studios, networks) is a row of the same kind, its tiles drawn as the design system's cards, and a tile opens its
  * filtered grid through [onOpenTile]. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
- * [onOpenTitle] may do nothing until there is a title page. [overlayOpen] is true while a page the caller drew over the hub is up, and
- * focus returns to the card the user left when it goes.
+ * [onOpenTitle] opens a card's title page.
  */
 @Composable
 internal fun TvDiscoverHub(
@@ -54,7 +53,6 @@ internal fun TvDiscoverHub(
     onOpenTitle: (HubCard) -> Unit,
     modifier: Modifier = Modifier,
     onOpenTile: (HubRow, HubTile) -> Unit = { _, _ -> },
-    overlayOpen: Boolean = false,
     loadExtras: LoadHubExtras = NoHubExtras,
     initialFocusedKey: String? = null,
 ) {
@@ -87,7 +85,6 @@ internal fun TvDiscoverHub(
                     heroItems = ready?.hero.orEmpty().toHeroItems(),
                     loading = ready == null,
                     takeFocusOnEntry = holdsFocus,
-                    overlayOpen = overlayOpen,
                     initialFocusedKey = initialFocusedKey,
                 )
             }

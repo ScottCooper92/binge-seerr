@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -13,7 +14,7 @@ import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.GridControls
 import com.cooper.binge.companion.seerr.ui.grid.GridEmptyReason
 import com.cooper.binge.companion.seerr.ui.tv.PreviewTabShell
-import com.cooper.binge.companion.seerr.ui.tv.TvPageWithOverlay
+import com.cooper.binge.companion.seerr.ui.tv.TvOverlaySurface
 import com.cooper.binge.companion.seerr.ui.tv.TvTab
 import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 
@@ -99,8 +100,9 @@ class TvDiscoverGridScreenshotTest {
     fun PlainList() = Grid(gridReady(controls = GridControls(null, null)))
 
     /**
-     * The grid as the hub hosts it, over the hub itself and under the shell's bar. Nothing of the hub, its rows or its tiles, may show
-     * through the page: the page draws its own background, and this frame is what notices when it does not.
+     * The grid as the overlay host draws it, on its surface over the hub and under nothing of the shell's bar. The hub is composed beneath
+     * here, as it is for the length of a fade, so nothing of it, its rows or its tiles, may show through: the surface is opaque, and this frame is
+     * what notices when it is not.
      */
     @Composable
     private fun GridOverHub(state: DiscoverGridUiState) {
@@ -109,17 +111,16 @@ class TvDiscoverGridScreenshotTest {
             tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests, TvTab.Issues),
             tab = TvTab.Movies,
         ) {
-            TvPageWithOverlay(
-                overlay = {
+            Box {
+                TvDiscoverHub(tab = HubTab.Movies, state = readyState(), onRetry = {}, onOpenTitle = {})
+                TvOverlaySurface(onClose = {}) {
                     TvDiscoverGridPage(
                         kind = TitleKind.Movie,
                         state = state,
                         defaultSort = DiscoverSort.PopularityDesc,
                         actions = TvDiscoverGridActions({ _, _ -> }, {}, {}, {}, {}),
                     )
-                },
-            ) {
-                TvDiscoverHub(tab = HubTab.Movies, state = readyState(), onRetry = {}, onOpenTitle = {}, overlayOpen = true)
+                }
             }
         }
     }

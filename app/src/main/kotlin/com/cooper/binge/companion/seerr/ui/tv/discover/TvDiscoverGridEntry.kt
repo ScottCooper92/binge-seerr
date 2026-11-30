@@ -1,6 +1,5 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,14 +16,13 @@ import java.time.LocalDate
 
 /**
  * The filterable grid behind a Movies or TV tile, over the hub: the phone's own [DiscoverGridViewModel], so the order, the filters and
- * the paging are the same ones, in a view model keyed by the route so each grid is its own and Back drops it. Back closes the grid and
- * hands focus to the hub, which still holds the card the user opened it from. [onOpenTitle] hears a card's OK.
+ * the paging are the same ones. It is an entry on the overlay stack, so the view model is the entry's own and Back, which closes the grid
+ * onto the tile that opened it, is the surface's. [onOpenTitle] hears a card's OK.
  */
 @Composable
 internal fun TvDiscoverGridEntry(
     route: DiscoverGridRoute,
     onOpenTitle: (HubCard) -> Unit,
-    onDone: () -> Unit,
 ) {
     val tomorrow = remember { LocalDate.now().plusDays(1).toString() }
     val model =
@@ -41,7 +39,6 @@ internal fun TvDiscoverGridEntry(
             }
         }
     }
-    BackHandler(onBack = onDone)
     TvDiscoverGridPage(
         kind = route.kind,
         state = state,
