@@ -39,7 +39,6 @@ import com.cooper.binge.companion.seerr.ui.label
 import com.cooper.binge.companion.seerr.ui.messageRes
 import com.cooper.binge.companion.seerr.ui.toSignInState
 import com.cooper.homelab.core.presentation.connect.ConnectState
-import kotlinx.coroutines.delay
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -50,7 +49,8 @@ internal enum class TvSetupFocus { Address, Continue, Credential, Connect }
  * The two steps to a connection, on a television: the address, then the sign-ins a remote can finish.
  * The same ViewModel and the same connect state ([SeerrConnectUi]) as the phone's setup. Quick Connect and Plex both
  * finish elsewhere rather than typed — a code approved in another Jellyfin app, or typed at
- * plex.tv/link — so the television only has to show the code and wait.
+ * plex.tv/link — so the television only has to show the code and wait. [backStepsToAddress] is the first-run setup's: Back from a
+ * sign-in tab returns to the address.
  */
 @Composable
 internal fun TvSetupScreen(
@@ -59,6 +59,7 @@ internal fun TvSetupScreen(
     modifier: Modifier = Modifier,
     initialFocus: TvSetupFocus? = null,
     offerHandOff: Boolean = false,
+    backStepsToAddress: Boolean = false,
 ) {
     val step = ui.state
     // An address from a phone waits on this screen's form for the user to go on, not on the code page (#907, #1084).
@@ -70,12 +71,14 @@ internal fun TvSetupScreen(
         manual = false
         actions.onStartHandOff()
     }
-    // Back from the fallback goes back to the code, as "Scan a QR" does, rather than out of the app.
-    val typing = manual && offerHandOff && (step is ConnectState.Address || step is ConnectState.SignIn && ui.link == null)
+    // On the address step, Back from the typed fallback goes back to the code, as "Scan a QR" does, rather than out of the app.
+    val typing = manual && offerHandOff && step is ConnectState.Address
     LaunchedEffect(awaitingTv) { if (awaitingTv) manual = true }
-    BackHandler(enabled = typing) {
-        if (step is ConnectState.Address) scanInstead() else manual = false
-    }
+    BackHandler(enabled = typing) { scanInstead() }
+    // Back from any sign-in tab is one press, with no detour through the phone tab. First-run setup ([backStepsToAddress]) goes back
+    // to the address, as Change server does; where it is off, this screen does not take Back, so the edit overlay's own handler closes
+    // the overlay and the reconnect page, a root, leaves the app.
+    BackHandler(enabled = backStepsToAddress && step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
     when (step) {
         // The home swaps to the connected plate on the credentials landing; this is the frame in between.
         ConnectState.Loading, ConnectState.Connected -> TvLoadingPlate(modifier = modifier)
@@ -89,6 +92,7 @@ internal fun TvSetupScreen(
                 scanSelected = offerHandOff && !manual,
                 onScan = if (offerHandOff) ({ manual = false }) else null,
                 onType = { manual = true },
+                backStepsToAddress = backStepsToAddress,
             )
         is ConnectState.Address ->
             TvSetupAddressPage(
@@ -129,6 +133,7 @@ private fun TvSetupSignInStep(
     scanSelected: Boolean = false,
     onScan: (() -> Unit)? = null,
     onType: () -> Unit = {},
+    backStepsToAddress: Boolean = false,
 ) {
     val offered = state.server.modes.filter { it.finishableOnTv }
     // The form opens on the server's first mode, which may be one this surface cannot finish.
@@ -139,18 +144,21 @@ private fun TvSetupSignInStep(
     val arrival = rememberTvArrivalFocus()
     TvArrivalFocusEffect(arrival)
     val typing = !scanSelected && offered.isNotEmpty()
-    // A tab that finishes on another device asks for its code once it has been rested on, not as the remote passes over it.
     val mintsCode = !scanSelected && state.form.mode in CodeModes
     var requested by remember(mintsCode, state.form.mode) { mutableStateOf(false) }
+    // The code is asked for as the tab is settled on, with no timer: leaving the tab cancels whatever it asked for (below).
     LaunchedEffect(mintsCode, state.form.mode) {
         if (mintsCode) {
-            delay(CODE_REQUEST_DELAY_MILLIS)
             requested = true
             actions.onConnect()
         }
     }
     // Back abandons a code that is waiting, as Cancel does, rather than leaving the app with the link still open.
-    BackHandler(enabled = state.link != null, onBack = actions.onCancelLink)
+    // First-run setup leaves the step in the same press: the code is cancelled as part of going back to the address.
+    BackHandler(enabled = state.link != null) {
+        actions.onCancelLink()
+        if (backStepsToAddress) actions.onChangeServer()
+    }
     TvSignInTabsPage(
         // Put up by the app itself when the server rejected the session (#810): it says so, then the same tabs.
         headline =
@@ -250,7 +258,6 @@ private fun ColumnScope.TvSignInBody(
 }
 
 private const val SCAN_KEY = "scan"
-private const val CODE_REQUEST_DELAY_MILLIS = 500L
 
 /**
  * The way back to the address, pinned at the foot of the page. A label alone, in the destructive colour: it drops the

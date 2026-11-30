@@ -158,18 +158,120 @@ class TvSetupFocusTest {
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_waiting)).assertIsDisplayed()
     }
 
+    /** Back from any sign-in tab is one press back to the address, as Change server is; none swallows it or leaves the app. */
     @Test
-    fun backFromTheTypedSignInReturnsToTheCode() {
+    fun backFromTheTypedSignInStepsBackToTheAddress() = backFromTab(SeerrSignInMode.Local)
+
+    @Test
+    fun backFromTheApiKeyTabStepsBackToTheAddress() = backFromTab(SeerrSignInMode.ApiKey)
+
+    @Test
+    fun backFromTheJellyfinTabStepsBackToTheAddress() = backFromTab(SeerrSignInMode.Jellyfin)
+
+    @Test
+    fun backFromTheQuickConnectTabStepsBackToTheAddress() = backFromTab(SeerrSignInMode.QuickConnect)
+
+    @Test
+    fun backFromThePhoneCodeTabOfTheSignInStepStepsBackToTheAddress() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
         setScreen(signIn(modes = listOf(SeerrSignInMode.Local)).copy(code = code), offerHandOff = true)
         tab(R.string.tv_setup_send_from_phone).assertIsFocused()
+
+        pressBack()
+
+        assertEquals(1, changedServer)
+    }
+
+    /** A waiting Quick Connect code: one Back cancels it and leaves for the address, not a second press. */
+    @Test
+    fun backOnAWaitingQuickConnectCodeCancelsItAndStepsBackToTheAddressInOnePress() {
+        setScreen(
+            signIn(
+                modes = listOf(SeerrSignInMode.QuickConnect),
+                link = LinkFlow.QuickConnect(code = "A1B2C3"),
+            ),
+        )
+
+        pressBack()
+
+        assertEquals(1, cancelledLink)
+        assertEquals(1, changedServer)
+    }
+
+    /** The edit overlay sets no step-back: from a typed tab its own Back closes it once, with no detour through the phone tab. */
+    @Test
+    fun backOnTheEditOverlaysSignInStepClosesTheOverlay() {
+        var closed = 0
+        composeTestRule.setContent {
+            BingeTvTheme {
+                androidx.activity.compose.BackHandler { closed++ }
+                TvSetupScreen(
+                    state = signIn(modes = listOf(SeerrSignInMode.Local, SeerrSignInMode.ApiKey)),
+                    actions = actions,
+                    offerHandOff = true,
+                    backStepsToAddress = false,
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
         pressRight()
         field(AdminR.string.setup_email).assertIsDisplayed()
 
         pressBack()
 
-        composeTestRule.onNodeWithText(string(R.string.tv_setup_status_found, "Living room")).assertIsDisplayed()
-        field(AdminR.string.setup_email).assertDoesNotExist()
+        assertEquals(1, closed)
+        assertEquals(0, changedServer)
+    }
+
+    /** The reconnect page is a root with nothing to return to: Back from a typed tab is not consumed, so it leaves the app. */
+    @Test
+    fun backOnTheReconnectPageIsNotConsumed() {
+        setScreen(signIn(modes = listOf(SeerrSignInMode.Local)), offerHandOff = true, backStepsToAddress = false)
+        pressRight()
+        field(AdminR.string.setup_email).assertIsDisplayed()
+
+        pressBack()
+
+        assertEquals(0, changedServer)
+        assertEquals(0, cancelledLink)
+    }
+
+    private fun backFromTab(mode: SeerrSignInMode) {
+        setScreen(
+            signIn(
+                modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
+                form = SignInForm(mode = mode),
+            ),
+        )
+
+        pressBack()
+
+        assertEquals(1, changedServer)
+    }
+
+    /**
+     * The code tab asks for its code as it is settled on, with no timer, and a sweep across the tabs asks for one code
+     * in all: the tabs either side of it ask for none.
+     */
+    @Test
+    fun sweepingAcrossTheTabsMintsOneCodeAndNeedsNoClock() {
+        composeTestRule.mainClock.autoAdvance = false
+        setLiveScreen(
+            signIn(
+                modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
+                form = SignInForm(mode = SeerrSignInMode.Jellyfin),
+            ),
+        )
+        assertEquals(0, connected)
+
+        pressRight()
+        modeRow(R.string.setup_mode_quick_connect).assertIsFocused()
+        assertEquals("the code is asked for at once, not after a dwell", 1, connected)
+        pressRight()
+        pressRight()
+        modeRow(R.string.setup_mode_api_key).assertIsFocused()
+
+        assertEquals("a sweep across Jellyfin, Quick Connect, Local account and API key mints one code", 1, connected)
     }
 
     /** A screen reader on the editable node reads the label with the value, not "edit box" and the value alone (#1040). */
@@ -552,9 +654,12 @@ class TvSetupFocusTest {
     private fun setScreen(
         state: SetupUiState,
         offerHandOff: Boolean = false,
+        backStepsToAddress: Boolean = true,
     ) {
         composeTestRule.setContent {
-            BingeTvTheme { TvSetupScreen(state = state, actions = actions, offerHandOff = offerHandOff) }
+            BingeTvTheme {
+                TvSetupScreen(state = state, actions = actions, offerHandOff = offerHandOff, backStepsToAddress = backStepsToAddress)
+            }
         }
         composeTestRule.waitForIdle()
     }
