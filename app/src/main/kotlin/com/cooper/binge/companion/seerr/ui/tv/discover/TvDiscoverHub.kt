@@ -35,15 +35,12 @@ private const val PENDING_KEY = "pending-"
 private const val SLIDER_KEY = "slider-"
 
 /**
- * One discovery hub on television, Movies or TV: a hero, then the server's rows of posters in the server's order, each row loading on
- * its own. It is the design system's expanding-rows hub over the phone hub's state, so the two read the same sliders the same way; this
- * only words them for the ten-foot screen. The hub owns its focus: the hero is the shell's arrival target, a row opens under focus, and
- * when a layer the host opened closes, focus returns through [TvExpandingRowsHub]'s own memory.
+ * One discovery hub on television, Movies or TV: a hero, then the server's rows of posters in the server's order, each loading
+ * on its own. It is the design system's expanding-rows hub over the phone hub's state, so both read the sliders the same way, and
+ * the hub owns its focus: the hero is the shell's arrival target.
  *
- * Rows of tiles (genres, studios, networks) are left out: a tile opens a filtered grid, which television has no page for yet.
- * [onOpenTitle] is the host's; with no title page on television it may do nothing, and a card then does nothing.
- *
- * Stateless over [DiscoverHubUiState], so a frame or a test renders the real hub. [initialFocusedKey] seeds focus for a frame.
+ * Tile rows (genres, studios, networks) are left out, since a tile opens a grid television has no page for yet. [onOpenTitle] may
+ * do nothing until it has one. Stateless over [DiscoverHubUiState], so a frame renders the real hub; [initialFocusedKey] seeds a frame.
  */
 @Composable
 internal fun TvDiscoverHub(
