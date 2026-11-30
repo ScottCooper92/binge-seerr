@@ -5,10 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
@@ -64,7 +67,7 @@ class TvTitleSearchFocusTest {
     fun okOnAResultOpensIt() {
         setPage()
 
-        val cell = composeTestRule.onAllNodes(hasText("Alpha Film", substring = true) and isFocusable()).onLast()
+        val cell = composeTestRule.onAllNodes(hasContentDescription("Alpha Film", substring = true) and isFocusable()).onLast()
         cell.requestFocus()
         composeTestRule.waitForIdle()
         cell.assertIsFocused()
@@ -74,14 +77,16 @@ class TvTitleSearchFocusTest {
     }
 
     @Test
-    fun aFailedSearchOffersARetryThatTakesFocus() {
-        state = TitleSearchUiState.Error("alpha", SeerrError.Unreachable)
+    fun aFailureMovesFocusFromTheFocusedResultToTryAgainAndOkRetries() {
         setPage()
-
-        val retry = composeTestRule.onNode(hasText("Try again", substring = true, ignoreCase = true) and isFocusable())
-        retry.requestFocus()
+        val cell = composeTestRule.onAllNodes(hasContentDescription("Alpha Film", substring = true) and isFocusable()).onLast()
+        cell.requestFocus()
         composeTestRule.waitForIdle()
-        retry.assertIsFocused()
+        cell.assertIsFocused()
+
+        state = TitleSearchUiState.Error("a", SeerrError.Unreachable)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNode(isFocused()).assert(hasText("Try again", substring = true, ignoreCase = true))
         press(Key.DirectionCenter)
 
         assertEquals(1, retries)
