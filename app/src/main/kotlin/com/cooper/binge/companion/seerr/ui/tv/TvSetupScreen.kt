@@ -91,6 +91,7 @@ internal fun TvSetupScreen(
                 scanSelected = offerHandOff && !manual,
                 onScan = if (offerHandOff) ({ manual = false }) else null,
                 onType = { manual = true },
+                backStepsToAddress = backStepsToAddress,
             )
         is ConnectState.Address ->
             TvSetupAddressPage(
@@ -131,6 +132,7 @@ private fun TvSetupSignInStep(
     scanSelected: Boolean = false,
     onScan: (() -> Unit)? = null,
     onType: () -> Unit = {},
+    backStepsToAddress: Boolean = false,
 ) {
     val offered = state.server.modes.filter { it.finishableOnTv }
     // The form opens on the server's first mode, which may be one this surface cannot finish.
@@ -151,7 +153,11 @@ private fun TvSetupSignInStep(
         }
     }
     // Back abandons a code that is waiting, as Cancel does, rather than leaving the app with the link still open.
-    BackHandler(enabled = state.link != null, onBack = actions.onCancelLink)
+    // First-run setup leaves the step in the same press: the code is cancelled as part of going back to the address.
+    BackHandler(enabled = state.link != null) {
+        actions.onCancelLink()
+        if (backStepsToAddress) actions.onChangeServer()
+    }
     TvSignInTabsPage(
         // Put up by the app itself when the server rejected the session (#810): it says so, then the same tabs.
         headline =

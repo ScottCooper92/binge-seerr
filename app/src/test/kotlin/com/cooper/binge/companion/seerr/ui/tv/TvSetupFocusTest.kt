@@ -182,6 +182,22 @@ class TvSetupFocusTest {
         assertEquals(1, changedServer)
     }
 
+    /** A waiting Quick Connect code: one Back cancels it and leaves for the address, not a second press. */
+    @Test
+    fun backOnAWaitingQuickConnectCodeCancelsItAndStepsBackToTheAddressInOnePress() {
+        setScreen(
+            signIn(
+                modes = listOf(SeerrSignInMode.QuickConnect),
+                link = LinkFlow.QuickConnect(code = "A1B2C3"),
+            ),
+        )
+
+        pressBack()
+
+        assertEquals(1, cancelledLink)
+        assertEquals(1, changedServer)
+    }
+
     /** The edit-connection overlay sets no step-back: its own Back closes it in one press, from its sign-in step too. */
     @Test
     fun backOnTheEditOverlaysSignInStepClosesTheOverlay() {
