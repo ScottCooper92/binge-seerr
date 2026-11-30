@@ -288,9 +288,9 @@ private fun Hero(
     )
 }
 
-/** A custom slider's own title, else the built-in row's name in the user's language. */
+/** A custom slider's own title, else the built-in row's name in the user's language. The phone and the television hubs title rows alike. */
 @Composable
-private fun HubRow.title(tab: HubTab): String =
+fun HubRow.title(tab: HubTab): String =
     this.title?.takeIf { it.isNotBlank() } ?: stringResource(
         when (this) {
             is HubRow.Trending -> R.string.hubs_row_trending

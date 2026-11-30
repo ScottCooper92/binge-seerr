@@ -17,7 +17,8 @@ import com.cooper.binge.companion.seerr.ui.state.toErrorKind
 import com.cooper.homelab.core.uiandroid.connect.rememberAllowLocalNetwork
 
 /**
- * A detail page that could not load, above Home: what went wrong, and a retry. Shared by the request and issue pages.
+ * A page that could not load: what went wrong, and a retry. Shared by the request and issue pages, which sit above Home,
+ * and the discovery hubs, which are a tab's own page and pass their [hosting].
  *
  * It is the design system's [TvErrorPage] with this app's words (#1058): the [com.binge.designsystem.ErrorKind] picks the
  * glyph, and the title and message are this app's, since they name the server and the saved sign-in.
@@ -26,15 +27,16 @@ import com.cooper.homelab.core.uiandroid.connect.rememberAllowLocalNetwork
 internal fun TvSeerrErrorPage(
     error: SeerrError,
     onRetry: () -> Unit,
+    hosting: TvPageHosting = TvPageHosting.Overlay,
 ) {
     if (error == SeerrError.LocalNetworkDenied) {
-        TvLocalNetworkDeniedPage(onRetry = onRetry, hosting = TvPageHosting.Overlay)
+        TvLocalNetworkDeniedPage(onRetry = onRetry, hosting = hosting)
         return
     }
     TvErrorPage(
         kind = error.toErrorKind(),
         onRetry = onRetry,
-        hosting = TvPageHosting.Overlay,
+        hosting = hosting,
         title = stringResource(error.titleRes()),
         message = stringResource(error.messageRes()),
     )
