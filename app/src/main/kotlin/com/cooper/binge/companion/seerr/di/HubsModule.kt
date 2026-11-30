@@ -81,7 +81,6 @@ object HubsModule {
     ): HubHeroLoader = HubHeroLoader(titles, media, scores)
 
     @Provides
-    @Singleton
     fun hubTitleExtras(
         movies: TitleDetailsRepository,
         series: SeriesDetailsRepository,

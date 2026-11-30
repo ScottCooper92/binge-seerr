@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.discover.sliders
 
+import com.cooper.binge.companion.seerr.di.HubsModule
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.discover.title.MovieDetails
@@ -13,9 +14,11 @@ import com.cooper.binge.companion.seerr.ui.discover.title.movieFixture
 import com.cooper.binge.companion.seerr.ui.discover.title.seriesFixture
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.IOException
+import javax.inject.Singleton
 
 /** What a television hub reads of a focused title: the mapping for each kind, that a read that worked is kept, and that one that failed is not. */
 class SeerrHubTitleExtrasTest {
@@ -127,4 +130,22 @@ class SeerrHubTitleExtrasTest {
             assertEquals("A hacker.", source.load(TitleKind.Movie, 603)?.overview)
             assertEquals(2, movies.reads)
         }
+
+    @Test
+    fun `two loaders do not share what they kept`() =
+        runTest {
+            val movies = Movies()
+
+            SeerrHubTitleExtras(movies, Shows()).load(TitleKind.Movie, 603)
+            SeerrHubTitleExtras(movies, Shows()).load(TitleKind.Movie, 603)
+
+            assertEquals(2, movies.reads)
+        }
+
+    @Test
+    fun `the module provides a loader per hub so nothing outlives the server it came from`() {
+        val provider = HubsModule::class.java.declaredMethods.single { it.name == "hubTitleExtras" }
+
+        assertFalse(provider.isAnnotationPresent(Singleton::class.java))
+    }
 }

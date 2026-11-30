@@ -28,7 +28,8 @@ fun interface HubTitleExtrasSource {
 
 /**
  * [HubTitleExtrasSource] over the title pages' own detail reads, so a hub and a title page agree. A read that worked is kept for the life of
- * the loader, so a title focused again, or by another hub, is not fetched twice; a failed read is not kept and is asked again.
+ * the loader, so a title focused again is not fetched twice; a failed read is not kept and is asked again. The loader is not a singleton:
+ * each hub gets its own, so nothing read from one server or language outlives its screen.
  */
 class SeerrHubTitleExtras(
     private val movies: TitleDetailsRepository,
