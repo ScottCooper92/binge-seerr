@@ -182,6 +182,15 @@ class TvSetupFocusTest {
         assertEquals(1, changedServer)
     }
 
+    @Test
+    fun backFromASignInTabKeepsItsOwnBackWhereTheHostDoesNotAskForTheStep() {
+        setScreen(signIn(modes = listOf(SeerrSignInMode.Local), form = SignInForm(mode = SeerrSignInMode.Local)), backToAddress = false)
+
+        pressBack()
+
+        assertEquals(0, changedServer)
+    }
+
     private fun backFromTab(mode: SeerrSignInMode) {
         setScreen(
             signIn(
@@ -600,9 +609,12 @@ class TvSetupFocusTest {
     private fun setScreen(
         state: SetupUiState,
         offerHandOff: Boolean = false,
+        backToAddress: Boolean = true,
     ) {
         composeTestRule.setContent {
-            BingeTvTheme { TvSetupScreen(state = state, actions = actions, offerHandOff = offerHandOff) }
+            BingeTvTheme {
+                TvSetupScreen(state = state, actions = actions, offerHandOff = offerHandOff, backToAddress = backToAddress)
+            }
         }
         composeTestRule.waitForIdle()
     }

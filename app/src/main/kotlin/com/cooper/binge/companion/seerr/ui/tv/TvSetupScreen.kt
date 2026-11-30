@@ -58,6 +58,7 @@ internal fun TvSetupScreen(
     modifier: Modifier = Modifier,
     initialFocus: TvSetupFocus? = null,
     offerHandOff: Boolean = false,
+    backToAddress: Boolean = false,
 ) {
     val step = ui.state
     // An address from a phone waits on this screen's form for the user to go on, not on the code page (#907, #1084).
@@ -73,8 +74,9 @@ internal fun TvSetupScreen(
     val typing = manual && offerHandOff && step is ConnectState.Address
     LaunchedEffect(awaitingTv) { if (awaitingTv) manual = true }
     BackHandler(enabled = typing) { scanInstead() }
-    // Back from any sign-in tab is one step back, to the address, as Change server is; a waiting code takes the press first.
-    BackHandler(enabled = step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
+    // First-run setup only: Back from any sign-in tab is one step back, to the address, as Change server is; a waiting code
+    // takes the press first. The reconnect page and the edit overlay keep their own Back.
+    BackHandler(enabled = backToAddress && step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
     when (step) {
         // The home swaps to the connected plate on the credentials landing; this is the frame in between.
         ConnectState.Loading, ConnectState.Connected -> TvLoadingPlate(modifier = modifier)
@@ -138,7 +140,6 @@ private fun TvSetupSignInStep(
     val arrival = rememberTvArrivalFocus()
     TvArrivalFocusEffect(arrival)
     val typing = !scanSelected && offered.isNotEmpty()
-    // A tab that finishes on another device asks for its code as it is settled on.
     val mintsCode = !scanSelected && state.form.mode in CodeModes
     var requested by remember(mintsCode, state.form.mode) { mutableStateOf(false) }
     // The code is asked for as the tab is settled on, with no timer: leaving the tab cancels whatever it asked for (below).
