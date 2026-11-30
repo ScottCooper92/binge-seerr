@@ -140,7 +140,7 @@ internal fun TvConnectedShell(
                     )
                 TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = titles::open)
                 TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = titles::open)
-                TvTab.Search -> TvSearchEntry(onOpenTitle = titles::open)
+                TvTab.Search -> TvSearchEntry()
             }
         }
     }
