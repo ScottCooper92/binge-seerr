@@ -24,20 +24,19 @@ private fun HubTab.path() = if (this == HubTab.Movies) "movie" else "tv"
 internal fun card(
     tab: HubTab,
     id: Int,
-) =
-    HubCard(
-        tab.kind(),
-        id,
-        "${tab.noun()} $id",
-        "2024",
-        null,
-        TitleAvailability.None,
-        "https://server.example/${tab.path()}/$id",
-        7.4f,
-        overview = "A washed-up bounty hunter takes one last job, and the job takes the rest of what he had left to lose.",
-        backdropUrl = "https://preview.invalid/backdrop-$id.jpg",
-        genres = listOf("Adventure", "Action"),
-    )
+) = HubCard(
+    tab.kind(),
+    id,
+    "${tab.noun()} $id",
+    "2024",
+    null,
+    TitleAvailability.None,
+    "https://server.example/${tab.path()}/$id",
+    7.4f,
+    overview = "A washed-up bounty hunter takes one last job, and the job takes the rest of what he had left to lose.",
+    backdropUrl = "https://preview.invalid/backdrop-$id.jpg",
+    genres = listOf("Adventure", "Action"),
+)
 
 /** A card whose list gave nothing but its name: no year, score, synopsis, backdrop or genres. */
 internal fun bareCard(
