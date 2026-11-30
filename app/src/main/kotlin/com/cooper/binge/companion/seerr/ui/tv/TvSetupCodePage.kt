@@ -17,9 +17,12 @@ import com.cooper.binge.companion.seerr.ui.AddressHandOff
 import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupError
-import com.cooper.binge.companion.seerr.ui.SetupUiState
+import com.cooper.binge.companion.seerr.ui.SetupServer
+import com.cooper.binge.companion.seerr.ui.isSigningIn
 import com.cooper.binge.companion.seerr.ui.messageRes
 import com.cooper.binge.companion.seerr.ui.setupError
+import com.cooper.binge.companion.seerr.ui.setupServer
+import com.cooper.binge.companion.seerr.ui.signInError
 import com.cooper.homelab.core.presentation.connect.ConnectState
 
 /** Lines the status under the code always takes, so a longer message never moves what is above it. */
@@ -64,11 +67,21 @@ private class AddressStatus(
     val error: SetupError? = state.setupError(ui.received)
 }
 
+/** What the code tab's status line reads off the sign-in step: the server, whether an attempt is running, and the error as the page says it. */
+private class SignInStatus(
+    step: ConnectState.SignIn<SetupServer>,
+    ui: SeerrConnectUi,
+) {
+    val server: SetupServer = step.setupServer
+    val isConnecting: Boolean = ui.isSigningIn(step)
+    val error: SetupError? = ui.signInError(step)
+}
+
 /** What the line under the code says, and whether it is a problem. */
 @Composable
 private fun codeStatus(
     address: AddressStatus?,
-    signIn: SetupUiState.SignIn?,
+    signIn: SignInStatus?,
     hasCode: Boolean,
 ): Pair<String, Boolean> =
     when {
@@ -94,13 +107,14 @@ private fun codeStatus(
 /** The sign-in step's code tab: the code for the phone and the line under it, with no page around them. */
 @Composable
 internal fun ColumnScope.TvSignInCodeContent(
-    state: SetupUiState.SignIn,
+    step: ConnectState.SignIn<SetupServer>,
+    ui: SeerrConnectUi,
     actions: SetupActions,
 ) {
     // The sign-in step keeps the address's code, or opens one if the address was typed.
     LaunchedEffect(Unit) { actions.onOfferSignInCode() }
-    val (status, isError) = codeStatus(address = null, signIn = state, hasCode = state.code != null)
-    TvHandOffContent(handOff = state.code, preparing = false) {
+    val (status, isError) = codeStatus(address = null, signIn = SignInStatus(step, ui), hasCode = ui.code != null)
+    TvHandOffContent(handOff = ui.code, preparing = false) {
         Text(
             text = status,
             style = MaterialTheme.typography.titleMedium,

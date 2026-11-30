@@ -10,7 +10,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.binge.designsystem.tv.component.TvCodePanel
 import com.cooper.binge.companion.seerr.R
-import com.cooper.binge.companion.seerr.ui.LinkFlow
+import com.cooper.homelab.core.presentation.connect.LinkState
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /**
@@ -21,9 +21,12 @@ import com.cooper.binge.companion.seerr.core.ui.R as UiR
  * button: Back, or moving to another method, abandons it.
  */
 @Composable
-internal fun ColumnScope.TvSetupLinkContent(link: LinkFlow) {
+internal fun ColumnScope.TvSetupLinkContent(
+    link: LinkState,
+    plex: Boolean,
+) {
     Text(
-        text = stringResource(link.bodyRes()),
+        text = stringResource(if (plex) R.string.tv_link_plex_body else UiR.string.link_quick_connect_body),
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -37,10 +40,3 @@ internal fun ColumnScope.TvSetupLinkContent(link: LinkFlow) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
-
-/** Plex's body is the television's own, not the phone sheet's: no browser opens here to hand the code to. */
-private fun LinkFlow.bodyRes(): Int =
-    when (this) {
-        is LinkFlow.Plex -> R.string.tv_link_plex_body
-        is LinkFlow.QuickConnect -> UiR.string.link_quick_connect_body
-    }

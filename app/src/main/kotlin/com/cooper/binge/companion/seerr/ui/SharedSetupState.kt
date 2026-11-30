@@ -152,18 +152,26 @@ internal data class SeerrConnectUi(
     val handOffRejected: Boolean = false,
 )
 
-/** The sign-in step as the television's sign-in pages still read it; they move onto [ConnectState.SignIn] in the next change. */
-internal fun SeerrConnectUi.toSignInState(step: ConnectState.SignIn<SetupServer>): SetupUiState.SignIn =
-    SetupUiState.SignIn(
-        server = step.server.preview,
-        form = step.form.toSetupForm(),
-        isConnecting = step.isConnecting || resetBusy,
-        link = link?.toLinkFlow(step.form.mode),
-        error = step.error.toSetupError() ?: resetError ?: SetupError.HandOffSessionRejected.takeIf { handOffRejected },
-        notice = notice,
-        code = code,
-        resetCoolingDown = resetCoolingDown,
-    )
+/** The sign-in method the form shows, as Seerr names it. A mode this app did not make reads as the API key, as the form always has. */
+internal val ConnectState.SignIn<SetupServer>.seerrMode: SeerrSignInMode
+    get() = (form.mode as? SeerrMode)?.mode ?: SeerrSignInMode.ApiKey
+
+/** The server this step signs in to, as the screens say it. */
+internal val ConnectState.SignIn<SetupServer>.setupServer: SetupServer get() = server.preview
+
+/** Whether the form has what its method needs: every field it asks for filled, and nothing to fill for Plex and Quick Connect. */
+internal val ConnectState.SignIn<SetupServer>.canSubmit: Boolean
+    get() = seerrMode.formMode()?.fields.orEmpty().all { field -> form.value(field.id).isNotBlank() }
+
+/** Whether Forgot password? has an address to send to. */
+internal val ConnectState.SignIn<SetupServer>.canRequestReset: Boolean get() = form.value(FIELD_EMAIL).isNotBlank()
+
+/** A step held by an attempt, or by the reset email that is on its way. */
+internal fun SeerrConnectUi.isSigningIn(step: ConnectState.SignIn<SetupServer>): Boolean = step.isConnecting || resetBusy
+
+/** The sign-in step's error as the pages say it: the attempt's, then the reset email's, then a phone's session the server turned down. */
+internal fun SeerrConnectUi.signInError(step: ConnectState.SignIn<SetupServer>): SetupError? =
+    step.error.toSetupError() ?: resetError ?: SetupError.HandOffSessionRejected.takeIf { handOffRejected }
 
 /** The address step's error as the pages say it: an address a phone sent that cannot be reached says so more usefully. */
 internal fun ConnectState.Address.setupError(received: Boolean): SetupError? = error.toSetupError()?.forAddress(address, received)
