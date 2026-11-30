@@ -66,7 +66,7 @@ internal fun bareHero() =
         "https://server.example/movie/$HERO_ID",
     )
 
-/** The server's rows in its order: popular, a genre tile row , then upcoming. [bare] gives every title only its name. */
+/** The server's rows in its order: popular, a genre tile row, then upcoming. [bare] gives every title only its name. */
 internal fun readyState(
     hero: List<HubHero> = listOf(hero()),
     pending: Int = 0,

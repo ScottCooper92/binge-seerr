@@ -59,7 +59,13 @@ class TvDiscoverGridScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun EmptyByFilters() = Grid(DiscoverGridUiState.Empty(gridControls(), GridEmptyReason.Filtered))
+    fun EmptyByFilters() =
+        Grid(
+            DiscoverGridUiState.Empty(
+                gridControls(DiscoverFilters(genres = setOf(18, 28)), DiscoverFilters(genres = setOf(28))),
+                GridEmptyReason.Filtered,
+            ),
+        )
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
