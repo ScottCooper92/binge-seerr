@@ -118,6 +118,17 @@ class TvSetupScreenshotTest {
     fun addressNotSeerr() =
         TvSetupScreen(state = setupAddress(serverUrl = "http://nas.lan:9000", error = SetupError.NotSeerr), actions = NoSetupActions)
 
+    /** The most the typed address shows at once, with this TV's network above the field: the card still holds it. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun addressInsecureFailedOnNetwork() =
+        TvSetupScreen(
+            state = setupAddress(serverUrl = "http://nas.lan:9000", insecure = true, error = SetupError.NotSeerr),
+            actions = NoSetupActions,
+            lanPrefix = "192.168.86",
+        )
+
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable

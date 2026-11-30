@@ -448,4 +448,7 @@
     <string name="tv_setup_try_demo_hint">Look around on sample data. No server needed.</string>
     <string name="tv_setup_server_identity" translatable="false">%1$s · %2$s</string>
     <string name="tv_setup_scan_instruction">Scan with your phone\'s camera or the Seerr app, then enter the PIN.</string>
+    <string name="tv_setup_address_where">It\'s the address you open Seerr at in a browser, usually ending in :5055.</string>
+    <string name="tv_setup_address_network">This TV is on %1$s.x</string>
+    <string name="tv_setup_demo_preview_description">The demo\'s home screen, with requests waiting for approval</string>
 </resources>

@@ -478,7 +478,7 @@ class TvSetupFocusTest {
     }
 
     /**
-     * A server that can mail a reset link offers it, as the phone does (#1037): a button beside Sign in that asks for the
+     * A server that can mail a reset link offers it, as the phone does (#1037): a button before Sign in that asks for the
      * link at once, for the email typed.
      */
     @Test
@@ -498,7 +498,8 @@ class TvSetupFocusTest {
         field(AdminR.string.setup_password).assertIsFocused()
         pressDown()
         button(R.string.setup_sign_in).assertIsFocused()
-        pressRight()
+        // The commit sits at the end of the row, so Forgot password? is one step back from it.
+        pressLeft()
         button(R.string.setup_forgot_password).assertIsFocused()
         pressOk()
 

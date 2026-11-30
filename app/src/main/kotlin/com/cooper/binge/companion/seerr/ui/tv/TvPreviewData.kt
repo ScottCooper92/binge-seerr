@@ -163,7 +163,8 @@ internal fun TvSetupScreen(
     initialFocus: TvSetupFocus? = null,
     offerHandOff: Boolean = false,
     backToAddress: Boolean = false,
-) = TvSetupScreen(state.toConnectUi(), actions, modifier, initialFocus, offerHandOff, backToAddress)
+    lanPrefix: String? = null,
+) = TvSetupScreen(state.toConnectUi(), actions, modifier, initialFocus, offerHandOff, backToAddress, lanPrefix)
 
 private fun SetupError.toConnectError(): ConnectError =
     when (this) {

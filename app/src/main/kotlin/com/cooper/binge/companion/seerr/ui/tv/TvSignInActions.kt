@@ -47,7 +47,6 @@ internal fun TvSignInActions(
         modifier = Modifier.tvEntryFocusGroup(commit),
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_m)),
     ) {
-        TvSignInCommit(state, actions, state.canCommit, initialFocus, entry, commit)
         if (state.form.mode == SeerrSignInMode.Local && state.server.canResetPassword) {
             val canReset = state.form.canRequestReset && !state.isConnecting && state.link == null && !state.resetCoolingDown
             TvButton(
@@ -59,6 +58,7 @@ internal fun TvSignInActions(
                 modifier = Modifier.alpha(if (canReset) 1f else DISABLED_ALPHA),
             )
         }
+        TvSignInCommit(state, actions, state.canCommit, initialFocus, entry, commit)
     }
 }
 

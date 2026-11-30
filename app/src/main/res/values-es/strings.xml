@@ -421,4 +421,7 @@
     <string name="tv_setup_type_address_hint">Con el mando, si el móvil no llega a este televisor.</string>
     <string name="tv_setup_try_demo_hint">Echa un vistazo con datos de ejemplo. No hace falta servidor.</string>
     <string name="tv_setup_scan_instruction">Escanea con la cámara del móvil o con la app de Seerr y escribe el PIN.</string>
+    <string name="tv_setup_address_where">Es la dirección con la que abres Seerr en un navegador; suele terminar en :5055.</string>
+    <string name="tv_setup_address_network">Este televisor está en %1$s.x</string>
+    <string name="tv_setup_demo_preview_description">La pantalla de inicio de la demo, con solicitudes pendientes de aprobación</string>
 </resources>

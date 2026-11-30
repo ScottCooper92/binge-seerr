@@ -66,6 +66,7 @@ internal fun TvSetupScreen(
     initialFocus: TvSetupFocus? = null,
     offerHandOff: Boolean = false,
     backToAddress: Boolean = false,
+    lanPrefix: String? = rememberTvLanPrefix(),
 ) {
     val step = ui.state
     // An address from a phone waits on this screen's form for the user to go on, not on the code page (#907, #1084).
@@ -104,6 +105,7 @@ internal fun TvSetupScreen(
                     manual = true
                     actions.onCancelHandOff()
                 },
+                lanPrefix = lanPrefix,
             )
     }
 }

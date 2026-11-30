@@ -1,5 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,14 +20,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import com.binge.companion.sdk.attempt
 import com.binge.designsystem.tv.component.TvButton
 import com.binge.designsystem.tv.component.TvButtonShape
 import com.binge.designsystem.tv.component.TvCheckboxRow
 import com.binge.designsystem.tv.component.TvMethodList
 import com.binge.designsystem.tv.component.TvMethodUi
+import com.binge.designsystem.tv.component.TvPreviewImage
 import com.binge.designsystem.tv.component.TvTextField
 import com.binge.designsystem.tv.focus.TvArrivalFocus
 import com.binge.designsystem.tv.focus.TvArrivalFocusEffect
@@ -42,6 +50,7 @@ import com.cooper.binge.companion.seerr.ui.messageRes
 import com.cooper.binge.companion.seerr.ui.setupError
 import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.uiandroid.connect.rememberAllowLocalNetwork
+import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 /**
@@ -62,6 +71,7 @@ internal fun TvSetupAddressPage(
     scanSelected: Boolean,
     onScan: (() -> Unit)?,
     onType: () -> Unit,
+    lanPrefix: String?,
 ) {
     val arrival = rememberTvArrivalFocus()
     TvArrivalFocusEffect(arrival)
@@ -122,12 +132,12 @@ internal fun TvSetupAddressPage(
             },
         messages = if (selected == ADDRESS_KEY) ({ TvSetupAddressNotes(state, ui) }) else null,
         // The code for the phone is centred in the card, with the whole card to grow into.
-        centered = selected == SCAN_KEY,
+        centered = selected == SCAN_KEY || selected == DEMO_KEY,
     ) {
         when (selected) {
-            DEMO_KEY -> TvSetupCardHeading(stringResource(R.string.demo_indicator), stringResource(R.string.setup_try_demo_note))
+            DEMO_KEY -> TvDemoPreview()
             SCAN_KEY -> TvAddressCodeContent(state, ui, actions)
-            else -> TvSetupAddressFields(state, actions, initialFocus, onDone = allow?.run, cardEntry)
+            else -> TvSetupAddressFields(state, actions, initialFocus, onDone = allow?.run, cardEntry, lanPrefix)
         }
     }
 }
@@ -170,6 +180,22 @@ private fun addressMethods(
         },
     )
 
+/** The demo's home as a picture, and one line on what it is; Try the demo is centred under them. */
+@Composable
+private fun TvDemoPreview() {
+    TvPreviewImage(
+        painter = painterResource(R.drawable.tv_setup_demo_preview),
+        contentDescription = stringResource(R.string.tv_setup_demo_preview_description),
+    )
+    Text(
+        text = stringResource(R.string.setup_try_demo_note),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 /**
  * Puts the remote back where the page lands once an inspection ends on this page, as a failure does (#1044). The field
  * can't hold focus while it is disabled, and a disabled button that picks focus up keeps it when it is enabled again.
@@ -198,7 +224,13 @@ private fun ColumnScope.TvSetupAddressFields(
     initialFocus: TvSetupFocus?,
     onDone: (() -> Unit)?,
     entry: FocusRequester,
+    lanPrefix: String?,
 ) {
+    // Above the field, for someone who doesn't know the address: where to find it, and this TV's own network to compare.
+    Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_xs))) {
+        TvFormNote(stringResource(R.string.tv_setup_address_where), Modifier.fillMaxWidth())
+        lanPrefix?.let { TvFormNote(stringResource(R.string.tv_setup_address_network, it), Modifier.fillMaxWidth()) }
+    }
     TvTextField(
         value = state.address,
         onValueChange = actions.onEditAddress,
@@ -206,7 +238,8 @@ private fun ColumnScope.TvSetupAddressFields(
         enabled = !state.isInspecting,
         keyboardType = KeyboardType.Uri,
         fillWidth = true,
-        placeholder = stringResource(AdminR.string.placeholder_server_url),
+        // An empty field offers this TV's network as a start, as a hint rather than a value.
+        placeholder = lanPrefix?.let { "http://$it." } ?: stringResource(AdminR.string.placeholder_server_url),
         initiallyFocused = initialFocus == TvSetupFocus.Address,
         modifier = Modifier.focusRequester(entry),
         onImeAction = {
