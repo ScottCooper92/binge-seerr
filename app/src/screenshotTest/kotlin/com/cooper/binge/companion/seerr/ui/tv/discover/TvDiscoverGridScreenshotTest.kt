@@ -5,12 +5,17 @@ import com.android.tools.screenshot.PreviewTest
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
+import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.GridControls
 import com.cooper.binge.companion.seerr.ui.grid.GridEmptyReason
+import com.cooper.binge.companion.seerr.ui.tv.PreviewTabShell
+import com.cooper.binge.companion.seerr.ui.tv.TvPageWithOverlay
+import com.cooper.binge.companion.seerr.ui.tv.TvTab
+import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 
 /**
  * The filterable grid behind a Movies tile: the pane beside the posters, with a genre chosen, mid-load, empty (by its filters and by
@@ -92,4 +97,40 @@ class TvDiscoverGridScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun PlainList() = Grid(gridReady(controls = GridControls(null, null)))
+
+    /**
+     * The grid as the hub hosts it, over the hub itself and under the shell's bar. Nothing of the hub, its rows or its tiles, may show
+     * through the page: the page draws its own background, and this frame is what notices when it does not.
+     */
+    @Composable
+    private fun GridOverHub(state: DiscoverGridUiState) {
+        PreviewTabShell(
+            account = TvTopBarAccount(name = "Scott Cooper", avatarUrl = null),
+            tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests, TvTab.Issues),
+            tab = TvTab.Movies,
+        ) {
+            TvPageWithOverlay(
+                overlay = {
+                    TvDiscoverGridPage(
+                        kind = TitleKind.Movie,
+                        state = state,
+                        defaultSort = DiscoverSort.PopularityDesc,
+                        actions = TvDiscoverGridActions({ _, _ -> }, {}, {}, {}, {}),
+                    )
+                },
+            ) {
+                TvDiscoverHub(tab = HubTab.Movies, state = readyState(), onRetry = {}, onOpenTitle = {}, overlayOpen = true)
+            }
+        }
+    }
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun ResultsOverTheHub() = GridOverHub(gridReady())
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun EmptyOverTheHub() = GridOverHub(DiscoverGridUiState.Empty(gridControls(), GridEmptyReason.Nothing))
 }

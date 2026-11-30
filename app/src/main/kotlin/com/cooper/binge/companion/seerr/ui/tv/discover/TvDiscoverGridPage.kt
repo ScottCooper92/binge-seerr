@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +11,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.tv.material3.MaterialTheme
 import com.binge.designsystem.tv.component.TvPosterCell
 import com.binge.designsystem.tv.focus.TvOverlayArrivalFocusEffect
 import com.binge.designsystem.tv.template.TvFilterGridCopy
@@ -37,7 +39,8 @@ internal class TvDiscoverGridActions(
 /**
  * The "see all" grid on television: the design system's filter page, the pane of the order, genres and language beside the server's
  * filterable poster grid. Every pick applies at once and the grid starts again from its first page. The page claims first focus
- * for itself when it opens, since it is drawn over the hub and not entered through the shell. [defaultSort] is what Clear returns
+ * for itself when it opens, since it is drawn over the hub and not entered through the shell, and it is opaque, since the filter page
+ * draws no background of its own and the hub is still composed beneath it. [defaultSort] is what Clear returns
  * the order to.
  */
 @Composable
@@ -61,7 +64,14 @@ internal fun TvDiscoverGridPage(
     val results = state.toTvResults(actions.onLoadMore)
     val entry = remember { FocusRequester() }
     TvOverlayArrivalFocusEffect(entry)
-    Box(modifier = modifier.fillMaxSize().focusRequester(entry).focusGroup()) {
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .focusRequester(entry)
+                .focusGroup(),
+    ) {
         TvFilterGridPage(
             categories = gridCategories(kind, controls.sort, controls.filters, controls.vocabulary, labels),
             paneCopy = paneCopy(),
