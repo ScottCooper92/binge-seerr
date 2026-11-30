@@ -182,6 +182,40 @@ class TvSetupFocusTest {
         assertEquals(1, changedServer)
     }
 
+    /** The edit-connection overlay sets no step-back: its own Back closes it in one press, from its sign-in step too. */
+    @Test
+    fun backOnTheEditOverlaysSignInStepClosesTheOverlay() {
+        var closed = 0
+        composeTestRule.setContent {
+            BingeTvTheme {
+                androidx.activity.compose.BackHandler { closed++ }
+                TvSetupScreen(
+                    state = signIn(modes = listOf(SeerrSignInMode.Local, SeerrSignInMode.ApiKey)),
+                    actions = actions,
+                    offerHandOff = true,
+                    backStepsToAddress = false,
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        pressBack()
+
+        assertEquals(1, closed)
+        assertEquals(0, changedServer)
+    }
+
+    /** The reconnect page is a root with nothing to return to: Back is not consumed by the setup screen. */
+    @Test
+    fun backOnTheReconnectPageIsNotConsumed() {
+        setScreen(signIn(modes = listOf(SeerrSignInMode.Local)), backStepsToAddress = false)
+
+        pressBack()
+
+        assertEquals(0, changedServer)
+        assertEquals(0, cancelledLink)
+    }
+
     private fun backFromTab(mode: SeerrSignInMode) {
         setScreen(
             signIn(
@@ -600,9 +634,12 @@ class TvSetupFocusTest {
     private fun setScreen(
         state: SetupUiState,
         offerHandOff: Boolean = false,
+        backStepsToAddress: Boolean = true,
     ) {
         composeTestRule.setContent {
-            BingeTvTheme { TvSetupScreen(state = state, actions = actions, offerHandOff = offerHandOff) }
+            BingeTvTheme {
+                TvSetupScreen(state = state, actions = actions, offerHandOff = offerHandOff, backStepsToAddress = backStepsToAddress)
+            }
         }
         composeTestRule.waitForIdle()
     }

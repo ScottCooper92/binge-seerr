@@ -49,7 +49,8 @@ internal enum class TvSetupFocus { Address, Continue, Credential, Connect }
  * The two steps to a connection, on a television: the address, then the sign-ins a remote can finish.
  * The same ViewModel and the same connect state ([SeerrConnectUi]) as the phone's setup. Quick Connect and Plex both
  * finish elsewhere rather than typed — a code approved in another Jellyfin app, or typed at
- * plex.tv/link — so the television only has to show the code and wait.
+ * plex.tv/link — so the television only has to show the code and wait. [backStepsToAddress] is the first-run setup's: Back from a
+ * sign-in tab returns to the address.
  */
 @Composable
 internal fun TvSetupScreen(
@@ -58,6 +59,7 @@ internal fun TvSetupScreen(
     modifier: Modifier = Modifier,
     initialFocus: TvSetupFocus? = null,
     offerHandOff: Boolean = false,
+    backStepsToAddress: Boolean = false,
 ) {
     val step = ui.state
     // An address from a phone waits on this screen's form for the user to go on, not on the code page (#907, #1084).
@@ -73,8 +75,9 @@ internal fun TvSetupScreen(
     val typing = manual && offerHandOff && step is ConnectState.Address
     LaunchedEffect(awaitingTv) { if (awaitingTv) manual = true }
     BackHandler(enabled = typing) { scanInstead() }
-    // Back from any sign-in tab is one step back, to the address, as Change server is; a waiting code takes the press first.
-    BackHandler(enabled = step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
+    // First-run setup only ([backStepsToAddress]): Back from any sign-in tab is one step back, to the address, as Change server is, and
+    // a waiting code takes the press first. The edit overlay closes on Back and the reconnect page is a root, so neither sets it.
+    BackHandler(enabled = backStepsToAddress && step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
     when (step) {
         // The home swaps to the connected plate on the credentials landing; this is the frame in between.
         ConnectState.Loading, ConnectState.Connected -> TvLoadingPlate(modifier = modifier)
@@ -138,7 +141,6 @@ private fun TvSetupSignInStep(
     val arrival = rememberTvArrivalFocus()
     TvArrivalFocusEffect(arrival)
     val typing = !scanSelected && offered.isNotEmpty()
-    // A tab that finishes on another device asks for its code as it is settled on.
     val mintsCode = !scanSelected && state.form.mode in CodeModes
     var requested by remember(mintsCode, state.form.mode) { mutableStateOf(false) }
     // The code is asked for as the tab is settled on, with no timer: leaving the tab cancels whatever it asked for (below).
