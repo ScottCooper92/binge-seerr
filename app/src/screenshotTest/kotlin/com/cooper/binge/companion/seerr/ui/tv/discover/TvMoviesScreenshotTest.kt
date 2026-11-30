@@ -13,7 +13,7 @@ import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 
 /**
  * The television Movies hub under the app's top bar: the hero and rows at rest and a row focused, with every field and with only names,
- * a late row, loading, empty and failed. The focused card's logo and age rating load after the first frame, so a frame cannot show them.
+ * a late row, loading, empty and failed. The focused card's synopsis and age rating load after the first frame, so a frame cannot show them.
  */
 class TvMoviesScreenshotTest {
     @Composable
