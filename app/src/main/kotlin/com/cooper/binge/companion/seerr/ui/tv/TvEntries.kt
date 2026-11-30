@@ -31,6 +31,7 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestFilter
 import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SettingsViewModel
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvMoviesEntry
 import com.cooper.binge.companion.seerr.ui.tv.requests.KEY_MY_REQUESTS
 import com.cooper.homelab.core.uiandroid.flags.LocalFlags
 import kotlinx.coroutines.flow.Flow
@@ -136,8 +137,9 @@ internal fun TvConnectedShell(
                         onOpenIssue = { pages[TvDestination.Issues].detailId = it },
                         onSeeAll = { pages[TvDestination.Issues].seeAll = it.name },
                     )
-                // The discovery screens are not here yet, so a tab that is switched on for a check shows no board.
-                TvTab.Search, TvTab.Movies, TvTab.Tv -> TvEmptyTab()
+                TvTab.Movies -> TvMoviesEntry()
+                // Search and TV are not here yet, so a tab that is switched on for a check shows no board.
+                TvTab.Search, TvTab.Tv -> TvEmptyTab()
             }
         }
     }
