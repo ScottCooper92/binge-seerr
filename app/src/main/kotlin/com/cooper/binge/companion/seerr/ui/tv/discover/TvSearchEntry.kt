@@ -12,7 +12,8 @@ import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchViewModel
 
 /**
  * The Search tab: the phone Search's view model, on its own instance so the two keep their own query. A title's page is not on
- * television for a person or a collection, so a result of those kinds does nothing; a movie or a series opens through [onOpenTitle], which the host does not wire yet (title navigation is being settled).
+ * television for a person or a collection, so a result of those kinds does nothing. A movie or a series opens through
+ * [onOpenTitle], which the host does not wire yet, as title navigation is being settled.
  */
 @Composable
 internal fun TvSearchEntry(onOpenTitle: (TvTitleRef) -> Unit = {}) {
