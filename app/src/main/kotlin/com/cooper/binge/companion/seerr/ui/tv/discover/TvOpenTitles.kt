@@ -47,6 +47,11 @@ internal class TvOpenTitles(
     /** Closes the top page; false where none was open. */
     fun closeTop(): Boolean = stack.isNotEmpty() && stack.removeAt(stack.lastIndex).let { true }
 
+    /** Closes the top page, or runs [otherwise] where none is open. */
+    inline fun closeTopOr(otherwise: () -> Unit) {
+        if (!closeTop()) otherwise()
+    }
+
     fun clear() = stack.clear()
 
     companion object {

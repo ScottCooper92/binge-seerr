@@ -122,7 +122,7 @@ internal fun TvConnectedShell(
                 tvTitleLayer(titles) ?: destination?.let { detailPage(it, pages[it], onIssueChanged = issuesViewModel::refreshCounts) }
             },
         onCloseTopLayer = {
-            if (editingConnection) editingConnection = false else if (!titles.closeTop()) destination?.let { pages[it].detailId = null }
+            if (editingConnection) editingConnection = false else titles.closeTopOr { destination?.let { pages[it].detailId = null } }
         },
         sheet = { closer -> TvSettingsEntry(onDismissRequest = closer::close, closer = closer, viewModel = settingsViewModel) },
     ) { current ->
