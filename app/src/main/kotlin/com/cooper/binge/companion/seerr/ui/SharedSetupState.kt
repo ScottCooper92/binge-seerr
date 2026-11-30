@@ -161,7 +161,10 @@ internal val ConnectState.SignIn<SetupServer>.setupServer: SetupServer get() = s
 
 /** Whether the form has what its method needs: every field it asks for filled, and nothing to fill for Plex and Quick Connect. */
 internal val ConnectState.SignIn<SetupServer>.canSubmit: Boolean
-    get() = seerrMode.formMode()?.fields.orEmpty().all { field -> form.value(field.id).isNotBlank() }
+    get() {
+        val method = seerrMode.formMode() ?: return true
+        return method.fields.all { field -> form.value(field.id).isNotBlank() }
+    }
 
 /** Whether Forgot password? has an address to send to. */
 internal val ConnectState.SignIn<SetupServer>.canRequestReset: Boolean get() = form.value(FIELD_EMAIL).isNotBlank()
