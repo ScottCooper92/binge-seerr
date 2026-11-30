@@ -41,6 +41,9 @@ import org.robolectric.annotation.Config
 
 private const val TITLE_TAG = "title-page"
 
+/** A view model whose identity says which store a screen resolved it from. */
+class StoreProbe : androidx.lifecycle.ViewModel()
+
 /**
  * The overlay host in the real tab shell, with stand-ins for the view models behind a page, under a real D-pad: a tile opens its grid, a
  * card in the grid opens a title over it, Back walks down one level at a time and returns to the card that opened each, the hub is not in
@@ -53,18 +56,26 @@ class TvOverlayHostFocusTest {
     val composeTestRule = createSeerrKeyboardAndroidComposeRule<ComponentActivity>()
 
     private lateinit var stack: TvOverlayStack
+    private var outerProbe: StoreProbe? = null
+    private var shellProbe: StoreProbe? = null
+    private var titleProbe: StoreProbe? = null
 
     private fun setHost() {
         composeTestRule.setContent {
             BingeTvTheme {
                 val owned = viewModel<TvOverlayStack>()
+                outerProbe = viewModel<StoreProbe>()
                 stack = owned
                 val content = remember { FocusRequester() }
                 TvOverlayHost(
                     stack = owned,
-                    titleEntry = { ref -> TitleStandIn(ref) },
+                    titleEntry = { ref ->
+                        titleProbe = viewModel<StoreProbe>()
+                        TitleStandIn(ref)
+                    },
                     gridEntry = { GridStandIn(owned) },
                 ) {
+                    shellProbe = viewModel<StoreProbe>()
                     ShellFocusReturn(owned, content)
                     TvTabShell(
                         tab = TvTab.Movies,
@@ -188,5 +199,16 @@ class TvOverlayHostFocusTest {
         composeTestRule.press(Key.Back)
         composeTestRule.settleShellHandOff()
         assertTrue("and the grid is under it", top() is DiscoverGridRoute)
+    }
+
+    @Test
+    fun theShellResolvesItsViewModelsFromTheStoreItsCallbacksUseAndAPageFromItsOwn() {
+        setHost()
+        openFirstTile()
+        composeTestRule.press(Key.DirectionRight)
+        composeTestRule.press(Key.DirectionCenter)
+
+        assertTrue("the shell shares the caller's store", shellProbe === outerProbe)
+        assertTrue("a page has a store of its own", titleProbe !== outerProbe)
     }
 }
