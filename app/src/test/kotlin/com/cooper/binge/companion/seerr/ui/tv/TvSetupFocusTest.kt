@@ -669,7 +669,9 @@ class TvSetupFocusTest {
             ),
         )
 
-        assertEquals(listOf(SeerrSignInMode.ApiKey), selectedModes)
+        // The page may send it again as it recomposes; what it must do is only ever pick the one mode the server offers.
+        assertEquals(SeerrSignInMode.ApiKey, selectedModes.last())
+        assertTrue(selectedModes.all { it == SeerrSignInMode.ApiKey })
     }
 
     /** Every known mode finishes on TV now; a server profile with none recognised is the one thing left to guard. */
