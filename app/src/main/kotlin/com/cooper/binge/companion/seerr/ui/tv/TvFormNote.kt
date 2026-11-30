@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.binge.designsystem.tv.template.TvMessagePage
@@ -31,6 +32,8 @@ internal fun TvFormNote(
         text = text,
         style = MaterialTheme.typography.bodyLarge,
         textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+        // In a setup card's message area the room is bounded: a note too long for it ends in an ellipsis, not a clipped line.
+        overflow = TextOverflow.Ellipsis,
         color =
             when (tone) {
                 TvFormNoteTone.Neutral -> MaterialTheme.colorScheme.onSurfaceVariant

@@ -118,6 +118,12 @@ class TvSetupScreenshotTest {
     fun addressNotSeerr() =
         TvSetupScreen(state = setupAddress(serverUrl = "http://nas.lan:9000", error = SetupError.NotSeerr), actions = NoSetupActions)
 
+    /** An empty field on a TV that knows its own network offers that network as the address's start, as a hint. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun addressEmptyOnNetwork() = TvSetupScreen(state = setupAddress(), actions = NoSetupActions, lanPrefix = "192.168.86")
+
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable

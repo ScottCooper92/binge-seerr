@@ -1,9 +1,10 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,35 +13,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import com.binge.designsystem.tv.component.TvCompactButton
-import com.binge.designsystem.tv.component.TvTabRow
-import com.binge.designsystem.tv.component.TvTabUi
-import com.binge.designsystem.tv.component.TvTextField
+import com.binge.designsystem.tv.component.TvMethodList
+import com.binge.designsystem.tv.component.TvMethodUi
 import com.binge.designsystem.tv.focus.TvArrivalFocus
 import com.binge.designsystem.tv.focus.TvArrivalFocusEffect
 import com.binge.designsystem.tv.focus.rememberTvArrivalFocus
 import com.binge.designsystem.tv.focus.tvArrivalTarget
+import com.binge.designsystem.tv.template.TvPageHosting
+import com.binge.designsystem.tv.template.TvSetupIdentity
+import com.binge.designsystem.tv.template.TvSetupPage
+import com.binge.designsystem.tv.template.TvSetupTone
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupNotice
-import com.cooper.binge.companion.seerr.ui.SetupServer
 import com.cooper.binge.companion.seerr.ui.SetupUiState
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.binge.companion.seerr.ui.awaitingCleartextConsent
 import com.cooper.binge.companion.seerr.ui.awaitingConfirm
+import com.cooper.binge.companion.seerr.ui.editionLabel
 import com.cooper.binge.companion.seerr.ui.label
 import com.cooper.binge.companion.seerr.ui.messageRes
 import com.cooper.binge.companion.seerr.ui.toSignInState
 import com.cooper.homelab.core.presentation.connect.ConnectState
-import com.binge.designsystem.R as DesR
-import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 /** The control a preview seeds as focused; production passes null and the page lands where it lands. */
 internal enum class TvSetupFocus { Address, Continue, Credential, Connect }
@@ -50,7 +49,7 @@ internal enum class TvSetupFocus { Address, Continue, Credential, Connect }
  * The same ViewModel and the same connect state ([SeerrConnectUi]) as the phone's setup. Quick Connect and Plex both
  * finish elsewhere rather than typed — a code approved in another Jellyfin app, or typed at
  * plex.tv/link — so the television only has to show the code and wait. [backStepsToAddress] is the first-run setup's: Back from a
- * sign-in tab returns to the address.
+ * sign-in method returns to the address.
  */
 @Composable
 internal fun TvSetupScreen(
@@ -60,6 +59,7 @@ internal fun TvSetupScreen(
     initialFocus: TvSetupFocus? = null,
     offerHandOff: Boolean = false,
     backStepsToAddress: Boolean = false,
+    lanPrefix: String? = rememberTvLanPrefix(),
 ) {
     val step = ui.state
     // An address from a phone waits on this screen's form for the user to go on, not on the code page (#907, #1084).
@@ -67,17 +67,10 @@ internal fun TvSetupScreen(
         (step as? ConnectState.Address)?.let { it.awaitingConfirm(ui.received) || it.awaitingCleartextConsent(ui.received) } == true
     // The phone does the setup; typing with the remote is the fallback, chosen on purpose and left on purpose.
     var manual by rememberSaveable { mutableStateOf(!offerHandOff || awaitingTv) }
-    val scanInstead = {
-        manual = false
-        actions.onStartHandOff()
-    }
-    // On the address step, Back from the typed fallback goes back to the code, as "Scan a QR" does, rather than out of the app.
-    val typing = manual && offerHandOff && step is ConnectState.Address
     LaunchedEffect(awaitingTv) { if (awaitingTv) manual = true }
-    BackHandler(enabled = typing) { scanInstead() }
-    // Back from any sign-in tab is one press, with no detour through the phone tab. First-run setup ([backStepsToAddress]) goes back
-    // to the address, as Change server does; where it is off, this screen does not take Back, so the edit overlay's own handler closes
-    // the overlay and the reconnect page, a root, leaves the app.
+    // Back steps back (#2628), in one press. First-run setup ([backStepsToAddress]) goes from sign-in to the address, as Change
+    // server does; where it is off, this screen does not take Back, so the edit overlay's own handler closes the overlay and the
+    // reconnect page, a root, leaves the app. The address is the first step, so Back leaves it.
     BackHandler(enabled = backStepsToAddress && step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
     when (step) {
         // The home swaps to the connected plate on the credentials landing; this is the frame in between.
@@ -107,6 +100,7 @@ internal fun TvSetupScreen(
                     manual = true
                     actions.onCancelHandOff()
                 },
+                lanPrefix = lanPrefix,
             )
     }
 }
@@ -143,7 +137,8 @@ private fun TvSetupSignInStep(
     }
     val arrival = rememberTvArrivalFocus()
     TvArrivalFocusEffect(arrival)
-    val typing = !scanSelected && offered.isNotEmpty()
+    // Right from a method enters the card at its first control, not at whichever sits level with the method.
+    val cardEntry = remember { FocusRequester() }
     val mintsCode = !scanSelected && state.form.mode in CodeModes
     var requested by remember(mintsCode, state.form.mode) { mutableStateOf(false) }
     // The code is asked for as the tab is settled on, with no timer: leaving the tab cancels whatever it asked for (below).
@@ -153,107 +148,150 @@ private fun TvSetupSignInStep(
             actions.onConnect()
         }
     }
-    // Back abandons a code that is waiting, as Cancel does, rather than leaving the app with the link still open.
-    // First-run setup leaves the step in the same press: the code is cancelled as part of going back to the address.
-    BackHandler(enabled = state.link != null) {
-        actions.onCancelLink()
-        if (backStepsToAddress) actions.onChangeServer()
-    }
-    TvSignInTabsPage(
-        // Put up by the app itself when the server rejected the session (#810): it says so, then the same tabs.
-        headline =
-            if (state.notice == SetupNotice.SessionRejected) stringResource(R.string.hub_unauthorized_headline) else state.server.title,
+    WaitingCodeBackHandler(waiting = state.link != null, actions = actions, backStepsToAddress = backStepsToAddress)
+    // Put up by the app itself when the server rejected the session (#810): it says so, then the same methods.
+    val rejected = state.notice == SetupNotice.SessionRejected
+    val methods = signInMethods(state, offered, offerScan = onScan != null)
+    // Connecting while the request is pending or in flight; a code abandoned with Back is neither, so it gets the commit.
+    val connecting = mintsCode && state.error == null && (!requested || state.isConnecting)
+    val showsForm = state.link == null && !scanSelected && offered.isNotEmpty() && !connecting
+    // A code, or a state that takes the form's place (signing in, no mode this TV can finish), is centred in the card.
+    val codeShown = scanSelected || state.link != null || connecting || offered.isEmpty()
+    TvSetupPage(
+        eyebrow = stringResource(if (rejected) R.string.hub_unauthorized_headline else R.string.tv_setup_step_sign_in),
+        tone = if (rejected) TvSetupTone.Attention else TvSetupTone.Step,
+        headline = state.server.title,
+        identity =
+            TvSetupIdentity(detail = stringResource(R.string.tv_setup_server_identity, state.server.editionLabel(), state.server.baseUrl)),
+        body = if (rejected) stringResource(SetupNotice.SessionRejected.messageRes()) else null,
+        methodsLabel = stringResource(R.string.tv_setup_methods_label_sign_in),
         modifier = modifier,
-        // Where Change server is on every tab, so the remote finds it without looking.
-        footer = {
-            Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_m))) {
-                TvChangeServerButton(actions, leads = !typing && onScan == null, arrival = arrival.takeIf { !typing && onScan == null })
-                // Leaving the server altogether is only offered where the app put this page up for a session the server rejected.
-                actions.onDisconnect?.let { disconnect ->
-                    TvCompactButton(
-                        label = stringResource(R.string.hub_disconnect),
-                        onClick = disconnect,
-                        style = TvButtonStyle.TextDestructive,
-                    )
-                }
-            }
+        hosting = TvPageHosting.PreShell,
+        cardEntry = cardEntry,
+        // Where Change server is on every method, so the remote finds it without looking.
+        footer = { TvSignInFooter(actions, leadArrival = arrival.takeIf { methods.isEmpty() }) },
+        methods = {
+            TvMethodList(
+                methods = methods,
+                selectedKey = if (scanSelected) SCAN_KEY else state.form.mode.name,
+                onSelect = { key -> selectSignInMethod(key, state, actions, offered, onScan, onType) },
+                arrival = arrival.takeIf { methods.isNotEmpty() },
+            )
         },
-        tabs = { TvSignInTabs(state, actions, offered, scanSelected, onScan, onType, arrival) },
+        actions =
+            if (showsForm) {
+                // A code method has no field, so after a failure its Try again is where right enters the card.
+                { TvSignInActions(state, actions, initialFocus, cardEntry.takeIf { state.form.mode in CodeModes }) }
+            } else {
+                null
+            },
+        messages = if (codeShown) null else ({ TvSignInMessages(state, showsForm = showsForm, rejected = rejected) }),
+        centered = codeShown,
     ) {
-        TvSignInBody(state, actions, offered, scanSelected, mintsCode, requested, initialFocus)
+        TvSignInBody(state, actions, offered, scanSelected, connecting, initialFocus, cardEntry)
     }
 }
 
-/**
- * Text tabs, selection following focus: the selected tab is the filled one, so it needs neither a glyph nor a tick, and
- * five of them fit a line. The page lands here, since the first thing to choose is how to sign in.
- */
+/** Change server, and Sign out where the app put this page up for a session the server rejected. [leadArrival] is set when there is no method to land on. */
 @Composable
-private fun TvSignInTabs(
+private fun TvSignInFooter(
+    actions: SetupActions,
+    leadArrival: TvArrivalFocus?,
+) {
+    TvChangeServerButton(actions, leads = leadArrival != null, arrival = leadArrival)
+    actions.onDisconnect?.let { disconnect ->
+        TvCompactButton(label = stringResource(R.string.hub_disconnect), onClick = disconnect, style = TvButtonStyle.TextDestructive)
+    }
+}
+
+/** Moving onto a method selects it. Leaving one leaves its code behind, whether it has come back yet or is still being asked for. */
+private fun selectSignInMethod(
+    key: String,
     state: SetupUiState.SignIn,
     actions: SetupActions,
     offered: List<SeerrSignInMode>,
-    scanSelected: Boolean,
     onScan: (() -> Unit)?,
     onType: () -> Unit,
-    arrival: TvArrivalFocus,
 ) {
-    TvTabRow(
-        tabs =
-            listOfNotNull(onScan?.let { TvTabUi(key = SCAN_KEY, label = stringResource(R.string.tv_setup_send_from_phone)) }) +
-                offered.map { mode -> TvTabUi(key = mode.name, label = mode.label(state.server)) },
-        selectedKey = if (scanSelected) SCAN_KEY else state.form.mode.name,
-        onSelect = { key ->
-            // Leaving a tab leaves its code behind, whether the code has come back yet or the request for it is still out.
-            if (state.link != null || state.form.mode in CodeModes) actions.onCancelLink()
-            if (key == SCAN_KEY) {
-                onScan?.invoke()
-            } else {
-                offered.firstOrNull { it.name == key }?.let { mode ->
-                    onType()
-                    actions.onEditForm { copy(mode = mode) }
-                }
-            }
-        },
-        arrival = arrival,
-    )
+    if (state.link != null || state.form.mode in CodeModes) actions.onCancelLink()
+    if (key == SCAN_KEY) {
+        onScan?.invoke()
+    } else {
+        offered.firstOrNull { it.name == key }?.let { mode ->
+            onType()
+            actions.onEditForm { copy(mode = mode) }
+        }
+    }
 }
 
-/** What the chosen tab shows: its waiting code, the code for the phone, or the fields it needs and the commit under them. */
+/** The card's message area: the attempt's error under the form, and a notice other than the rejection the page already says. */
+@Composable
+private fun TvSignInMessages(
+    state: SetupUiState.SignIn,
+    showsForm: Boolean,
+    rejected: Boolean,
+) {
+    val note = Modifier.fillMaxWidth()
+    if (showsForm) state.error?.let { error -> TvFormNote(stringResource(error.messageRes()), note, TvFormNoteTone.Error) }
+    state.notice?.takeUnless { rejected }?.let { notice -> TvFormNote(stringResource(notice.messageRes()), note, notice.tone) }
+}
+
+/**
+ * Back abandons a code that is [waiting], as Cancel does, rather than leaving the app with the link still open. First-run setup
+ * leaves the step in the same press: the code is cancelled as part of going back to the address.
+ */
+@Composable
+private fun WaitingCodeBackHandler(
+    waiting: Boolean,
+    actions: SetupActions,
+    backStepsToAddress: Boolean,
+) {
+    BackHandler(enabled = waiting) {
+        actions.onCancelLink()
+        if (backStepsToAddress) actions.onChangeServer()
+    }
+}
+
+/** The step's methods: the phone first where a code is on offer, then each mode this TV can finish. */
+@Composable
+private fun signInMethods(
+    state: SetupUiState.SignIn,
+    offered: List<SeerrSignInMode>,
+    offerScan: Boolean,
+): List<TvMethodUi> =
+    listOfNotNull(
+        if (offerScan) {
+            TvMethodUi(key = SCAN_KEY, label = stringResource(R.string.tv_setup_send_from_phone), icon = Icons.Filled.Smartphone)
+        } else {
+            null
+        },
+    ) + offered.map { mode -> TvMethodUi(key = mode.name, label = mode.label(state.server), icon = mode.tvIcon) }
+
+/** What the chosen method shows in the card: its waiting code, the code for the phone, a busy state, or the fields it needs. */
 @Composable
 private fun ColumnScope.TvSignInBody(
     state: SetupUiState.SignIn,
     actions: SetupActions,
     offered: List<SeerrSignInMode>,
     scanSelected: Boolean,
-    mintsCode: Boolean,
-    requested: Boolean,
+    connecting: Boolean,
     initialFocus: TvSetupFocus?,
+    cardEntry: FocusRequester,
 ) {
-    // Connecting while the request is pending or in flight; a code abandoned with Back is neither, so it gets the commit.
-    val connecting = mintsCode && state.error == null && (!requested || state.isConnecting)
     when {
         state.link != null -> TvSetupLinkContent(state.link)
-        scanSelected -> {
-            state.notice?.let { notice -> TvFormNote(stringResource(notice.messageRes()), tone = notice.tone, centered = true) }
-            TvSignInCodeContent(state, actions)
-        }
-        offered.isEmpty() -> TvFormNote(stringResource(R.string.tv_setup_no_modes_here))
-        connecting -> TvFormNote(stringResource(R.string.tv_setup_connecting), centered = true)
-        else -> {
+        scanSelected -> TvSignInCodeContent(state, actions)
+        offered.isEmpty() -> TvFormNote(stringResource(R.string.tv_setup_no_modes_here), Modifier.fillMaxWidth(), centered = true)
+        connecting -> TvFormNote(stringResource(R.string.tv_setup_connecting), Modifier.fillMaxWidth(), centered = true)
+        else ->
             TvModeFields(
                 form = state.form,
                 server = state.server,
                 onEdit = actions.onEditForm,
                 credentialFocused = initialFocus == TvSetupFocus.Credential,
                 onDone = actions.onConnect,
+                entry = cardEntry,
             )
-            // A code tab has no button while its code is on the way: after a failure or a Back there is one way to try again.
-            if (!connecting) TvSignInActions(state, actions, initialFocus)
-            // Under the buttons, so Sign in stays where it is when a message comes and goes.
-            state.error?.let { error -> TvFormNote(stringResource(error.messageRes()), tone = TvFormNoteTone.Error) }
-            state.notice?.let { notice -> TvFormNote(stringResource(notice.messageRes()), tone = notice.tone) }
-        }
     }
 }
 
@@ -275,80 +313,6 @@ internal fun TvChangeServerButton(
         onClick = actions.onChangeServer,
         style = if (leads) TvButtonStyle.Primary else TvButtonStyle.TextDestructive,
         modifier = arrival?.let { Modifier.tvArrivalTarget(it) } ?: Modifier,
-    )
-}
-
-/** The fields the chosen mode needs, and only those: a key, or an identity and a password. */
-@Composable
-private fun TvModeFields(
-    form: SignInForm,
-    server: SetupServer,
-    onEdit: (SignInForm.() -> SignInForm) -> Unit,
-    credentialFocused: Boolean,
-    onDone: () -> Unit = {},
-) {
-    when (form.mode) {
-        SeerrSignInMode.ApiKey -> {
-            TvTextField(
-                value = form.apiKey,
-                onValueChange = { value -> onEdit { copy(apiKey = value) } },
-                label = stringResource(R.string.setup_api_key),
-                secret = true,
-                keyboardType = KeyboardType.Password,
-                // No content type: the key is the server's, not an account credential.
-                initiallyFocused = credentialFocused,
-                onImeAction = { if (form.canSubmit) onDone() },
-            )
-            // TvTextField has no supporting slot, and this has to stay readable while the user
-            // fetches the key — so it is the note the page already uses for what it wants said.
-            TvFormNote(stringResource(R.string.setup_api_key_hint))
-            TvFormNote(stringResource(R.string.setup_api_key_admin_note))
-        }
-        SeerrSignInMode.Local -> {
-            TvTextField(
-                value = form.email,
-                onValueChange = { value -> onEdit { copy(email = value) } },
-                label = stringResource(AdminR.string.setup_email),
-                placeholder = stringResource(AdminR.string.placeholder_email),
-                keyboardType = KeyboardType.Email,
-                // Both types: the local account is an email address and it is also the username the
-                // saved login is filed under.
-                contentType = ContentType.EmailAddress + ContentType.Username,
-                initiallyFocused = credentialFocused,
-            )
-            TvPasswordField(form, onEdit, onDone)
-        }
-        SeerrSignInMode.Jellyfin, SeerrSignInMode.Emby -> {
-            TvTextField(
-                value = form.username,
-                onValueChange = { value -> onEdit { copy(username = value) } },
-                label = stringResource(AdminR.string.setup_username),
-                placeholder = stringResource(AdminR.string.setup_username_placeholder, form.mode.label(server)),
-                autoCorrect = false,
-                contentType = ContentType.Username,
-                initiallyFocused = credentialFocused,
-            )
-            TvPasswordField(form, onEdit, onDone)
-        }
-        // Neither needs typed fields: pressing Connect below mints its code, and the plate above takes over.
-        SeerrSignInMode.Plex, SeerrSignInMode.QuickConnect -> Unit
-    }
-}
-
-@Composable
-private fun TvPasswordField(
-    form: SignInForm,
-    onEdit: (SignInForm.() -> SignInForm) -> Unit,
-    onDone: () -> Unit,
-) {
-    TvTextField(
-        value = form.password,
-        onValueChange = { value -> onEdit { copy(password = value) } },
-        label = stringResource(AdminR.string.setup_password),
-        secret = true,
-        keyboardType = KeyboardType.Password,
-        contentType = ContentType.Password,
-        onImeAction = { if (form.canSubmit) onDone() },
     )
 }
 

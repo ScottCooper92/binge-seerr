@@ -94,7 +94,7 @@ internal fun SetupServerHeading(server: SetupServer) {
 }
 
 @Composable
-private fun SetupServer.editionLabel(): String =
+internal fun SetupServer.editionLabel(): String =
     versionLabel
         ?.let { stringResource(R.string.setup_server_edition, variant.displayName, it) }
         ?: stringResource(AdminR.string.setup_server_development, variant.displayName)

@@ -16,6 +16,14 @@ plugins {
     id("binge.gates.tv-material-separation")
 }
 
+// Assets the app bundles that are not a library, such as the demo picture's film artwork, are credited on the Open-source licences
+// page through entries of their own here, as ASSETS.md records them.
+aboutLibraries {
+    collect {
+        configPath = file("config/aboutlibraries")
+    }
+}
+
 // Crash reporting needs this app's own Firebase project, whose google-services.json is never
 // committed: release.yml writes it from a secret. Without it neither plugin is applied, so a fork
 // or a local build still builds, and crash reporting is simply off (the Crashlytics adapters in the shared `app-services-firebase` module do nothing without a Firebase app).

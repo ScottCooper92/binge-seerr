@@ -21,7 +21,17 @@ class TvSetupLinkPlateScreenshotTest {
     @Composable
     fun quickConnect() =
         TvSetupScreen(
-            state = setupSignIn(form = SignInForm(mode = SeerrSignInMode.QuickConnect), link = LinkFlow.QuickConnect(code = "472913")),
+            state =
+                setupSignIn(
+                    form = SignInForm(mode = SeerrSignInMode.QuickConnect),
+                    // The server offers the method whose code is showing, so the list marks it as the chosen one.
+                    server =
+                        SampleSetupServer.copy(
+                            modes =
+                                listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect) + SampleSetupServer.modes.drop(1),
+                        ),
+                    link = LinkFlow.QuickConnect(code = "472913"),
+                ),
             actions = NoSetupActions,
         )
 
@@ -33,6 +43,7 @@ class TvSetupLinkPlateScreenshotTest {
             state =
                 setupSignIn(
                     form = SignInForm(mode = SeerrSignInMode.Plex),
+                    server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.Plex) + SampleSetupServer.modes.drop(1)),
                     link = LinkFlow.Plex(code = "JKLM", authUrl = "https://app.plex.tv/auth", launchPending = false),
                 ),
             actions = NoSetupActions,

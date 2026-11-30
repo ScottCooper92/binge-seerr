@@ -190,7 +190,6 @@
     <!-- The television surface: setup, driven from a remote. -->
     <string name="tv_setup_headline">Connect to your server</string>
     <string name="tv_setup_checking">Checking the server…</string>
-    <string name="tv_setup_code_headline">Set up Seerr</string>
     <string name="tv_setup_type_address">Type the address</string>
     <string name="tv_setup_status_preparing">Getting a code ready…</string>
     <string name="tv_setup_status_waiting">Waiting for your phone…</string>
@@ -440,4 +439,16 @@
     <string name="tv_settings_release_notes_scan">Scan it with your phone\'s camera to read what the new version changes, or go to %1$s</string>
     <string name="tv_settings_release_notes_code_description">QR code that opens the server\'s release notes</string>
     <string name="person_refresh_failed">Couldn\'t refresh this page</string>
+    <string name="tv_setup_step_address">Set up · Step 1 of 2</string>
+    <string name="tv_setup_step_sign_in">Sign in · Step 2 of 2</string>
+    <string name="tv_setup_address_headline">Connect to your Seerr server</string>
+    <string name="tv_setup_address_body">Works with Seerr, Jellyseerr and Overseerr. Pick how to give this TV the address.</string>
+    <string name="tv_setup_send_from_phone_hint">Scan the code. Your phone does the typing.</string>
+    <string name="tv_setup_type_address_hint">Use the remote instead.</string>
+    <string name="tv_setup_try_demo_hint">Sample data. No server needed.</string>
+    <string name="tv_setup_server_identity" translatable="false">%1$s · %2$s</string>
+    <string name="tv_setup_scan_instruction">Scan with your phone\'s camera or the Seerr app, then enter the PIN.</string>
+    <string name="tv_setup_demo_preview_description">The demo\'s home screen, with requests waiting for approval</string>
+    <string name="tv_setup_methods_label_address">Choose how to add your server</string>
+    <string name="tv_setup_methods_label_sign_in">Choose how to sign in</string>
 </resources>

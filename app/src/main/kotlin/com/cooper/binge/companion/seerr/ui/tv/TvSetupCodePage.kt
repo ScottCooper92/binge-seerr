@@ -41,17 +41,18 @@ internal fun ColumnScope.TvAddressCodeContent(
     LaunchedEffect(needsCode) { if (needsCode) actions.onStartHandOff() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { actions.onCancelHandOff() }
     val unavailable = ui.handOff as? AddressHandOff.Unavailable
-    TvHandOffContent(handOff = unavailable ?: ui.code, preparing = needsCode)
     val (status, isError) = codeStatus(AddressStatus(state, ui), null, hasCode = ui.code != null)
-    Text(
-        text = status,
-        style = MaterialTheme.typography.titleMedium,
-        color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        minLines = STATUS_LINES,
-        maxLines = STATUS_LINES,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    TvHandOffContent(handOff = unavailable ?: ui.code, preparing = needsCode) {
+        Text(
+            text = status,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            minLines = STATUS_LINES,
+            maxLines = STATUS_LINES,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 /** What the code tab's status line reads off the address step: the step, the hand-off beside it and the error as the page says it. */
@@ -98,15 +99,16 @@ internal fun ColumnScope.TvSignInCodeContent(
 ) {
     // The sign-in step keeps the address's code, or opens one if the address was typed.
     LaunchedEffect(Unit) { actions.onOfferSignInCode() }
-    TvHandOffContent(handOff = state.code, preparing = false)
     val (status, isError) = codeStatus(address = null, signIn = state, hasCode = state.code != null)
-    Text(
-        text = status,
-        style = MaterialTheme.typography.titleMedium,
-        color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        minLines = STATUS_LINES,
-        maxLines = STATUS_LINES,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    TvHandOffContent(handOff = state.code, preparing = false) {
+        Text(
+            text = status,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            minLines = STATUS_LINES,
+            maxLines = STATUS_LINES,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
