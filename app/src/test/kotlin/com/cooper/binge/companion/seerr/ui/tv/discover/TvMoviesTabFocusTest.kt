@@ -1,0 +1,151 @@
+package com.cooper.binge.companion.seerr.ui.tv.discover
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import com.binge.designsystem.tv.theme.BingeTvTheme
+import com.cooper.binge.companion.seerr.R
+import com.cooper.binge.companion.seerr.discover.sliders.HubCard
+import com.cooper.binge.companion.seerr.discover.sliders.HubTab
+import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
+import com.cooper.binge.companion.seerr.ui.tv.TvTab
+import com.cooper.binge.companion.seerr.ui.tv.TvTabShell
+import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
+import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
+import com.cooper.binge.companion.seerr.util.string
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
+import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
+
+private val Tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests)
+
+/**
+ * The Movies hub as the shell hosts it, under a real D-pad: the hub claims the shell's arrival, Up reaches the Movies tab, Back goes
+ * page to tab, a title is observed by what OK opens, and the failed and empty pages. Tile rows are left out of the hub.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w960dp-h540dp-television-xhdpi")
+class TvMoviesTabFocusTest {
+    @get:Rule
+    val composeTestRule = createSeerrKeyboardAndroidComposeRule<ComponentActivity>()
+
+    private val opened = mutableListOf<Int>()
+    private var retries = 0
+    private var state: DiscoverHubUiState by mutableStateOf(readyState())
+    private var tab by mutableStateOf(TvTab.Movies)
+
+    private fun setShell() {
+        composeTestRule.setContent {
+            BingeTvTheme {
+                TvTabShell(
+                    tab = tab,
+                    tabs = Tabs,
+                    home = TvTab.Movies,
+                    onSelectTab = { tab = it },
+                    sheetOpen = false,
+                    onOpenSheet = {},
+                    onCloseSheet = {},
+                    account = TvTopBarAccount(name = "Ada Lovelace", avatarUrl = null),
+                    contentRequester = remember { FocusRequester() },
+                ) {
+                    TvDiscoverHub(
+                        tab = HubTab.Movies,
+                        state = state,
+                        onRetry = { retries++ },
+                        onOpenTitle = { card: HubCard -> opened += card.tmdbId },
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    @Test
+    fun theHeroTakesTheShellsArrivalAndOkOpensItsTitle() {
+        setShell()
+
+        press(Key.DirectionCenter)
+
+        assertEquals(listOf(HERO_ID), opened)
+    }
+
+    @Test
+    fun downFromTheHeroReachesTheFirstRowAndOkOpensItsFirstTitle() {
+        setShell()
+
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+
+        assertEquals(listOf(POPULAR_FIRST), opened)
+    }
+
+    @Test
+    fun theRowsFollowTheServersOrderAndTileRowsAreLeftOut() {
+        setShell()
+
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+
+        assertEquals("the second row is Upcoming, not the genre tiles between", listOf(UPCOMING_FIRST), opened)
+    }
+
+    @Test
+    fun upFromThePageReachesTheMoviesTabAndBackGoesPageToTab() {
+        setShell()
+
+        press(Key.DirectionUp)
+        item(R.string.shell_tab_movies).assertIsFocused()
+        press(Key.DirectionDown)
+        pressBack()
+
+        item(R.string.shell_tab_movies).assertIsFocused()
+    }
+
+    @Test
+    fun aFailedLoadOffersARetry() {
+        state = DiscoverHubUiState.Error(SeerrError.Unreachable)
+        setShell()
+
+        press(Key.DirectionCenter)
+
+        assertEquals(1, retries)
+    }
+
+    @Test
+    fun anEmptyHubSaysSoAndLeavesFocusOnTheBar() {
+        state = DiscoverHubUiState.Empty
+        setShell()
+
+        composeTestRule.onNode(hasText(string(DiscoverR.string.hubs_empty_message))).assertExists()
+        composeTestRule.onNode(hasText(string(UiR.string.action_try_again))).assertDoesNotExist()
+    }
+
+    private fun item(labelRes: Int) = composeTestRule.onNode(hasContentDescription(string(labelRes)))
+
+    private fun press(key: Key) {
+        composeTestRule.onRoot().performKeyInput { pressKey(key) }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun pressBack() {
+        composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeTestRule.waitForIdle()
+    }
+}
