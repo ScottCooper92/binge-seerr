@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -22,6 +23,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -145,6 +147,7 @@ internal fun TvOverlayHost(
     shell: @Composable () -> Unit,
 ) {
     val currentShell by rememberUpdatedState(shell)
+    val shellOwner = checkNotNull(LocalViewModelStoreOwner.current) { "no ViewModelStoreOwner around the overlay host" }
     val fade = fadeIn(tween(FADE_MILLIS)) togetherWith fadeOut(tween(FADE_MILLIS))
     NavDisplay(
         backStack = stack.backStack,
@@ -156,7 +159,10 @@ internal fun TvOverlayHost(
         predictivePopTransitionSpec = { fade },
         entryProvider =
             entryProvider {
-                entry<TvShellRoute> { currentShell() }
+                entry<TvShellRoute> {
+                    // The shell keeps the store it had before it became an entry, so its screens share view models with the shell.
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides shellOwner) { currentShell() }
+                }
                 entry<TvTitleRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { titleEntry(ref) } }
                 entry<DiscoverGridRoute> { route -> TvOverlaySurface(onClose = { stack.pop() }) { gridEntry(route) } }
             },
