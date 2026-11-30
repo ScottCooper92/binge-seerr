@@ -183,6 +183,21 @@ class TvSetupFocusTest {
     }
 
     @Test
+    fun backFromTheTypedSignInReturnsToTheCode() {
+        val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
+        setScreen(signIn(modes = listOf(SeerrSignInMode.Local)).copy(code = code), offerHandOff = true, backToAddress = false)
+        tab(R.string.tv_setup_send_from_phone).assertIsFocused()
+        pressRight()
+        field(AdminR.string.setup_email).assertIsDisplayed()
+
+        pressBack()
+
+        composeTestRule.onNodeWithText(string(R.string.tv_setup_status_found, "Living room")).assertIsDisplayed()
+        field(AdminR.string.setup_email).assertDoesNotExist()
+        assertEquals(0, changedServer)
+    }
+
+    @Test
     fun backFromASignInTabKeepsItsOwnBackWhereTheHostDoesNotAskForTheStep() {
         setScreen(signIn(modes = listOf(SeerrSignInMode.Local), form = SignInForm(mode = SeerrSignInMode.Local)), backToAddress = false)
 
