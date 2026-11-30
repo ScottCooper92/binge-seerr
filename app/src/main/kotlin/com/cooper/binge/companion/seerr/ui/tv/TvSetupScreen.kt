@@ -39,7 +39,6 @@ import com.cooper.binge.companion.seerr.ui.label
 import com.cooper.binge.companion.seerr.ui.messageRes
 import com.cooper.binge.companion.seerr.ui.toSignInState
 import com.cooper.homelab.core.presentation.connect.ConnectState
-import kotlinx.coroutines.delay
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -71,11 +70,11 @@ internal fun TvSetupScreen(
         actions.onStartHandOff()
     }
     // Back from the fallback goes back to the code, as "Scan a QR" does, rather than out of the app.
-    val typing = manual && offerHandOff && (step is ConnectState.Address || step is ConnectState.SignIn && ui.link == null)
+    val typing = manual && offerHandOff && step is ConnectState.Address
     LaunchedEffect(awaitingTv) { if (awaitingTv) manual = true }
-    BackHandler(enabled = typing) {
-        if (step is ConnectState.Address) scanInstead() else manual = false
-    }
+    BackHandler(enabled = typing) { scanInstead() }
+    // Back from any sign-in tab is one step back, to the address, as Change server is; a waiting code takes the press first.
+    BackHandler(enabled = step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
     when (step) {
         // The home swaps to the connected plate on the credentials landing; this is the frame in between.
         ConnectState.Loading, ConnectState.Connected -> TvLoadingPlate(modifier = modifier)
@@ -139,12 +138,12 @@ private fun TvSetupSignInStep(
     val arrival = rememberTvArrivalFocus()
     TvArrivalFocusEffect(arrival)
     val typing = !scanSelected && offered.isNotEmpty()
-    // A tab that finishes on another device asks for its code once it has been rested on, not as the remote passes over it.
+    // A tab that finishes on another device asks for its code as it is settled on.
     val mintsCode = !scanSelected && state.form.mode in CodeModes
     var requested by remember(mintsCode, state.form.mode) { mutableStateOf(false) }
+    // The code is asked for as the tab is settled on, with no timer: leaving the tab cancels whatever it asked for (below).
     LaunchedEffect(mintsCode, state.form.mode) {
         if (mintsCode) {
-            delay(CODE_REQUEST_DELAY_MILLIS)
             requested = true
             actions.onConnect()
         }
@@ -250,7 +249,6 @@ private fun ColumnScope.TvSignInBody(
 }
 
 private const val SCAN_KEY = "scan"
-private const val CODE_REQUEST_DELAY_MILLIS = 500L
 
 /**
  * The way back to the address, pinned at the foot of the page. A label alone, in the destructive colour: it drops the
