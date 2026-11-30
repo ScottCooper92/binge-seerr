@@ -26,8 +26,7 @@ class TvSetupScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun addressDemoOfferedOnCodePage() =
-        TvSetupScreen(ui = setupAddress(canTryDemo = true), actions = NoSetupActions, offerHandOff = true)
+    fun addressDemoOfferedOnCodePage() = TvSetupScreen(ui = setupAddress(canTryDemo = true), actions = NoSetupActions, offerHandOff = true)
 
     @PreviewTest
     @SeerrTvScreenPreviews
