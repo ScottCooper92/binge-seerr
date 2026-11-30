@@ -84,7 +84,7 @@ internal fun TvDiscoverGridPage(
                 actions.onApply(nextSort, nextFilters)
             },
             onClearCategory = { category ->
-                val (nextSort, nextFilters) = clearedCategory(category, sort, controls.filters, defaultSort)
+                val (nextSort, nextFilters) = clearedCategory(category, sort, controls.filters, defaultSort, controls.added)
                 actions.onApply(nextSort, nextFilters)
             },
             onRetry = actions.onRetry,

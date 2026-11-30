@@ -137,16 +137,20 @@ internal fun toggled(
         else -> sort to filters
     }
 
-/** The order and filters after Clear on one category: the order returns to its default, genres and the language are dropped. */
+/**
+ * The order and filters after Clear on one category: the order returns to its default, and the genres and language the user added are
+ * dropped. What the grid opened with ([DiscoverFilters] without [added]) stays, as the phone's clear keeps it.
+ */
 internal fun clearedCategory(
     categoryKey: String,
     sort: DiscoverSort,
     filters: DiscoverFilters,
     default: DiscoverSort,
+    added: DiscoverFilters,
 ): Pair<DiscoverSort, DiscoverFilters> =
     when (categoryKey) {
         CATEGORY_SORT -> default to filters
-        CATEGORY_GENRE -> sort to filters.copy(genres = emptySet(), genresAny = false)
-        CATEGORY_LANGUAGE -> sort to filters.copy(language = null)
+        CATEGORY_GENRE -> sort to filters.copy(genres = filters.genres - added.genres, genresAny = false)
+        CATEGORY_LANGUAGE -> sort to filters.copy(language = filters.language.takeIf { added.language == null })
         else -> sort to filters
     }

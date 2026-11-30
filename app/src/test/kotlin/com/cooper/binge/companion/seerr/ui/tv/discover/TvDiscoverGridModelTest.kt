@@ -118,18 +118,23 @@ class TvDiscoverGridModelTest {
     }
 
     @Test
-    fun clearOnACategoryResetsOnlyThatCategory() {
+    fun clearOnACategoryResetsOnlyWhatTheUserAdded() {
         val filters = DiscoverFilters(genres = setOf(18, 28), genresAny = true, language = "es")
+        val added = DiscoverFilters(genres = setOf(28), language = "es")
         val order = DiscoverSort.RatingDesc
+        val default = DiscoverSort.PopularityDesc
 
-        assertEquals(DiscoverSort.PopularityDesc to filters, clearedCategory(CATEGORY_SORT, order, filters, DiscoverSort.PopularityDesc))
+        assertEquals(default to filters, clearedCategory(CATEGORY_SORT, order, filters, default, added))
         assertEquals(
-            order to filters.copy(genres = emptySet(), genresAny = false),
-            clearedCategory(CATEGORY_GENRE, order, filters, DiscoverSort.PopularityDesc),
+            "the genre the grid opened with stays",
+            order to filters.copy(genres = setOf(18), genresAny = false),
+            clearedCategory(CATEGORY_GENRE, order, filters, default, added),
         )
+        assertEquals(order to filters.copy(language = null), clearedCategory(CATEGORY_LANGUAGE, order, filters, default, added))
         assertEquals(
-            order to filters.copy(language = null),
-            clearedCategory(CATEGORY_LANGUAGE, order, filters, DiscoverSort.PopularityDesc),
+            "a language the grid opened with stays",
+            order to filters,
+            clearedCategory(CATEGORY_LANGUAGE, order, filters, default, DiscoverFilters(genres = setOf(28))),
         )
     }
 
