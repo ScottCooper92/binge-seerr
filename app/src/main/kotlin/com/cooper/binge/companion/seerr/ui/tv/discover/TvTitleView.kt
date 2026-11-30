@@ -177,7 +177,7 @@ private fun SeriesPageUiState.Ready.seasonsView(): TvSeasonsView? {
                     episodeNumber = episode.number,
                     stillUrl = episode.stillUrl,
                     badge = episode.number.toString(),
-                    focusedBadge = "S${season.number} E${episode.number}",
+                    focusedBadge = stringResource(AdminR.string.issue_affected_short, season.number, episode.number),
                     title = episode.name,
                     overview = episode.overview.orEmpty(),
                     rating = episode.rating,
