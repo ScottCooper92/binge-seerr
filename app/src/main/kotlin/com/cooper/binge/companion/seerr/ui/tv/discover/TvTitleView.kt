@@ -1,0 +1,190 @@
+package com.cooper.binge.companion.seerr.ui.tv.discover
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.binge.designsystem.component.DetailInfoEntry
+import com.binge.designsystem.component.InfoValue
+import com.binge.designsystem.tv.component.TvInfoGroup
+import com.binge.designsystem.tv.template.TvDetailEpisode
+import com.binge.designsystem.tv.template.TvDetailSeason
+import com.binge.designsystem.tv.template.TvDetailTitle
+import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.title.MovieDetails
+import com.cooper.binge.companion.seerr.discover.title.SeriesDetails
+import com.cooper.binge.companion.seerr.discover.title.TitleExtras
+import com.cooper.binge.companion.seerr.discover.title.TitlePerson
+import com.cooper.binge.companion.seerr.discover.title.VersionState
+import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.discover.title.EpisodesState
+import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
+import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
+import com.cooper.binge.companion.seerr.ui.discover.title.TitleState
+import com.cooper.binge.companion.seerr.ui.discover.title.detailEntries
+import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
+import com.cooper.binge.companion.seerr.ui.discover.title.titleActionsModel
+import com.cooper.binge.companion.seerr.ui.discover.title.toAvailability
+import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
+import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
+
+private const val MINUTES_PER_HOUR = 60
+private const val YEAR_LENGTH = 4
+
+/** What a title's primary does: ask the server for [fourK] or the standard version, under [label]. Absent where there is nothing to ask for. */
+internal class TvRequestAction(
+    val label: String,
+    val fourK: Boolean,
+)
+
+/** A show's seasons as the Seasons tab draws them: the pills, the selected one, the episodes read so far, and a failed read. */
+internal class TvSeasonsView(
+    val seasons: List<TvDetailSeason>,
+    val current: String,
+    val episodes: List<TvDetailEpisode>,
+    val failed: SeerrError?,
+)
+
+/**
+ * A title's page as plain values, a film's or a show's alike: what the design system's page draws, the people and the titles for its
+ * tabs, and the one request the primary makes. The two states map into it, so the page and its frames know no difference between them.
+ */
+internal class TvTitleView(
+    val detail: TvDetailTitle,
+    val info: List<TvInfoGroup>,
+    val cast: List<TitlePerson>,
+    val similar: List<TitleResult>,
+    val request: TvRequestAction?,
+    val seasons: TvSeasonsView? = null,
+)
+
+/** The film as the page draws it. A status the server holds of the title leads the meta line, since the page has no mark for one. */
+@Composable
+internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
+    val actions = titleActionsModel(movie.standard, movie.fourK, movie.requests, movie.mayReport, movie.mayBlock)
+    val runtime =
+        movie.runtimeMinutes?.let {
+            stringResource(DiscoverR.string.title_page_runtime, it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
+        }
+    val status = actions.primary.state.statusLabel()
+    return TvTitleView(
+        detail = movie.toDetailTitle(facts = listOfNotNull(status, movie.year, runtime)),
+        info = movie.detailEntries(LocalContext.current.resources, LocalConfiguration.current.locales[0]).toInfoGroups(),
+        cast = movie.cast,
+        similar = extras.similarTitles(),
+        request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false),
+    )
+}
+
+/** The show as the page draws it, with the seasons tab over the episodes the page has read. */
+@Composable
+internal fun SeriesPageUiState.Ready.toTvView(): TvTitleView {
+    val actions = titleActionsModel(series.standard, series.fourK, series.requests, series.mayReport, series.mayBlock)
+    val count = series.seasonCount?.let { pluralStringResource(DiscoverR.plurals.series_stat_seasons, it, it) }
+    val status = actions.primary.state.statusLabel()
+    return TvTitleView(
+        detail = series.toDetailTitle(facts = listOfNotNull(status, series.firstAirYear, count)),
+        info = series.detailEntries(LocalContext.current.resources, LocalConfiguration.current.locales[0]).toInfoGroups(),
+        cast = series.cast,
+        similar = extras.similarTitles(),
+        request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true),
+        seasons = seasonsView(),
+    )
+}
+
+@Composable
+private fun TitleState.statusLabel(): String? = toAvailability().statusStyle()?.let { stringResource(it.label) }
+
+private fun MovieDetails.toDetailTitle(facts: List<String>) =
+    TvDetailTitle(
+        title = title,
+        logoUrl = null,
+        backdropUrl = backdropUrl,
+        overview = overview.orEmpty(),
+        genres = genres,
+        facts = facts,
+        rating = voteAverage?.toFloat()?.takeIf { it > 0f },
+        certification = certification,
+        portraitUrl = null,
+    )
+
+private fun SeriesDetails.toDetailTitle(facts: List<String>) =
+    TvDetailTitle(
+        title = name,
+        logoUrl = null,
+        backdropUrl = backdropUrl,
+        overview = overview.orEmpty(),
+        genres = genres,
+        facts = facts,
+        rating = voteAverage?.toFloat()?.takeIf { it > 0f },
+        certification = certification,
+    )
+
+private fun TitleExtras?.similarTitles(): List<TitleResult> = this?.moreLikeThis.orEmpty().filter { it.kind.hasTvTitlePage() }
+
+/**
+ * The one request the primary makes, for the version and seasons still open to ask for; null where there is none, or the account may not
+ * ask. The standard version goes first, so the 4K one is offered only once the standard has nothing left.
+ */
+@Composable
+private fun requestAction(
+    canRequest: Boolean,
+    state: TitleState,
+    standard: VersionState,
+    fourK: VersionState?,
+    series: Boolean,
+): TvRequestAction? {
+    val mayRequest = standard.mayRequest || fourK?.mayRequest == true
+    if (!canRequest || !mayRequest || state == TitleState.Blocklisted) return null
+    val asksFourK = !standard.mayRequest
+    val untouched = state == TitleState.Request || state == TitleState.Declined
+    val label =
+        when {
+            asksFourK -> stringResource(DiscoverR.string.request_sheet_submit_4k)
+            !untouched && series -> stringResource(DiscoverR.string.title_sheet_request_remaining)
+            else -> stringResource(DiscoverR.string.request_sheet_submit)
+        }
+    return TvRequestAction(label, asksFourK)
+}
+
+/** The server's facts as the Details tab draws them: one text for each, and none where the server gave nothing. */
+private fun List<DetailInfoEntry>.toInfoGroups(): List<TvInfoGroup> =
+    map { TvInfoGroup(it.label, it.value.asText()) }.filter { it.value.isNotBlank() }
+
+private fun InfoValue.asText(): String =
+    when (this) {
+        is InfoValue.Plain -> text
+        is InfoValue.Link -> text
+        is InfoValue.Links -> links.joinToString(", ") { it.text }
+    }
+
+@Composable
+private fun SeriesPageUiState.Ready.seasonsView(): TvSeasonsView? {
+    val listed = series.seasons
+    if (listed.isEmpty()) return null
+    val pills =
+        listed.map {
+            TvDetailSeason(it.number, it.name, pluralStringResource(AdminR.plurals.request_episodes, it.episodeCount, it.episodeCount))
+        }
+    val current = selectedSeason ?: listed.first().number
+    val episodes =
+        listed.flatMap { season ->
+            (this.episodes[season.number] as? EpisodesState.Ready)?.episodes.orEmpty().map { episode ->
+                TvDetailEpisode(
+                    key = "${season.number}-${episode.number}",
+                    seasonKey = season.number.toString(),
+                    episodeNumber = episode.number,
+                    stillUrl = episode.stillUrl,
+                    badge = episode.number.toString(),
+                    focusedBadge = "S${season.number} E${episode.number}",
+                    title = episode.name,
+                    overview = episode.overview.orEmpty(),
+                    rating = episode.rating,
+                    facts = listOfNotNull(episode.airDate?.take(YEAR_LENGTH)),
+                )
+            }
+        }
+    return TvSeasonsView(pills, current.toString(), episodes, (this.episodes[current] as? EpisodesState.Error)?.error)
+}
+

@@ -30,6 +30,7 @@ import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,6 +102,16 @@ class TvMoviesTabFocusTest {
         setShell()
 
         assertEquals(listOf(TitleKind.Movie to HERO_ID), extrasReads.filter { it.second == HERO_ID })
+    }
+
+    @Test
+    fun theHeroAndTheFocusedCardsNamesAreDrawn() {
+        setShell()
+
+        assertTrue("the hero's name", composeTestRule.onAllNodes(hasText("Hero Movie")).fetchSemanticsNodes().isNotEmpty())
+        press(Key.DirectionDown)
+        val card = composeTestRule.onAllNodes(hasText("Movie $POPULAR_FIRST")).fetchSemanticsNodes()
+        assertTrue("the focused card's name", card.isNotEmpty())
     }
 
     @Test

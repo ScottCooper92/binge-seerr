@@ -1,0 +1,161 @@
+package com.cooper.binge.companion.seerr.ui.tv.discover
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import coil3.compose.AsyncImage
+import com.binge.designsystem.tv.component.TvDetailAction
+import com.binge.designsystem.tv.component.TvDetailActionRow
+import com.binge.designsystem.tv.template.TV_DETAIL_LOADING_TITLE
+import com.binge.designsystem.tv.template.TvCastCell
+import com.binge.designsystem.tv.template.TvDetailCaption
+import com.binge.designsystem.tv.template.TvDetailCast
+import com.binge.designsystem.tv.template.TvDetailEpisodes
+import com.binge.designsystem.tv.template.TvDetailLoading
+import com.binge.designsystem.tv.template.TvDetailOverview
+import com.binge.designsystem.tv.template.TvDetailSlotCarousel
+import com.binge.designsystem.tv.template.TvDetailTab
+import com.binge.designsystem.tv.template.TvPageHosting
+import com.binge.designsystem.tv.template.TvTitleDetailPage
+import com.binge.designsystem.tv.template.tvDetailLoadingTabs
+import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
+import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
+import com.binge.designsystem.tv.R as TvR
+import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
+
+private const val DETAILS = "details"
+private const val CAST = "cast"
+private const val SEASONS = "seasons"
+private const val MORE_LIKE_THIS = "more"
+private const val POSTER_ASPECT = 2f / 3f
+
+/** What the page asks of the screen around it: a request, another title's page, a season's episodes. */
+internal class TvTitlePageActions(
+    val onRequest: (TvRequestAction) -> Unit,
+    val onOpenTitle: (TvTitleRef) -> Unit,
+    val onSelectSeason: (Int) -> Unit = {},
+    val onRetryEpisodes: () -> Unit = {},
+)
+
+/**
+ * A title's page on the design system's detail page: the backdrop and copy over the action row, and the tabs along the foot that open onto
+ * the seasons of a show, the details, the cast and what is like it. Requesting is the primary action, drawn only while there is something
+ * to ask for; a title's status leads its meta line, since the page has no mark for it. [actionsFocus] is where arrival lands, and where
+ * the request's sheet hands focus back to.
+ */
+@Composable
+internal fun TvTitlePage(
+    view: TvTitleView,
+    actions: TvTitlePageActions,
+    actionsFocus: FocusRequester,
+    modifier: Modifier = Modifier,
+    initialExpanded: Boolean = false,
+    initialTabKey: String? = null,
+) {
+    val seasonsLabel = stringResource(DiscoverR.string.request_sheet_seasons)
+    val detailsLabel = stringResource(DiscoverR.string.title_page_details)
+    val castLabel = stringResource(DiscoverR.string.title_page_cast)
+    val moreLabel = stringResource(DiscoverR.string.title_page_more_like_this)
+    val tabs =
+        listOfNotNull(
+            view.seasons?.let { seasons -> TvDetailTab(SEASONS, seasonsLabel) { TvSeasonsTab(view, seasons, actions) } },
+            TvDetailTab(DETAILS, detailsLabel) { TvDetailOverview(view.detail, view.info) },
+            view.cast.takeIf { it.isNotEmpty() }?.let { cast ->
+                TvDetailTab(CAST, castLabel) {
+                    TvDetailCast(
+                        people = cast.map { TvCastCell(it.personId.toString(), it.name, it.role, it.photoUrl) },
+                        onCastClick = {},
+                    )
+                }
+            },
+            view.similar.takeIf { it.isNotEmpty() }?.let { TvDetailTab(MORE_LIKE_THIS, moreLabel) { TvSimilarTab(view, actions) } },
+        )
+    TvTitleDetailPage(
+        title = view.detail,
+        tabs = tabs,
+        actionsFocus = actionsFocus,
+        hasActions = view.request != null,
+        modifier = modifier,
+        initialExpanded = initialExpanded,
+        initialTabKey = initialTabKey,
+        loadingHasActions = false,
+    ) {
+        view.request?.let { request ->
+            val primary = TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true)
+            TvDetailActionRow(actions = listOf(primary), entryFocus = actionsFocus)
+        }
+    }
+}
+
+/**
+ * The page while its title loads: the design system's loading page over the tabs the loaded page opens with, which stay focusable. There is
+ * no action to draw yet, so arrival rests on the tabs.
+ */
+@Composable
+internal fun TvTitleLoadingPage(
+    actionsFocus: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    val detailsLabel = stringResource(DiscoverR.string.title_page_details)
+    TvTitleDetailPage(
+        title = TV_DETAIL_LOADING_TITLE,
+        tabs = tvDetailLoadingTabs(DETAILS to detailsLabel),
+        actionsFocus = actionsFocus,
+        hasActions = false,
+        modifier = modifier,
+        loading = TvDetailLoading,
+        loadingHasActions = false,
+    )
+}
+
+@Composable
+private fun TvSeasonsTab(
+    view: TvTitleView,
+    seasons: TvSeasonsView,
+    actions: TvTitlePageActions,
+) {
+    // A failed season read stands in the tab with its own Retry, so the strip is never an empty, unexplained row.
+    val failed = seasons.failed
+    if (failed != null) {
+        TvSeerrErrorPage(failed, actions.onRetryEpisodes, hosting = TvPageHosting.Overlay)
+        return
+    }
+    TvDetailEpisodes(
+        title = view.detail,
+        seasons = seasons.seasons,
+        currentSeason = seasons.current,
+        onSeasonChange = { key -> key.toIntOrNull()?.let(actions.onSelectSeason) },
+        episodes = seasons.episodes,
+        onEpisodeClick = {},
+    )
+}
+
+@Composable
+private fun TvSimilarTab(
+    view: TvTitleView,
+    actions: TvTitlePageActions,
+) {
+    TvDetailSlotCarousel(
+        items = view.similar,
+        key = { "${it.kind.name}:${it.tmdbId}" },
+        aspect = POSTER_ASPECT,
+        slotHeight = dimensionResource(TvR.dimen.tv_detail_cast_slot_height),
+        stripHeight = dimensionResource(TvR.dimen.tv_detail_cast_strip_height),
+        onClick = { index -> view.similar.getOrNull(index)?.let { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
+        image = { title ->
+            AsyncImage(
+                model = title.artworkPath?.toTmdbPosterUrl(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        },
+        caption = { title -> TvDetailCaption(title.name, title.year) },
+    )
+}
