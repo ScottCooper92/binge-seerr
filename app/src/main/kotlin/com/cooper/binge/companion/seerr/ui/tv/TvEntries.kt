@@ -33,6 +33,7 @@ import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SettingsViewModel
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvHubEntry
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvSearchEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.rememberTvOpenTitles
 import com.cooper.binge.companion.seerr.ui.tv.discover.tvTitleLayer
 import com.cooper.binge.companion.seerr.ui.tv.requests.KEY_MY_REQUESTS
@@ -143,8 +144,7 @@ internal fun TvConnectedShell(
                     )
                 TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = titles::open)
                 TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = titles::open)
-                // Search is not here yet, so a tab that is switched on for a check shows no board.
-                TvTab.Search -> TvEmptyTab()
+                TvTab.Search -> TvSearchEntry(onOpenTitle = titles::open)
             }
         }
     }
