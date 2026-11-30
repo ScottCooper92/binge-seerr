@@ -11,11 +11,6 @@
     <dimen name="tv_form_field_width">520dp</dimen>
     <!-- The QR code in the TV setup card: as large as the card allows with a line above it and the PIN, status and address under it -->
     <dimen name="tv_setup_qr_size">224dp</dimen>
-    <!-- The demo's home as a picture in the setup card: the posters' size and gap, and their inset from the frame's corner -->
-    <dimen name="tv_demo_preview_poster_width">56dp</dimen>
-    <dimen name="tv_demo_preview_poster_height">84dp</dimen>
-    <dimen name="tv_demo_preview_poster_gap">8dp</dimen>
-    <dimen name="tv_demo_preview_inset">12dp</dimen>
     <!-- TvCheckboxRow: the box, and its outline -->
     <!-- The television shell: boards, list rows, the action sheet and the list/pane board. -->
     <dimen name="tv_bug_report_code_size">240dp</dimen>

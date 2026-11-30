@@ -1,7 +1,9 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Keyboard
@@ -18,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -29,6 +33,7 @@ import com.binge.designsystem.tv.component.TvButtonShape
 import com.binge.designsystem.tv.component.TvCheckboxRow
 import com.binge.designsystem.tv.component.TvMethodList
 import com.binge.designsystem.tv.component.TvMethodUi
+import com.binge.designsystem.tv.component.TvPreviewFrame
 import com.binge.designsystem.tv.component.TvTextField
 import com.binge.designsystem.tv.focus.TvArrivalFocus
 import com.binge.designsystem.tv.focus.TvArrivalFocusEffect
@@ -175,10 +180,20 @@ private fun addressMethods(
         },
     )
 
-/** The demo's home as a picture, and one line on what it is; Try the demo is centred under them. */
+/**
+ * The demo's home as a picture, and one line on what it is; Try the demo is centred under them. The picture is the demo's
+ * home captured with its first titles, open films whose credits are in ASSETS.md.
+ */
 @Composable
 private fun TvDemoPreview() {
-    TvDemoHubPreview()
+    TvPreviewFrame(contentDescription = stringResource(R.string.tv_setup_demo_preview_description)) {
+        Image(
+            painter = painterResource(R.drawable.tv_setup_demo_preview),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
     Text(
         text = stringResource(R.string.setup_try_demo_note),
         style = MaterialTheme.typography.bodyLarge,
