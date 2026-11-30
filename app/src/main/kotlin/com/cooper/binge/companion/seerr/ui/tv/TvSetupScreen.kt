@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -160,17 +159,16 @@ private fun TvSetupSignInStep(
     // Connecting while the request is pending or in flight; a code abandoned with Back is neither, so it gets the commit.
     val connecting = mintsCode && state.error == null && (!requested || state.isConnecting)
     val showsForm = state.link == null && !scanSelected && offered.isNotEmpty() && !connecting
-    val codeShown = scanSelected || state.link != null
+    // A code, or a state that takes the form's place (signing in, no mode this TV can finish), is centred in the card.
+    val codeShown = scanSelected || state.link != null || connecting || offered.isEmpty()
     TvSetupPage(
         eyebrow = stringResource(if (rejected) R.string.hub_unauthorized_headline else R.string.tv_setup_step_sign_in),
         tone = if (rejected) TvSetupTone.Attention else TvSetupTone.Step,
         headline = state.server.title,
         identity =
-            TvSetupIdentity(
-                icon = Icons.Filled.Dns,
-                detail = stringResource(R.string.tv_setup_server_identity, state.server.editionLabel(), state.server.baseUrl),
-            ),
+            TvSetupIdentity(detail = stringResource(R.string.tv_setup_server_identity, state.server.editionLabel(), state.server.baseUrl)),
         body = if (rejected) stringResource(SetupNotice.SessionRejected.messageRes()) else null,
+        methodsLabel = stringResource(R.string.tv_setup_methods_label_sign_in),
         modifier = modifier,
         hosting = TvPageHosting.PreShell,
         cardEntry = cardEntry,
@@ -191,7 +189,6 @@ private fun TvSetupSignInStep(
             } else {
                 null
             },
-        // A code, for the phone or for another app, is centred in the card, with the whole card to grow into.
         messages = if (codeShown) null else ({ TvSignInMessages(state, showsForm = showsForm, rejected = rejected) }),
         centered = codeShown,
     ) {
@@ -272,8 +269,8 @@ private fun ColumnScope.TvSignInBody(
     when {
         state.link != null -> TvSetupLinkContent(state.link)
         scanSelected -> TvSignInCodeContent(state, actions)
-        offered.isEmpty() -> TvFormNote(stringResource(R.string.tv_setup_no_modes_here), Modifier.fillMaxWidth())
-        connecting -> TvFormNote(stringResource(R.string.tv_setup_connecting), Modifier.fillMaxWidth())
+        offered.isEmpty() -> TvFormNote(stringResource(R.string.tv_setup_no_modes_here), Modifier.fillMaxWidth(), centered = true)
+        connecting -> TvFormNote(stringResource(R.string.tv_setup_connecting), Modifier.fillMaxWidth(), centered = true)
         else ->
             TvModeFields(
                 form = state.form,

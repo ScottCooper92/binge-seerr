@@ -360,13 +360,13 @@ app:tv_settings_signed_in_as  f8e475bec2c5
 app:tv_settings_start_library_scan  c29ac31b6000
 app:tv_setup_address_body  e514f2236352
 app:tv_setup_address_headline  759022afde20
-app:tv_setup_address_network  3645c1ea7dca
-app:tv_setup_address_where  b7f74d8a3abd
 app:tv_setup_checking  86d5ab0a7412
 app:tv_setup_confirm_sent_address  a87882e50962
 app:tv_setup_connecting  72021eb70e91
 app:tv_setup_demo_preview_description  b5060554d5fa
 app:tv_setup_headline  ce58388b892d
+app:tv_setup_methods_label_address  e6ba3e14f2cd
+app:tv_setup_methods_label_sign_in  5818697261a0
 app:tv_setup_mode_title  11aaa14268df
 app:tv_setup_no_modes_here  972f8dfe0600
 app:tv_setup_scan_instruction  9f8102125488

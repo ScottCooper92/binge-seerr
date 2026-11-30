@@ -1,7 +1,5 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,8 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -33,7 +29,6 @@ import com.binge.designsystem.tv.component.TvButtonShape
 import com.binge.designsystem.tv.component.TvCheckboxRow
 import com.binge.designsystem.tv.component.TvMethodList
 import com.binge.designsystem.tv.component.TvMethodUi
-import com.binge.designsystem.tv.component.TvPreviewImage
 import com.binge.designsystem.tv.component.TvTextField
 import com.binge.designsystem.tv.focus.TvArrivalFocus
 import com.binge.designsystem.tv.focus.TvArrivalFocusEffect
@@ -50,7 +45,6 @@ import com.cooper.binge.companion.seerr.ui.messageRes
 import com.cooper.binge.companion.seerr.ui.setupError
 import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.uiandroid.connect.rememberAllowLocalNetwork
-import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 /**
@@ -93,6 +87,7 @@ internal fun TvSetupAddressPage(
         eyebrow = stringResource(R.string.tv_setup_step_address),
         headline = stringResource(R.string.tv_setup_address_headline),
         body = stringResource(R.string.tv_setup_address_body),
+        methodsLabel = stringResource(R.string.tv_setup_methods_label_address),
         modifier = modifier,
         hosting = TvPageHosting.PreShell,
         cardEntry = cardEntry,
@@ -183,10 +178,7 @@ private fun addressMethods(
 /** The demo's home as a picture, and one line on what it is; Try the demo is centred under them. */
 @Composable
 private fun TvDemoPreview() {
-    TvPreviewImage(
-        painter = painterResource(R.drawable.tv_setup_demo_preview),
-        contentDescription = stringResource(R.string.tv_setup_demo_preview_description),
-    )
+    TvDemoHubPreview()
     Text(
         text = stringResource(R.string.setup_try_demo_note),
         style = MaterialTheme.typography.bodyLarge,
@@ -226,11 +218,6 @@ private fun ColumnScope.TvSetupAddressFields(
     entry: FocusRequester,
     lanPrefix: String?,
 ) {
-    // Above the field, for someone who doesn't know the address: where to find it, and this TV's own network to compare.
-    Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_xs))) {
-        TvFormNote(stringResource(R.string.tv_setup_address_where), Modifier.fillMaxWidth())
-        lanPrefix?.let { TvFormNote(stringResource(R.string.tv_setup_address_network, it), Modifier.fillMaxWidth()) }
-    }
     TvTextField(
         value = state.address,
         onValueChange = actions.onEditAddress,
