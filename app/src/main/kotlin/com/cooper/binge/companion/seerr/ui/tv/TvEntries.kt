@@ -1,8 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,13 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.binge.designsystem.tv.focus.TvOverlayCloser
-import com.binge.designsystem.tv.focus.TvShellArrivalNone
 import com.cooper.binge.companion.seerr.demo.isDemoOrigin
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.flags.TvDiscoveryEnabled
@@ -34,6 +30,7 @@ import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SettingsViewModel
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvHubEntry
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvSearchEntry
 import com.cooper.binge.companion.seerr.ui.tv.requests.KEY_MY_REQUESTS
 import com.cooper.homelab.core.uiandroid.flags.LocalFlags
 import kotlinx.coroutines.flow.Flow
@@ -159,16 +156,8 @@ private fun TvTabPage(
             )
         TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = stack::open, onOpenGrid = stack::open)
         TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = stack::open, onOpenGrid = stack::open)
-        // Search is not here yet, so a tab that is switched on for a check shows no board.
-        TvTab.Search -> TvEmptyTab()
+        TvTab.Search -> TvSearchEntry(onOpenTitle = stack::open)
     }
-}
-
-/** A discovery tab that has no screen yet: nothing to focus, so it settles the shell's arrival. */
-@Composable
-private fun TvEmptyTab() {
-    TvShellArrivalNone()
-    Box(modifier = Modifier.fillMaxSize())
 }
 
 private fun SettingsUiState.signsInWithSession(): Boolean = (this as? SettingsUiState.Ready)?.connection?.signInKind == SignInKind.Session
