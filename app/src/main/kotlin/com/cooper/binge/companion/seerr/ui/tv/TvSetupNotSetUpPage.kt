@@ -14,9 +14,11 @@ import com.binge.designsystem.tv.focus.tvArrivalTarget
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.SetupActions
-import com.cooper.binge.companion.seerr.ui.SetupUiState
+import com.cooper.binge.companion.seerr.ui.SetupServer
 import com.cooper.binge.companion.seerr.ui.messageRes
 import com.cooper.binge.companion.seerr.ui.notEncrypted
+import com.cooper.binge.companion.seerr.ui.toSetupError
+import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.binge.designsystem.R as DesR
 
 /**
@@ -26,14 +28,14 @@ import com.binge.designsystem.R as DesR
  */
 @Composable
 internal fun TvSetupNotSetUpPage(
-    state: SetupUiState.NotSetUp,
+    state: ConnectState.NotSetUp<SetupServer>,
     actions: SetupActions,
     modifier: Modifier = Modifier,
 ) {
     val arrival = rememberTvArrivalFocus()
     TvArrivalFocusEffect(arrival)
     TvSignInTabsPage(
-        headline = state.server.title,
+        headline = state.server.preview.title,
         modifier = modifier,
         footer = {
             Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_m))) {
@@ -48,14 +50,22 @@ internal fun TvSetupNotSetUpPage(
 
 @Composable
 private fun ColumnScope.NotSetUpBody(
-    state: SetupUiState.NotSetUp,
+    state: ConnectState.NotSetUp<SetupServer>,
     actions: SetupActions,
     checkModifier: Modifier,
 ) {
-    TvFormNote(state.server.baseUrl, centered = true)
-    if (state.server.notEncrypted) TvFormNote(stringResource(R.string.setup_not_encrypted), tone = TvFormNoteTone.Error, centered = true)
+    TvFormNote(state.server.preview.baseUrl, centered = true)
+    if (state.server.preview.notEncrypted) {
+        TvFormNote(
+            stringResource(R.string.setup_not_encrypted),
+            tone = TvFormNoteTone.Error,
+            centered = true,
+        )
+    }
     TvFormNote(stringResource(R.string.setup_not_set_up_message), centered = true)
-    state.error?.let { error -> TvFormNote(stringResource(error.messageRes()), tone = TvFormNoteTone.Error, centered = true) }
+    state.error.toSetupError()?.let { error ->
+        TvFormNote(stringResource(error.messageRes()), tone = TvFormNoteTone.Error, centered = true)
+    }
     TvCompactButton(
         label = stringResource(R.string.setup_check_again),
         onClick = actions.onCheckAgain,

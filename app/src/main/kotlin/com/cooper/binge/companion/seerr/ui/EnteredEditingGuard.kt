@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.cooper.homelab.core.presentation.connect.ConnectState
 
 /**
  * Calls [onDone] the first time [state] reads [SetupUiState.Connected] after editing has visibly begun,
@@ -25,6 +26,22 @@ fun rememberEnteredEditingGuard(
         when (state) {
             is SetupUiState.Connected -> if (enteredEditing) onDone()
             is SetupUiState.Loading -> Unit
+            else -> enteredEditing = true
+        }
+    }
+}
+
+/** [rememberEnteredEditingGuard] for a screen that reads the connect machine's step directly. */
+@Composable
+fun rememberEnteredEditingGuard(
+    state: ConnectState<*>,
+    onDone: () -> Unit,
+) {
+    var enteredEditing by remember { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        when (state) {
+            ConnectState.Connected -> if (enteredEditing) onDone()
+            ConnectState.Loading -> Unit
             else -> enteredEditing = true
         }
     }

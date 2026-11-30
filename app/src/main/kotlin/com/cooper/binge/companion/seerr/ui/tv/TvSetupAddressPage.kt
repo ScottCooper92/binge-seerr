@@ -33,9 +33,14 @@ import com.binge.designsystem.tv.focus.rememberTvArrivalFocus
 import com.binge.designsystem.tv.focus.tvArrivalTarget
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
+import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
-import com.cooper.binge.companion.seerr.ui.SetupUiState
+import com.cooper.binge.companion.seerr.ui.awaitingCleartextConsent
+import com.cooper.binge.companion.seerr.ui.awaitingConfirm
+import com.cooper.binge.companion.seerr.ui.demoOffered
 import com.cooper.binge.companion.seerr.ui.messageRes
+import com.cooper.binge.companion.seerr.ui.setupError
+import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.uiandroid.connect.rememberAllowLocalNetwork
 import com.binge.designsystem.tv.R as TvR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -47,7 +52,8 @@ import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
  */
 @Composable
 internal fun TvSetupAddressPage(
-    state: SetupUiState.Address,
+    state: ConnectState.Address,
+    ui: SeerrConnectUi,
     actions: SetupActions,
     modifier: Modifier,
     initialFocus: TvSetupFocus?,
@@ -60,7 +66,8 @@ internal fun TvSetupAddressPage(
     InspectionEndFocusEffect(state.isInspecting, arrival)
     // The demo is a third tab for a viewer with no server to point at; it has no state of the setup's own.
     var demoSelected by rememberSaveable { mutableStateOf(false) }
-    val tabsOffered = onScan != null || state.canTryDemo
+    val demoOffered = state.demoOffered(ui.received)
+    val tabsOffered = onScan != null || demoOffered
     TvSignInTabsPage(
         headline = stringResource(R.string.tv_setup_code_headline),
         modifier = modifier,
@@ -71,7 +78,7 @@ internal fun TvSetupAddressPage(
                         listOfNotNull(
                             onScan?.let { TvTabUi(key = SCAN_KEY, label = stringResource(R.string.tv_setup_send_from_phone)) },
                             TvTabUi(key = ADDRESS_KEY, label = stringResource(R.string.tv_setup_type_address)),
-                            if (state.canTryDemo) TvTabUi(key = DEMO_KEY, label = stringResource(R.string.setup_try_demo)) else null,
+                            if (demoOffered) TvTabUi(key = DEMO_KEY, label = stringResource(R.string.setup_try_demo)) else null,
                         ),
                     selectedKey =
                         when {
@@ -94,13 +101,13 @@ internal fun TvSetupAddressPage(
     ) {
         when {
             demoSelected -> TvDemoContent(actions, enabled = !state.isInspecting)
-            scanSelected -> TvAddressCodeContent(state, actions)
+            scanSelected -> TvAddressCodeContent(state, ui, actions)
             else ->
                 // The sign-in fields' width, so the two steps' columns line up.
                 Column(
                     modifier = Modifier.width(dimensionResource(R.dimen.tv_form_field_width)),
                     verticalArrangement = Arrangement.spacedBy(dimensionResource(TvR.dimen.tv_two_pane_action_gap)),
-                ) { TvSetupAddressFields(state, actions, initialFocus, arrival) }
+                ) { TvSetupAddressFields(state, ui, actions, initialFocus, arrival) }
         }
     }
 }
@@ -131,17 +138,20 @@ private fun InspectionEndFocusEffect(
 
 @Composable
 private fun ColumnScope.TvSetupAddressFields(
-    state: SetupUiState.Address,
+    state: ConnectState.Address,
+    ui: SeerrConnectUi,
     actions: SetupActions,
     initialFocus: TvSetupFocus?,
     arrival: TvArrivalFocus,
 ) {
     // While the address waits on the local-network permission, asking for it is the way on: Continue could only fail (#1099).
+    val awaitingConfirm = state.awaitingConfirm(ui.received)
+    val awaitingCleartextConsent = state.awaitingCleartextConsent(ui.received)
     val allow = if (state.needsLocalNetwork) rememberAllowLocalNetwork(actions.onLocalNetworkChanged) else null
     // An address a phone sent waits for the user to go on, so the page lands on the way on, not the keyboard (#1084).
-    val wayOn = if (state.awaitingConfirm && !state.awaitingCleartextConsent) Modifier.tvArrivalTarget(arrival) else Modifier
+    val wayOn = if (awaitingConfirm && !awaitingCleartextConsent) Modifier.tvArrivalTarget(arrival) else Modifier
     TvTextField(
-        value = state.serverUrl,
+        value = state.address,
         onValueChange = actions.onEditAddress,
         label = stringResource(R.string.setup_server_url),
         enabled = !state.isInspecting,
@@ -151,7 +161,7 @@ private fun ColumnScope.TvSetupAddressFields(
         initiallyFocused = initialFocus == TvSetupFocus.Address,
         // Where the page lands: the remote came here to type, and the keyboard waits for select. An address a phone sent
         // lands on the way on instead, or on the opt-in when it waits on that (#907, #1084).
-        arrival = arrival.takeUnless { state.awaitingConfirm || state.awaitingCleartextConsent },
+        arrival = arrival.takeUnless { awaitingConfirm || awaitingCleartextConsent },
         onImeAction = {
             if (allow != null) {
                 allow.run()
@@ -174,13 +184,13 @@ private fun ColumnScope.TvSetupAddressFields(
             TvContinueButton(state, actions, initialFocus, wayOn)
         }
     }
-    TvSetupAddressNotes(state, actions, arrival)
+    TvSetupAddressNotes(state, ui, actions, arrival)
 }
 
 /** Continue, under the field. */
 @Composable
 private fun TvContinueButton(
-    state: SetupUiState.Address,
+    state: ConnectState.Address,
     actions: SetupActions,
     initialFocus: TvSetupFocus?,
     modifier: Modifier,
@@ -198,17 +208,20 @@ private fun TvContinueButton(
 
 @Composable
 private fun TvSetupAddressNotes(
-    state: SetupUiState.Address,
+    state: ConnectState.Address,
+    ui: SeerrConnectUi,
     actions: SetupActions,
     arrival: TvArrivalFocus,
 ) {
+    val awaitingConfirm = state.awaitingConfirm(ui.received)
+    val awaitingCleartextConsent = state.awaitingCleartextConsent(ui.received)
     // What appears under the field takes no height in the pane, so the field stays where it is as a note comes and goes.
     Column(
         modifier = Modifier.fillMaxWidth().belowWithoutHeight(),
         verticalArrangement = Arrangement.spacedBy(dimensionResource(TvR.dimen.tv_two_pane_action_gap)),
     ) {
         // A plain-HTTP address has the opt-in to answer instead, and ticking it is the user going on (#907).
-        if (state.awaitingConfirm && !state.insecure) TvFormNote(stringResource(R.string.tv_setup_confirm_sent_address))
+        if (awaitingConfirm && !state.insecure) TvFormNote(stringResource(R.string.tv_setup_confirm_sent_address))
         if (state.insecure) {
             // A checkbox, not an action: Continue beside the field is what goes on once it is ticked (#915). It sits right
             // under the field it qualifies, with the reason below it. An address a phone sent lands here, and ticking it goes
@@ -218,11 +231,11 @@ private fun TvSetupAddressNotes(
                 checked = state.cleartextAllowed,
                 onCheckedChange = actions.onAllowCleartext,
                 enabled = !state.isInspecting,
-                modifier = if (state.awaitingCleartextConsent) Modifier.tvArrivalTarget(arrival) else Modifier,
+                modifier = if (awaitingCleartextConsent) Modifier.tvArrivalTarget(arrival) else Modifier,
             )
             TvFormNote(stringResource(R.string.setup_insecure_warning), tone = TvFormNoteTone.Error)
         }
-        state.error?.let { error -> TvFormNote(stringResource(error.messageRes()), tone = TvFormNoteTone.Error) }
+        state.setupError(ui.received)?.let { error -> TvFormNote(stringResource(error.messageRes()), tone = TvFormNoteTone.Error) }
         // Said before the system prompt, so a permission dialog is never the first the user hears of it.
         if (state.needsLocalNetwork) TvFormNote(stringResource(R.string.setup_local_network_explanation))
     }

@@ -19,6 +19,7 @@ import com.cooper.binge.companion.seerr.util.FakeResponse
 import com.cooper.binge.companion.seerr.util.FakeSeerrServer
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.PlainCipher
+import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.server.network.DataStoreCleartextConsent
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import com.cooper.homelab.core.testing.InMemoryDataStore
@@ -111,7 +112,7 @@ class SharedSetupHandOffTest {
                 dispatcher = mainDispatcherRule.dispatcher,
             )
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
+        backgroundScope.launch { vm.connectUi.collect {} }
         return vm
     }
 
@@ -168,6 +169,25 @@ class SharedSetupHandOffTest {
             vm.inspect()
 
             assertTrue(vm.uiState.first { it is SetupUiState.SignIn } is SetupUiState.SignIn)
+            assertTrue(session.progress() is HandOffProgress.SignIn)
+        }
+
+    /** The TV reads `connectUi` and never `uiState`, so the progress a phone is served must not depend on `uiState` running. */
+    @Test
+    fun `the progress reaches the sign-in with only the connect screen's state collected`() =
+        runTest {
+            val session = FakeSession()
+            val vm = viewModel { HandOffOpening.Opened(session) }
+            vm.showHandOff(true)
+            session.address.complete(seerr.url("/"))
+            vm.connectUi.first { it.state is ConnectState.Address && it.received }
+            assertEquals(HandOffProgress.ConfirmOnTv, session.progress())
+
+            seerr.enqueueProfile(json("""{"version":"3.4.0"}"""), json("""{"mediaServerType":2,"localLogin":true}"""))
+            seerr.enqueue(json("[]"))
+            vm.inspect()
+
+            vm.connectUi.first { it.state is ConnectState.SignIn }
             assertTrue(session.progress() is HandOffProgress.SignIn)
         }
 

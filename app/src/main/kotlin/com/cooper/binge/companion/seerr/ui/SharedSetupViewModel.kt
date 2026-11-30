@@ -104,6 +104,9 @@ class SharedSetupViewModel
                 events = { it.report(analytics) },
             )
 
+        /** The stored connection, held hot so the hand-off's progress reads it whichever screen is collecting. */
+        private val saved = connection.credentials.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
         private val handed = SharedHandedSession(app, machine, connection, analytics, crashBreadcrumbs) { inspect() }
 
         private val handOff =
@@ -120,7 +123,11 @@ class SharedSetupViewModel
                     // hand-off failed: it would stop following a TV that goes on to sign in (#2428).
                     val waitingOnPermission = app.value.awaitingPermission && app.value.handedSession != null
                     val failed = (machine.draft.value.error != null && !waitingOnPermission) || app.value.handOffRejected
-                    uiState.value.toHandOffProgress(app.value.received, failed, app.value.attempts)
+                    // Read from the machine directly: `uiState` only runs while a screen collects it, and the TV collects `connectUi`.
+                    val view = links.view.value
+                    view.state
+                        .toSetupUiState(saved.value, app.value, view.link)
+                        .toHandOffProgress(app.value.received, failed, app.value.attempts)
                 },
             )
 
@@ -140,6 +147,9 @@ class SharedSetupViewModel
                     beside.resetBusy,
                     beside.resetError,
                     view.link,
+                    beside.handOff,
+                    beside.code,
+                    beside.handOffRejected,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SeerrConnectUi(ConnectState.Loading))
 
