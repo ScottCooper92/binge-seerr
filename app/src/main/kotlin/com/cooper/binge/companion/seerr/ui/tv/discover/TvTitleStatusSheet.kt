@@ -122,7 +122,12 @@ internal fun ColumnScope.TvTitleStatusSheet(
 @Composable
 internal fun rememberStatusRequests(requests: List<TitleRequest>): List<RequestSummary> {
     val newest = requests.maxOfOrNull { it.id }
-    val known = newest?.let { LocalRequestDetail.current(it) }?.summaries().orEmpty().associateBy { it.id }
+    val known =
+        newest
+            ?.let { LocalRequestDetail.current(it) }
+            ?.summaries()
+            .orEmpty()
+            .associateBy { it.id }
     return requests.map { known[it.id] ?: RequestSummary(it.id, it.status, null, null, it.is4k, emptyList()) }
 }
 
