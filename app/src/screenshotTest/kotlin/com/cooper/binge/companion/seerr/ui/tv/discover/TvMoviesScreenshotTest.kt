@@ -50,7 +50,6 @@ class TvMoviesScreenshotTest {
     @Composable
     fun RowFocusedLargeText() = Hub(readyState(), focusedRow = "slider-1")
 
-    /** Every title has only its name: no year, score, synopsis, genres or backdrop, and the hero has no genres, score or rank. */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
@@ -71,6 +70,7 @@ class TvMoviesScreenshotTest {
     @Composable
     fun RowFocusedWithMarksLargeText() = Hub(readyState(marked = true), focusedRow = "slider-1")
 
+    /** Every title has only its name: no year, score, synopsis, genres or backdrop, and the hero has no genres, score or rank. */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
