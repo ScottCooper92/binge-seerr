@@ -109,12 +109,19 @@ private fun PersonCreditsState.toRows(onRetry: () -> Unit): List<TvHubRow<TvHubI
             val moviesHeading = stringResource(R.string.tv_person_movies)
             val seriesHeading = stringResource(R.string.tv_person_series)
             listOfNotNull(
-                movies.takeIf { it.isNotEmpty() }?.let { TvHubRow(MOVIES_ROW, moviesHeading, it.map(PersonCredit::toHubItem), loops = false) },
-                series.takeIf { it.isNotEmpty() }?.let { TvHubRow(SERIES_ROW, seriesHeading, it.map(PersonCredit::toHubItem), loops = false) },
+                creditRow(MOVIES_ROW, moviesHeading, movies),
+                creditRow(SERIES_ROW, seriesHeading, series),
             )
         }
     }
 }
+
+private fun creditRow(
+    key: String,
+    heading: String,
+    credits: List<PersonCredit>,
+): TvHubRow<TvHubItem>? =
+    credits.takeIf { it.isNotEmpty() }?.let { TvHubRow(key, heading, it.map(PersonCredit::toHubItem), loops = false) }
 
 /** A credit as a card: the title, its poster and score, and the part they played as the line under it. */
 internal fun PersonCredit.toHubItem(): TvHubItem =

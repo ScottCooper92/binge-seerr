@@ -203,7 +203,8 @@ class TvPersonJourneyFocusTest {
     @Test
     fun creditsThatFailedKeepThePersonAndTheirRowOffersTheRetry() {
         var retries = 0
-        val failed = TvHubRow<TvHubItem>("credits", "Appears in", emptyList(), failure = TvHubRowFailure("Not loaded", "Retry", { retries++ }))
+        val failure = TvHubRowFailure("Not loaded", "Retry", { retries++ })
+        val failed = TvHubRow<TvHubItem>("credits", "Appears in", emptyList(), failure = failure)
         personState.value = previewPersonReady(credits = listOf(failed))
         setHost()
         composeTestRule.runOnUiThread { stack.openPerson(CAST_FIRST_PERSON_ID) }

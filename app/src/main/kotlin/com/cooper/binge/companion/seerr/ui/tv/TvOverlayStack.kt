@@ -132,7 +132,9 @@ private fun decodePage(saved: String): NavKey? =
 internal fun TvOverlayHost(
     stack: TvOverlayStack,
     modifier: Modifier = Modifier,
-    titleEntry: @Composable (TvTitleRef) -> Unit = { ref -> TvTitleEntry(ref = ref, onOpenTitle = stack::open, onOpenPerson = stack::open) },
+    titleEntry: @Composable (TvTitleRef) -> Unit = { ref ->
+        TvTitleEntry(ref = ref, onOpenTitle = stack::open, onOpenPerson = stack::open)
+    },
     personEntry: @Composable (TvPersonRef, TvOverlayCloser) -> Unit = { ref, closer ->
         TvPersonEntry(ref = ref, closer = closer, onOpenTitle = stack::open)
     },

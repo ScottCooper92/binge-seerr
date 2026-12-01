@@ -22,7 +22,10 @@ internal fun TvSearchEntry(onOpen: (NavKey) -> Unit) {
     val open by rememberUpdatedState(onOpen)
     LaunchedEffect(model) {
         model.events.collect { event ->
-            if (event is TitleSearchEvent.Open) event.card.kind.tvPage(event.card.tmdbId)?.let { open(it) }
+            if (event is TitleSearchEvent.Open) {
+                val card = event.card
+                card.kind.tvPage(card.tmdbId)?.let { open(it) }
+            }
         }
     }
     TvTitleSearch(

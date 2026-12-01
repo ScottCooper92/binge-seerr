@@ -25,7 +25,8 @@ class TvPersonScreenshotTest {
         }
     }
 
-    private fun failedState() = TvPersonPageState.Failed(TvFailure(ErrorKind.Network, "Can't reach the server", "Check the connection."), onRetry = {})
+    private fun failedState() =
+        TvPersonPageState.Failed(TvFailure(ErrorKind.Network, "Can't reach the server", "Check the connection."), onRetry = {})
 
     @PreviewTest
     @SeerrTvScreenPreviews
