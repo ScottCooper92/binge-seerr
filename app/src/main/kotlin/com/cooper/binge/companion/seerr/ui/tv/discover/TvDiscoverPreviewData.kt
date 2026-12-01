@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubHero
 import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
+import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.FilterVocabulary
 import com.cooper.binge.companion.seerr.ui.grid.GridControls
@@ -20,7 +21,9 @@ import com.cooper.binge.companion.seerr.ui.hubs.HubRowUi
 internal const val HERO_ID = 900
 internal const val POPULAR_FIRST = 1
 internal const val UPCOMING_FIRST = 101
-private const val CARDS = 4
+
+/** How many titles each card row of the preview hub holds. */
+internal const val CARDS_IN_A_ROW = 4
 
 private fun HubTab.kind() = if (this == HubTab.Movies) TitleKind.Movie else TitleKind.Series
 
@@ -52,19 +55,23 @@ internal fun bareCard(
     id: Int,
 ) = HubCard(tab.kind(), id, "${tab.noun()} $id", null, null, TitleAvailability.None, "https://server.example/${tab.path()}/$id")
 
-internal fun hero(tab: HubTab = HubTab.Movies) =
-    HubHero(
-        tab.kind(),
-        HERO_ID,
-        "Hero ${tab.noun()}",
-        "https://preview.invalid/backdrop.jpg",
-        "2024",
-        TitleAvailability.None,
-        "https://server.example/${tab.path()}/$HERO_ID",
-        genres = listOf("Drama"),
-        rank = 1,
-        rating = 8.1f,
-    )
+internal fun hero(
+    tab: HubTab = HubTab.Movies,
+    availability: TitleAvailability = TitleAvailability.None,
+    ratings: TitleRatings? = null,
+) = HubHero(
+    tab.kind(),
+    HERO_ID,
+    "Hero ${tab.noun()}",
+    "https://preview.invalid/backdrop.jpg",
+    "2024",
+    availability,
+    "https://server.example/${tab.path()}/$HERO_ID",
+    genres = listOf("Drama"),
+    rank = 1,
+    rating = 8.1f,
+    ratings = ratings,
+)
 
 /** A hero the trending list gave only a name and a backdrop for. */
 internal fun bareHero(tab: HubTab = HubTab.Movies) =
@@ -103,9 +110,9 @@ internal fun readyState(
     return DiscoverHubUiState.Ready(
         rows =
             listOf(
-                HubRowUi.Cards(HubRow.Popular(1, null, tab), List(CARDS) { titleCard(POPULAR_FIRST + it) }),
+                HubRowUi.Cards(HubRow.Popular(1, null, tab), List(CARDS_IN_A_ROW) { titleCard(POPULAR_FIRST + it) }),
                 HubRowUi.Tiles(HubRow.Genres(2, null, tab), listOf(HubTile(1, "Drama", null))),
-                HubRowUi.Cards(HubRow.Upcoming(3, "Coming soon", tab), List(CARDS) { titleCard(UPCOMING_FIRST + it) }),
+                HubRowUi.Cards(HubRow.Upcoming(3, "Coming soon", tab), List(CARDS_IN_A_ROW) { titleCard(UPCOMING_FIRST + it) }),
             ),
         pending = pending,
         refreshing = false,
