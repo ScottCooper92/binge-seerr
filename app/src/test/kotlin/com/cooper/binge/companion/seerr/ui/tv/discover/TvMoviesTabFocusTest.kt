@@ -53,6 +53,7 @@ class TvMoviesTabFocusTest {
 
     private val opened = mutableListOf<Int>()
     private val tiles = mutableListOf<Int>()
+    private val seeAlls = mutableListOf<String>()
     private var retries = 0
     private val extrasReads = mutableListOf<Pair<TitleKind, Int>>()
     private var extrasFail = false
@@ -79,6 +80,7 @@ class TvMoviesTabFocusTest {
                         onRetry = { retries++ },
                         onOpenTitle = { card: HubCard -> opened += card.tmdbId },
                         onOpenTile = { _, tile -> tiles += tile.id },
+                        onSeeAll = { _, title -> seeAlls += title },
                         loadExtras = { kind, id ->
                             extrasReads += kind to id
                             if (extrasFail) null else HubTitleExtras("A synopsis.", "2024", 112, null, "PG-13")
@@ -163,6 +165,43 @@ class TvMoviesTabFocusTest {
         press(Key.DirectionCenter)
 
         assertEquals("the third row is Upcoming", listOf(UPCOMING_FIRST), opened)
+    }
+
+    @Test
+    fun aPosterRowEndsInSeeAllAndOkOpensItsGridRatherThanATitle() {
+        setShell()
+
+        press(Key.DirectionDown)
+        repeat(CARDS_IN_A_ROW) { press(Key.DirectionRight) }
+        press(Key.DirectionCenter)
+
+        assertEquals(listOf("Popular movies"), seeAlls)
+        assertEquals(emptyList<Int>(), opened)
+    }
+
+    @Test
+    fun aStepLeftFromSeeAllLandsOnTheRowsLastTitle() {
+        setShell()
+
+        press(Key.DirectionDown)
+        repeat(CARDS_IN_A_ROW) { press(Key.DirectionRight) }
+        press(Key.DirectionLeft)
+        press(Key.DirectionCenter)
+
+        assertEquals(listOf(POPULAR_FIRST + CARDS_IN_A_ROW - 1), opened)
+        assertEquals(emptyList<String>(), seeAlls)
+    }
+
+    @Test
+    fun aTileRowHasNoSeeAllBecauseItsTilesAreTheGrids() {
+        setShell()
+
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+
+        assertEquals(emptyList<String>(), seeAlls)
     }
 
     @Test
