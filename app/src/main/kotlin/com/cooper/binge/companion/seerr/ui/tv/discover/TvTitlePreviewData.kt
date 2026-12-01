@@ -72,28 +72,27 @@ internal fun previewSimilar(id: Int) =
 internal fun previewSeasons(
     failed: SeerrError? = null,
     withStates: Boolean = false,
-) =
-    TvSeasonsView(
-        seasons =
-            List(PREVIEW_SEASONS) {
-                val state = if (withStates) " · ${PREVIEW_SEASON_STATES[it % PREVIEW_SEASON_STATES.size]}" else ""
-                TvDetailSeason(it + 1, "Season ${it + 1}", "$PREVIEW_EPISODES episodes$state")
-            },
-        current = "1",
-        episodes =
-            List(PREVIEW_EPISODES) {
-                TvDetailEpisode(
-                    key = "1-${it + 1}",
-                    seasonKey = "1",
-                    episodeNumber = it + 1,
-                    stillUrl = null,
-                    badge = "${it + 1}",
-                    focusedBadge = "S1 E${it + 1}",
-                    title = "Episode ${it + 1}",
-                    overview = "A washed-up bounty hunter takes one last job.",
-                    rating = 7.5f,
-                    facts = if (withStates) listOf("2024", PREVIEW_SEASON_STATES.first()) else listOf("2024"),
-                )
-            },
-        failed = failed,
-    )
+) = TvSeasonsView(
+    seasons =
+        List(PREVIEW_SEASONS) {
+            val state = if (withStates) " · ${PREVIEW_SEASON_STATES[it % PREVIEW_SEASON_STATES.size]}" else ""
+            TvDetailSeason(it + 1, "Season ${it + 1}", "$PREVIEW_EPISODES episodes$state")
+        },
+    current = "1",
+    episodes =
+        List(PREVIEW_EPISODES) {
+            TvDetailEpisode(
+                key = "1-${it + 1}",
+                seasonKey = "1",
+                episodeNumber = it + 1,
+                stillUrl = null,
+                badge = "${it + 1}",
+                focusedBadge = "S1 E${it + 1}",
+                title = "Episode ${it + 1}",
+                overview = "A washed-up bounty hunter takes one last job.",
+                rating = 7.5f,
+                facts = if (withStates) listOf("2024", PREVIEW_SEASON_STATES.first()) else listOf("2024"),
+            )
+        },
+    failed = failed,
+)
