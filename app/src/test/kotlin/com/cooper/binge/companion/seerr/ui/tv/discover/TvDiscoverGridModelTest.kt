@@ -86,16 +86,27 @@ class TvDiscoverGridModelTest {
     private fun chosen(
         categories: List<TvFilterCategory>,
         key: String,
-    ) = categories.first { it.key == key }.values.filter { it.state == IncludeExcludeState.Include }.map { it.key }
+    ) = categories
+        .first { it.key == key }
+        .values
+        .filter { it.state == IncludeExcludeState.Include }
+        .map { it.key }
 
     @Test
     fun theGenresCarryTheMatchAllSwitchThatIsOnUntilAnyIsChosen() {
         val all = gridCategories(TitleKind.Movie, DiscoverSort.PopularityDesc, DiscoverFilters(genresAny = false), gridVocabulary(), Labels)
         val any = gridCategories(TitleKind.Movie, DiscoverSort.PopularityDesc, DiscoverFilters(genresAny = true), gridVocabulary(), Labels)
 
-        assertEquals(IncludeExcludeState.Include, all.first { it.key == CATEGORY_GENRE }.pinnedOptions.single().state)
-        assertEquals(IncludeExcludeState.Neutral, any.first { it.key == CATEGORY_GENRE }.pinnedOptions.single().state)
+        assertEquals(IncludeExcludeState.Include, matchAllState(all))
+        assertEquals(IncludeExcludeState.Neutral, matchAllState(any))
     }
+
+    private fun matchAllState(categories: List<TvFilterCategory>) =
+        categories
+            .first { it.key == CATEGORY_GENRE }
+            .pinnedOptions
+            .single()
+            .state
 
     @Test
     fun aRangeCategoryReadsAsItsWordsWhileItIsSetAndAsNothingWhileItIsNot() {
