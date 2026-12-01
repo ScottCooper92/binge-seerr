@@ -7,8 +7,11 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import coil3.compose.AsyncImage
@@ -102,9 +105,14 @@ internal fun TvTitlePage(
     val primary =
         view.request?.let { request -> TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true) }
             ?: view.status?.let { status -> TvDetailAction(status.label, Icons.Filled.Info, actions.onStatus, isPrimary = true) }
+    val focusManager = LocalFocusManager.current
     val retry =
         notice?.let { n ->
-            TvDetailAction(stringResource(UiR.string.action_try_again), Icons.Filled.Refresh, { retryFromHere(actionsFocus, n) })
+            TvDetailAction(
+                stringResource(UiR.string.action_try_again),
+                Icons.Filled.Refresh,
+                { retryFromHere(focusManager, hasPrimary = primary != null, n) },
+            )
         }
     val row = listOfNotNull(primary, retry)
     TvTitleDetailPage(
@@ -121,9 +129,9 @@ internal fun TvTitlePage(
     }
 }
 
-/** A retry clears its own notice, and the button leaves the row with it, so focus moves to the primary first rather than being lost. */
-private fun retryFromHere(primaryFocus: FocusRequester, notice: TvPageNotice) {
-    primaryFocus.requestFocus()
+/** A retry clears its own notice and the button leaves the row with it, so focus steps Left to the primary first rather than being lost. */
+private fun retryFromHere(focusManager: FocusManager, hasPrimary: Boolean, notice: TvPageNotice) {
+    if (hasPrimary) focusManager.moveFocus(FocusDirection.Left)
     notice.onRetry()
 }
 
