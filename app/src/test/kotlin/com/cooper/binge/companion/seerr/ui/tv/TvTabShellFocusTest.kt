@@ -21,12 +21,10 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import com.binge.designsystem.tv.focus.tvShellArrivalTarget
 import com.binge.designsystem.tv.nav.LocalTvTopInset
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
@@ -141,7 +139,7 @@ class TvTabShellFocusTest {
     fun upFromThePageLandsOnTheCurrentTab() {
         setShell()
 
-        press(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
 
         item(AdminR.string.hub_section_requests).assertIsFocused()
     }
@@ -149,16 +147,16 @@ class TvTabShellFocusTest {
     @Test
     fun aTabCommitsOnClickAndLeavesFocusOnItAndDownEntersItsPage() {
         setShell()
-        press(Key.DirectionUp)
-        press(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
         item(AdminR.string.hub_section_issues).assertIsFocused()
         assertEquals("walking the bar commits nothing", TvTab.Requests, tab)
 
-        press(Key.Enter)
+        composeTestRule.pressOnRoot(Key.Enter)
         assertEquals(TvTab.Issues, tab)
         item(AdminR.string.hub_section_issues).assertIsFocused()
         page(TvTab.Issues).assertIsNotFocused()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         page(TvTab.Issues).assertIsFocused()
     }
@@ -166,10 +164,10 @@ class TvTabShellFocusTest {
     @Test
     fun backOnAPageMovesFocusToTheTabAndBackOnAnotherTabGoesToTheStartTab() {
         setShell()
-        press(Key.DirectionUp)
-        press(Key.DirectionRight)
-        press(Key.Enter)
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.Enter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         page(TvTab.Issues).assertIsFocused()
 
         pressBack()
@@ -195,11 +193,11 @@ class TvTabShellFocusTest {
     @Test
     fun theGearOpensTheSheetAndClosingItReturnsFocusToTheGear() {
         setShell()
-        press(Key.DirectionUp)
-        repeat(Tabs.size) { press(Key.DirectionRight) }
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionRight) }
         item(R.string.shell_tab_settings).assertIsFocused()
 
-        press(Key.Enter)
+        composeTestRule.pressOnRoot(Key.Enter)
         composeTestRule.onNodeWithTag("sheet").assertIsFocused()
         pressBack()
         composeTestRule.settleShellHandOff()
@@ -212,8 +210,8 @@ class TvTabShellFocusTest {
     @Test
     fun theAvatarIsAtTheStartOfTheBarBeforeTheTabs() {
         setShell()
-        press(Key.DirectionUp)
-        repeat(Tabs.size) { press(Key.DirectionLeft) }
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionLeft) }
 
         item(R.string.tv_account).assertIsFocused()
     }
@@ -221,8 +219,8 @@ class TvTabShellFocusTest {
     @Test
     fun theAvatarsMenuTakesTheFirstBackAndOpensNoSheet() {
         setShell()
-        press(Key.DirectionUp)
-        repeat(Tabs.size) { press(Key.DirectionLeft) }
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionLeft) }
         item(R.string.tv_account).assertIsFocused()
 
         pressBack()
@@ -251,7 +249,7 @@ class TvTabShellFocusTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("top-layer").assertIsFocused()
 
-        press(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
         composeTestRule.onNodeWithTag("top-layer").assertIsFocused()
         pressBack()
         composeTestRule.settleShellHandOff()
@@ -277,7 +275,7 @@ class TvTabShellFocusTest {
         item(AdminR.string.hub_section_issues).requestFocus()
         item(AdminR.string.hub_section_issues).assertIsFocused()
 
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         item(AdminR.string.hub_section_issues).assertIsFocused()
     }
@@ -289,7 +287,7 @@ class TvTabShellFocusTest {
         item(AdminR.string.hub_section_requests).requestFocus()
         item(AdminR.string.hub_section_requests).assertIsFocused()
 
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         item(AdminR.string.hub_section_requests).assertIsFocused()
     }
@@ -305,7 +303,7 @@ class TvTabShellFocusTest {
         composeTestRule.settleShellHandOff()
 
         item(AdminR.string.hub_section_requests).assertIsFocused()
-        press(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
         item(AdminR.string.hub_section_requests).assertIsNotFocused()
     }
 
@@ -322,12 +320,12 @@ class TvTabShellFocusTest {
         pressBack()
         composeTestRule.settleShellHandOff()
         page(TvTab.Requests).assertIsFocused()
-        press(Key.DirectionUp)
-        press(Key.DirectionRight)
-        press(Key.Enter)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.Enter)
         item(AdminR.string.hub_section_issues).assertIsFocused()
 
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         item(AdminR.string.hub_section_issues).assertIsFocused()
     }
@@ -335,11 +333,6 @@ class TvTabShellFocusTest {
     private fun page(tab: TvTab) = composeTestRule.onNodeWithTag("page-${tab.name}")
 
     private fun item(labelRes: Int) = composeTestRule.onNode(hasContentDescription(string(labelRes)))
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }

@@ -325,6 +325,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(testFixtures(libs.binge.designsystem))
+    testImplementation(testFixtures(libs.binge.designsystem.tv))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.paging.testing)
