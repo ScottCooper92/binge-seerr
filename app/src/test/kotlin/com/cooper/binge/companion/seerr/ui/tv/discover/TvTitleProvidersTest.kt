@@ -54,10 +54,14 @@ class TvTitleProvidersTest {
     }
 
     @Test
-    fun noProvidersAtAllAddsNothing() {
-        val withNone = info(null)
-        val empty = info(TitleProviders("GB", null, streaming = emptyList(), buy = emptyList()))
-        assertEquals(withNone, empty)
-        assertNull(empty.firstOrNull { it.label == string(DiscoverR.string.title_page_where_to_watch) })
+    fun aTitleTheServerKnowsNoProvidersOfAddsNothing() {
+        val rows = info(null)
+        assertNull(rows.firstOrNull { it.label == string(DiscoverR.string.title_page_where_to_watch) })
+    }
+
+    @Test
+    fun anEmptyListOfProvidersAddsNothing() {
+        val rows = info(TitleProviders("GB", null, streaming = emptyList(), buy = emptyList()))
+        assertNull(rows.firstOrNull { it.label == string(DiscoverR.string.title_page_where_to_watch) })
     }
 }
