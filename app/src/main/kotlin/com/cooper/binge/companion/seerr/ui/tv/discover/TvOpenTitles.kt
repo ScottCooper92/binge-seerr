@@ -17,5 +17,22 @@ internal data class TvTitleRef(
     val key: String get() = "${kind.name}:$tmdbId"
 }
 
-/** Whether a page exists for [kind]: a person or a collection comes back from search and has none on television yet. */
+/** A person the television opens a page for, and the route of that page on the overlay stack: their portrait, biography and credits. */
+@Serializable
+internal data class TvPersonRef(
+    val personId: Int,
+) : NavKey
+
+/**
+ * The page a result of this kind opens on the overlay stack: a film's or a show's, or a person's. A collection has none on television
+ * yet, so it opens nothing. [id] is the TMDB id, which a person has as well.
+ */
+internal fun TitleKind.tvPage(id: Int): NavKey? =
+    when (this) {
+        TitleKind.Movie, TitleKind.Series -> TvTitleRef(this, id)
+        TitleKind.Person -> TvPersonRef(id)
+        TitleKind.Collection -> null
+    }
+
+/** Whether a title page exists for [kind]: a person has a page of their own ([TvPersonRef]), and a collection has none on television yet. */
 internal fun TitleKind.hasTvTitlePage(): Boolean = this == TitleKind.Movie || this == TitleKind.Series

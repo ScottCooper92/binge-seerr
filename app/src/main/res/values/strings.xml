@@ -466,4 +466,11 @@
     <string name="tv_grid_minimum">Minimum</string>
     <string name="tv_grid_maximum">Maximum</string>
     <string name="tv_grid_stale">Couldn\'t load more titles.</string>
+    <string name="tv_person_loading">Loading this person</string>
+    <string name="tv_person_no_credits">No titles are listed for this person.</string>
+    <string name="tv_person_credits">Appears in</string>
+    <string name="tv_person_movies">Movies</string>
+    <string name="tv_person_series">TV shows</string>
+    <string name="tv_person_credits_failed">Their titles couldn\'t be loaded.</string>
+    <string name="tv_try_again">Try again</string>
 </resources>
