@@ -25,7 +25,7 @@ internal class AddressRead(
     val needsLocalNetwork: Boolean get() = step.needsLocalNetwork
     val error: SetupError? get() = step.setupError(ui.received)
     val canTryDemo: Boolean get() = step.demoOffered(ui.received)
-    val canContinue: Boolean get() = serverUrl.isNotBlank() && !isInspecting && (!insecure || cleartextAllowed)
+    val canContinue: Boolean get() = step.canContinue
     val received: Boolean get() = ui.received
     val handOff: AddressHandOff? get() = ui.handOff
     val code: AddressHandOff.Listening? get() = ui.code

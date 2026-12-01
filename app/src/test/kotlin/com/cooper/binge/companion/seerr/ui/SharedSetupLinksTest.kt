@@ -114,7 +114,6 @@ class SharedSetupLinksTest {
             )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.connectUi.collect {} }
-        backgroundScope.launch { vm.connectUi.collect {} }
         return vm
     }
 
