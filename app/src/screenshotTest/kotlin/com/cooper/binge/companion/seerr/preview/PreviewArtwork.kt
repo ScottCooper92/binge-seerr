@@ -4,8 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import coil3.ColorImage
 import coil3.annotation.ExperimentalCoilApi
+import coil3.compose.AsyncImagePainter
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
+import coil3.request.ErrorResult
 import com.cooper.binge.companion.seerr.ui.tv.discover.PREVIEW_ARTWORK_HOST
 
 /**
@@ -23,9 +25,14 @@ internal fun WithPreviewArtwork(
     heightPx: Int,
     content: @Composable () -> Unit,
 ) {
+    val picture = AsyncImagePreviewHandler { ColorImage(PREVIEW_ARTWORK_COLOR, widthPx, heightPx) }
     val handler =
-        AsyncImagePreviewHandler { request ->
-            if (request.data.toString().startsWith(PREVIEW_ARTWORK_HOST)) ColorImage(PREVIEW_ARTWORK_COLOR, widthPx, heightPx) else null
+        AsyncImagePreviewHandler { imageLoader, request ->
+            if (request.data.toString().startsWith(PREVIEW_ARTWORK_HOST)) {
+                picture.handle(imageLoader, request)
+            } else {
+                AsyncImagePainter.State.Error(null, ErrorResult(null, request, IllegalStateException("No preview artwork")))
+            }
         }
     CompositionLocalProvider(LocalAsyncImagePreviewHandler provides handler, content = content)
 }
