@@ -34,6 +34,7 @@ import com.cooper.binge.companion.seerr.ui.requests.pluralStringResourceEpisodes
 import com.cooper.binge.companion.seerr.ui.state.formatFileSize
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.state.stateLabel
+import com.cooper.binge.companion.seerr.ui.tv.ClearWhenSaved
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import kotlinx.coroutines.flow.Flow
