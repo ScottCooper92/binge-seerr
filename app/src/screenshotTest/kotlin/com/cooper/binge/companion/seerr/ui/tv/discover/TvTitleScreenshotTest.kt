@@ -4,8 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import com.android.tools.screenshot.PreviewTest
+import com.cooper.binge.companion.seerr.discover.TitleAvailability
+import com.cooper.binge.companion.seerr.preview.BACKDROP_HEIGHT_PX
+import com.cooper.binge.companion.seerr.preview.BACKDROP_WIDTH_PX
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
+import com.cooper.binge.companion.seerr.preview.WithPreviewArtwork
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 
@@ -21,13 +25,15 @@ class TvTitleScreenshotTest {
         view: TvTitleView,
         expandedOn: String? = null,
     ) {
-        TvTitlePage(
-            view = view,
-            actions = TvTitlePageActions(onRequest = {}, onOpenTitle = {}),
-            actionsFocus = remember { FocusRequester() },
-            initialExpanded = expandedOn != null,
-            initialTabKey = expandedOn,
-        )
+        WithPreviewArtwork(BACKDROP_WIDTH_PX, BACKDROP_HEIGHT_PX) {
+            TvTitlePage(
+                view = view,
+                actions = TvTitlePageActions(onRequest = {}, onOpenTitle = {}),
+                actionsFocus = remember { FocusRequester() },
+                initialExpanded = expandedOn != null,
+                initialTabKey = expandedOn,
+            )
+        }
     }
 
     @PreviewTest
@@ -61,10 +67,32 @@ class TvTitleScreenshotTest {
     @Composable
     fun SeasonsTab() = Page(previewTitleView(seasons = previewSeasons()), expandedOn = "seasons")
 
+    /** Each season's pill says where the server holds it, and the episodes' meta line says the same of theirs. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun SeasonsTabWithStates() = Page(previewTitleView(seasons = previewSeasons(withStates = true)), expandedOn = "seasons")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun SeasonsTabWithStatesLargeText() = Page(previewTitleView(seasons = previewSeasons(withStates = true)), expandedOn = "seasons")
+
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
     fun SeasonsReadFailed() = Page(previewTitleView(seasons = previewSeasons(SeerrError.Unreachable)), expandedOn = "seasons")
+
+    /** Related titles the server already holds say so under their names, since the poster has no mark. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun MoreLikeThisWithStates() = Page(previewTitleView(similarAvailability = TitleAvailability.Available), expandedOn = "more")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun MoreLikeThisWithStatesLargeText() = Page(previewTitleView(similarAvailability = TitleAvailability.Pending), expandedOn = "more")
 
     @PreviewTest
     @SeerrTvScreenPreviews

@@ -28,6 +28,7 @@ import com.binge.designsystem.tv.template.tvDetailLoadingTabs
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
+import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.binge.designsystem.R as DesR
 import com.binge.designsystem.tv.R as TvR
@@ -164,7 +165,7 @@ private fun TvCollectionTab(
         stripHeight = dimensionResource(TvR.dimen.tv_detail_cast_strip_height),
         onClick = { index -> parts.getOrNull(index)?.let { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
         image = { title -> TvPosterImage(title) },
-        caption = { title -> TvDetailCaption(title.name, title.year) },
+        caption = { title -> TvDetailCaption(title.name, title.captionLine()) },
         seeAll =
             TvSlotCarouselSeeAll(
                 label = stringResource(DesR.string.gallery_see_all),
@@ -197,6 +198,13 @@ private fun TvSimilarTab(
         stripHeight = dimensionResource(TvR.dimen.tv_detail_cast_strip_height),
         onClick = { index -> view.similar.getOrNull(index)?.let { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
         image = { title -> TvPosterImage(title) },
-        caption = { title -> TvDetailCaption(title.name, title.year) },
+        caption = { title -> TvDetailCaption(title.name, title.captionLine()) },
     )
+}
+
+/** The quieter line under a related title's name: its year, and where the server holds it where it does, since the poster has no mark. */
+@Composable
+private fun TitleResult.captionLine(): String? {
+    val state = availability.statusStyle()?.let { stringResource(it.label) }
+    return listOfNotNull(year, state).joinToString(stringResource(DiscoverR.string.series_season_separator)).ifEmpty { null }
 }

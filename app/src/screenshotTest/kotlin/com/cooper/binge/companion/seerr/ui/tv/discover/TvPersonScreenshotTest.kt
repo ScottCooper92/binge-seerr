@@ -9,8 +9,11 @@ import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.binge.designsystem.tv.nav.LocalTvHostedAsOverlay
 import com.binge.designsystem.tv.template.TvPersonPage
 import com.binge.designsystem.tv.template.TvPersonPageState
+import com.cooper.binge.companion.seerr.preview.PORTRAIT_HEIGHT_PX
+import com.cooper.binge.companion.seerr.preview.PORTRAIT_WIDTH_PX
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
+import com.cooper.binge.companion.seerr.preview.WithPreviewArtwork
 
 /**
  * A person's page on television: with a portrait and a biography, with neither, with the credits failing in place, loading, and failing
@@ -21,7 +24,9 @@ class TvPersonScreenshotTest {
     private fun Page(state: TvPersonPageState) {
         val closer = rememberTvOverlayCloser(restoreTo = null, onClose = {})
         CompositionLocalProvider(LocalTvHostedAsOverlay provides true) {
-            TvPersonPage(state = state, closer = closer, onCreditClick = { _, _, _ -> })
+            WithPreviewArtwork(PORTRAIT_WIDTH_PX, PORTRAIT_HEIGHT_PX) {
+                TvPersonPage(state = state, closer = closer, onCreditClick = { _, _, _ -> })
+            }
         }
     }
 
