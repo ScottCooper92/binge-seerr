@@ -303,6 +303,9 @@ app:tv_account_sign_out  48f0d3d397d4
 app:tv_account_sign_out_message  4035dd486889
 app:tv_account_sign_out_title  c1c084addfcc
 app:tv_account_your_requests  4c64a2a1c581
+app:tv_collection_loading  796769ee80e0
+app:tv_collection_no_parts  561770fa7898
+app:tv_collection_parts  e34a2d8ff2b6
 app:tv_consent_point_change_detail  89bcc634a88a
 app:tv_consent_point_change_title  4a8011b9ca93
 app:tv_consent_reassurance  2de00dac832e
@@ -393,6 +396,7 @@ app:tv_setup_try_demo_hint  4d9e97f8e5ee
 app:tv_setup_type_address  70c6d11652e3
 app:tv_setup_type_address_hint  454c0d008c51
 app:tv_sheet_close  7d9eb7acb13e
+app:tv_title_collection  7b790708ff1b
 app:version_standard  ef6691545d2c
 core/ui:action_try_again  d8b8392e2c54
 core/ui:advanced_profile  ad759e52e8aa

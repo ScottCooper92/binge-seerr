@@ -28,10 +28,11 @@ import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 internal fun TvTitleEntry(
     ref: TvTitleRef,
     onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenCollection: (TvCollectionRef) -> Unit,
 ) {
     when (ref.kind) {
         TitleKind.Series -> TvSeriesEntry(ref.tmdbId, onOpenTitle)
-        else -> TvMovieEntry(ref.tmdbId, onOpenTitle)
+        else -> TvMovieEntry(ref.tmdbId, onOpenTitle, onOpenCollection)
     }
 }
 
@@ -39,6 +40,7 @@ internal fun TvTitleEntry(
 private fun TvMovieEntry(
     tmdbId: Int,
     onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenCollection: (TvCollectionRef) -> Unit,
 ) {
     val viewModel =
         hiltViewModel<TitlePageViewModel, TitlePageViewModel.Factory>(key = "tv-movie-$tmdbId", creationCallback = { it.create(tmdbId) })
@@ -50,7 +52,12 @@ private fun TvMovieEntry(
         is TitlePageUiState.Ready -> {
             TvTitlePage(
                 view = current.toTvView(),
-                actions = TvTitlePageActions(onRequest = { viewModel.requestFromSheet(it.fourK) }, onOpenTitle = onOpenTitle),
+                actions =
+                    TvTitlePageActions(
+                        onRequest = { viewModel.requestFromSheet(it.fourK) },
+                        onOpenTitle = onOpenTitle,
+                        onOpenCollection = onOpenCollection,
+                    ),
                 actionsFocus = actionsFocus,
             )
             if (current.requestSheetOpen) {

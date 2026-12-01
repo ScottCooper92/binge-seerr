@@ -441,4 +441,8 @@
     <string name="tv_grid_minimum">Mínimo</string>
     <string name="tv_grid_maximum">Máximo</string>
     <string name="tv_grid_stale">No se pudieron cargar más títulos.</string>
+    <string name="tv_collection_loading">Cargando esta colección</string>
+    <string name="tv_collection_parts">En esta colección</string>
+    <string name="tv_collection_no_parts">No hay películas en esta colección.</string>
+    <string name="tv_title_collection">Colección</string>
 </resources>
