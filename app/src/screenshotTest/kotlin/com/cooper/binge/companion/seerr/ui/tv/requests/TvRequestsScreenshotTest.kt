@@ -27,7 +27,7 @@ private val SampleRequests =
 
 /**
  * The television requests hub: the rows over the backdrop at rest, alone and under the app's top bar, the empty arm, the loading and failed-load
- * pages, and the failed-scope pages. A request's own moderation is framed on `TvRequestDetailScreenshotTest`.
+ * pages, and the failed-scope pages. A request's own page and its decision sheet are framed on `TvRequestSheetScreenshotTest` and `TvRequestDecisionSheetScreenshotTest`.
  * Mirrors the states sketched in `TvBoardPreviewData.kt`.
  */
 class TvRequestsScreenshotTest {

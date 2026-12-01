@@ -42,7 +42,7 @@ internal fun ColumnScope.TvRequestPagesBound(
         nav = nav,
         state = state,
         events = viewModel.events,
-        given = viewModel.rememberTvActions(requestId = page.requestId, detail = detail, onBack = nav.pop),
+        given = viewModel.rememberTvActions(requestId = page.requestId, detail = detail),
         run = runs.of(page.requestId),
         onChanged = onChanged,
     )

@@ -62,7 +62,6 @@ class TvRequestSheetScreenshotTest {
                 events = emptyFlow<ModerationEvent>(),
                 given =
                     TvRequestDetailActions(
-                        onBack = {},
                         onRetry = {},
                         onOpenInBinge = null,
                         onApprove = {},

@@ -110,7 +110,6 @@ class TvRequestSheetFocusTest {
                                 events = events,
                                 given =
                                     TvRequestDetailActions(
-                                        onBack = {},
                                         onRetry = {},
                                         onOpenInBinge = null,
                                         onApprove = {},

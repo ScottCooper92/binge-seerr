@@ -14,16 +14,12 @@
     <!-- TvCheckboxRow: the box, and its outline -->
     <!-- The television shell: boards, list rows, the action sheet and the list/pane board. -->
     <dimen name="tv_bug_report_code_size">240dp</dimen>
-    <dimen name="tv_download_progress_height">6dp</dimen>
     <!-- The hub bar's account action (#1325): the quota ring, its stroke, and the avatar inside it. -->
     <dimen name="hub_account_ring_size">40dp</dimen>
     <dimen name="hub_account_ring_stroke">3dp</dimen>
     <dimen name="hub_account_avatar_size">32dp</dimen>
     <!-- The Settings screen's one plate where the admin groups will land while they are still answering. -->
     <dimen name="settings_pending_groups_height">240dp</dimen>
-    <dimen name="tv_detail_season_card_width">140dp</dimen>
-    <dimen name="tv_detail_download_card_width">260dp</dimen>
-    <dimen name="tv_detail_card_height">112dp</dimen>
     <!-- The sign-in mode tabs sit inside the step's own gutter, so the row adds none: its first tab starts at the fields' edge -->
     <dimen name="setup_mode_tabs_edge_padding">0dp</dimen>
     <!-- The connect screen's tabs run out past the gutter by the bleed, and their first tab starts back at the fields' edge by the padding -->

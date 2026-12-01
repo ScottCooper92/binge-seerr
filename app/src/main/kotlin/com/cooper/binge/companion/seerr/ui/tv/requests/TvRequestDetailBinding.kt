@@ -19,7 +19,6 @@ import com.cooper.homelab.core.uiandroid.flags.LocalFlags
 internal fun RequestDetailViewModel.rememberTvActions(
     requestId: Int,
     detail: RequestDetail?,
-    onBack: () -> Unit,
 ): TvRequestDetailActions {
     val context = LocalContext.current
     val promoted = LocalFlags.current.bingePromotion
@@ -29,7 +28,6 @@ internal fun RequestDetailViewModel.rememberTvActions(
         }
     val onOpenInMediaServer = remember(context, detail) { context.mediaServerHandOff(detail?.mediaServerItem) }
     return TvRequestDetailActions(
-        onBack = onBack,
         onRetry = ::reload,
         onOpenInBinge = onOpenInBinge,
         onOpenInMediaServer = onOpenInMediaServer,

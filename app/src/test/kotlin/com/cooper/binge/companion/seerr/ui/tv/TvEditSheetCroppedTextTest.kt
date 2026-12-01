@@ -1,14 +1,8 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
+import com.binge.designsystem.tv.component.TvSideSheetPanel
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.ui.Choice
@@ -17,8 +11,11 @@ import com.cooper.binge.companion.seerr.ui.requests.EditState
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
 import com.cooper.binge.companion.seerr.ui.requests.RequestEditorControls
 import com.cooper.binge.companion.seerr.ui.requests.SeasonChoice
+import com.cooper.binge.companion.seerr.ui.tv.requests.DetailSheet
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailScreen
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageName
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageNav
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPages
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestEditActions
 import com.cooper.binge.companion.seerr.util.assertNoCroppedText
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
@@ -80,31 +77,33 @@ abstract class TvEditSheetCroppedText {
     }
 
     private fun setContent(opened: EditState) {
-        var edit by mutableStateOf<EditState?>(null)
-        val editor = Editor(onStart = { edit = opened })
+        val editor = Editor(onStart = {})
         composeTestRule.setContent {
             BingeTvTheme {
-                TvRequestDetailScreen(
-                    state = RequestDetailUiState.Ready(requestDetail(canEdit = true), edit = edit),
-                    events = emptyFlow(),
-                    actions =
-                        TvRequestDetailActions(
-                            onBack = {},
-                            onRetry = {},
-                            onOpenInBinge = null,
-                            onApprove = {},
-                            onRetryRequest = {},
-                            onDecline = {},
-                            onRemove = {},
-                            onBlock = {},
-                            onSetMediaStatus = { _, _, _ -> },
-                            edit = TvRequestEditActions(onStart = editor::start, controls = editor),
-                        ),
-                )
+                TvSideSheetPanel {
+                    TvRequestPages(
+                        page = TvRequestPageName(1, DetailSheet.Edit),
+                        nav = TvRequestPageNav.None,
+                        state = RequestDetailUiState.Ready(requestDetail(canEdit = true), edit = opened),
+                        events = emptyFlow(),
+                        given =
+                            TvRequestDetailActions(
+                                onRetry = {},
+                                onOpenInBinge = null,
+                                onApprove = {},
+                                onRetryRequest = {},
+                                onDecline = {},
+                                onRemove = {},
+                                onBlock = {},
+                                onSetMediaStatus = { _, _, _ -> },
+                                edit = TvRequestEditActions(onStart = editor::start, controls = editor),
+                            ),
+                        run = TvActionRun(),
+                        onChanged = {},
+                    )
+                }
             }
         }
-        composeTestRule.waitForIdle()
-        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
         composeTestRule.waitForIdle()
     }
 }

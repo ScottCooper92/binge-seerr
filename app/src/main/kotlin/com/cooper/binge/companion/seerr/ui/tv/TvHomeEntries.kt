@@ -15,8 +15,6 @@ import com.cooper.binge.companion.seerr.ui.hub.ConnectionHealth
 import com.cooper.binge.companion.seerr.ui.hub.HubUiState
 import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
 import com.cooper.binge.companion.seerr.ui.hub.isProblem
-import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
-import com.cooper.binge.companion.seerr.ui.requests.RequestDetailViewModel
 import com.cooper.binge.companion.seerr.ui.requests.RequestFilter
 import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.RequestsUiState
@@ -24,11 +22,9 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestsViewModel
 import com.cooper.binge.companion.seerr.ui.tv.hub.TvHubActions
 import com.cooper.binge.companion.seerr.ui.tv.hub.TvHubBoard
 import com.cooper.binge.companion.seerr.ui.tv.requests.RequestRowFilters
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailScreen
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsGrid
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsRowsBoard
-import com.cooper.binge.companion.seerr.ui.tv.requests.rememberTvActions
 
 /**
  * Home: the server's problem when it cannot be reached or the session was rejected — the same panel, with the same
@@ -159,32 +155,5 @@ internal fun TvRequestsGridOverlay(
         onOpenDetail = onOpenRequest,
         onRetryLoad = { lazyItems.retry() },
         onBack = onDone,
-    )
-}
-
-/**
- * A request's page, above Home exactly as the connection form is: the same
- * [RequestDetailViewModel] the phone's `RequestDetailEntry` binds. The shell gives each opening its own view-model
- * scope, so the view model is this request's and is gone when the page closes. Open in Binge checks whether Binge
- * would answer the link once per detail load — this surface has no browser to fall back to, so the button is hidden
- * rather than tried and abandoned. Open in the media server's TV app is offered the same way: only when that app is here.
- */
-@Composable
-internal fun TvRequestDetailOverlay(
-    requestId: Int,
-    onDone: () -> Unit,
-    viewModel: RequestDetailViewModel =
-        hiltViewModel<RequestDetailViewModel, RequestDetailViewModel.Factory>(creationCallback = { factory -> factory.create(requestId) }),
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    DisposableEffect(viewModel) {
-        viewModel.setScreenVisible(true)
-        onDispose { viewModel.setScreenVisible(false) }
-    }
-    val detail = (state as? RequestDetailUiState.Ready)?.detail
-    TvRequestDetailScreen(
-        state = state,
-        events = viewModel.events,
-        actions = viewModel.rememberTvActions(requestId = requestId, detail = detail, onBack = onDone),
     )
 }
