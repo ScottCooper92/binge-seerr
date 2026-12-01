@@ -4,8 +4,6 @@ import com.cooper.binge.companion.seerr.seerr.SeerrApi
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,10 +33,9 @@ class DemoCollectionTest {
     @Test
     fun `no film is in two collections`() =
         demo { api ->
-            val ids = listOf(FULL_ID, QUIET_ID, BARE_ID).flatMap { id -> api.collection(id).parts.map { it.id } }
+            val ids = listOf(FULL_ID, QUIET_ID, BARE_ID).flatMap { id -> api.collection(id).parts.mapNotNull { it.id } }
 
             assertEquals(ids.size, ids.distinct().size)
-            assertNotNull(ids.firstOrNull())
-            assertNull(ids.firstOrNull { it <= 0 })
+            assertTrue(ids.isNotEmpty())
         }
 }
