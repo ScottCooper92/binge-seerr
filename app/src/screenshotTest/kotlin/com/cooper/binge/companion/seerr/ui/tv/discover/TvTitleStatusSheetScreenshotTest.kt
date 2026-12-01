@@ -28,6 +28,8 @@ class TvTitleStatusSheetScreenshotTest {
         canRequest: Boolean = true,
     ) = TvStatusFacts("Hero Movie", state, canRequest, requestCount, fourKOpen, remainingOpen, mayUnblock)
 
+    private fun moreToAsk() = facts(TitleState.PartiallyAvailable, requestCount = 2, fourKOpen = true, remainingOpen = true)
+
     @Composable
     private fun Sheet(facts: TvStatusFacts) {
         SheetFrame { TvTitleStatusSheet(facts, remember { FocusRequester() }, onRow = {}, onClose = {}) }
@@ -51,14 +53,12 @@ class TvTitleStatusSheetScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun InTheLibraryWithMoreToAsk() =
-        Sheet(facts(TitleState.PartiallyAvailable, requestCount = 2, fourKOpen = true, remainingOpen = true))
+    fun InTheLibraryWithMoreToAsk() = Sheet(moreToAsk())
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable
-    fun InTheLibraryWithMoreToAskLargeText() =
-        Sheet(facts(TitleState.PartiallyAvailable, requestCount = 2, fourKOpen = true, remainingOpen = true))
+    fun InTheLibraryWithMoreToAskLargeText() = Sheet(moreToAsk())
 
     @PreviewTest
     @SeerrTvScreenPreviews
