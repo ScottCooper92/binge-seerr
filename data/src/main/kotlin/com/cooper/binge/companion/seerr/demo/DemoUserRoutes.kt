@@ -4,7 +4,6 @@ import com.cooper.binge.companion.seerr.seerr.SeerrBulkUsersBody
 import com.cooper.binge.companion.seerr.seerr.SeerrCreateUserBody
 import com.cooper.binge.companion.seerr.seerr.SeerrImportJellyfinBody
 import com.cooper.binge.companion.seerr.seerr.SeerrJellyfinUserDto
-import com.cooper.binge.companion.seerr.seerr.SeerrQuotaDto
 import com.cooper.binge.companion.seerr.seerr.SeerrUserDto
 import com.cooper.binge.companion.seerr.seerr.SeerrUserMainSettingsDto
 import com.cooper.binge.companion.seerr.seerr.SeerrUserPageDto
@@ -33,7 +32,7 @@ internal fun DemoData.userRoutes(): List<DemoRoute> =
         route("PUT", "user") { call, _ -> bulkPermissions(call.body) },
         route("GET", "user", "{}") { _, (id) -> withUser(id) { ok(counted(it)) } },
         route("DELETE", "user", "{}") { _, (id) -> withUser(id) { remove(it) } },
-        route("GET", "user", "{}", "quota") { _, _ -> ok(SeerrQuotaDto()) },
+        route("GET", "user", "{}", "quota") { _, _ -> ok(quota()) },
         route("GET", "user", "{}", "watch_data") { _, _ -> demoNotFound },
         route("GET", "user", "{}", "watchlist") { _, (id) -> ok(watchlistOf(id.toIntOrNull())) },
         route("GET", "user", "{}", "settings", "main") { _, (id) -> withUser(id) { jsonAnswer(mainSettings(it)) } },
