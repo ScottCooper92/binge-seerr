@@ -7,10 +7,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isFocusable
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
@@ -139,14 +137,9 @@ class TvIssuesBoardFocusTest {
 
     private fun seeAllTile() = composeTestRule.onNode(hasContentDescription(string(R.string.tv_see_all)) and isFocusable())
 
-    private fun pressRight() = press(Key.DirectionRight)
+    private fun pressRight() = composeTestRule.pressOnRoot(Key.DirectionRight)
 
-    private fun pressOk() = press(Key.DirectionCenter)
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
+    private fun pressOk() = composeTestRule.pressOnRoot(Key.DirectionCenter)
 
     private fun issue(
         id: Int,
