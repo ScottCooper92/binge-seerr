@@ -15,8 +15,8 @@ import com.binge.designsystem.tv.component.TvPosterCell
 import com.binge.designsystem.tv.focus.TvOverlayArrivalFocusEffect
 import com.binge.designsystem.tv.template.TvFilterGridCopy
 import com.binge.designsystem.tv.template.TvFilterGridPage
-import com.binge.designsystem.tv.template.TvFilterSeed
 import com.binge.designsystem.tv.template.TvFilterPaneCopy
+import com.binge.designsystem.tv.template.TvFilterSeed
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
