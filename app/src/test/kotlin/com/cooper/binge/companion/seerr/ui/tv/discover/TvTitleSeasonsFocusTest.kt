@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /**
- * A show's Seasons tab, open: each season's pill says where the server holds it beside its episode count, and a read that failed stands in
+ * A show's Seasons tab, open: the selected season's pill says where the server holds it beside its episode count, and a read that failed stands in
  * the tab with a Try again that asks for the season again.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -50,11 +50,10 @@ class TvTitleSeasonsFocusTest {
     }
 
     @Test
-    fun eachSeasonSaysWhereTheServerHoldsIt() {
+    fun theSelectedSeasonSaysWhereTheServerHoldsIt() {
         setPage()
 
         assertTrue(composeTestRule.onAllNodes(hasText("episodes · Available", substring = true)).fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeTestRule.onAllNodes(hasText("episodes · Requested", substring = true)).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
