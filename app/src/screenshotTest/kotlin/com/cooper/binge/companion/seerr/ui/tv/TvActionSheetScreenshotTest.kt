@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import com.android.tools.screenshot.PreviewTest
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetConfirm
@@ -81,7 +80,7 @@ private fun ConfirmFrame(cancelFocused: Boolean) =
             confirmLabel = "Remove",
             onConfirm = {},
             onCancel = {},
-            entryFocus = FocusRequester(),
+            entryFocus = null,
             cancelInitiallyFocused = cancelFocused,
         )
     }

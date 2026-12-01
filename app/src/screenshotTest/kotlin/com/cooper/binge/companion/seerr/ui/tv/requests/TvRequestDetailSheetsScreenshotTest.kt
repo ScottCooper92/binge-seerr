@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.android.tools.screenshot.PreviewTest
@@ -30,6 +29,7 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestEditorControls
 import com.cooper.binge.companion.seerr.ui.requests.refusedEditState
 import com.cooper.binge.companion.seerr.ui.requests.seasonListRow
 import com.cooper.binge.companion.seerr.ui.requests.tvEditState
+import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -52,7 +52,7 @@ class TvRequestDetailSheetsScreenshotTest {
                         MediaInstance(true, null, null, null, null),
                     ),
                 onSelect = { _, _ -> },
-                entryFocus = FocusRequester(),
+                rows = TvSheetRows.None,
             )
         }
 
@@ -65,7 +65,7 @@ class TvRequestDetailSheetsScreenshotTest {
             TvMarkAsSteps(
                 media = media(MediaInstance(false, SeerrMediaStatusCode.Available, null, null, null)),
                 onSelect = { _, _ -> },
-                entryFocus = FocusRequester(),
+                rows = TvSheetRows.None,
             )
         }
 
@@ -78,7 +78,7 @@ class TvRequestDetailSheetsScreenshotTest {
             TvMarkAsSteps(
                 media = media(MediaInstance(false, SeerrMediaStatusCode.Available, null, null, null)),
                 onSelect = { _, _ -> },
-                entryFocus = FocusRequester(),
+                rows = TvSheetRows.None,
                 status = SaveStatus.Saving,
                 initialPick = MediaStatusChoice.Processing,
             )
@@ -93,7 +93,7 @@ class TvRequestDetailSheetsScreenshotTest {
             TvMarkAsSteps(
                 media = media(MediaInstance(false, SeerrMediaStatusCode.Available, null, null, null)),
                 onSelect = { _, _ -> },
-                entryFocus = FocusRequester(),
+                rows = TvSheetRows.None,
                 status = SaveStatus.Failed,
             )
         }
@@ -109,7 +109,7 @@ class TvRequestDetailSheetsScreenshotTest {
                 edit = tvEditState(),
                 controls = NoEditorControls,
                 onClosed = {},
-                entryFocus = FocusRequester(),
+                rows = TvSheetRows.None,
             )
         }
 
@@ -124,7 +124,7 @@ class TvRequestDetailSheetsScreenshotTest {
                 edit = refusedEditState(),
                 controls = NoEditorControls,
                 onClosed = {},
-                entryFocus = FocusRequester(),
+                rows = TvSheetRows.None,
             )
         }
 
@@ -139,7 +139,7 @@ class TvRequestDetailSheetsScreenshotTest {
                 edit = tvEditState(),
                 controls = NoEditorControls,
                 onClosed = {},
-                entryFocus = FocusRequester(),
+                rows = TvSheetRows.None,
                 initialStep = EditStep.Server,
             )
         }
@@ -155,7 +155,7 @@ class TvRequestDetailSheetsScreenshotTest {
                 serverName = "Jellyseerr",
                 title = "Heat",
                 is4k = false,
-                entryFocus = FocusRequester(),
+                rows = TvSheetRows.None,
             )
         }
 
@@ -170,7 +170,7 @@ class TvRequestDetailSheetsScreenshotTest {
                 serverName = "Jellyseerr",
                 title = "The Lord of the Rings: The Rings of Power, Extended Edition with Every Commentary Track",
                 is4k = true,
-                entryFocus = FocusRequester(),
+                rows = TvSheetRows.None,
             )
         }
 

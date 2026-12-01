@@ -4,7 +4,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -36,6 +35,7 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestActions
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
 import com.cooper.binge.companion.seerr.ui.requests.labelRes
+import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvReportOnPhoneStep
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailScreen
@@ -241,7 +241,6 @@ class TvRequestDetailSheetsTest {
         val title =
             "The Lord of the Rings: The Rings of Power, Extended Edition with Every Commentary Track and Behind the Scenes " +
                 "Featurettes ".repeat(LONG_REPEAT)
-        val entryFocus = FocusRequester()
         composeTestRule.setContent {
             BingeTvTheme {
                 // The side sheet's width, so the title has more than two lines to fill.
@@ -251,7 +250,7 @@ class TvRequestDetailSheetsTest {
                         serverName = SERVER_NAME,
                         title = title,
                         is4k = true,
-                        entryFocus = entryFocus,
+                        rows = TvSheetRows.None,
                     )
                 }
             }

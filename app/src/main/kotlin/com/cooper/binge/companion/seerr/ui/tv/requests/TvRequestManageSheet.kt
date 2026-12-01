@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
@@ -17,6 +15,8 @@ import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.requests.RequestItem
+import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
+import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 
 /** Manage's own page, the stack's root. The pages it opens are named for their [DetailSheet]. */
 internal const val MANAGE_PAGE_ROOT = "manage"
@@ -34,7 +34,7 @@ internal fun TvRequestManageSheet(
     actions: TvRequestDetailActions,
     onOpenPage: (DetailSheet) -> Unit,
     closer: TvOverlayCloser,
-    page: @Composable ColumnScope.(step: DetailSheet, entryFocus: FocusRequester, pop: () -> Unit) -> Unit,
+    page: @Composable ColumnScope.(step: DetailSheet, rows: TvSheetRows, pop: () -> Unit) -> Unit,
 ) {
     val onDismiss = closer::close
     var confirming by rememberSaveable { mutableStateOf<DetailSheet?>(null) }
@@ -56,8 +56,7 @@ internal fun TvRequestManageSheet(
                 }
             }
         } else {
-            val entryFocus = remember { FocusRequester() }
-            page(step, entryFocus, nav::pop)
+            page(step, nav.toSheetRows(), nav::pop)
         }
     }
     confirming?.let { step ->
