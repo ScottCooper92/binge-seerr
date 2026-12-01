@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
@@ -130,8 +131,9 @@ class TvTitlePageFocusTest {
 
         composeTestRule.onNode(hasText(NOTICE, substring = true)).assertExists()
         composeTestRule.onNode(hasText(STATE_LABEL)).assertIsFocused()
+        val tryAgain = string(UiR.string.action_try_again)
         press(Key.DirectionRight)
-        composeTestRule.onNode(hasText(string(UiR.string.action_try_again))).assertIsFocused()
+        composeTestRule.onNode(hasText(tryAgain).or(hasContentDescription(tryAgain))).assertIsFocused()
         press(Key.DirectionCenter)
 
         assertEquals(1, retries)
