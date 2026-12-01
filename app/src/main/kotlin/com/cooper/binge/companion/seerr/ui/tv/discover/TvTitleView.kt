@@ -53,6 +53,11 @@ internal class TvStatusAction(
     val label: String,
 )
 
+/** The watchlist toggle, where the server offers one: whether the title is on the list now. */
+internal class TvWatchlistAction(
+    val onList: Boolean,
+)
+
 /** A show's seasons as the Seasons tab draws them: the pills, the selected one, the episodes read so far, and a failed read. */
 internal class TvSeasonsView(
     val seasons: List<TvDetailSeason>,
@@ -81,6 +86,9 @@ internal class TvTitleView(
     val seasons: TvSeasonsView? = null,
     val status: TvStatusAction? = null,
     val collection: TvCollectionView? = null,
+    val watchlist: TvWatchlistAction? = null,
+    /** Whether Block is offered: the account may manage the blocklist and the server holds nothing of the title. */
+    val canBlock: Boolean = false,
 )
 
 /** The film as the page draws it. A status the server holds of the title leads the meta line, since the page has no mark for one. */
@@ -106,6 +114,8 @@ internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
         similar = extras.similarTitles(),
         request = request,
         status = statusAction(request, actions.primary.state, movie.canRequest),
+        watchlist = TvWatchlistAction(movie.onWatchlist).takeIf { movie.mayWatchlist },
+        canBlock = actions.canBlock,
         collection = movie.collection?.takeIf { collectionParts.isNotEmpty() }?.let { TvCollectionView(it.id, it.name, collectionParts) },
     )
 }
@@ -131,6 +141,8 @@ internal fun SeriesPageUiState.Ready.toTvView(): TvTitleView {
         request = request,
         seasons = seasonsView(),
         status = statusAction(request, actions.primary.state, series.canRequest),
+        watchlist = TvWatchlistAction(series.onWatchlist).takeIf { series.mayWatchlist },
+        canBlock = actions.canBlock,
     )
 }
 

@@ -69,6 +69,14 @@ private fun TvMovieEntry(
                         failure = null
                         viewModel.blocklist(BlocklistStep.Unblock)
                     },
+                    onWatchlist = {
+                        failure = null
+                        viewModel.toggleWatchlist()
+                    },
+                    onBlock = {
+                        failure = null
+                        viewModel.blocklist(BlocklistStep.Block)
+                    },
                 )
             TvTitlePage(
                 view = current.toTvView(),
@@ -79,6 +87,11 @@ private fun TvMovieEntry(
                         onOpenPerson = onOpenPerson,
                         onStatus = viewModel::onPrimary,
                         onOpenCollection = onOpenCollection,
+                        onToggleWatchlist = {
+                            failure = null
+                            viewModel.toggleWatchlist()
+                        },
+                        onBlock = { viewModel.blocklist(BlocklistStep.Ask) },
                     ),
                 actionsFocus = actionsFocus,
                 notice = notice,
@@ -88,7 +101,7 @@ private fun TvMovieEntry(
     }
 }
 
-/** The sheets a film's page opens: where it stands, and its request. Each hands focus back to the primary as it closes. */
+/** The sheets a film's page opens: where it stands, its request and Block's confirm. The first two hand focus back to the primary as they close. */
 @Composable
 private fun TvMovieSheets(
     current: TitlePageUiState.Ready,
@@ -96,6 +109,13 @@ private fun TvMovieSheets(
     actionsFocus: FocusRequester,
 ) {
     val movie = current.movie
+    if (current.blockConfirmOpen) {
+        TvBlockConfirm(
+            title = movie.title,
+            onBlock = { viewModel.blocklist(BlocklistStep.Block) },
+            onCancel = { viewModel.blocklist(BlocklistStep.Cancel) },
+        )
+    }
     if (current.statusSheetOpen || current.manageSheetOpen) {
         TvStatusOverlay(
             facts =
@@ -160,6 +180,14 @@ private fun TvSeriesEntry(
                         failure = null
                         viewModel.blocklist(BlocklistStep.Unblock)
                     },
+                    onWatchlist = {
+                        failure = null
+                        viewModel.toggleWatchlist()
+                    },
+                    onBlock = {
+                        failure = null
+                        viewModel.blocklist(BlocklistStep.Block)
+                    },
                 )
             TvTitlePage(
                 view = current.toTvView(),
@@ -171,6 +199,11 @@ private fun TvSeriesEntry(
                         onSelectSeason = viewModel::selectSeason,
                         onRetryEpisodes = viewModel::retryEpisodes,
                         onStatus = viewModel::onPrimary,
+                        onToggleWatchlist = {
+                            failure = null
+                            viewModel.toggleWatchlist()
+                        },
+                        onBlock = { viewModel.blocklist(BlocklistStep.Ask) },
                     ),
                 actionsFocus = actionsFocus,
                 notice = notice,
@@ -180,7 +213,7 @@ private fun TvSeriesEntry(
     }
 }
 
-/** The sheets a show's page opens: where it stands, and its request. Each hands focus back to the primary as it closes. */
+/** The sheets a show's page opens: where it stands, its request and Block's confirm. The first two hand focus back to the primary as they close. */
 @Composable
 private fun TvSeriesSheets(
     current: SeriesPageUiState.Ready,
@@ -188,6 +221,13 @@ private fun TvSeriesSheets(
     actionsFocus: FocusRequester,
 ) {
     val series = current.series
+    if (current.blockConfirmOpen) {
+        TvBlockConfirm(
+            title = series.name,
+            onBlock = { viewModel.blocklist(BlocklistStep.Block) },
+            onCancel = { viewModel.blocklist(BlocklistStep.Cancel) },
+        )
+    }
     if (current.statusSheetOpen || current.manageSheetOpen) {
         TvStatusOverlay(
             facts =
