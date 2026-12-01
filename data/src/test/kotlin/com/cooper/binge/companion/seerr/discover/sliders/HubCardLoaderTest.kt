@@ -35,9 +35,11 @@ class HubCardLoaderTest {
         private val results: List<TitleResult>,
         private val supported: Boolean = true,
         private val names: Map<Int, String>? = emptyMap(),
+        private val totalPages: Int = 1,
     ) : TitleListRepository {
         var loaded: TitleSource? = null
         var nameReads = 0
+        val pagesAsked = mutableListOf<Int>()
 
         override suspend fun genreNames(kind: TitleKind): Map<Int, String> {
             nameReads++
@@ -51,7 +53,8 @@ class HubCardLoaderTest {
             page: Int,
         ): TitlePage {
             loaded = source
-            return TitlePage(results, 1, 1)
+            pagesAsked += page
+            return TitlePage(results, page, totalPages)
         }
 
         override suspend fun genres(kind: TitleKind): List<GenreTile> = emptyList()
@@ -103,6 +106,61 @@ class HubCardLoaderTest {
             assertEquals(listOf(1), cards.map { it.tmdbId })
             assertEquals(emptyList<String>(), cards.single().genres)
         }
+
+    private fun movies(count: Int) = List(count) { result(TitleKind.Movie, it + 1) }
+
+    @Test
+    fun `a row with a grid keeps ten titles for the page and a row without one keeps the whole page`() =
+        runTest {
+            val titles = FakeTitles(movies(20))
+            val loader = HubCardLoader(titles, FakeMedia())
+
+            assertEquals(10, loader.load(HubRow.Popular(1, null, HubTab.Movies)).size)
+            assertEquals(20, loader.load(HubRow.Search(2, null, HubTab.Movies, "alien")).size)
+        }
+
+    @Test
+    fun `a page of a row says whether its list goes on`() =
+        runTest {
+            val row = HubRow.Search(1, null, HubTab.Movies, "alien")
+            val loader = HubCardLoader(FakeTitles(movies(3), totalPages = 2), FakeMedia())
+
+            assertTrue(checkNotNull(loader.loadPage(row, 1)).hasMore)
+            assertEquals(false, checkNotNull(loader.loadPage(row, 2)).hasMore)
+        }
+
+    @Test
+    fun `a page asks for the page it was given and keeps only the hub's own kind`() =
+        runTest {
+            val titles =
+                FakeTitles(listOf(result(TitleKind.Movie, 1), result(TitleKind.Series, 2), result(TitleKind.Person, 3)), totalPages = 3)
+
+            val page = HubCardLoader(titles, FakeMedia()).loadPage(HubRow.Search(1, null, HubTab.Movies, "x"), 2)
+
+            assertEquals(listOf(2), titles.pagesAsked)
+            assertEquals(listOf(1), checkNotNull(page).cards.map { it.tmdbId })
+        }
+
+    @Test
+    fun `a row with no list, or one the server cannot serve, has no page`() =
+        runTest {
+            assertEquals(null, HubCardLoader(FakeTitles(movies(3)), FakeMedia()).loadPage(HubRow.Genres(1, null, HubTab.Movies), 1))
+            assertEquals(
+                null,
+                HubCardLoader(FakeTitles(movies(3), supported = false), FakeMedia()).loadPage(HubRow.Trending(1, null, HubTab.Movies), 1),
+            )
+        }
+
+    @Test
+    fun `only a row with a list and no grid pages in place`() {
+        assertTrue(HubRow.Search(1, null, HubTab.Movies, "x").pagesInPlace())
+        assertTrue(HubRow.Keywords(2, null, HubTab.Movies, listOf(1, 2)).pagesInPlace())
+        assertTrue(HubRow.Streaming(3, null, HubTab.Movies, "GB", listOf(8, 9)).pagesInPlace())
+        assertEquals(false, HubRow.Popular(4, null, HubTab.Movies).pagesInPlace())
+        assertEquals(false, HubRow.Keywords(5, null, HubTab.Movies, listOf(1)).pagesInPlace())
+        assertEquals(false, HubRow.RecentlyAdded(6, null, HubTab.Movies).pagesInPlace())
+        assertEquals(false, HubRow.Genres(7, null, HubTab.Movies).pagesInPlace())
+    }
 
     private class FakeMedia(
         val added: List<SeerrRequestMediaDto> = emptyList(),

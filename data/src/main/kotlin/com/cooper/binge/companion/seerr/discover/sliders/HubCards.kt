@@ -83,6 +83,18 @@ interface HubMediaSource {
     ): HydratedTitle?
 }
 
+/** One page of a row's cards, and whether the row's list goes on past it. */
+data class HubCardPage(
+    val cards: List<HubCard>,
+    val hasMore: Boolean,
+)
+
+/**
+ * Whether a row's list goes on in place. It has a list to page (a source) and no grid to open ([seeAll]), so its titles past the first page
+ * are reached only by paging; a row with a grid keeps its few titles and ends in See all, and the rest is the grid's.
+ */
+fun HubRow.pagesInPlace(): Boolean = toSource() != null && seeAll() == null
+
 /** Loads the cards of one [HubRow]. A row that is not a list of cards (a tile row) has no cards here. */
 class HubCardLoader(
     private val titles: TitleListRepository,
@@ -90,10 +102,28 @@ class HubCardLoader(
 ) {
     private val genres = ConcurrentHashMap<Pair<TitleKind, String>, Map<Int, String>>()
 
+    /**
+     * Page [page] of a row's list as cards, of the hub's own kind, or null for a row with no list or one the server cannot serve. The
+     * whole page is kept, not the few a row shows at rest: a row that pages in place must not skip the titles after them.
+     */
+    suspend fun loadPage(
+        row: HubRow,
+        page: Int,
+    ): HubCardPage? {
+        val tab = row.cardTab() ?: return null
+        val source = row.toSource()?.takeIf { titles.supports(it) } ?: return null
+        val loaded = titles.load(source, page)
+        val serverUrl = media.serverUrl()
+        val names = genreNames(tab.titleKind())
+        val cards = loaded.results.filter { it.kind == tab.titleKind() }.map { it.toCard(serverUrl, names) }
+        return HubCardPage(cards, hasMore = page < loaded.totalPages)
+    }
+
     suspend fun load(row: HubRow): List<HubCard> {
         val tab = row.cardTab() ?: return emptyList()
         val source = row.toSource()
         return when {
+            row.pagesInPlace() -> loadPage(row, 1)?.cards.orEmpty()
             source != null ->
                 if (titles.supports(source)) {
                     val serverUrl = media.serverUrl()
