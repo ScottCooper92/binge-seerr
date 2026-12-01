@@ -197,6 +197,26 @@ class BlocklistViewModelTest {
             assertTrue(vm.awaitReady { it.canManage }.canManage)
         }
 
+    /**
+     * With no connection left to read, the chip counts' probes failed outside `attempt` and the exception escaped the view
+     * model's sharing coroutine as uncaught, which `runTest` charges to this test or the next (#2885).
+     */
+    @Test
+    fun `counts read after the connection is gone leave the chips bare`() =
+        runTest {
+            val connection = seerr.connection(this)
+            val vm = BlocklistViewModel(connection, TitleCache(FakeTitleDao()), mainDispatcherRule.dispatcher, cache, analytics)
+            viewModels.put(vm.hashCode().toString(), vm)
+            backgroundScope.launch { vm.uiState.collect {} }
+            vm.setScreenVisible(true)
+            vm.awaitReady { it.counts?.all != null }
+
+            connection.disconnect()
+            vm.setScreenVisible(true)
+
+            assertNull(vm.awaitReady { it.counts?.all == null }.counts?.all)
+        }
+
     /** A browser re-entered after being left opens on the last scope and chip counts, not a spinner, even before its reads answer. */
     @Test
     fun `a re-entered browser opens on the last result for the same server`() =

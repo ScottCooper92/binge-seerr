@@ -343,9 +343,9 @@ class BlocklistViewModel
 
         private suspend fun fetchCounts(path: String): BlocklistCounts =
             coroutineScope {
-                val api = connection.api()
-
-                suspend fun probe(filter: BlocklistFilter): Int? = attempt { api.blocklistCount(path, filter) }.getOrNull()
+                // Inside `attempt`: with no connection to read, `api()` throws, and out here that escaped the sharing coroutine as uncaught.
+                suspend fun probe(filter: BlocklistFilter): Int? =
+                    attempt { connection.api().blocklistCount(path, filter) }.getOrNull()
                 val all = async { probe(BlocklistFilter.All) }
                 val manual = async { probe(BlocklistFilter.Manual) }
                 val tagged = async { probe(BlocklistFilter.Tagged) }
