@@ -50,19 +50,22 @@ class TvTitleViewTest {
 
     private fun string(id: Int): String = ApplicationProvider.getApplicationContext<android.app.Application>().getString(id)
 
-    private fun movieView(state: TitlePageUiState.Ready): TvTitleView {
-        lateinit var view: TvTitleView
-        rule.setContent { view = state.toTvView() }
+    /** Every state, composed once in one setContent: a test rule takes content only once. */
+    private fun movieViews(vararg states: TitlePageUiState.Ready): List<TvTitleView> {
+        var views = emptyList<TvTitleView>()
+        rule.setContent { views = states.map { it.toTvView() } }
         rule.waitForIdle()
-        return view
+        return views
     }
 
-    private fun seriesView(state: SeriesPageUiState.Ready): TvTitleView {
-        lateinit var view: TvTitleView
-        rule.setContent { view = state.toTvView() }
+    private fun seriesViews(vararg states: SeriesPageUiState.Ready): List<TvTitleView> {
+        var views = emptyList<TvTitleView>()
+        rule.setContent { views = states.map { it.toTvView() } }
         rule.waitForIdle()
-        return view
+        return views
     }
+
+    private fun movieView(state: TitlePageUiState.Ready) = movieViews(state).single()
 
     private fun ratingRow(view: TvTitleView) = view.info.firstOrNull { it.label == string(DiscoverR.string.title_page_stat_rating) }
 
@@ -102,19 +105,22 @@ class TvTitleViewTest {
 
     @Test
     fun aShowAsksTheSameWayAndSaysSoWhenTheAccountMayNot() {
-        val asks = seriesView(SeriesPageUiState.Ready(seriesFixture()))
+        val (asks, barred) =
+            seriesViews(SeriesPageUiState.Ready(seriesFixture()), SeriesPageUiState.Ready(seriesFixture().copy(canRequest = false)))
         assertEquals(string(DiscoverR.string.request_sheet_submit), asks.request?.label)
-        val barred = seriesView(SeriesPageUiState.Ready(seriesFixture().copy(canRequest = false)))
         assertNull(barred.request)
         assertEquals(string(DiscoverR.string.title_page_cannot_request), barred.status?.label)
     }
 
     @Test
     fun theRatingRowListsEveryScoreTheServerGaveAndNoneItDidNot() {
-        val all = movieView(TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(CRITICS, AUDIENCE, IMDB))))
-        val some = movieView(TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(null, AUDIENCE, null))))
-        val none = movieView(TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(null, null, null))))
-        val absent = movieView(TitlePageUiState.Ready(movieFixture(), extras(ratings = null)))
+        val (all, some, none, absent) =
+            movieViews(
+                TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(CRITICS, AUDIENCE, IMDB))),
+                TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(null, AUDIENCE, null))),
+                TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(null, null, null))),
+                TitlePageUiState.Ready(movieFixture(), extras(ratings = null)),
+            )
         assertEquals(3, scoreCount(ratingRow(all)!!))
         assertEquals(1, scoreCount(ratingRow(some)!!))
         assertNull(ratingRow(none))
@@ -123,7 +129,7 @@ class TvTitleViewTest {
 
     @Test
     fun theRatingRowComesAfterTheServersFactsOnAShowToo() {
-        val view = seriesView(SeriesPageUiState.Ready(seriesFixture(), extras(TitleRatings(CRITICS, null, IMDB))))
+        val view = seriesViews(SeriesPageUiState.Ready(seriesFixture(), extras(TitleRatings(CRITICS, null, IMDB)))).single()
         assertEquals(string(DiscoverR.string.title_page_stat_rating), view.info.last().label)
         assertEquals(2, scoreCount(view.info.last()))
     }
