@@ -49,6 +49,8 @@ internal fun tvAccountMenu(
     onOpenAccount: (() -> Unit)? = null,
     whileOpen: @Composable () -> Unit = {},
     initiallyOpen: Boolean = false,
+    initiallyFocusedRowKey: Any? = null,
+    initiallyConfirmingRowKey: Any? = null,
 ): TvTopBarAccount {
     val separator = stringResource(UiR.string.hub_meta_separator)
     val origin = accountItem(detail)?.origin
@@ -96,12 +98,14 @@ internal fun tvAccountMenu(
             AccountMenuLines(detail = detail, accountFailed = accountFailed)
         },
         initiallyOpen = initiallyOpen,
+        initiallyFocusedRowKey = initiallyFocusedRowKey,
+        initiallyConfirmingRowKey = initiallyConfirmingRowKey,
     )
 }
 
 private const val ACCOUNT_KEY = "account"
 private const val RETRY_KEY = "retry"
-private const val SIGN_OUT_KEY = "sign-out"
+internal const val SIGN_OUT_KEY = "sign-out"
 
 /** The tag on the menu's lines, which a test measures to see that they hold their height while the quota loads. */
 internal const val ACCOUNT_MENU_LINES_TAG = "account-menu-lines"

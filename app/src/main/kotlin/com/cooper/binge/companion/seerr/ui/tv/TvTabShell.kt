@@ -56,7 +56,8 @@ internal enum class TvTab(
 /**
  * Who is signed in, for the avatar at the bar's start and the menu that opens from it. [detail] is the line under the name; [extraContent]
  * sits under the header (the quota, say) and is composed only while the menu is open; [rows] are the menu's actions. [demo] says so
- * beside the name. [initiallyOpen] draws the menu open until focus first reaches it, for a screenshot.
+ * beside the name. [initiallyOpen] draws the menu open until focus first reaches it, for a screenshot, and [initiallyFocusedRowKey] and
+ * [initiallyConfirmingRowKey] draw one row focused, or one row's confirm over the menu, the same way.
  */
 internal class TvTopBarAccount(
     val name: String,
@@ -66,6 +67,8 @@ internal class TvTopBarAccount(
     val rows: List<TvAccountMenuRow> = emptyList(),
     val extraContent: (@Composable ColumnScope.() -> Unit)? = null,
     val initiallyOpen: Boolean = false,
+    val initiallyFocusedRowKey: Any? = null,
+    val initiallyConfirmingRowKey: Any? = null,
 )
 
 private const val ACCOUNT_KEY = "account"
@@ -159,6 +162,8 @@ internal fun TvTabShell(
             accountTag = demoTag,
             accountExtraContent = accountExtra,
             accountInitiallyOpen = account.initiallyOpen,
+            accountInitiallyFocusedRowKey = account.initiallyFocusedRowKey,
+            accountInitiallyConfirmingRowKey = account.initiallyConfirmingRowKey,
             pendingKeys = pendingTabs,
             gearReturnEpoch = gearReturn,
             contentBehindBar = tab.behindBar,
