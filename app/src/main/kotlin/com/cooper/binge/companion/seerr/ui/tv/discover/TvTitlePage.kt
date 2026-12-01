@@ -130,7 +130,11 @@ internal fun TvTitlePage(
 }
 
 /** A retry clears its own notice and the button leaves the row with it, so focus steps Left to the primary first rather than being lost. */
-private fun retryFromHere(focusManager: FocusManager, hasPrimary: Boolean, notice: TvPageNotice) {
+private fun retryFromHere(
+    focusManager: FocusManager,
+    hasPrimary: Boolean,
+    notice: TvPageNotice,
+) {
     if (hasPrimary) focusManager.moveFocus(FocusDirection.Left)
     notice.onRetry()
 }
