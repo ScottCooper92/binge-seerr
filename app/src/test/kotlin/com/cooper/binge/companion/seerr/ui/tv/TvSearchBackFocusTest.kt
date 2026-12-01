@@ -35,7 +35,10 @@ import org.robolectric.annotation.Config
 
 private const val RESULT_COUNT = 24
 
-private fun result(id: Int, kind: TitleKind = TitleKind.Movie) = TitleResult(kind, id, "Result $id", "2024", null, null, null, null, TitleAvailability.None, null)
+private fun result(
+    id: Int,
+    kind: TitleKind = TitleKind.Movie,
+) = TitleResult(kind, id, "Result $id", "2024", null, null, null, null, TitleAvailability.None, null)
 
 private fun readyResults(firstKind: TitleKind = TitleKind.Movie): TitleSearchUiState.Ready {
     val all = (1..RESULT_COUNT).map { result(it, if (it == 1) firstKind else TitleKind.Movie) }
