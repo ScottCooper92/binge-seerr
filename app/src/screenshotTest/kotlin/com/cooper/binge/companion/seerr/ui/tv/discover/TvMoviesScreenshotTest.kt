@@ -2,7 +2,9 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
+import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
+import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -20,13 +22,21 @@ class TvMoviesScreenshotTest {
     private fun Hub(
         state: DiscoverHubUiState,
         focusedRow: String? = null,
+        taglines: Map<Int, String> = emptyMap(),
     ) {
         PreviewTabShell(
             account = TvTopBarAccount(name = "Scott Cooper", avatarUrl = null),
             tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests, TvTab.Issues),
             tab = TvTab.Movies,
         ) {
-            TvDiscoverHub(tab = HubTab.Movies, state = state, onRetry = {}, onOpenTitle = {}, initialFocusedKey = focusedRow)
+            TvDiscoverHub(
+                tab = HubTab.Movies,
+                state = state,
+                onRetry = {},
+                onOpenTitle = {},
+                initialFocusedKey = focusedRow,
+                initialTaglines = taglines,
+            )
         }
     }
 
@@ -51,6 +61,26 @@ class TvMoviesScreenshotTest {
     fun RowFocusedLargeText() = Hub(readyState(), focusedRow = "slider-1")
 
     /** Every title has only its name: no year, score, synopsis, genres or backdrop, and the hero has no genres, score or rank. */
+    private fun richHero() =
+        hero(availability = TitleAvailability.Pending, ratings = TitleRatings(criticsPercent = 94, audiencePercent = 88, imdbScore = 8.2))
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun HeroWithStatusScoresAndTagline() =
+        Hub(readyState(hero = listOf(richHero())), taglines = mapOf(HERO_ID to "A new day, and a very old problem."))
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun HeroWithStatusScoresAndTaglineLargeText() =
+        Hub(readyState(hero = listOf(richHero())), taglines = mapOf(HERO_ID to "A new day, and a very old problem."))
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun HeroWithStatusOnly() = Hub(readyState(hero = listOf(hero(availability = TitleAvailability.Available))))
+
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable

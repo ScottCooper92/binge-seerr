@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +56,7 @@ internal fun TvDiscoverHub(
     onOpenTile: (HubRow, HubTile) -> Unit = { _, _ -> },
     loadExtras: LoadHubExtras = NoHubExtras,
     initialFocusedKey: String? = null,
+    initialTaglines: Map<Int, String> = emptyMap(),
 ) {
     // Whether focus is anywhere in the page, read while it is still on the node a state change swaps, so the plate the state resolves
     // to takes focus only from a user who was already there.
@@ -70,6 +72,10 @@ internal fun TvDiscoverHub(
             else -> {
                 val ready = state as? DiscoverHubUiState.Ready
                 val rows = tvHubRows(tab, ready)
+                val heroes = ready?.hero.orEmpty()
+                // A tagline arrives with the hero's own extras, after the first frame; the hero keeps its height, as the line takes one from the synopsis.
+                val taglines = remember { mutableStateMapOf<Int, String>().apply { putAll(initialTaglines) } }
+                val heroItems = heroes.toHeroItems().map { it.copy(tagline = taglines[it.id]) }
                 TvExpandingRowsHub(
                     rows = rows,
                     item = TvHubTitle::toHubItem,
@@ -81,8 +87,8 @@ internal fun TvDiscoverHub(
                         }
                     },
                     titleExtras = { title -> (title as? TvHubTitle.Card)?.card?.let { loadExtras.forTitle(it.kind, it.tmdbId, it.year) } },
-                    heroExtras = { hero -> loadExtras.forTitle(tab.titleKind(), hero.id, hero.year) },
-                    heroItems = ready?.hero.orEmpty().toHeroItems(),
+                    heroExtras = { hero -> loadExtras.forTitle(tab.titleKind(), hero.id, hero.year) { taglines[hero.id] = it } },
+                    heroItems = heroItems,
                     loading = ready == null,
                     takeFocusOnEntry = holdsFocus,
                     initialFocusedKey = initialFocusedKey,
