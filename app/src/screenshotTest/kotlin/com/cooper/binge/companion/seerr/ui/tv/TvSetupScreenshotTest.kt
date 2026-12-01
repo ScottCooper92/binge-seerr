@@ -7,12 +7,13 @@ import com.cooper.binge.companion.seerr.preview.SeerrTvSpanishScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.ui.HAND_OFF_CODE
 import com.cooper.binge.companion.seerr.ui.PREVIEW_API_KEY
+import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupNotice
-import com.cooper.binge.companion.seerr.ui.SetupUiState
 import com.cooper.binge.companion.seerr.ui.SignInForm
-import com.cooper.binge.companion.seerr.ui.previewNotSetUp
+import com.cooper.binge.companion.seerr.ui.previewSetupServer
+import com.cooper.homelab.core.presentation.connect.ConnectState
 
 /**
  * The television setup's arms past the empty address step, which `TvSetupAddressStepScreenshotTest`
@@ -25,36 +26,35 @@ class TvSetupScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun addressDemoOfferedOnCodePage() =
-        TvSetupScreen(state = setupAddress().copy(canTryDemo = true), actions = NoSetupActions, offerHandOff = true)
+    fun addressDemoOfferedOnCodePage() = TvSetupScreen(ui = setupAddress(canTryDemo = true), actions = NoSetupActions, offerHandOff = true)
 
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun addressDemoOfferedOnTypedForm() = TvSetupScreen(state = setupAddress().copy(canTryDemo = true), actions = NoSetupActions)
+    fun addressDemoOfferedOnTypedForm() = TvSetupScreen(ui = setupAddress(canTryDemo = true), actions = NoSetupActions)
 
     @PreviewTest
     @SeerrTvSpanishScreenPreviews
     @Composable
-    fun addressDemoOfferedOnTypedFormSpanish() = TvSetupScreen(state = setupAddress().copy(canTryDemo = true), actions = NoSetupActions)
+    fun addressDemoOfferedOnTypedFormSpanish() = TvSetupScreen(ui = setupAddress(canTryDemo = true), actions = NoSetupActions)
 
     /** A server that has not finished its first-run setup: the message in place of the tabs, with Check again focused (#1982). */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun notSetUp() = TvSetupScreen(state = previewNotSetUp(), actions = NoSetupActions)
+    fun notSetUp() = TvSetupScreen(ui = setupNotSetUp(previewSetupServer().copy(setUp = false)), actions = NoSetupActions)
 
     @PreviewTest
     @SeerrTvSpanishScreenPreviews
     @Composable
-    fun notSetUpSpanish() = TvSetupScreen(state = previewNotSetUp(), actions = NoSetupActions)
+    fun notSetUpSpanish() = TvSetupScreen(ui = setupNotSetUp(previewSetupServer().copy(setUp = false)), actions = NoSetupActions)
 
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
     fun addressTyped() =
         TvSetupScreen(
-            state = setupAddress(serverUrl = "http://seerr.lan:5055"),
+            ui = setupAddress(serverUrl = "http://seerr.lan:5055"),
             actions = NoSetupActions,
             initialFocus = TvSetupFocus.Continue,
         )
@@ -64,7 +64,7 @@ class TvSetupScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun addressInsecure() =
-        TvSetupScreen(state = setupAddress(serverUrl = "http://seerr.example.com", insecure = true), actions = NoSetupActions)
+        TvSetupScreen(ui = setupAddress(serverUrl = "http://seerr.example.com", insecure = true), actions = NoSetupActions)
 
     /**
      * #907: an address a phone sent that waits on the opt-in. The page is the typed form, landed on the opt-in, and the
@@ -75,7 +75,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun addressFromPhoneAwaitingOptIn() =
         TvSetupScreen(
-            state = setupAddress(serverUrl = "http://seerr.example.com", insecure = true).copy(received = true),
+            ui = setupAddress(serverUrl = "http://seerr.example.com", insecure = true).copy(received = true),
             actions = NoSetupActions,
             offerHandOff = true,
         )
@@ -86,7 +86,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun addressFromPhoneAwaitingConfirm() =
         TvSetupScreen(
-            state = setupAddress(serverUrl = "http://192.168.1.10:5055").copy(received = true),
+            ui = setupAddress(serverUrl = "http://192.168.1.10:5055").copy(received = true),
             actions = NoSetupActions,
             offerHandOff = true,
         )
@@ -97,7 +97,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun addressFromPhoneAwaitingOptInSpanish() =
         TvSetupScreen(
-            state = setupAddress(serverUrl = "http://seerr.example.com", insecure = true).copy(received = true),
+            ui = setupAddress(serverUrl = "http://seerr.example.com", insecure = true).copy(received = true),
             actions = NoSetupActions,
             offerHandOff = true,
         )
@@ -108,7 +108,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun addressInsecureAllowed() =
         TvSetupScreen(
-            state = setupAddress(serverUrl = "http://seerr.example.com", insecure = true).copy(cleartextAllowed = true),
+            ui = setupAddress(serverUrl = "http://seerr.example.com", insecure = true, cleartextAllowed = true),
             actions = NoSetupActions,
         )
 
@@ -116,30 +116,30 @@ class TvSetupScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun addressNotSeerr() =
-        TvSetupScreen(state = setupAddress(serverUrl = "http://nas.lan:9000", error = SetupError.NotSeerr), actions = NoSetupActions)
+        TvSetupScreen(ui = setupAddress(serverUrl = "http://nas.lan:9000", error = SetupError.NotSeerr), actions = NoSetupActions)
 
     /** An empty field on a TV that knows its own network offers that network as the address's start, as a hint. */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun addressEmptyOnNetwork() = TvSetupScreen(state = setupAddress(), actions = NoSetupActions, lanPrefix = "192.168.86")
+    fun addressEmptyOnNetwork() = TvSetupScreen(ui = setupAddress(), actions = NoSetupActions, lanPrefix = "192.168.86")
 
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
     fun addressInspecting() =
-        TvSetupScreen(state = setupAddress(serverUrl = "http://seerr.lan:5055", isInspecting = true), actions = NoSetupActions)
+        TvSetupScreen(ui = setupAddress(serverUrl = "http://seerr.lan:5055", isInspecting = true), actions = NoSetupActions)
 
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun loading() = TvSetupScreen(state = SetupUiState.Loading, actions = NoSetupActions)
+    fun loading() = TvSetupScreen(ui = SeerrConnectUi(ConnectState.Loading), actions = NoSetupActions)
 
     /** Jellyfin sign-in with the credential field focused. */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun signInJellyfin() = TvSetupScreen(state = setupSignIn(), actions = NoSetupActions, initialFocus = TvSetupFocus.Credential)
+    fun signInJellyfin() = TvSetupScreen(ui = setupSignIn(), actions = NoSetupActions, initialFocus = TvSetupFocus.Credential)
 
     /** A local account on a server that mails resets: Sign in, still dimmed, with Forgot password? beside it (#1037). */
     @PreviewTest
@@ -147,7 +147,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInLocal() =
         TvSetupScreen(
-            state = setupSignIn(form = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com")),
+            ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com")),
             actions = NoSetupActions,
             initialFocus = TvSetupFocus.Credential,
         )
@@ -158,7 +158,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInLocalNoReset() =
         TvSetupScreen(
-            state =
+            ui =
                 setupSignIn(
                     form = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com"),
                     server = SampleSetupServer.copy(canResetPassword = false),
@@ -172,7 +172,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInLocalForgot() =
         TvSetupScreen(
-            state = setupSignIn(form = ForgotForm),
+            ui = setupSignIn(form = ForgotForm),
             actions = NoSetupActions,
         )
 
@@ -182,7 +182,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInLocalForgotSpanish() =
         TvSetupScreen(
-            state = setupSignIn(form = ForgotForm),
+            ui = setupSignIn(form = ForgotForm),
             actions = NoSetupActions,
         )
 
@@ -192,7 +192,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInApiKey() =
         TvSetupScreen(
-            state = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = PREVIEW_API_KEY)),
+            ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = PREVIEW_API_KEY)),
             actions = NoSetupActions,
             initialFocus = TvSetupFocus.Connect,
         )
@@ -202,7 +202,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInRejected() =
         TvSetupScreen(
-            state =
+            ui =
                 setupSignIn(
                     form = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com", password = "hunter2"),
                     error = SetupError.Rejected,
@@ -215,7 +215,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInConnecting() =
         TvSetupScreen(
-            state = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = PREVIEW_API_KEY), isConnecting = true),
+            ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = PREVIEW_API_KEY), isConnecting = true),
             actions = NoSetupActions,
         )
 
@@ -225,7 +225,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInNothingTyped() =
         TvSetupScreen(
-            state = setupSignIn(server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.Plex, SeerrSignInMode.QuickConnect))),
+            ui = setupSignIn(server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.Plex, SeerrSignInMode.QuickConnect))),
             actions = NoSetupActions,
         )
 
@@ -238,7 +238,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun reconnectCode() =
         TvSetupScreen(
-            state = setupSignIn(notice = SetupNotice.SessionRejected).copy(code = HAND_OFF_CODE),
+            ui = setupSignIn(notice = SetupNotice.SessionRejected).copy(code = HAND_OFF_CODE),
             actions = ReconnectActions,
             offerHandOff = true,
         )
@@ -247,7 +247,7 @@ class TvSetupScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun reconnectTyped() = TvSetupScreen(state = setupSignIn(notice = SetupNotice.SessionRejected), actions = ReconnectActions)
+    fun reconnectTyped() = TvSetupScreen(ui = setupSignIn(notice = SetupNotice.SessionRejected), actions = ReconnectActions)
 
     /** An Emby server's sign-in (#1053): the same username and password as Jellyfin, under Emby's own name. */
     @PreviewTest
@@ -255,7 +255,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInEmby() =
         TvSetupScreen(
-            state =
+            ui =
                 setupSignIn(
                     form = SignInForm(mode = SeerrSignInMode.Emby, username = "scott"),
                     server =
@@ -274,7 +274,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun resetEmailSent() =
         TvSetupScreen(
-            state = setupSignIn(form = ForgotForm, notice = SetupNotice.ResetEmailSent).copy(resetCoolingDown = true),
+            ui = setupSignIn(form = ForgotForm, notice = SetupNotice.ResetEmailSent).copy(resetCoolingDown = true),
             actions = NoSetupActions,
         )
 
@@ -284,7 +284,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun resetFailed() =
         TvSetupScreen(
-            state = setupSignIn(form = ForgotForm, error = SetupError.Unreachable),
+            ui = setupSignIn(form = ForgotForm, error = SetupError.Unreachable),
             actions = NoSetupActions,
         )
 }

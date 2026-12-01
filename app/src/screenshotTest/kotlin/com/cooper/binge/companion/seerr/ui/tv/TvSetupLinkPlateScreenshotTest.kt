@@ -21,7 +21,7 @@ class TvSetupLinkPlateScreenshotTest {
     @Composable
     fun quickConnect() =
         TvSetupScreen(
-            state =
+            ui =
                 setupSignIn(
                     form = SignInForm(mode = SeerrSignInMode.QuickConnect),
                     // The server offers the method whose code is showing, so the list marks it as the chosen one.
@@ -40,7 +40,7 @@ class TvSetupLinkPlateScreenshotTest {
     @Composable
     fun plex() =
         TvSetupScreen(
-            state =
+            ui =
                 setupSignIn(
                     form = SignInForm(mode = SeerrSignInMode.Plex),
                     server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.Plex) + SampleSetupServer.modes.drop(1)),

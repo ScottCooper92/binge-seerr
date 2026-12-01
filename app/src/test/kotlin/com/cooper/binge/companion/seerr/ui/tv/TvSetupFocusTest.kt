@@ -29,10 +29,10 @@ import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.binge.companion.seerr.ui.AddressHandOff
 import com.cooper.binge.companion.seerr.ui.LinkFlow
+import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupServer
-import com.cooper.binge.companion.seerr.ui.SetupUiState
 import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.binge.companion.seerr.ui.withField
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
@@ -131,7 +131,7 @@ class TvSetupFocusTest {
     @Test
     fun anAddressFromAPhoneThatNeedsTheOptInFocusesTheOptIn() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
-        setScreen(address("http://example.com:5055").copy(insecure = true, received = true, code = code), offerHandOff = true)
+        setScreen(address("http://example.com:5055", insecure = true).copy(received = true, code = code), offerHandOff = true)
 
         composeTestRule.onNodeWithText(string(R.string.setup_allow_cleartext)).assertIsFocused()
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_waiting)).assertDoesNotExist()
@@ -157,7 +157,7 @@ class TvSetupFocusTest {
     @Test
     fun anAddressFromAPhoneThatNeedsTheLocalNetworkFocusesAllow() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4")
-        setScreen(address("http://192.168.1.10:5055").copy(received = true, needsLocalNetwork = true, code = code), offerHandOff = true)
+        setScreen(address("http://192.168.1.10:5055", needsLocalNetwork = true).copy(received = true, code = code), offerHandOff = true)
 
         val allow =
             hasText(string(UiGlueR.string.connect_local_network_allow_short)) or
@@ -173,7 +173,7 @@ class TvSetupFocusTest {
         var left = 0
         composeTestRule.setContent {
             BackHandler { left++ }
-            BingeTvTheme { TvSetupScreen(state = address("").copy(handOff = code, code = code), actions = actions, offerHandOff = true) }
+            BingeTvTheme { TvSetupScreen(ui = address("").copy(handOff = code, code = code), actions = actions, offerHandOff = true) }
         }
         composeTestRule.waitForIdle()
         pressDown()
@@ -233,7 +233,7 @@ class TvSetupFocusTest {
             BingeTvTheme {
                 androidx.activity.compose.BackHandler { closed++ }
                 TvSetupScreen(
-                    state = signIn(modes = listOf(SeerrSignInMode.Local, SeerrSignInMode.ApiKey)),
+                    ui = signIn(modes = listOf(SeerrSignInMode.Local, SeerrSignInMode.ApiKey)),
                     actions = actions,
                     offerHandOff = true,
                     backStepsToAddress = false,
@@ -284,10 +284,8 @@ class TvSetupFocusTest {
     fun sweepingAcrossTheTabsMintsOneCodeAndNeedsNoClock() {
         composeTestRule.mainClock.autoAdvance = false
         setLiveScreen(
-            signIn(
-                modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
-                form = SignInForm(mode = SeerrSignInMode.Jellyfin),
-            ),
+            modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
+            form = SignInForm(mode = SeerrSignInMode.Jellyfin),
         )
         assertEquals(0, connected)
 
@@ -359,18 +357,17 @@ class TvSetupFocusTest {
     /** The field is disabled while the address is inspected; when the inspection fails the remote lands on the method (#1044, #2628). */
     @Test
     fun aFailedInspectionPutsTheRemoteBackOnTheMethod() {
-        var state by mutableStateOf<SetupUiState>(address("http://seerr.lan:5055"))
+        var state by mutableStateOf(address("http://seerr.lan:5055"))
         composeTestRule.setContent {
-            BingeTvTheme { TvSetupScreen(state = state, actions = actions) }
+            BingeTvTheme { TvSetupScreen(ui = state, actions = actions) }
         }
         composeTestRule.waitForIdle()
         pressRight()
         addressField().assertIsFocused()
 
-        state = SetupUiState.Address(serverUrl = "http://seerr.lan:5055", insecure = false, isInspecting = true, error = null)
+        state = setupAddress(serverUrl = "http://seerr.lan:5055", isInspecting = true)
         composeTestRule.waitForIdle()
-        state =
-            SetupUiState.Address(serverUrl = "http://seerr.lan:5055", insecure = false, isInspecting = false, error = SetupError.NotSeerr)
+        state = setupAddress(serverUrl = "http://seerr.lan:5055", error = SetupError.NotSeerr)
         composeTestRule.waitForIdle()
 
         modeRow(R.string.tv_setup_type_address).assertIsFocused()
@@ -379,19 +376,18 @@ class TvSetupFocusTest {
     /** Continue cannot hold focus while the address is inspected; after a failure the remote is back on the method (#1044). */
     @Test
     fun aFailedInspectionFromContinuePutsTheRemoteBackOnTheMethod() {
-        var state by mutableStateOf<SetupUiState>(address("http://seerr.lan:5055"))
+        var state by mutableStateOf(address("http://seerr.lan:5055"))
         composeTestRule.setContent {
-            BingeTvTheme { TvSetupScreen(state = state, actions = actions) }
+            BingeTvTheme { TvSetupScreen(ui = state, actions = actions) }
         }
         composeTestRule.waitForIdle()
         pressRight()
         pressDown()
         continueButton().assertIsFocused()
 
-        state = SetupUiState.Address(serverUrl = "http://seerr.lan:5055", insecure = false, isInspecting = true, error = null)
+        state = setupAddress(serverUrl = "http://seerr.lan:5055", isInspecting = true)
         composeTestRule.waitForIdle()
-        state =
-            SetupUiState.Address(serverUrl = "http://seerr.lan:5055", insecure = false, isInspecting = false, error = SetupError.NotSeerr)
+        state = setupAddress(serverUrl = "http://seerr.lan:5055", error = SetupError.NotSeerr)
         composeTestRule.waitForIdle()
 
         modeRow(R.string.tv_setup_type_address).assertIsFocused()
@@ -493,15 +489,15 @@ class TvSetupFocusTest {
     /** Back leaves the tab with nothing in flight and no error: it offers the way to ask again, not a stale Connecting. */
     @Test
     fun backOnAWaitingCodeOffersTryAgainRatherThanConnecting() {
-        var state by mutableStateOf<SetupUiState>(
+        var state by mutableStateOf(
             signIn(
                 modes = listOf(SeerrSignInMode.QuickConnect),
                 link = LinkFlow.QuickConnect(code = "A1B2C3"),
             ),
         )
-        whenLinkCancelled = { state = (state as SetupUiState.SignIn).copy(link = null) }
+        whenLinkCancelled = { state = state.copy(link = null) }
         composeTestRule.setContent {
-            BingeTvTheme { TvSetupScreen(state = state, actions = actions, offerHandOff = false) }
+            BingeTvTheme { TvSetupScreen(ui = state, actions = actions, offerHandOff = false) }
         }
         composeTestRule.waitForIdle()
 
@@ -541,11 +537,9 @@ class TvSetupFocusTest {
     @Test
     fun forgotPasswordSitsBesideSignInAndAsksForTheLink() {
         setLiveScreen(
-            signIn(
-                modes = listOf(SeerrSignInMode.Local),
-                form = SignInForm(mode = SeerrSignInMode.Local, email = "a@example.com", password = "secret"),
-                canResetPassword = true,
-            ),
+            modes = listOf(SeerrSignInMode.Local),
+            form = SignInForm(mode = SeerrSignInMode.Local, email = "a@example.com", password = "secret"),
+            canResetPassword = true,
         )
 
         modeRow(R.string.setup_mode_local).assertIsFocused()
@@ -686,35 +680,39 @@ class TvSetupFocusTest {
         assertEquals(1, changedServer)
     }
 
-    /** [initial], with the form's edits applied, so a toggle reads back what OK did to it. */
-    private fun setLiveScreen(initial: SetupUiState.SignIn) {
+    /** The page over a sign-in whose form takes the edits it asks for, so a toggle reads back what OK did to it. */
+    private fun setLiveScreen(
+        modes: List<SeerrSignInMode>,
+        form: SignInForm = SignInForm(mode = modes.first()),
+        canResetPassword: Boolean = false,
+    ) {
         composeTestRule.setContent {
-            var state by remember { mutableStateOf(initial) }
+            var current by remember { mutableStateOf(form) }
             val live =
                 SetupActions(
                     onEditAddress = {},
                     onInspect = {},
                     onChangeServer = {},
-                    onSelectMode = { mode -> state = state.copy(form = state.form.copy(mode = mode)) },
-                    onEditField = { id, value -> state = state.copy(form = state.form.withField(id, value)) },
+                    onSelectMode = { mode -> current = current.copy(mode = mode) },
+                    onEditField = { id, value -> current = current.withField(id, value) },
                     onConnect = { connected++ },
                     onPlexLaunched = {},
                     onCancelLink = {},
                     onRequestPasswordReset = { resetRequests++ },
                 )
-            BingeTvTheme { TvSetupScreen(state = state, actions = live) }
+            BingeTvTheme { TvSetupScreen(ui = signIn(modes = modes, form = current, canResetPassword = canResetPassword), actions = live) }
         }
         composeTestRule.waitForIdle()
     }
 
     private fun setScreen(
-        state: SetupUiState,
+        ui: SeerrConnectUi,
         offerHandOff: Boolean = false,
         backStepsToAddress: Boolean = true,
     ) {
         composeTestRule.setContent {
             BingeTvTheme {
-                TvSetupScreen(state = state, actions = actions, offerHandOff = offerHandOff, backStepsToAddress = backStepsToAddress)
+                TvSetupScreen(ui = ui, actions = actions, offerHandOff = offerHandOff, backStepsToAddress = backStepsToAddress)
             }
         }
         composeTestRule.waitForIdle()
@@ -776,15 +774,19 @@ class TvSetupFocusTest {
         composeTestRule.waitForIdle()
     }
 
-    private fun address(serverUrl: String) =
-        SetupUiState.Address(serverUrl = serverUrl, insecure = false, isInspecting = false, error = null)
+    private fun address(
+        serverUrl: String,
+        insecure: Boolean = false,
+        needsLocalNetwork: Boolean = false,
+    ) = setupAddress(serverUrl = serverUrl, insecure = insecure, needsLocalNetwork = needsLocalNetwork)
 
     private fun signIn(
         modes: List<SeerrSignInMode>,
         form: SignInForm = SignInForm(mode = modes.first()),
         link: LinkFlow? = null,
         canResetPassword: Boolean = false,
-    ) = SetupUiState.SignIn(
+    ) = setupSignIn(
+        form = form,
         server =
             SetupServer(
                 baseUrl = "http://seerr.lan:5055",
@@ -796,10 +798,6 @@ class TvSetupFocusTest {
                 canResetPassword = canResetPassword,
                 backdropUrl = null,
             ),
-        form = form,
-        isConnecting = false,
         link = link,
-        error = null,
-        notice = null,
     )
 }

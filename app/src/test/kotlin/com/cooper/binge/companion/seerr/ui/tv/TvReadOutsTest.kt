@@ -9,7 +9,6 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.AddressHandOff
 import com.cooper.binge.companion.seerr.ui.SetupActions
-import com.cooper.binge.companion.seerr.ui.SetupUiState
 import com.cooper.binge.companion.seerr.ui.requests.ModerationEvent
 import com.cooper.binge.companion.seerr.ui.requests.RequestActions
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
@@ -78,8 +77,8 @@ class TvReadOutsTest {
     @Test
     fun thePinIsReadOutDigitByDigit() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4", pin = "4821")
-        val state = SetupUiState.Address(serverUrl = "", insecure = false, isInspecting = false, error = null, handOff = code, code = code)
-        composeTestRule.setContent { BingeTvTheme { TvSetupScreen(state = state, actions = NoActions, offerHandOff = true) } }
+        val state = setupAddress().copy(handOff = code, code = code)
+        composeTestRule.setContent { BingeTvTheme { TvSetupScreen(ui = state, actions = NoActions, offerHandOff = true) } }
         composeTestRule.waitForIdle()
 
         composeTestRule.onNode(hasContentDescription(string(R.string.tv_handoff_pin_description, "4 8 2 1"))).assertExists()

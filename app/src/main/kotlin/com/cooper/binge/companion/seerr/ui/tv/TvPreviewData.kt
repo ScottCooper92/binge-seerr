@@ -1,7 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import com.binge.designsystem.tv.preview.TvPreviewsOnBlack
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
@@ -15,7 +14,6 @@ import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupServer
-import com.cooper.binge.companion.seerr.ui.SetupUiState
 import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.binge.companion.seerr.ui.formMode
 import com.cooper.homelab.core.foundation.ServerFailure
@@ -53,7 +51,20 @@ internal fun setupAddress(
     insecure: Boolean = false,
     isInspecting: Boolean = false,
     error: SetupError? = null,
-) = SetupUiState.Address(serverUrl = serverUrl, insecure = insecure, isInspecting = isInspecting, error = error)
+    cleartextAllowed: Boolean = false,
+    needsLocalNetwork: Boolean = false,
+    canTryDemo: Boolean = false,
+) = SeerrConnectUi(
+    ConnectState.Address(
+        address = serverUrl,
+        insecure = insecure,
+        cleartextAllowed = cleartextAllowed,
+        isInspecting = isInspecting,
+        error = error?.toConnectError(),
+        needsLocalNetwork = needsLocalNetwork,
+        canTryDemo = canTryDemo,
+    ),
+)
 
 internal fun setupSignIn(
     form: SignInForm = SignInForm(mode = SeerrSignInMode.Jellyfin),
@@ -62,19 +73,51 @@ internal fun setupSignIn(
     error: SetupError? = null,
     notice: SetupNotice? = null,
     link: LinkFlow? = null,
-) = SetupUiState.SignIn(server = server, form = form, isConnecting = isConnecting, link = link, error = error, notice = notice)
+) = SeerrConnectUi(
+    state =
+        ConnectState.SignIn(
+            server = server.toProbed(),
+            form =
+                ConnectForm(
+                    mode = form.mode.formMode(),
+                    values =
+                        mapOf(
+                            FIELD_API_KEY to form.apiKey,
+                            FIELD_USERNAME to form.username,
+                            FIELD_EMAIL to form.email,
+                            FIELD_PASSWORD to form.password,
+                        ).filterValues { it.isNotEmpty() },
+                ),
+            isConnecting = isConnecting,
+            error = error?.takeIf { it != SetupError.HandOffSessionRejected }?.toConnectError(),
+        ),
+    notice = notice,
+    link =
+        when (link) {
+            is LinkFlow.Plex -> LinkState(link.code, link.authUrl, link.launchPending)
+            is LinkFlow.QuickConnect -> LinkState(link.code, null, false)
+            null -> null
+        },
+    handOffRejected = error == SetupError.HandOffSessionRejected,
+)
+
+internal fun setupNotSetUp(
+    server: SetupServer,
+    isChecking: Boolean = false,
+    error: SetupError? = null,
+) = SeerrConnectUi(ConnectState.NotSetUp(server.toProbed(), isChecking, error?.toConnectError()))
 
 @TvPreviewsOnBlack
 @Composable
 internal fun TvSetupAddressPreview() {
-    TvSetupScreen(state = setupAddress(), actions = NoSetupActions, initialFocus = TvSetupFocus.Address)
+    TvSetupScreen(ui = setupAddress(), actions = NoSetupActions, initialFocus = TvSetupFocus.Address)
 }
 
 @TvPreviewsOnBlack
 @Composable
 internal fun TvSetupAddressTypedPreview() {
     TvSetupScreen(
-        state = setupAddress(serverUrl = "http://seerr.lan:5055", insecure = false),
+        ui = setupAddress(serverUrl = "http://seerr.lan:5055", insecure = false),
         actions = NoSetupActions,
         initialFocus = TvSetupFocus.Continue,
     )
@@ -83,32 +126,32 @@ internal fun TvSetupAddressTypedPreview() {
 @TvPreviewsOnBlack
 @Composable
 internal fun TvSetupAddressInsecurePreview() {
-    TvSetupScreen(state = setupAddress(serverUrl = "http://seerr.example.com", insecure = true), actions = NoSetupActions)
+    TvSetupScreen(ui = setupAddress(serverUrl = "http://seerr.example.com", insecure = true), actions = NoSetupActions)
 }
 
 @TvPreviewsOnBlack
 @Composable
 internal fun TvSetupAddressErrorPreview() {
-    TvSetupScreen(state = setupAddress(serverUrl = "http://nas.lan:9000", error = SetupError.NotSeerr), actions = NoSetupActions)
+    TvSetupScreen(ui = setupAddress(serverUrl = "http://nas.lan:9000", error = SetupError.NotSeerr), actions = NoSetupActions)
 }
 
 @TvPreviewsOnBlack
 @Composable
 internal fun TvSetupAddressInspectingPreview() {
-    TvSetupScreen(state = setupAddress(serverUrl = "http://seerr.lan:5055", isInspecting = true), actions = NoSetupActions)
+    TvSetupScreen(ui = setupAddress(serverUrl = "http://seerr.lan:5055", isInspecting = true), actions = NoSetupActions)
 }
 
 @TvPreviewsOnBlack
 @Composable
 internal fun TvSetupSignInJellyfinPreview() {
-    TvSetupScreen(state = setupSignIn(), actions = NoSetupActions, initialFocus = TvSetupFocus.Credential)
+    TvSetupScreen(ui = setupSignIn(), actions = NoSetupActions, initialFocus = TvSetupFocus.Credential)
 }
 
 @TvPreviewsOnBlack
 @Composable
 internal fun TvSetupSignInApiKeyPreview() {
     TvSetupScreen(
-        state = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = "MTc0NDE1NzQ0MjQyMzFhYzY0")),
+        ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = "MTc0NDE1NzQ0MjQyMzFhYzY0")),
         actions = NoSetupActions,
         initialFocus = TvSetupFocus.Connect,
     )
@@ -118,7 +161,7 @@ internal fun TvSetupSignInApiKeyPreview() {
 @Composable
 internal fun TvSetupSignInRejectedPreview() {
     TvSetupScreen(
-        state =
+        ui =
             setupSignIn(
                 form = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com", password = "hunter2"),
                 error = SetupError.Rejected,
@@ -131,7 +174,7 @@ internal fun TvSetupSignInRejectedPreview() {
 @Composable
 internal fun TvSetupSignInConnectingPreview() {
     TvSetupScreen(
-        state = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = "MTc0NDE1NzQ0MjQyMzFhYzY0"), isConnecting = true),
+        ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = "MTc0NDE1NzQ0MjQyMzFhYzY0"), isConnecting = true),
         actions = NoSetupActions,
     )
 }
@@ -140,7 +183,7 @@ internal fun TvSetupSignInConnectingPreview() {
 @Composable
 internal fun TvSetupSignInNothingTypedPreview() {
     TvSetupScreen(
-        state = setupSignIn(server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.Plex, SeerrSignInMode.QuickConnect))),
+        ui = setupSignIn(server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.Plex, SeerrSignInMode.QuickConnect))),
         actions = NoSetupActions,
     )
 }
@@ -148,23 +191,8 @@ internal fun TvSetupSignInNothingTypedPreview() {
 @TvPreviewsOnBlack
 @Composable
 internal fun TvSetupLoadingPreview() {
-    TvSetupScreen(state = SetupUiState.Loading, actions = NoSetupActions)
+    TvSetupScreen(ui = SeerrConnectUi(ConnectState.Loading), actions = NoSetupActions)
 }
-
-/**
- * A frame's [SetupUiState] as the connect state the screen reads, so the frames and the tests that still build the old shape
- * keep their inputs until [SetupUiState] goes.
- */
-@Composable
-internal fun TvSetupScreen(
-    state: SetupUiState,
-    actions: SetupActions,
-    modifier: Modifier = Modifier,
-    initialFocus: TvSetupFocus? = null,
-    offerHandOff: Boolean = false,
-    backStepsToAddress: Boolean = false,
-    lanPrefix: String? = null,
-) = TvSetupScreen(state.toConnectUi(), actions, modifier, initialFocus, offerHandOff, backStepsToAddress, lanPrefix)
 
 private fun SetupError.toConnectError(): ConnectError =
     when (this) {
@@ -186,57 +214,3 @@ private fun SetupServer.toProbed(): ProbedServer<SetupServer> =
         modes = modes.mapNotNull { it.formMode() },
         preview = this,
     )
-
-internal fun SetupUiState.toConnectUi(): SeerrConnectUi =
-    when (this) {
-        SetupUiState.Loading -> SeerrConnectUi(ConnectState.Loading)
-        is SetupUiState.Connected -> SeerrConnectUi(ConnectState.Connected)
-        is SetupUiState.NotSetUp ->
-            SeerrConnectUi(ConnectState.NotSetUp(server.toProbed(), isChecking, error?.toConnectError()))
-        is SetupUiState.Address ->
-            SeerrConnectUi(
-                state =
-                    ConnectState.Address(
-                        address = serverUrl,
-                        insecure = insecure,
-                        cleartextAllowed = cleartextAllowed,
-                        isInspecting = isInspecting,
-                        error = error?.toConnectError(),
-                        needsLocalNetwork = needsLocalNetwork,
-                        canTryDemo = canTryDemo,
-                    ),
-                received = received,
-                handOff = handOff,
-                code = code,
-            )
-        is SetupUiState.SignIn ->
-            SeerrConnectUi(
-                state =
-                    ConnectState.SignIn(
-                        server = server.toProbed(),
-                        form =
-                            ConnectForm(
-                                mode = form.mode.formMode(),
-                                values =
-                                    mapOf(
-                                        FIELD_API_KEY to form.apiKey,
-                                        FIELD_USERNAME to form.username,
-                                        FIELD_EMAIL to form.email,
-                                        FIELD_PASSWORD to form.password,
-                                    ).filterValues { it.isNotEmpty() },
-                            ),
-                        isConnecting = isConnecting,
-                        error = error?.takeIf { it != SetupError.HandOffSessionRejected }?.toConnectError(),
-                    ),
-                notice = notice,
-                resetCoolingDown = resetCoolingDown,
-                link =
-                    when (val flow = link) {
-                        is LinkFlow.Plex -> LinkState(flow.code, flow.authUrl, flow.launchPending)
-                        is LinkFlow.QuickConnect -> LinkState(flow.code, null, false)
-                        null -> null
-                    },
-                code = code,
-                handOffRejected = error == SetupError.HandOffSessionRejected,
-            )
-    }
