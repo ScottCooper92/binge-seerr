@@ -75,7 +75,6 @@ internal fun gridCategories(
                     DiscoverFilterSection.Votes,
                     DiscoverFilterSection.Certification,
                     -> rangeCategory(section, kind, sort != null, filters, vocabulary, labels, summaries)
-                    else -> null
                 }
             if (category != null) add(category)
         }

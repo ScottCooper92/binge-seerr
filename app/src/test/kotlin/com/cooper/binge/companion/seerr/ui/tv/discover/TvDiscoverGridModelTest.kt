@@ -133,11 +133,8 @@ class TvDiscoverGridModelTest {
         assertFalse("the pane cannot search for a keyword, so none chosen offers none", movie.any { it.key == CATEGORY_KEYWORDS })
         assertEquals(listOf("7", "9"), named.category(CATEGORY_KEYWORDS).values.map { it.key })
         assertEquals(listOf("Heist", "Dystopia"), named.category(CATEGORY_KEYWORDS).values.map { it.label })
-        assertEquals(
-            "a keyword the server has not named reads as its number",
-            "42",
-            named.category(CATEGORY_EXCLUDED_KEYWORDS).values.single().label,
-        )
+        val excluded = named.category(CATEGORY_EXCLUDED_KEYWORDS).values
+        assertEquals("a keyword the server has not named reads as its number", "42", excluded.single().label)
         assertEquals("a status set is shown even where it would not be offered", listOf("3"), chosen(named, CATEGORY_STATUS))
     }
 
