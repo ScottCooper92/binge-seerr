@@ -2,6 +2,8 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,8 +45,12 @@ internal fun TvCollectionEntry(
     val ready = state as? CollectionPageUiState.Ready
     val films = ready?.collection?.parts.orEmpty()
     val inOrder = films.inReleaseOrder()
+    // The rating a film's own details carry, which its title page shows, in place of the list's once focus has read it.
+    val ratings = remember { mutableStateMapOf<String, Float>() }
+    val loadExtras: LoadHubExtras = viewModel::titleExtras
     TvCollectionPage(
-        state = state.toTvState(onRetry = viewModel::load),
+        state = state.toTvState(onRetry = viewModel::load).withDetailRatings(ratings),
+        titleExtras = loadExtras.forCards(ratings),
         closer = closer,
         onPartClick = { index, _ -> inOrder.getOrNull(index)?.let { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
         loadingDescription = stringResource(R.string.tv_collection_loading),
@@ -53,6 +59,17 @@ internal fun TvCollectionEntry(
 
 /** A collection's films oldest first, the order its row shows them in; a film with no year goes last, and ties keep the server's order. */
 internal fun List<TitleResult>.inReleaseOrder(): List<TitleResult> = sortedBy { it.year?.toIntOrNull() ?: Int.MAX_VALUE }
+
+/** The page's film cards with the ratings their titles' details gave; any other state is as it was. */
+internal fun TvCollectionPageState.withDetailRatings(ratings: Map<String, Float>): TvCollectionPageState =
+    if (this is TvCollectionPageState.Ready) {
+        TvCollectionPageState.Ready(
+            collection = collection.copy(parts = collection.parts.withDetailRatings(ratings)),
+            noPartsMessage = noPartsMessage,
+        )
+    } else {
+        this
+    }
 
 /** The page's state as the design system draws it. */
 @Composable

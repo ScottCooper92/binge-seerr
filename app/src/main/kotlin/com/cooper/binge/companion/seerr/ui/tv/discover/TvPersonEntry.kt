@@ -2,6 +2,8 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,13 +50,29 @@ internal fun TvPersonEntry(
         )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val titles = ((state as? PersonPageUiState.Ready)?.credits as? PersonCreditsState.Ready)?.credits?.titles().orEmpty()
+    // The rating a credit's own details carry, which its title page shows, in place of the list's once focus has read it.
+    val ratings = remember { mutableStateMapOf<String, Float>() }
+    val loadExtras: LoadHubExtras = viewModel::titleExtras
     TvPersonPage(
-        state = state.toTvState(onRetry = viewModel::load, onRetryCredits = viewModel::retryCredits),
+        state = state.toTvState(onRetry = viewModel::load, onRetryCredits = viewModel::retryCredits).withDetailRatings(ratings),
+        titleExtras = loadExtras.forCards(ratings),
         closer = closer,
         onCreditClick = { _, _, item -> titles.firstOrNull { it.key == item.key }?.let { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
         loadingDescription = stringResource(R.string.tv_person_loading),
     )
 }
+
+/** The page's credit cards with the ratings their titles' details gave; any other state is as it was. */
+internal fun TvPersonPageState.withDetailRatings(ratings: Map<String, Float>): TvPersonPageState =
+    if (this is TvPersonPageState.Ready) {
+        TvPersonPageState.Ready(
+            profile = profile,
+            credits = credits.map { row -> row.copy(items = row.items.withDetailRatings(ratings)) },
+            noCreditsMessage = noCreditsMessage,
+        )
+    } else {
+        this
+    }
 
 /** Every title the person is in, once: a title they acted in and also made is one card. */
 internal fun PersonCredits.titles(): List<PersonCredit> = (cast + crew).distinctBy { it.key }

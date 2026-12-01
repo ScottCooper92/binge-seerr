@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
+import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.collection.CollectionDetails
 import com.cooper.binge.companion.seerr.discover.collection.CollectionRepository
 import com.cooper.binge.companion.seerr.discover.overlaid
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtrasSource
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
@@ -76,6 +79,7 @@ class CollectionPageViewModel
         private val crashBreadcrumbs: CrashBreadcrumbs = NoOpCrashBreadcrumbs,
         @Assisted private val id: Int,
         private val statuses: TitleStatusStore = TitleStatusStore(),
+        private val extras: HubTitleExtrasSource = HubTitleExtrasSource { _, _ -> null },
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -95,6 +99,12 @@ class CollectionPageViewModel
                 statuses.statuses.collect { held -> updateReady { it.copy(collection = it.collection.overlaid(held)) } }
             }
         }
+
+        /** A film's own details for a television card, whose rating the title page shows; null where the read failed. */
+        suspend fun titleExtras(
+            kind: TitleKind,
+            tmdbId: Int,
+        ): HubTitleExtras? = extras.load(kind, tmdbId)
 
         fun load() {
             state.value = CollectionPageUiState.Loading
