@@ -20,6 +20,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubCardLoader
 import com.cooper.binge.companion.seerr.discover.sliders.HubFirstFrame
 import com.cooper.binge.companion.seerr.discover.sliders.HubHeroLoader
 import com.cooper.binge.companion.seerr.discover.sliders.HubMediaSource
+import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTileLoader
 import com.cooper.binge.companion.seerr.discover.sliders.SliderListState
@@ -42,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -117,6 +119,49 @@ class HubViewModelTest {
         override suspend fun genres(kind: TitleKind): List<GenreTile> = listOf(GenreTile(28, "Action", "/g.jpg"))
     }
 
+    /** A list of [pages] pages of [perPage] movies each, a title one more than the last page's first on a repeat; a page can be made to fail or wait. */
+    private class PagedTitles(
+        private val pages: Int = 3,
+        private val perPage: Int = 4,
+        var failPage: Int? = null,
+        private val repeatLast: Boolean = false,
+    ) : TitleListRepository {
+        val asked = mutableListOf<Int>()
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun supports(source: TitleSource) = true
+
+        override suspend fun load(
+            source: TitleSource,
+            page: Int,
+        ): TitlePage {
+            asked += page
+            gate?.await()
+            if (page == failPage) error("down")
+            val first = (page - 1) * perPage + 1 - if (repeatLast && page > 1) 1 else 0
+            val movies =
+                List(
+                    perPage,
+                ) {
+                    TitleResult(
+                        TitleKind.Movie,
+                        first + it,
+                        "T${first + it}",
+                        "2020",
+                        null,
+                        null,
+                        null,
+                        null,
+                        TitleAvailability.None,
+                        null,
+                    )
+                }
+            return TitlePage(movies, page, pages)
+        }
+
+        override suspend fun genres(kind: TitleKind): List<GenreTile> = emptyList()
+    }
+
     private object NoMedia : HubMediaSource {
         override suspend fun serverUrl() = "https://s/"
 
@@ -170,6 +215,23 @@ class HubViewModelTest {
         statuses,
     )
 
+    private fun searchRow() = FakeSliders(SliderListState.Ready(listOf(DiscoverSlider(1, SEARCH, null, false, true, "alien"))))
+
+    private suspend fun HubViewModel.searchRowUi() = (settled() as DiscoverHubUiState.Ready).rows.single() as HubRowUi.Cards
+
+    private suspend fun HubViewModel.titlesOf(rowAt: Int = 0) =
+        ((uiState.value as DiscoverHubUiState.Ready).rows[rowAt] as HubRowUi.Cards).cards.map {
+            it.tmdbId
+        }
+
+    private suspend fun HubViewModel.loadMoreAndWait(
+        row: HubRow,
+        expected: Int,
+    ) {
+        loadMore(row)
+        uiState.first { state -> ((state as? DiscoverHubUiState.Ready)?.rows?.firstOrNull() as? HubRowUi.Cards)?.cards?.size == expected }
+    }
+
     private suspend fun HubViewModel.settled() = uiState.first { it !is DiscoverHubUiState.Loading }
 
     @Test
@@ -180,6 +242,126 @@ class HubViewModelTest {
             assertEquals("Action", tile.name)
             assertEquals(28, tile.id)
             assertTrue(tile.imageUrl.orEmpty().endsWith("/g.jpg"))
+        }
+
+    @Test
+    fun `a row with no grid keeps the whole first page and says its list goes on`() =
+        runTest {
+            val row = vm(searchRow(), PagedTitles()).searchRowUi()
+
+            assertEquals(listOf(1, 2, 3, 4), row.cards.map { it.tmdbId })
+            assertTrue(row.hasMore)
+        }
+
+    @Test
+    fun `a row with a grid keeps its first page's ten and never pages`() =
+        runTest {
+            val titles = PagedTitles(perPage = 15)
+            val model = vm(FakeSliders(SliderListState.Ready(listOf(slider(1, TRENDING)))), titles)
+
+            val row = (model.settled() as DiscoverHubUiState.Ready).rows.single() as HubRowUi.Cards
+            model.loadMore(row.row)
+            advanceUntilIdle()
+
+            assertEquals(10, row.cards.size)
+            assertEquals(false, row.hasMore)
+            assertEquals("no page past the first is asked for", emptyList<Int>(), titles.asked.filter { it > 1 })
+        }
+
+    @Test
+    fun `loading more adds the next page to the row and the last page ends it`() =
+        runTest {
+            val model = vm(searchRow(), PagedTitles(pages = 2))
+            val row = model.searchRowUi().row
+
+            model.loadMoreAndWait(row, expected = 8)
+            val last = (model.uiState.value as DiscoverHubUiState.Ready).rows.single() as HubRowUi.Cards
+
+            assertEquals((1..8).toList(), last.cards.map { it.tmdbId })
+            assertEquals(false, last.hasMore)
+        }
+
+    @Test
+    fun `a page that repeats a title shows it once`() =
+        runTest {
+            val model = vm(searchRow(), PagedTitles(pages = 2, repeatLast = true))
+            val row = model.searchRowUi().row
+
+            model.loadMoreAndWait(row, expected = 7)
+
+            assertEquals((1..7).toList(), model.titlesOf())
+        }
+
+    @Test
+    fun `a page in flight, a list that has ended and a page that failed are not asked for again`() =
+        runTest {
+            val titles = PagedTitles(pages = 2)
+            val model = vm(searchRow(), titles)
+            val row = model.searchRowUi().row
+            titles.gate = CompletableDeferred()
+
+            model.loadMore(row)
+            model.loadMore(row)
+            titles.gate?.complete(Unit)
+            advanceUntilIdle()
+            model.loadMore(row)
+            advanceUntilIdle()
+
+            assertEquals("page 2 once, whatever the calls", listOf(2), titles.asked.filter { it > 1 })
+        }
+
+    @Test
+    fun `a page that fails stops the row asking and says so`() =
+        runTest {
+            val titles = PagedTitles(pages = 3, failPage = 2)
+            val model = vm(searchRow(), titles)
+            val row = model.searchRowUi().row
+
+            model.loadMore(row)
+            model.uiState.first { ((it as? DiscoverHubUiState.Ready)?.rows?.firstOrNull() as? HubRowUi.Cards)?.appendFailed == true }
+            model.loadMore(row)
+            advanceUntilIdle()
+
+            assertEquals("page 2 once, then no more", listOf(2), titles.asked.filter { it > 1 })
+            assertEquals(listOf(1, 2, 3, 4), model.titlesOf())
+        }
+
+    @Test
+    fun `a page asked for before a refresh does not land on the rows read after it`() =
+        runTest {
+            val titles = PagedTitles(pages = 3)
+            val model = vm(searchRow(), titles)
+            val row = model.searchRowUi().row
+            titles.gate = CompletableDeferred()
+
+            model.loadMore(row)
+            model.refresh()
+            titles.gate?.complete(Unit)
+            advanceUntilIdle()
+            titles.gate = null
+            model.uiState.first { state ->
+                ((state as? DiscoverHubUiState.Ready)?.rows?.firstOrNull() as? HubRowUi.Cards)?.cards?.size == 4
+            }
+
+            assertEquals("only the first page, as read again", listOf(1, 2, 3, 4), model.titlesOf())
+            model.loadMoreAndWait(row, expected = 8)
+            assertEquals("and the next page asked for is page 2, not 3", (1..8).toList(), model.titlesOf())
+        }
+
+    @Test
+    fun `a refresh reads the first page again and forgets the pages gained`() =
+        runTest {
+            val titles = PagedTitles(pages = 3)
+            val model = vm(searchRow(), titles)
+            val row = model.searchRowUi().row
+            model.loadMoreAndWait(row, expected = 8)
+
+            model.refresh()
+            model.uiState.first { state ->
+                ((state as? DiscoverHubUiState.Ready)?.rows?.firstOrNull() as? HubRowUi.Cards)?.cards?.size == 4
+            }
+
+            assertEquals(listOf(1, 2, 3, 4), model.titlesOf())
         }
 
     @Test
@@ -532,3 +714,4 @@ private const val TRENDING = 4
 private const val MOVIE_GENRES = 6
 private const val STUDIOS = 8
 private const val WATCHLIST = 3
+private const val SEARCH = 19

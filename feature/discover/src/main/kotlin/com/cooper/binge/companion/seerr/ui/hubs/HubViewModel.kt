@@ -25,6 +25,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtrasSource
 import com.cooper.binge.companion.seerr.discover.sliders.SliderListState
 import com.cooper.binge.companion.seerr.discover.sliders.isTileRow
+import com.cooper.binge.companion.seerr.discover.sliders.pagesInPlace
 import com.cooper.binge.companion.seerr.discover.sliders.rowsFor
 import com.cooper.binge.companion.seerr.discover.withoutOffWatchlist
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -81,10 +82,15 @@ sealed interface DiscoverHubUiState {
 sealed interface HubRowUi {
     val row: HubRow
 
-    /** A row of posters. */
+    /**
+     * A row of posters. [hasMore] and [appendFailed] are for a row that pages in place ([pagesInPlace]): whether its list goes on past
+     * [cards], and whether the last page asked for failed, after which it is not asked for again until the hub is refreshed.
+     */
     data class Cards(
         override val row: HubRow,
         val cards: List<HubCard>,
+        val hasMore: Boolean = false,
+        val appendFailed: Boolean = false,
     ) : HubRowUi
 
     /** A row of category tiles: genres, studios or networks. */
@@ -103,7 +109,7 @@ class HubViewModel
     @AssistedInject
     constructor(
         private val sliders: DiscoverSliderRepository,
-        cards: HubCardLoader,
+        private val cards: HubCardLoader,
         tiles: HubTileLoader,
         private val heroes: HubHeroLoader,
         private val grid: DiscoverGridRepository,
@@ -132,9 +138,17 @@ class HubViewModel
          */
         private val browseAll = MutableStateFlow<Boolean?>(null)
 
+        /** The pages past the first of each row that pages in place, by row; kept here so a row's first page is the loader's alone. */
+        private val more = MutableStateFlow<Map<HubRow, MoreCards>>(emptyMap())
+
+        /** Moves on at each refresh, so a page asked for before it cannot land on the rows read after it. */
+        private var epoch = 0
+
         val uiState: StateFlow<DiscoverHubUiState> =
             combine(sliders.sliders, loader.state, loader.refreshing, hero, browseAll) { list, rows, refreshing, hero, browseAll ->
                 toUiState(list, rows, refreshing, hero, browseAll, firstFrame)
+            }.combine(more) { state, more ->
+                state.withMore(more)
             }.combine(statuses.statuses) { state, held ->
                 state.overlaid(held)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), firstFrame.loading())
@@ -160,8 +174,30 @@ class HubViewModel
             tmdbId: Int,
         ): HubTitleExtras? = extras.load(kind, tmdbId)
 
+        /**
+         * Asks for the next page of a row that pages in place, as the television row reads toward its end. A page in flight, one that failed
+         * and a list that has ended are not asked for again, so a row read every frame asks once.
+         */
+        fun loadMore(row: HubRow) {
+            if (!row.pagesInPlace()) return
+            val current = more.value[row] ?: MoreCards()
+            if (!current.hasMore || current.loading || current.failed) return
+            more.update { it + (row to current.copy(loading = true)) }
+            val asked = epoch
+            viewModelScope.launch {
+                val page = attempt { cards.loadPage(row, current.nextPage) }.getOrNull()
+                if (asked != epoch) return@launch
+                more.update { held ->
+                    val now = held[row] ?: current
+                    held + (row to if (page == null) now.copy(loading = false, failed = true) else now.after(page))
+                }
+            }
+        }
+
         /** Reads the slider list, the hero and every row again, as a pull to refresh does. */
         fun refresh() {
+            epoch++
+            more.value = emptyMap()
             load()
             loader.refresh()
         }
@@ -254,6 +290,17 @@ private suspend fun rowUi(
 ): HubRowUi? =
     if (row.isTileRow()) {
         tiles.load(row).takeIf { it.isNotEmpty() }?.let { HubRowUi.Tiles(row, it) }
+    } else {
+        loadCards(row, cards)
+    }
+
+/** A row of posters; one that pages in place also learns, from its first page, whether its list goes on. */
+private suspend fun loadCards(
+    row: HubRow,
+    cards: HubCardLoader,
+): HubRowUi.Cards? =
+    if (row.pagesInPlace()) {
+        cards.loadPage(row, 1)?.takeIf { it.cards.isNotEmpty() }?.let { HubRowUi.Cards(row, it.cards, hasMore = it.hasMore) }
     } else {
         cards.load(row).takeIf { it.isNotEmpty() }?.let { HubRowUi.Cards(row, it) }
     }

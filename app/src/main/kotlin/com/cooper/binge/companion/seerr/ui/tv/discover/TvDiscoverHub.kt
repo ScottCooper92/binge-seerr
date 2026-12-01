@@ -48,7 +48,7 @@ private const val SLIDER_KEY = "slider-"
  *
  * A tile row (genres, studios, networks) is the design system's tile row, each tile a name over a backdrop or a logo on a plate, and a tile opens its
  * filtered grid through [onOpenTile]. A poster row whose list has a grid ends in the design system's See all card, which opens that grid through
- * [onSeeAll]. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
+ * [onSeeAll]. A row with no grid pages in place instead, asking [onLoadMore] as the row is read toward its end. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
  * [onOpenTitle] opens a card's title page.
  */
 @Composable
@@ -60,6 +60,7 @@ internal fun TvDiscoverHub(
     modifier: Modifier = Modifier,
     onOpenTile: (HubRow, HubTile) -> Unit = { _, _ -> },
     onSeeAll: (HubRow, String) -> Unit = { _, _ -> },
+    onLoadMore: (HubRow) -> Unit = {},
     loadExtras: LoadHubExtras = NoHubExtras,
     initialFocusedKey: String? = null,
     initialTaglines: Map<Int, String> = emptyMap(),
@@ -84,6 +85,12 @@ internal fun TvDiscoverHub(
             else -> {
                 val ready = state as? DiscoverHubUiState.Ready
                 val rows = tvHubRows(tab, ready, onSeeAll)
+                val pagedRows =
+                    ready
+                        ?.rows
+                        .orEmpty()
+                        .filterIsInstance<HubRowUi.Cards>()
+                        .associateBy { SLIDER_KEY + it.row.sliderId }
                 val heroes = ready?.hero.orEmpty()
                 // A tagline arrives with the hero's own extras, after the first frame; the hero keeps its height, as the line takes one from the synopsis.
                 val taglines = remember { mutableStateMapOf<Int, String>().apply { putAll(initialTaglines) } }
@@ -112,6 +119,7 @@ internal fun TvDiscoverHub(
                             loadExtras.forTitle(card.kind, card.tmdbId, card.year, onRating = { ratings[key] = it })
                         }
                     },
+                    rowPages = { key -> pagedRows[key]?.toRowPages(onLoadMore) },
                     heroExtras = { hero ->
                         val key = hubKey(heroKind, hero.id)
                         loadExtras.forTitle(

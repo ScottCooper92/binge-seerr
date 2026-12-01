@@ -18,10 +18,12 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
+import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
+import com.cooper.binge.companion.seerr.ui.hubs.HubRowUi
 import com.cooper.binge.companion.seerr.ui.tv.TvTab
 import com.cooper.binge.companion.seerr.ui.tv.TvTabShell
 import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
@@ -39,6 +41,9 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private val Tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests)
 
+/** A page of a paged row: more than the strip reads at rest, so only a step toward the end asks for the next. */
+private const val PAGE_OF_TITLES = 20
+
 /** How many genre tiles the preview hub holds when it has many. */
 private const val GENRE_TILES = 6
 
@@ -55,6 +60,7 @@ class TvMoviesTabFocusTest {
     private val opened = mutableListOf<Int>()
     private val tiles = mutableListOf<Int>()
     private val seeAlls = mutableListOf<String>()
+    private val loadMores = mutableListOf<Int>()
     private var retries = 0
     private val extrasReads = mutableListOf<Pair<TitleKind, Int>>()
     private var extrasFail = false
@@ -82,6 +88,7 @@ class TvMoviesTabFocusTest {
                         onOpenTitle = { card: HubCard -> opened += card.tmdbId },
                         onOpenTile = { _, tile -> tiles += tile.id },
                         onSeeAll = { _, title -> seeAlls += title },
+                        onLoadMore = { loadMores += it.sliderId },
                         loadExtras = { kind, id ->
                             extrasReads += kind to id
                             if (extrasFail) null else HubTitleExtras("A synopsis.", "2024", 112, null, "PG-13")
@@ -221,6 +228,24 @@ class TvMoviesTabFocusTest {
         composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(2), tiles)
+    }
+
+    @Test
+    fun aRowWithNoGridAsksForItsNextPageAsFocusReachesItsEnd() {
+        val search = HubRow.Search(9, "Alien", HubTab.Movies, "alien")
+        state =
+            readyState().copy(
+                rows = listOf(HubRowUi.Cards(search, List(PAGE_OF_TITLES) { card(HubTab.Movies, 300 + it) }, hasMore = true)),
+                hero = emptyList(),
+            )
+        setShell()
+
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        assertEquals("nothing is asked for at the start of the row", emptyList<Int>(), loadMores)
+        repeat(PAGE_OF_TITLES - 3) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+
+        assertTrue("the row asked for its next page near the end", 9 in loadMores)
+        assertEquals("and a row with no grid has no See all", emptyList<String>(), seeAlls)
     }
 
     @Test
