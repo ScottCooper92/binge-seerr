@@ -9,9 +9,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.tv.material3.Text
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.theme.BingeTvTheme
-import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
-import com.cooper.binge.companion.seerr.ui.hub.HubQuotaBucket
 import com.cooper.binge.companion.seerr.ui.requests.DetailDownload
 import com.cooper.binge.companion.seerr.ui.requests.MediaInstance
 import com.cooper.binge.companion.seerr.ui.requests.MediaRecord
@@ -19,7 +17,6 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestDestination
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.SeasonState
 import com.cooper.binge.companion.seerr.ui.state.DownloadActivity
-import com.cooper.binge.companion.seerr.ui.tv.hub.quotaLine
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvDownloadCard
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvSeasonCard
 import com.cooper.binge.companion.seerr.ui.tv.requests.requestInfoGroups
@@ -41,7 +38,7 @@ private const val TITLE = "Heat.1995.2160p"
 
 /**
  * The TV detail and account cards' own rules (#1054): which facts a request page lists, a season and a download
- * with less to say, and the account menu's quota line in each of its states.
+ * with less to say.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w960dp-h540dp-television-xhdpi")
@@ -171,46 +168,6 @@ class TvDetailCardsTest {
                 .config
                 .getOrNull(SemanticsProperties.Text)
         assertEquals(listOf(TITLE), texts?.map { it.text })
-    }
-
-    @Test
-    fun aSpentQuotaSaysNoneLeft() {
-        setQuota(HubQuotaBucket(limit = 5, remaining = 0, days = 7), loaded = true)
-
-        composeTestRule.onNodeWithText(string(R.string.tv_hub_quota_none_left), substring = true).assertExists()
-        composeTestRule.onNodeWithText("0 of 5", substring = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun aPartUsedQuotaSaysWhatItIsOutOf() {
-        setQuota(HubQuotaBucket(limit = 5, remaining = 3, days = 7), loaded = true)
-
-        composeTestRule.onNodeWithText("3 of 5 left", substring = true).assertExists()
-        composeTestRule.onNodeWithText("Every 7 days", substring = true).assertExists()
-    }
-
-    @Test
-    fun anUnlimitedQuotaSaysSo() {
-        setQuota(bucket = null, loaded = true)
-
-        composeTestRule.onNodeWithText(string(UiR.string.hub_quota_unlimited)).assertExists()
-    }
-
-    /** Before the quota loads the tile holds its place, so the row does not jump when the numbers land. */
-    @Test
-    fun aQuotaThatHasNotLoadedShowsAPlaceholder() {
-        setQuota(HubQuotaBucket(limit = 5, remaining = 3, days = 7), loaded = false)
-
-        composeTestRule.onNodeWithText(string(R.string.hub_stat_placeholder)).assertExists()
-        composeTestRule.onNodeWithText("3 of 5", substring = true).assertDoesNotExist()
-    }
-
-    private fun setQuota(
-        bucket: HubQuotaBucket?,
-        loaded: Boolean,
-    ) {
-        composeTestRule.setContent { BingeTvTheme { Text(quotaLine(bucket, loaded)) } }
-        composeTestRule.waitForIdle()
     }
 
     private fun infoGroups(detail: RequestDetail): List<TvInfoGroup> {

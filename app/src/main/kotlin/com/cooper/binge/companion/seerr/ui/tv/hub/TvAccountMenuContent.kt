@@ -20,7 +20,6 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.hub.HubAccount
 import com.cooper.binge.companion.seerr.ui.hub.HubQuota
-import com.cooper.binge.companion.seerr.ui.hub.HubQuotaBucket
 import com.cooper.binge.companion.seerr.ui.hub.HubQuotaType
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
@@ -169,25 +168,4 @@ internal fun quotaSummary(
             pluralStringResource(UiR.plurals.hub_quota_remaining, bucket.remaining, bucket.remaining, bucket.limit)
         }
     return type + separator + left
-}
-
-/**
- * What a quota says: a placeholder until it has loaded, Unlimited for a bucket with no limit, None left once spent, else how
- * many are left of the limit, and the window it renews over.
- */
-@Composable
-internal fun quotaLine(
-    bucket: HubQuotaBucket?,
-    loaded: Boolean,
-): String {
-    if (!loaded) return stringResource(R.string.hub_stat_placeholder)
-    if (bucket == null) return stringResource(UiR.string.hub_quota_unlimited)
-    val remaining =
-        if (bucket.remaining <= 0) {
-            stringResource(R.string.tv_hub_quota_none_left)
-        } else {
-            pluralStringResource(UiR.plurals.hub_quota_remaining, bucket.remaining, bucket.remaining, bucket.limit)
-        }
-    val window = bucket.days?.let { pluralStringResource(UiR.plurals.hub_quota_period, it, it) }
-    return listOfNotNull(remaining, window).joinToString(stringResource(UiR.string.hub_meta_separator))
 }
