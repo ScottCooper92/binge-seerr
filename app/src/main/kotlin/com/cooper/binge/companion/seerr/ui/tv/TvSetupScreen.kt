@@ -31,15 +31,18 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
+import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupNotice
-import com.cooper.binge.companion.seerr.ui.SetupUiState
+import com.cooper.binge.companion.seerr.ui.SetupServer
 import com.cooper.binge.companion.seerr.ui.awaitingCleartextConsent
 import com.cooper.binge.companion.seerr.ui.awaitingConfirm
-import com.cooper.binge.companion.seerr.ui.editForm
 import com.cooper.binge.companion.seerr.ui.editionLabel
+import com.cooper.binge.companion.seerr.ui.isSigningIn
 import com.cooper.binge.companion.seerr.ui.label
 import com.cooper.binge.companion.seerr.ui.messageRes
-import com.cooper.binge.companion.seerr.ui.toSignInState
+import com.cooper.binge.companion.seerr.ui.seerrMode
+import com.cooper.binge.companion.seerr.ui.setupServer
+import com.cooper.binge.companion.seerr.ui.signInError
 import com.cooper.homelab.core.presentation.connect.ConnectState
 
 /** The control a preview seeds as focused; production passes null and the page lands where it lands. */
@@ -79,7 +82,8 @@ internal fun TvSetupScreen(
         is ConnectState.NotSetUp -> TvSetupNotSetUpPage(state = step, actions = actions, modifier = modifier)
         is ConnectState.SignIn ->
             TvSetupSignInStep(
-                state = ui.toSignInState(step),
+                step = step,
+                ui = ui,
                 actions = actions,
                 modifier = modifier,
                 initialFocus = initialFocus,
@@ -121,7 +125,8 @@ internal val SeerrSignInMode.finishableOnTv: Boolean
 
 @Composable
 private fun TvSetupSignInStep(
-    state: SetupUiState.SignIn,
+    step: ConnectState.SignIn<SetupServer>,
+    ui: SeerrConnectUi,
     actions: SetupActions,
     modifier: Modifier,
     initialFocus: TvSetupFocus?,
@@ -130,9 +135,11 @@ private fun TvSetupSignInStep(
     onType: () -> Unit = {},
     backStepsToAddress: Boolean = false,
 ) {
-    val offered = state.server.modes.filter { it.finishableOnTv }
+    val server = step.setupServer
+    val mode = step.seerrMode
+    val offered = server.modes.filter { it.finishableOnTv }
     // The form opens on the server's first mode, which may be one this surface cannot finish.
-    val modeOffered = state.form.mode in offered
+    val modeOffered = mode in offered
     LaunchedEffect(modeOffered, offered) {
         if (!modeOffered && offered.isNotEmpty()) actions.onSelectMode(offered.first())
     }
@@ -140,30 +147,31 @@ private fun TvSetupSignInStep(
     TvArrivalFocusEffect(arrival)
     // Right from a method enters the card at its first control, not at whichever sits level with the method.
     val cardEntry = remember { FocusRequester() }
-    val mintsCode = !scanSelected && state.form.mode in CodeModes
-    var requested by remember(mintsCode, state.form.mode) { mutableStateOf(false) }
+    val mintsCode = !scanSelected && mode in CodeModes
+    var requested by remember(mintsCode, mode) { mutableStateOf(false) }
     // The code is asked for as the tab is settled on, with no timer: leaving the tab cancels whatever it asked for (below).
-    LaunchedEffect(mintsCode, state.form.mode) {
+    LaunchedEffect(mintsCode, mode) {
         if (mintsCode) {
             requested = true
             actions.onConnect()
         }
     }
-    WaitingCodeBackHandler(waiting = state.link != null, actions = actions, backStepsToAddress = backStepsToAddress)
+    WaitingCodeBackHandler(waiting = ui.link != null, actions = actions, backStepsToAddress = backStepsToAddress)
     // Put up by the app itself when the server rejected the session (#810): it says so, then the same methods.
-    val rejected = state.notice == SetupNotice.SessionRejected
-    val methods = signInMethods(state, offered, offerScan = onScan != null)
+    val rejected = ui.notice == SetupNotice.SessionRejected
+    val error = ui.signInError(step)
+    val methods = signInMethods(server, offered, offerScan = onScan != null)
     // Connecting while the request is pending or in flight; a code abandoned with Back is neither, so it gets the commit.
-    val connecting = mintsCode && state.error == null && (!requested || state.isConnecting)
-    val showsForm = state.link == null && !scanSelected && offered.isNotEmpty() && !connecting
+    val connecting = mintsCode && error == null && (!requested || ui.isSigningIn(step))
+    val showsForm = ui.link == null && !scanSelected && offered.isNotEmpty() && !connecting
     // A code, or a state that takes the form's place (signing in, no mode this TV can finish), is centred in the card.
-    val codeShown = scanSelected || state.link != null || connecting || offered.isEmpty()
+    val codeShown = scanSelected || ui.link != null || connecting || offered.isEmpty()
     TvSetupPage(
         eyebrow = stringResource(if (rejected) R.string.hub_unauthorized_headline else R.string.tv_setup_step_sign_in),
         tone = if (rejected) TvSetupTone.Attention else TvSetupTone.Step,
-        headline = state.server.title,
+        headline = server.title,
         identity =
-            TvSetupIdentity(detail = stringResource(R.string.tv_setup_server_identity, state.server.editionLabel(), state.server.baseUrl)),
+            TvSetupIdentity(detail = stringResource(R.string.tv_setup_server_identity, server.editionLabel(), server.baseUrl)),
         body = if (rejected) stringResource(SetupNotice.SessionRejected.messageRes()) else null,
         methodsLabel = stringResource(R.string.tv_setup_methods_label_sign_in),
         modifier = modifier,
@@ -174,22 +182,22 @@ private fun TvSetupSignInStep(
         methods = {
             TvMethodList(
                 methods = methods,
-                selectedKey = if (scanSelected) SCAN_KEY else state.form.mode.name,
-                onSelect = { key -> selectSignInMethod(key, state, actions, offered, onScan, onType) },
+                selectedKey = if (scanSelected) SCAN_KEY else mode.name,
+                onSelect = { key -> selectSignInMethod(key, ui.link != null || mode in CodeModes, actions, offered, onScan, onType) },
                 arrival = arrival.takeIf { methods.isNotEmpty() },
             )
         },
         actions =
             if (showsForm) {
                 // A code method has no field, so after a failure its Try again is where right enters the card.
-                { TvSignInActions(state, actions, initialFocus, cardEntry.takeIf { state.form.mode in CodeModes }) }
+                { TvSignInActions(step, ui, actions, initialFocus, cardEntry.takeIf { mode in CodeModes }) }
             } else {
                 null
             },
-        messages = if (codeShown) null else ({ TvSignInMessages(state, showsForm = showsForm, rejected = rejected) }),
+        messages = if (codeShown) null else ({ TvSignInMessages(ui, error, showsForm = showsForm, rejected = rejected) }),
         centered = codeShown,
     ) {
-        TvSignInBody(state, actions, offered, scanSelected, connecting, initialFocus, cardEntry)
+        TvSignInBody(step, ui, actions, offered, scanSelected, connecting, initialFocus, cardEntry)
     }
 }
 
@@ -208,13 +216,13 @@ private fun TvSignInFooter(
 /** Moving onto a method selects it. Leaving one leaves its code behind, whether it has come back yet or is still being asked for. */
 private fun selectSignInMethod(
     key: String,
-    state: SetupUiState.SignIn,
+    hasCode: Boolean,
     actions: SetupActions,
     offered: List<SeerrSignInMode>,
     onScan: (() -> Unit)?,
     onType: () -> Unit,
 ) {
-    if (state.link != null || state.form.mode in CodeModes) actions.onCancelLink()
+    if (hasCode) actions.onCancelLink()
     if (key == SCAN_KEY) {
         onScan?.invoke()
     } else {
@@ -228,13 +236,14 @@ private fun selectSignInMethod(
 /** The card's message area: the attempt's error under the form, and a notice other than the rejection the page already says. */
 @Composable
 private fun TvSignInMessages(
-    state: SetupUiState.SignIn,
+    ui: SeerrConnectUi,
+    error: SetupError?,
     showsForm: Boolean,
     rejected: Boolean,
 ) {
     val note = Modifier.fillMaxWidth()
-    if (showsForm) state.error?.let { error -> TvFormNote(stringResource(error.messageRes()), note, TvFormNoteTone.Error) }
-    state.notice?.takeUnless { rejected }?.let { notice -> TvFormNote(stringResource(notice.messageRes()), note, notice.tone) }
+    if (showsForm) error?.let { error -> TvFormNote(stringResource(error.messageRes()), note, TvFormNoteTone.Error) }
+    ui.notice?.takeUnless { rejected }?.let { notice -> TvFormNote(stringResource(notice.messageRes()), note, notice.tone) }
 }
 
 /**
@@ -256,7 +265,7 @@ private fun WaitingCodeBackHandler(
 /** The step's methods: the phone first where a code is on offer, then each mode this TV can finish. */
 @Composable
 private fun signInMethods(
-    state: SetupUiState.SignIn,
+    server: SetupServer,
     offered: List<SeerrSignInMode>,
     offerScan: Boolean,
 ): List<TvMethodUi> =
@@ -266,12 +275,13 @@ private fun signInMethods(
         } else {
             null
         },
-    ) + offered.map { mode -> TvMethodUi(key = mode.name, label = mode.label(state.server), icon = mode.tvIcon) }
+    ) + offered.map { mode -> TvMethodUi(key = mode.name, label = mode.label(server), icon = mode.tvIcon) }
 
 /** What the chosen method shows in the card: its waiting code, the code for the phone, a busy state, or the fields it needs. */
 @Composable
 private fun ColumnScope.TvSignInBody(
-    state: SetupUiState.SignIn,
+    step: ConnectState.SignIn<SetupServer>,
+    ui: SeerrConnectUi,
     actions: SetupActions,
     offered: List<SeerrSignInMode>,
     scanSelected: Boolean,
@@ -280,15 +290,14 @@ private fun ColumnScope.TvSignInBody(
     cardEntry: FocusRequester,
 ) {
     when {
-        state.link != null -> TvSetupLinkContent(state.link)
-        scanSelected -> TvSignInCodeContent(state, actions)
+        ui.link != null -> TvSetupLinkContent(ui.link, plex = step.seerrMode == SeerrSignInMode.Plex && ui.link.openUrl != null)
+        scanSelected -> TvSignInCodeContent(step, ui, actions)
         offered.isEmpty() -> TvFormNote(stringResource(R.string.tv_setup_no_modes_here), Modifier.fillMaxWidth(), centered = true)
         connecting -> TvFormNote(stringResource(R.string.tv_setup_connecting), Modifier.fillMaxWidth(), centered = true)
         else ->
             TvModeFields(
-                form = state.form,
-                server = state.server,
-                onEdit = { edit -> actions.editForm(state.form, edit) },
+                step = step,
+                onEdit = actions.onEditField,
                 credentialFocused = initialFocus == TvSetupFocus.Credential,
                 onDone = actions.onConnect,
                 entry = cardEntry,

@@ -17,15 +17,21 @@ import com.binge.designsystem.tv.focus.tvEntryFocusGroup
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
+import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
-import com.cooper.binge.companion.seerr.ui.SetupUiState
+import com.cooper.binge.companion.seerr.ui.SetupServer
+import com.cooper.binge.companion.seerr.ui.canRequestReset
+import com.cooper.binge.companion.seerr.ui.canSubmit
+import com.cooper.binge.companion.seerr.ui.isSigningIn
+import com.cooper.binge.companion.seerr.ui.seerrMode
+import com.cooper.binge.companion.seerr.ui.setupServer
 import com.cooper.binge.companion.seerr.ui.submitLabelRes
+import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /** Whether the commit can be pressed: nothing is in flight, and the form has what the mode needs. */
-private val SetupUiState.SignIn.canCommit: Boolean
-    get() = !isConnecting && link == null && form.canSubmit
+private fun SeerrConnectUi.canCommit(step: ConnectState.SignIn<SetupServer>): Boolean = !isSigningIn(step) && link == null && step.canSubmit
 
 internal val CodeModes = setOf(SeerrSignInMode.QuickConnect, SeerrSignInMode.Plex)
 
@@ -36,7 +42,8 @@ internal val CodeModes = setOf(SeerrSignInMode.QuickConnect, SeerrSignInMode.Ple
  */
 @Composable
 internal fun TvSignInActions(
-    state: SetupUiState.SignIn,
+    step: ConnectState.SignIn<SetupServer>,
+    ui: SeerrConnectUi,
     actions: SetupActions,
     initialFocus: TvSetupFocus?,
     entry: FocusRequester? = null,
@@ -47,8 +54,8 @@ internal fun TvSignInActions(
         modifier = Modifier.tvEntryFocusGroup(commit),
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_m)),
     ) {
-        if (state.form.mode == SeerrSignInMode.Local && state.server.canResetPassword) {
-            val canReset = state.form.canRequestReset && !state.isConnecting && state.link == null && !state.resetCoolingDown
+        if (step.seerrMode == SeerrSignInMode.Local && step.setupServer.canResetPassword) {
+            val canReset = step.canRequestReset && !ui.isSigningIn(step) && ui.link == null && !ui.resetCoolingDown
             TvButton(
                 label = stringResource(R.string.setup_forgot_password),
                 onClick = actions.onRequestPasswordReset,
@@ -58,14 +65,15 @@ internal fun TvSignInActions(
                 modifier = Modifier.alpha(if (canReset) 1f else DISABLED_ALPHA),
             )
         }
-        TvSignInCommit(state, actions, state.canCommit, initialFocus, entry, commit)
+        TvSignInCommit(step, ui, actions, ui.canCommit(step), initialFocus, entry, commit)
     }
 }
 
 /** The sign-in step's commit: Sign in, or Try again on a code tab after a failure. */
 @Composable
 private fun TvSignInCommit(
-    state: SetupUiState.SignIn,
+    step: ConnectState.SignIn<SetupServer>,
+    ui: SeerrConnectUi,
     actions: SetupActions,
     canCommit: Boolean,
     initialFocus: TvSetupFocus?,
@@ -74,10 +82,10 @@ private fun TvSignInCommit(
 ) {
     val label =
         when {
-            state.isConnecting -> R.string.tv_setup_connecting
+            ui.isSigningIn(step) -> R.string.tv_setup_connecting
             // The code tabs show this button only after a failure or a Back, when what it does is ask again.
-            state.form.mode in CodeModes -> UiR.string.action_try_again
-            else -> state.form.mode.submitLabelRes()
+            step.seerrMode in CodeModes -> UiR.string.action_try_again
+            else -> step.seerrMode.submitLabelRes()
         }
     TvButton(
         label = stringResource(label),
