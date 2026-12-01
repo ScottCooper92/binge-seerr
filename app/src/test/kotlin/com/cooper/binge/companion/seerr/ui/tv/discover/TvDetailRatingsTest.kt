@@ -101,7 +101,11 @@ class TvDetailRatingsTest {
 
     @Test
     fun aPageThatIsNotReadyIsLeftAlone() {
-        assertEquals(TvCollectionPageState.Loading, TvCollectionPageState.Loading.withDetailRatings(mapOf("Movie-5" to detailRating)))
-        assertEquals(TvPersonPageState.Loading, TvPersonPageState.Loading.withDetailRatings(mapOf("Movie-5" to detailRating)))
+        val ratings = mapOf("Movie-5" to detailRating)
+        val collection = TvCollectionPageState.Loading
+        val person = TvPersonPageState.Loading
+
+        assertEquals(collection, collection.withDetailRatings(ratings))
+        assertEquals(person, person.withDetailRatings(ratings))
     }
 }
