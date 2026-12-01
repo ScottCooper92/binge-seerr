@@ -39,8 +39,7 @@ internal class TvStatusFacts(
  * The sentence under the state, or null where there is none to say. A pending title with a request on file opens this sheet from the
  * primary, and the phone's "another user requested this title" would then be wrong of the viewer's own request, so it says nothing there.
  */
-internal fun TvStatusFacts.note(): Int? =
-    if (state == TitleState.Requested && requestCount > 0) null else state.noteRes(canRequest)
+internal fun TvStatusFacts.note(): Int? = if (state == TitleState.Requested && requestCount > 0) null else state.noteRes(canRequest)
 
 /**
  * The rows the sheet holds, as the phone's status sheet offers them: more seasons or 4K only once the title is in the library, and Unblock
