@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -12,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvImageKind
 import com.binge.designsystem.tv.template.TvExpandingRowsHub
@@ -26,6 +28,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
 import com.cooper.binge.companion.seerr.discover.sliders.titleKind
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
+import com.cooper.binge.companion.seerr.ui.discover.title.cardStatus
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.hubs.HubRowUi
 import com.cooper.binge.companion.seerr.ui.hubs.title
@@ -70,9 +73,10 @@ internal fun TvDiscoverHub(
             else -> {
                 val ready = state as? DiscoverHubUiState.Ready
                 val rows = tvHubRows(tab, ready)
+                val resources = LocalResources.current
                 TvExpandingRowsHub(
                     rows = rows,
-                    item = TvHubTitle::toHubItem,
+                    item = { it.toHubItem(resources) },
                     onItemClick = { id -> ready?.hero?.firstOrNull { it.tmdbId == id }?.let { onOpenTitle(it.toCard()) } },
                     onRowItemClick = { _, title ->
                         when (title) {
@@ -137,14 +141,14 @@ private fun TvHubTitle.Tile.tileItem(): TvHubItem =
         backdropUrl = tile.imageUrl,
     )
 
-private fun TvHubTitle.toHubItem(): TvHubItem =
+private fun TvHubTitle.toHubItem(resources: Resources): TvHubItem =
     when (this) {
-        is TvHubTitle.Card -> card.cardItem()
+        is TvHubTitle.Card -> card.cardItem(resources)
         is TvHubTitle.Tile -> tileItem()
     }
 
-/** A card as the hub draws it. Its key names the kind, since a movie and a series can share a TMDB id. */
-private fun HubCard.cardItem(): TvHubItem =
+/** A card as the hub draws it, with where a request for it stands. Its key names the kind, since a movie and a series can share a TMDB id. */
+internal fun HubCard.cardItem(resources: Resources): TvHubItem =
     TvHubItem(
         key = "${kind.name}-$tmdbId",
         title = name,
@@ -155,4 +159,5 @@ private fun HubCard.cardItem(): TvHubItem =
         year = year,
         overview = overview,
         posterKind = if (kind == TitleKind.Series) TvImageKind.TvShow else TvImageKind.Movie,
+        status = availability.cardStatus(resources),
     )
