@@ -317,7 +317,7 @@ class SharedSetupLinksTest {
 
             vm.connect(forTelevision = true)
 
-            val link = vm.awaitSignIn { it.link != null }.link as LinkFlow.Plex
+            val link = checkNotNull(vm.awaitSignIn { it.link != null }.link)
             assertEquals("JKLM", link.code)
             val mint = plex.takeRequest()
             assertEquals("/api/v2/pins?strong=false", mint.url.encodedPath + "?" + mint.url.encodedQuery)

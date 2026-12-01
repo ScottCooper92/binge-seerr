@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
-import com.cooper.binge.companion.seerr.ui.LinkFlow
-import com.cooper.binge.companion.seerr.ui.SignInForm
+import com.cooper.binge.companion.seerr.ui.signInForm
+import com.cooper.homelab.core.presentation.connect.LinkState
 
 /**
  * The first television frames in this suite, and the reason the locale-pinned TV multipreview
@@ -23,14 +23,14 @@ class TvSetupLinkPlateScreenshotTest {
         TvSetupScreen(
             ui =
                 setupSignIn(
-                    form = SignInForm(mode = SeerrSignInMode.QuickConnect),
+                    form = signInForm(mode = SeerrSignInMode.QuickConnect),
                     // The server offers the method whose code is showing, so the list marks it as the chosen one.
                     server =
                         SampleSetupServer.copy(
                             modes =
                                 listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect) + SampleSetupServer.modes.drop(1),
                         ),
-                    link = LinkFlow.QuickConnect(code = "472913"),
+                    link = LinkState("472913", null, false),
                 ),
             actions = NoSetupActions,
         )
@@ -42,9 +42,9 @@ class TvSetupLinkPlateScreenshotTest {
         TvSetupScreen(
             ui =
                 setupSignIn(
-                    form = SignInForm(mode = SeerrSignInMode.Plex),
+                    form = signInForm(mode = SeerrSignInMode.Plex),
                     server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.Plex) + SampleSetupServer.modes.drop(1)),
-                    link = LinkFlow.Plex(code = "JKLM", authUrl = "https://app.plex.tv/auth", launchPending = false),
+                    link = LinkState("JKLM", "https://app.plex.tv/auth", false),
                 ),
             actions = NoSetupActions,
         )

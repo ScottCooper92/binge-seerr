@@ -28,16 +28,19 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.binge.companion.seerr.ui.AddressHandOff
-import com.cooper.binge.companion.seerr.ui.LinkFlow
+import com.cooper.binge.companion.seerr.ui.FIELD_API_KEY
+import com.cooper.binge.companion.seerr.ui.FIELD_EMAIL
+import com.cooper.binge.companion.seerr.ui.FIELD_PASSWORD
+import com.cooper.binge.companion.seerr.ui.FIELD_USERNAME
 import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupServer
-import com.cooper.binge.companion.seerr.ui.SignInForm
-import com.cooper.binge.companion.seerr.ui.withField
+import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.isFocusableLeaf
 import com.cooper.binge.companion.seerr.util.string
+import com.cooper.homelab.core.presentation.connect.LinkState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,6 +50,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
+import com.cooper.homelab.core.presentation.connect.SignInForm as ConnectForm
 import com.cooper.homelab.core.uiglue.R as UiGlueR
 
 /**
@@ -215,7 +219,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.QuickConnect),
-                link = LinkFlow.QuickConnect(code = "A1B2C3"),
+                link = LinkState("A1B2C3", null, false),
             ),
         )
 
@@ -267,7 +271,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
-                form = SignInForm(mode = mode),
+                form = signInForm(mode = mode),
             ),
         )
 
@@ -285,7 +289,7 @@ class TvSetupFocusTest {
         composeTestRule.mainClock.autoAdvance = false
         setLiveScreen(
             modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
-            form = SignInForm(mode = SeerrSignInMode.Jellyfin),
+            form = signInForm(mode = SeerrSignInMode.Jellyfin),
         )
         assertEquals(0, connected)
 
@@ -432,7 +436,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.QuickConnect),
-                link = LinkFlow.QuickConnect(code = "A1B2C3"),
+                link = LinkState("A1B2C3", null, false),
             ),
         )
 
@@ -450,7 +454,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.Plex),
-                link = LinkFlow.Plex(code = "JKLM", authUrl = "https://app.plex.tv/auth", launchPending = false),
+                link = LinkState("JKLM", "https://app.plex.tv/auth", false),
             ),
         )
 
@@ -465,7 +469,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.QuickConnect),
-                link = LinkFlow.QuickConnect(code = "A1B2C3"),
+                link = LinkState("A1B2C3", null, false),
             ),
         )
 
@@ -477,7 +481,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.QuickConnect),
-                link = LinkFlow.QuickConnect(code = "A1B2C3"),
+                link = LinkState("A1B2C3", null, false),
             ),
         )
 
@@ -492,7 +496,7 @@ class TvSetupFocusTest {
         var state by mutableStateOf(
             signIn(
                 modes = listOf(SeerrSignInMode.QuickConnect),
-                link = LinkFlow.QuickConnect(code = "A1B2C3"),
+                link = LinkState("A1B2C3", null, false),
             ),
         )
         whenLinkCancelled = { state = state.copy(link = null) }
@@ -516,7 +520,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
-                form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = "k3y"),
+                form = signInForm(mode = SeerrSignInMode.ApiKey, apiKey = "k3y"),
             ),
         )
 
@@ -538,7 +542,7 @@ class TvSetupFocusTest {
     fun forgotPasswordSitsBesideSignInAndAsksForTheLink() {
         setLiveScreen(
             modes = listOf(SeerrSignInMode.Local),
-            form = SignInForm(mode = SeerrSignInMode.Local, email = "a@example.com", password = "secret"),
+            form = signInForm(mode = SeerrSignInMode.Local, email = "a@example.com", password = "secret"),
             canResetPassword = true,
         )
 
@@ -564,7 +568,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.Local, SeerrSignInMode.Jellyfin, SeerrSignInMode.QuickConnect, SeerrSignInMode.ApiKey),
-                form = SignInForm(mode = SeerrSignInMode.Local, email = "a@example.com", password = "secret"),
+                form = signInForm(mode = SeerrSignInMode.Local, email = "a@example.com", password = "secret"),
             ),
         )
         pressRight()
@@ -582,7 +586,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.Local),
-                form = SignInForm(mode = SeerrSignInMode.Local),
+                form = signInForm(mode = SeerrSignInMode.Local),
                 canResetPassword = true,
             ),
         )
@@ -600,7 +604,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.Local),
-                form = SignInForm(mode = SeerrSignInMode.Jellyfin),
+                form = signInForm(mode = SeerrSignInMode.Jellyfin),
                 canResetPassword = true,
             ),
         )
@@ -622,7 +626,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.Local, SeerrSignInMode.ApiKey),
-                form = SignInForm(mode = SeerrSignInMode.ApiKey),
+                form = signInForm(mode = SeerrSignInMode.ApiKey),
             ),
         )
 
@@ -639,7 +643,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.ApiKey, SeerrSignInMode.Local),
-                form = SignInForm(mode = SeerrSignInMode.ApiKey),
+                form = signInForm(mode = SeerrSignInMode.ApiKey),
             ),
         )
 
@@ -659,7 +663,7 @@ class TvSetupFocusTest {
         setScreen(
             signIn(
                 modes = listOf(SeerrSignInMode.ApiKey),
-                form = SignInForm(mode = SeerrSignInMode.Local),
+                form = signInForm(mode = SeerrSignInMode.Local),
             ),
         )
 
@@ -671,7 +675,7 @@ class TvSetupFocusTest {
     /** Every known mode finishes on TV now; a server profile with none recognised is the one thing left to guard. */
     @Test
     fun aServerWithNoRecognisedModesSaysSoAndLandsOnChangeServer() {
-        setScreen(signIn(modes = emptyList(), form = SignInForm()))
+        setScreen(signIn(modes = emptyList(), form = signInForm(SeerrSignInMode.ApiKey)))
 
         composeTestRule.onNodeWithText(string(R.string.tv_setup_no_modes_here)).assertIsDisplayed()
         button(R.string.setup_change_server).assertIsFocused()
@@ -683,7 +687,7 @@ class TvSetupFocusTest {
     /** The page over a sign-in whose form takes the edits it asks for, so a toggle reads back what OK did to it. */
     private fun setLiveScreen(
         modes: List<SeerrSignInMode>,
-        form: SignInForm = SignInForm(mode = modes.first()),
+        form: ConnectForm = signInForm(mode = modes.first()),
         canResetPassword: Boolean = false,
     ) {
         composeTestRule.setContent {
@@ -693,8 +697,17 @@ class TvSetupFocusTest {
                     onEditAddress = {},
                     onInspect = {},
                     onChangeServer = {},
-                    onSelectMode = { mode -> current = current.copy(mode = mode) },
-                    onEditField = { id, value -> current = current.withField(id, value) },
+                    onSelectMode = { mode ->
+                        current =
+                            signInForm(
+                                mode,
+                                apiKey = current.value(FIELD_API_KEY),
+                                username = current.value(FIELD_USERNAME),
+                                email = current.value(FIELD_EMAIL),
+                                password = current.value(FIELD_PASSWORD),
+                            )
+                    },
+                    onEditField = { id, value -> current = current.with(id, value) },
                     onConnect = { connected++ },
                     onPlexLaunched = {},
                     onCancelLink = {},
@@ -782,8 +795,8 @@ class TvSetupFocusTest {
 
     private fun signIn(
         modes: List<SeerrSignInMode>,
-        form: SignInForm = SignInForm(mode = modes.first()),
-        link: LinkFlow? = null,
+        form: ConnectForm = signInForm(mode = modes.first()),
+        link: LinkState? = null,
         canResetPassword: Boolean = false,
     ) = setupSignIn(
         form = form,

@@ -11,8 +11,8 @@ import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupNotice
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.binge.companion.seerr.ui.previewSetupServer
+import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.homelab.core.presentation.connect.ConnectState
 
 /**
@@ -147,7 +147,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInLocal() =
         TvSetupScreen(
-            ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com")),
+            ui = setupSignIn(form = signInForm(mode = SeerrSignInMode.Local, email = "scott@example.com")),
             actions = NoSetupActions,
             initialFocus = TvSetupFocus.Credential,
         )
@@ -160,7 +160,7 @@ class TvSetupScreenshotTest {
         TvSetupScreen(
             ui =
                 setupSignIn(
-                    form = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com"),
+                    form = signInForm(mode = SeerrSignInMode.Local, email = "scott@example.com"),
                     server = SampleSetupServer.copy(canResetPassword = false),
                 ),
             actions = NoSetupActions,
@@ -192,7 +192,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInApiKey() =
         TvSetupScreen(
-            ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = PREVIEW_API_KEY)),
+            ui = setupSignIn(form = signInForm(mode = SeerrSignInMode.ApiKey, apiKey = PREVIEW_API_KEY)),
             actions = NoSetupActions,
             initialFocus = TvSetupFocus.Connect,
         )
@@ -204,7 +204,7 @@ class TvSetupScreenshotTest {
         TvSetupScreen(
             ui =
                 setupSignIn(
-                    form = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com", password = "hunter2"),
+                    form = signInForm(mode = SeerrSignInMode.Local, email = "scott@example.com", password = "hunter2"),
                     error = SetupError.Rejected,
                 ),
             actions = NoSetupActions,
@@ -215,7 +215,7 @@ class TvSetupScreenshotTest {
     @Composable
     fun signInConnecting() =
         TvSetupScreen(
-            ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = PREVIEW_API_KEY), isConnecting = true),
+            ui = setupSignIn(form = signInForm(mode = SeerrSignInMode.ApiKey, apiKey = PREVIEW_API_KEY), isConnecting = true),
             actions = NoSetupActions,
         )
 
@@ -257,7 +257,7 @@ class TvSetupScreenshotTest {
         TvSetupScreen(
             ui =
                 setupSignIn(
-                    form = SignInForm(mode = SeerrSignInMode.Emby, username = "scott"),
+                    form = signInForm(mode = SeerrSignInMode.Emby, username = "scott"),
                     server =
                         SampleSetupServer.copy(
                             modes = listOf(SeerrSignInMode.Emby, SeerrSignInMode.Local),
@@ -289,6 +289,6 @@ class TvSetupScreenshotTest {
         )
 }
 
-private val ForgotForm = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com", password = "hunter22")
+private val ForgotForm = signInForm(mode = SeerrSignInMode.Local, email = "scott@example.com", password = "hunter22")
 
 private val ReconnectActions = SetupActions({}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, onDisconnect = {})

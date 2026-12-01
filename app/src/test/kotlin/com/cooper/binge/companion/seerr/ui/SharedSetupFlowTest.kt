@@ -512,7 +512,7 @@ class SharedSetupFlowTest {
             // would read them as connected and drop the user on the hub, taking the link with it.
             val seen = mutableListOf<SeerrConnectUi>()
             val restored = viewModel(reuseConnection = true, savedState = saved, seen = seen)
-            assertEquals(LinkFlow.QuickConnect("123456"), restored.awaitSignIn { it.link != null }.link)
+            assertEquals("123456", restored.awaitSignIn { it.link != null }.link?.code)
             assertTrue(seen.none { it.state is ConnectState.Connected })
         }
 

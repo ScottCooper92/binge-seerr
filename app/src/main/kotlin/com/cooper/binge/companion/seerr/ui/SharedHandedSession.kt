@@ -86,14 +86,11 @@ internal class SharedHandedSession(
             inspect()
         } else if (form != null) {
             app.update { it.copy(attempts = it.attempts + 1, notice = null, handOffRejected = false) }
-            form.mode.formMode()?.let(machine::selectMode)
+            form.mode?.let(machine::selectMode)
             machine.editForm {
-                listOf(
-                    FIELD_API_KEY to form.apiKey,
-                    FIELD_USERNAME to form.username,
-                    FIELD_EMAIL to form.email,
-                    FIELD_PASSWORD to form.password,
-                ).fold(this) { acc, (id, value) -> if (value.isEmpty()) acc else acc.with(id, value) }
+                listOf(FIELD_API_KEY, FIELD_USERNAME, FIELD_EMAIL, FIELD_PASSWORD).fold(this) { acc, id ->
+                    form.value(id).takeIf { it.isNotEmpty() }?.let { acc.with(id, it) } ?: acc
+                }
             }
             machine.connect()
         } else {

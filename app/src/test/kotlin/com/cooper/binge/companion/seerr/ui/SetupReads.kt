@@ -4,6 +4,7 @@ import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.seerr.SeerrCredentials
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.homelab.core.presentation.connect.ConnectState
+import com.cooper.homelab.core.presentation.connect.LinkState
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
@@ -60,7 +61,7 @@ internal class SignInRead(
                 canSubmit = step.canSubmit,
             )
     val isConnecting: Boolean get() = ui.isSigningIn(step)
-    val link: LinkFlow? get() = ui.link?.toLinkFlow(step.form.mode)
+    val link: LinkState? get() = ui.link
     val error: SetupError? get() = ui.signInError(step)
     val notice: SetupNotice? get() = ui.notice
     val code: AddressHandOff.Listening? get() = ui.code

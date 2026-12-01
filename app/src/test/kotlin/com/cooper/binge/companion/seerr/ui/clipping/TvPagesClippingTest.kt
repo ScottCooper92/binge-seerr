@@ -15,11 +15,9 @@ import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
-import com.cooper.binge.companion.seerr.ui.LinkFlow
 import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupServer
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.issues.commonIssueDetail
 import com.cooper.binge.companion.seerr.ui.requests.DetailDownload
@@ -37,6 +35,7 @@ import com.cooper.binge.companion.seerr.ui.settings.ServerSummary
 import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
+import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.binge.companion.seerr.ui.tv.NoSetupActions
 import com.cooper.binge.companion.seerr.ui.tv.TvConsentScreen
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
@@ -60,6 +59,7 @@ import com.cooper.binge.companion.seerr.ui.tv.setupAddress
 import com.cooper.binge.companion.seerr.ui.tv.setupSignIn
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import com.cooper.binge.companion.seerr.util.requestDetail
+import com.cooper.homelab.core.presentation.connect.LinkState
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
@@ -126,7 +126,7 @@ class TvPagesClippingTest {
     @Test fun `the quick connect plate at 1_3`() =
         rule.assertNoTvClippingAt(FONT_SCALE_13) {
             TvSetupScreen(
-                ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.QuickConnect), link = LinkFlow.QuickConnect(code = "472913")),
+                ui = setupSignIn(form = signInForm(mode = SeerrSignInMode.QuickConnect), link = LinkState("472913", null, false)),
                 actions = NoSetupActions,
             )
         }
@@ -318,7 +318,7 @@ class TvPagesClippingTest {
                         backdropUrl = null,
                     ),
                 form =
-                    SignInForm(
+                    signInForm(
                         mode = mode,
                         email = "alexandria.fitzgerald-montgomery@a-rather-long-domain.example.com",
                         password = "hunter2",
