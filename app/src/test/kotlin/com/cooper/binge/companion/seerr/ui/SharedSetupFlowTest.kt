@@ -598,7 +598,7 @@ class SharedSetupFlowTest {
             seerr.enqueue(json("""{"id":1,"permissions":2}"""))
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
             vm.connect()
-            val original = vm.awaitConnected(connection).credentials
+            val original = vm.awaitConnected(connection)
             repeat(6) { seerr.takeRequest() }
 
             // Edit connection opens on its own ViewModel over the same connection, as the entry does.
