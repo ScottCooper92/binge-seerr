@@ -130,7 +130,7 @@ class TvDiscoverGridFocusTest {
     }
 
     @Test
-    fun anAnyOnTheScaleClearsTheBoundAndBackLeavesTheCategory() {
+    fun anAnyOnTheScaleClearsTheBoundAndLeftLeavesTheCategory() {
         grid = gridReady(controls = gridControls(DiscoverFilters(releaseFrom = "2036-01-01")))
         setGrid()
 
@@ -139,7 +139,8 @@ class TvDiscoverGridFocusTest {
         press(Key.DirectionCenter)
         assertNull(applied.single().second.releaseFrom)
 
-        press(Key.Back)
+        // ← leaves a category as Back does; Back's own key path is the design system's, run by its TvFilterPaneBackKeyTest.
+        press(Key.DirectionLeft)
         composeTestRule.onNode(hasText(string(DiscoverR.string.grid_filter_rating))).assertIsDisplayed()
     }
 

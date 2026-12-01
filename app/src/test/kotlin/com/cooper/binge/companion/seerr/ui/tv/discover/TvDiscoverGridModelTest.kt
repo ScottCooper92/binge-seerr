@@ -76,7 +76,7 @@ class TvDiscoverGridModelTest {
 
         assertEquals(
             "the order, then the sheet's own order of filters",
-            listOf(CATEGORY_SORT, CATEGORY_GENRE, CATEGORY_RELEASE, CATEGORY_RATING, CATEGORY_LANGUAGE),
+            listOf(CATEGORY_SORT, CATEGORY_GENRE, CATEGORY_RELEASE, CATEGORY_RATING, CATEGORY_RUNTIME, CATEGORY_VOTES, CATEGORY_LANGUAGE),
             categories.map { it.key },
         )
         assertEquals(listOf("popularity.desc"), chosen(categories, CATEGORY_SORT))
