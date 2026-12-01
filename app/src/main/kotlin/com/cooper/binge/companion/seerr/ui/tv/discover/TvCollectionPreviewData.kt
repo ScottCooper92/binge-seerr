@@ -24,8 +24,8 @@ internal fun previewCollectionReady(
     collection =
         TvCollectionDetail(
             name = PREVIEW_COLLECTION_NAME,
-            backdropUrl = "https://preview.invalid/backdrop.jpg".takeIf { withBackdrop },
-            posterUrl = "https://preview.invalid/poster.jpg".takeIf { withPoster },
+            backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop.jpg".takeIf { withBackdrop },
+            posterUrl = "${PREVIEW_ARTWORK_HOST}poster.jpg".takeIf { withPoster },
             overview = PREVIEW_OVERVIEW.takeIf { withOverview },
             partsHeading = "In this collection",
             parts = parts,

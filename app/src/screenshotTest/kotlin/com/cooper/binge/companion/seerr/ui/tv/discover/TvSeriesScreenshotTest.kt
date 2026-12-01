@@ -3,8 +3,11 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
+import com.cooper.binge.companion.seerr.preview.BACKDROP_HEIGHT_PX
+import com.cooper.binge.companion.seerr.preview.BACKDROP_WIDTH_PX
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
+import com.cooper.binge.companion.seerr.preview.WithPreviewArtwork
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.tv.PreviewTabShell
@@ -27,7 +30,9 @@ class TvSeriesScreenshotTest {
             tabs = listOf(TvTab.Search, TvTab.Tv, TvTab.Requests, TvTab.Issues),
             tab = TvTab.Tv,
         ) {
-            TvDiscoverHub(tab = HubTab.Series, state = state, onRetry = {}, onOpenTitle = {}, initialFocusedKey = focusedRow)
+            WithPreviewArtwork(BACKDROP_WIDTH_PX, BACKDROP_HEIGHT_PX) {
+                TvDiscoverHub(tab = HubTab.Series, state = state, onRetry = {}, onOpenTitle = {}, initialFocusedKey = focusedRow)
+            }
         }
     }
 

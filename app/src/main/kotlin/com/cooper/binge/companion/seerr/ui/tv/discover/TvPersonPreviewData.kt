@@ -23,7 +23,7 @@ internal fun previewPersonProfile(
     withBiography: Boolean = true,
 ) = TvPersonProfile(
     name = PREVIEW_PERSON_NAME,
-    portraitUrl = "https://preview.invalid/portrait.jpg".takeIf { withPortrait },
+    portraitUrl = "${PREVIEW_ARTWORK_HOST}portrait.jpg".takeIf { withPortrait },
     knownFor = "Acting",
     biography = PREVIEW_BIOGRAPHY.takeIf { withBiography },
 )
