@@ -46,7 +46,7 @@ private const val SLIDER_KEY = "slider-"
  * One discovery hub on television, Movies or TV: a hero, then the server's rows of posters in the server's order, each loading
  * on its own. It is the design system's expanding-rows hub over the phone hub's state, and the hero is the shell's arrival target.
  *
- * A tile row (genres, studios, networks) is a row of the same kind, its tiles drawn as the design system's cards, and a tile opens its
+ * A tile row (genres, studios, networks) is the design system's tile row, each tile a name over a backdrop or a logo on a plate, and a tile opens its
  * filtered grid through [onOpenTile]. A poster row whose list has a grid ends in the design system's See all card, which opens that grid through
  * [onSeeAll]. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
  * [onOpenTitle] opens a card's title page.
@@ -69,7 +69,13 @@ internal fun TvDiscoverHub(
     var holdsFocus by remember { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize().onFocusChanged { holdsFocus = it.hasFocus }) {
         when (state) {
-            is DiscoverHubUiState.Error -> TvSeerrErrorPage(state.error, onRetry, hosting = TvPageHosting.Destination)
+            is DiscoverHubUiState.Error ->
+                TvSeerrErrorPage(
+                    error = state.error,
+                    onRetry = onRetry,
+                    hosting = TvPageHosting.Destination,
+                    replacedFocus = holdsFocus,
+                )
             DiscoverHubUiState.Empty ->
                 TvMessagePage(
                     body = stringResource(DiscoverR.string.hubs_empty_message),
@@ -131,7 +137,7 @@ internal fun TvDiscoverHub(
  * above the user. Nothing while the hub itself loads, which the hub draws as its own skeleton.
  */
 @Composable
-private fun tvHubRows(
+internal fun tvHubRows(
     tab: HubTab,
     ready: DiscoverHubUiState.Ready?,
     onSeeAll: (HubRow, String) -> Unit,
@@ -147,7 +153,7 @@ private fun tvHubRows(
             val title = row.row.title(tab)
             // A poster row that has a grid ends in See all; a tile row's tiles are its grids, and the server's own lists have none.
             val seeAll = (row as? HubRowUi.Cards)?.takeIf { row.row.seeAll() != null }?.let { { onSeeAll(row.row, title) } }
-            TvHubRow(key = SLIDER_KEY + row.row.sliderId, title = title, items = items, onSeeAll = seeAll)
+            TvHubRow(key = SLIDER_KEY + row.row.sliderId, title = title, items = items, onSeeAll = seeAll, tiles = row is HubRowUi.Tiles)
         }
     val pending = List(ready.pending) { TvHubRow<TvHubTitle>(key = PENDING_KEY + it, title = "", items = emptyList(), isLoading = true) }
     return loaded + pending
@@ -165,15 +171,21 @@ internal sealed interface TvHubTitle {
     ) : TvHubTitle
 }
 
-/** A tile as the hub draws it: its name over the genre's backdrop or the company's logo. The key names the row, as ids repeat across kinds. */
-private fun TvHubTitle.Tile.tileItem(): TvHubItem =
-    TvHubItem(
+/**
+ * A tile as the hub draws it: a genre's name over its backdrop, or a studio's or network's logo whole on its plate. The key names the row,
+ * as ids repeat across kinds.
+ */
+internal fun TvHubTitle.Tile.tileItem(): TvHubItem {
+    val isGenre = row is HubRow.Genres
+    return TvHubItem(
         key = "tile-${row.sliderId}-${tile.id}",
         title = tile.name,
-        posterUrl = tile.imageUrl,
+        posterUrl = null,
         rating = null,
-        backdropUrl = tile.imageUrl,
+        backdropUrl = tile.imageUrl.takeIf { isGenre },
+        tileLogoUrl = tile.imageUrl.takeUnless { isGenre },
     )
+}
 
 private fun TvHubTitle.toHubItem(
     resources: Resources,

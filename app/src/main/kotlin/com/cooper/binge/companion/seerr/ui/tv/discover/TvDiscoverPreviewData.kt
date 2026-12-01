@@ -101,6 +101,7 @@ internal fun readyState(
     pending: Int = 0,
     bare: Boolean = false,
     tab: HubTab = HubTab.Movies,
+    manyTiles: Boolean = false,
     marked: Boolean = false,
 ): DiscoverHubUiState.Ready {
     val titleCard: (Int) -> HubCard = {
@@ -114,14 +115,36 @@ internal fun readyState(
         rows =
             listOf(
                 HubRowUi.Cards(HubRow.Popular(1, null, tab), List(CARDS_IN_A_ROW) { titleCard(POPULAR_FIRST + it) }),
-                HubRowUi.Tiles(HubRow.Genres(2, null, tab), listOf(HubTile(1, "Drama", null))),
+                HubRowUi.Tiles(HubRow.Genres(2, null, tab), genreTiles(manyTiles)),
                 HubRowUi.Cards(HubRow.Upcoming(3, "Coming soon", tab), List(CARDS_IN_A_ROW) { titleCard(UPCOMING_FIRST + it) }),
-            ),
+            ) + if (manyTiles) listOf(HubRowUi.Tiles(HubRow.Studios(4, null), studioTiles())) else emptyList(),
         pending = pending,
         refreshing = false,
         hero = hero,
     )
 }
+
+/** The genre tiles of the preview hub: one, or with [many] enough to run off the row, as a server's genre list does. */
+private fun genreTiles(many: Boolean) =
+    if (many) {
+        listOf("Drama", "Comedy", "Thriller", "Animation", "Documentary", "Horror").mapIndexed {
+            index,
+            name,
+            ->
+            HubTile(index + 1, name, null)
+        }
+    } else {
+        listOf(HubTile(1, "Drama", null))
+    }
+
+/** Studio tiles with no logo, which draw their name on the plate. A logo the preview cannot load would leave the plate blank. */
+private fun studioTiles() =
+    listOf("Studio One", "Studio Two", "Studio Three", "Studio Four").mapIndexed {
+        index,
+        name,
+        ->
+        HubTile(index + 1, name, null)
+    }
 
 /** The genres and languages the grid's pane offers in a frame and a test. */
 internal fun gridVocabulary() =

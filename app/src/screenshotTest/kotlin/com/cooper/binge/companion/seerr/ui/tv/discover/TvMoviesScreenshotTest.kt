@@ -76,10 +76,20 @@ class TvMoviesScreenshotTest {
         Hub(readyState(hero = listOf(richHero())), taglines = mapOf(HERO_ID to "A new day, and a very old problem."))
 
     @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun TileRowsFocused() = Hub(readyState(hero = emptyList(), manyTiles = true), focusedRow = "slider-2")
+
+    @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable
     fun HeroWithStatusScoresAndTaglineLargeText() =
         Hub(readyState(hero = listOf(richHero())), taglines = mapOf(HERO_ID to "A new day, and a very old problem."))
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun TileRowsFocusedLargeText() = Hub(readyState(hero = emptyList(), manyTiles = true), focusedRow = "slider-2")
 
     @PreviewTest
     @SeerrTvScreenPreviews
@@ -105,6 +115,11 @@ class TvMoviesScreenshotTest {
     @SeerrTvFontScaleScreenPreviews
     @Composable
     fun RowFocusedWithMarksLargeText() = Hub(readyState(marked = true), focusedRow = "slider-1")
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun StudioTileRowFocused() = Hub(readyState(hero = emptyList(), manyTiles = true), focusedRow = "slider-4")
 
     /** Every title has only its name: no year, score, synopsis, genres or backdrop, and the hero has no genres, score or rank. */
     @PreviewTest

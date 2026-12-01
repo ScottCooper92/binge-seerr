@@ -15,14 +15,12 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import com.binge.designsystem.tv.component.TvCheckboxRow
 import com.binge.designsystem.tv.component.TvChoiceRow
 import com.binge.designsystem.tv.component.TvOptionGroup
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import com.cooper.binge.companion.seerr.util.isFocusableLeaf
@@ -52,7 +50,7 @@ class TvInputsTest {
     fun okOnTheCheckboxRowFlipsIt() {
         setCheckbox(enabled = true)
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(true), checks)
     }
@@ -63,7 +61,7 @@ class TvInputsTest {
         setCheckbox(enabled = false)
 
         checkbox().assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(emptyList<Boolean>(), checks)
     }
@@ -96,9 +94,4 @@ class TvInputsTest {
 
     // A disabled row is a bare focusable, which does not merge its label in, so the label may sit a level below it.
     private fun checkbox() = composeTestRule.onNode((hasText(AGREE) or hasAnyDescendant(hasText(AGREE))) and isFocusableLeaf())
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 }
