@@ -32,7 +32,8 @@ private val TODAY: LocalDate = LocalDate.of(2026, 6, 1)
  * The filter pane scrolled to its end (#2935): the design system fades the category list under the pane's header once it can scroll back,
  * so no row is cut flat against it. Here the pane is stepped to its last category under a D-pad, and the row focus ends on must be drawn
  * whole, below the header's text and inside the screen, at the default font and at 1.5x and 2x. Bounds are read against the node's size,
- * never from `hasVisualOverflow`.
+ * never from `hasVisualOverflow`. This checks the bottom row and that focus reached the pane's end; the fade under the header at the top
+ * is proved by the `PaneScrolled` frames, not here.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w960dp-h540dp-television-xhdpi")
@@ -69,6 +70,8 @@ class TvDiscoverGridPaneScrollTest {
         assertTrue("the focused row is cut at font scale $fontScale", drawn.height >= row.size.height - 1f)
         assertTrue("the focused row is under the header at font scale $fontScale", drawn.top >= header.boundsInRoot.bottom - 1f)
         assertTrue("the focused row runs off the screen at font scale $fontScale", drawn.bottom <= root.size.height + 1f)
+        assertTrue("focus is not in the pane at font scale $fontScale", drawn.right <= root.size.width / 2f)
+        assertTrue("the pane did not scroll to its end at font scale $fontScale", drawn.top > root.size.height / 2f)
     }
 
     @Test

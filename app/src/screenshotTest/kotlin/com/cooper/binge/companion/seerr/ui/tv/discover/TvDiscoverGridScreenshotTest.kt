@@ -69,16 +69,16 @@ class TvDiscoverGridScreenshotTest {
     @Composable
     fun PaneScrolledNoFiltersLargeText() = Grid(gridReady(controls = noFilters()), seed = SCROLLED)
 
-    /** The same with filters set, so the header carries its count and Clear. */
+    /** The same with every filter added, so the header is its taller state: the count and Clear. */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun PaneScrolledFiltersSet() = Grid(gridReady(controls = everyFilter()), TitleKind.Series, seed = SCROLLED)
+    fun PaneScrolledFiltersSet() = Grid(gridReady(controls = everyFilterAdded()), TitleKind.Series, seed = SCROLLED)
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable
-    fun PaneScrolledFiltersSetLargeText() = Grid(gridReady(controls = everyFilter()), TitleKind.Series, seed = SCROLLED)
+    fun PaneScrolledFiltersSetLargeText() = Grid(gridReady(controls = everyFilterAdded()), TitleKind.Series, seed = SCROLLED)
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
@@ -222,5 +222,7 @@ private val EVERY_FILTER =
 private val SCROLLED = TvFilterSeed(scrolledToEnd = true)
 
 private fun noFilters() = gridControls(DiscoverFilters(), vocabulary = fullGridVocabulary())
+
+private fun everyFilterAdded() = gridControls(EVERY_FILTER, EVERY_FILTER, fullGridVocabulary())
 
 private fun everyFilter() = gridControls(EVERY_FILTER, DiscoverFilters(), fullGridVocabulary())
