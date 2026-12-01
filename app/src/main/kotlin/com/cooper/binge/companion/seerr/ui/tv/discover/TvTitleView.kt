@@ -11,8 +11,10 @@ import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.template.TvDetailEpisode
 import com.binge.designsystem.tv.template.TvDetailSeason
 import com.binge.designsystem.tv.template.TvDetailTitle
+import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.discover.title.MovieDetails
+import com.cooper.binge.companion.seerr.discover.title.SeasonInfo
 import com.cooper.binge.companion.seerr.discover.title.SeriesDetails
 import com.cooper.binge.companion.seerr.discover.title.TitleExtras
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
@@ -186,13 +188,21 @@ private fun InfoValue.asText(): String =
         is InfoValue.Links -> links.joinToString(", ") { it.text }
     }
 
+/** Where the server holds a season: the standard version's word, or the 4K one's where only that has anything; null for a season nobody asked for. */
+@Composable
+private fun SeasonInfo.stateLabel(): String? =
+    (standard.takeIf { it != TitleAvailability.None } ?: fourK)?.statusStyle()?.let { stringResource(it.label) }
+
 @Composable
 private fun SeriesPageUiState.Ready.seasonsView(): TvSeasonsView? {
     val listed = series.seasons
     if (listed.isEmpty()) return null
+    val separator = stringResource(DiscoverR.string.series_season_separator)
+    val states = listed.associate { it.number to it.stateLabel() }
     val pills =
         listed.map {
-            TvDetailSeason(it.number, it.name, pluralStringResource(AdminR.plurals.request_episodes, it.episodeCount, it.episodeCount))
+            val episodes = pluralStringResource(AdminR.plurals.request_episodes, it.episodeCount, it.episodeCount)
+            TvDetailSeason(it.number, it.name, listOfNotNull(episodes, states[it.number]).joinToString(separator))
         }
     val current = selectedSeason ?: listed.first().number
     val episodes =
@@ -208,7 +218,7 @@ private fun SeriesPageUiState.Ready.seasonsView(): TvSeasonsView? {
                     title = episode.name,
                     overview = episode.overview.orEmpty(),
                     rating = episode.rating,
-                    facts = listOfNotNull(episode.airDate?.take(YEAR_LENGTH)),
+                    facts = listOfNotNull(episode.airDate?.take(YEAR_LENGTH), states[season.number]),
                 )
             }
         }

@@ -31,6 +31,7 @@ import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetUiState
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetViewModel
 import com.cooper.binge.companion.seerr.ui.discover.request.toDialogMessage
+import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -135,12 +136,14 @@ private fun TvSeasonRow(
     checked: Boolean,
     onToggle: () -> Unit,
 ) {
+    val episodes = pluralStringResource(AdminR.plurals.request_episodes, season.episodeCount, season.episodeCount)
+    val state = season.availability.statusStyle()?.let { stringResource(it.label) }
     TvCheckboxRow(
         label = season.name,
         checked = checked || !season.isOpen,
         onCheckedChange = { onToggle() },
         enabled = season.isOpen,
         icon = Icons.Filled.Tv,
-        supportingText = pluralStringResource(AdminR.plurals.request_episodes, season.episodeCount, season.episodeCount),
+        supportingText = listOfNotNull(episodes, state).joinToString(stringResource(DiscoverR.string.series_season_separator)),
     )
 }
