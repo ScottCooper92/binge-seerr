@@ -36,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.binge.designsystem.tv.R as TvR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
@@ -61,6 +62,7 @@ class TvMoviesTabFocusTest {
     private val tiles = mutableListOf<Int>()
     private val seeAlls = mutableListOf<String>()
     private val loadMores = mutableListOf<Int>()
+    private val retryMores = mutableListOf<Int>()
     private var retries = 0
     private val extrasReads = mutableListOf<Pair<TitleKind, Int>>()
     private var extrasFail = false
@@ -89,6 +91,7 @@ class TvMoviesTabFocusTest {
                         onOpenTile = { _, tile -> tiles += tile.id },
                         onSeeAll = { _, title -> seeAlls += title },
                         onLoadMore = { loadMores += it.sliderId },
+                        onRetryMore = { retryMores += it.sliderId },
                         loadExtras = { kind, id ->
                             extrasReads += kind to id
                             if (extrasFail) null else HubTitleExtras("A synopsis.", "2024", 112, null, "PG-13")
@@ -247,6 +250,42 @@ class TvMoviesTabFocusTest {
         assertTrue("the row asked for its next page near the end", 9 in loadMores)
         assertEquals("and a row with no grid has no See all", emptyList<String>(), seeAlls)
     }
+
+    /**
+     * A page that failed ends the row in a Try again card one step past its last title, in place: reading the row asks for nothing, OK on the
+     * card asks for that row's page again, and once the server has answered the row carries on past where it was.
+     */
+    @Test
+    fun aRowWhoseNextPageFailedEndsInATryAgainCardThatRetriesAndThenCarriesOn() {
+        val search = HubRow.Search(9, "Alien", HubTab.Movies, "alien")
+        fun failedRow(
+            count: Int,
+            failed: Boolean,
+        ) = HubRowUi.Cards(search, List(count) { card(HubTab.Movies, 300 + it) }, hasMore = true, appendFailed = failed)
+        state = readyState().copy(rows = listOf(failedRow(PAGE_OF_TITLES, failed = true)), hero = emptyList())
+        setShell()
+
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        repeat(PAGE_OF_TITLES) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+
+        assertEquals("a failed page is not asked for by reading the row", emptyList<Int>(), loadMores)
+        assertTrue("the row says so in place", composeTestRule.onAllNodes(hasLoadMoreFailure()).fetchSemanticsNodes().isNotEmpty())
+
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        assertEquals("Try again asks for that row's page", listOf(9), retryMores)
+
+        state = readyState().copy(rows = listOf(failedRow(PAGE_OF_TITLES * 2, failed = false)), hero = emptyList())
+        composeTestRule.waitForIdle()
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+
+        val gone = composeTestRule.onAllNodes(hasLoadMoreFailure()).fetchSemanticsNodes().isEmpty()
+        assertTrue("the card is gone once the page came", gone)
+        assertEquals("nothing was opened by the card", emptyList<Int>(), opened)
+    }
+
+    private fun hasLoadMoreFailure() =
+        hasText(string(TvR.string.tv_row_load_more_failed), substring = true) or
+            hasContentDescription(string(TvR.string.tv_row_load_more_failed), substring = true)
 
     @Test
     fun aTileRowHasNoSeeAllBecauseItsTilesAreTheGrids() {
