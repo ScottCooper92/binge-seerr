@@ -6,9 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasText
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.binge.designsystem.ErrorKind
@@ -96,6 +94,11 @@ class TvPersonJourneyFocusTest {
         )
     }
 
+    /** A name is in the page's tree; it need not be on screen, since a page scrolls its band away to rest on its first row. */
+    private fun assertDrawn(text: String) {
+        assertTrue("'$text' is on the page", composeTestRule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty())
+    }
+
     private fun top(): NavKey = composeTestRule.runOnUiThread { stack.backStack.last() }
 
     private fun openTitle() {
@@ -118,7 +121,7 @@ class TvPersonJourneyFocusTest {
         openFirstCastMember()
 
         assertEquals(TvPersonRef(CAST_FIRST_PERSON_ID), top())
-        composeTestRule.onNodeWithText(PREVIEW_PERSON_NAME).assertIsDisplayed()
+        assertDrawn(PREVIEW_PERSON_NAME)
     }
 
     @Test
@@ -131,7 +134,7 @@ class TvPersonJourneyFocusTest {
         composeTestRule.settleShellHandOff()
 
         assertEquals(TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
-        composeTestRule.onNodeWithText(PREVIEW_TITLE_NAME).assertIsDisplayed()
+        assertDrawn(PREVIEW_TITLE_NAME)
         composeTestRule.press(Key.DirectionCenter)
         assertEquals("OK lands on the cast member the page was opened from", TvPersonRef(CAST_FIRST_PERSON_ID), top())
     }
@@ -160,19 +163,30 @@ class TvPersonJourneyFocusTest {
         composeTestRule.settleShellHandOff()
         assertEquals("Back closes the person onto the first title", TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
 
-        composeTestRule.press(Key.Back)
-        composeTestRule.settleShellHandOff()
+        // The title page closes a strip it was left in before it closes itself, so Back is pressed until it has.
+        repeat(2) {
+            if (top() != TvShellRoute) {
+                composeTestRule.press(Key.Back)
+                composeTestRule.settleShellHandOff()
+            }
+        }
         assertEquals(TvShellRoute, top())
     }
 
     @Test
-    fun aPersonWithNoBiographyRestsOnTheirFirstRow() {
+    fun aPersonWithNoBiographyRestsOnTheirFirstRowAndOkOpensIt() {
         personState.value = previewPersonReady(withPortrait = false, withBiography = false)
         setHost()
         composeTestRule.runOnUiThread { stack.openPerson(CAST_FIRST_PERSON_ID) }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText("Title $PREVIEW_PERSON_FIRST_MOVIE_ID").assertIsFocused()
+        composeTestRule.press(Key.DirectionCenter)
+
+        assertEquals(
+            "OK opens the first credit, which is where first focus rests",
+            TvTitleRef(TitleKind.Movie, PREVIEW_PERSON_FIRST_MOVIE_ID),
+            top(),
+        )
     }
 
     @Test
@@ -196,7 +210,7 @@ class TvPersonJourneyFocusTest {
         setHost()
         composeTestRule.runOnUiThread { stack.openPerson(CAST_FIRST_PERSON_ID) }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(PREVIEW_PERSON_NAME).assertIsDisplayed()
+        assertDrawn(PREVIEW_PERSON_NAME)
 
         composeTestRule.press(Key.DirectionDown)
         composeTestRule.press(Key.DirectionCenter)
@@ -214,7 +228,7 @@ class TvPersonJourneyFocusTest {
         setHost()
 
         assertEquals(TvPersonRef(CAST_FIRST_PERSON_ID), top())
-        composeTestRule.onNodeWithText(PREVIEW_PERSON_NAME).assertIsDisplayed()
+        assertDrawn(PREVIEW_PERSON_NAME)
         composeTestRule.press(Key.Back)
         composeTestRule.settleShellHandOff()
         assertTrue("and the title is under it", top() is TvTitleRef)
