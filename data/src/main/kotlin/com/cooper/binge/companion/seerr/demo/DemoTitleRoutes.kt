@@ -108,13 +108,14 @@ private fun DemoData.setCollectionBlocked(
 
 private fun DemoData.collection(id: Int?): DemoAnswer {
     val found = DEMO_COLLECTIONS.firstOrNull { it.id == id } ?: return demoNotFound
+    val first = found.films.firstOrNull()
     return ok(
         SeerrCollectionDto(
             id = found.id,
             name = found.name,
             overview = "Three demo films that belong together.".takeIf { found.withOverview },
-            posterPath = found.films.firstOrNull()?.poster.takeIf { found.withArtwork },
-            backdropPath = found.films.firstOrNull()?.backdrop.takeIf { found.id == DEMO_COLLECTION_ID },
+            posterPath = first?.poster.takeIf { found.withArtwork },
+            backdropPath = first?.backdrop.takeIf { found.id == DEMO_COLLECTION_ID },
             parts = found.films.map { toResult(it) },
         ),
     )
@@ -168,7 +169,8 @@ private fun DemoData.titleBody(
 )
 
 /** The collection a demo film belongs to: three groups of the first few demo films, and no other film has one. */
-private fun collectionOf(tmdbId: Int) =
-    DEMO_COLLECTIONS.firstOrNull { collection -> collection.films.any { it.tmdbId == tmdbId } }?.let { collection ->
-        SeerrCollectionRefDto(collection.id, collection.name, collection.films.first().poster.takeIf { collection.withArtwork })
-    }
+private fun collectionOf(tmdbId: Int): SeerrCollectionRefDto? {
+    val collection = DEMO_COLLECTIONS.firstOrNull { c -> c.films.any { it.tmdbId == tmdbId } } ?: return null
+    val poster = collection.films.first().poster
+    return SeerrCollectionRefDto(collection.id, collection.name, poster.takeIf { collection.withArtwork })
+}

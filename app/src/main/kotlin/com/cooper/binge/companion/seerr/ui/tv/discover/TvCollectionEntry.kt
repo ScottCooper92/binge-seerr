@@ -40,11 +40,13 @@ internal fun TvCollectionEntry(
             creationCallback = { it.create(ref.collectionId) },
         )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val films = (state as? CollectionPageUiState.Ready)?.collection?.parts.orEmpty().inReleaseOrder()
+    val ready = state as? CollectionPageUiState.Ready
+    val films = ready?.collection?.parts.orEmpty()
+    val inOrder = films.inReleaseOrder()
     TvCollectionPage(
         state = state.toTvState(onRetry = viewModel::load),
         closer = closer,
-        onPartClick = { index, _ -> films.getOrNull(index)?.let { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
+        onPartClick = { index, _ -> inOrder.getOrNull(index)?.let { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
         loadingDescription = stringResource(R.string.tv_collection_loading),
     )
 }
