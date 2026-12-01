@@ -123,11 +123,9 @@ class SharedSetupViewModel
                     // hand-off failed: it would stop following a TV that goes on to sign in (#2428).
                     val waitingOnPermission = app.value.awaitingPermission && app.value.handedSession != null
                     val failed = (machine.draft.value.error != null && !waitingOnPermission) || app.value.handOffRejected
-                    // Read from the machine directly: `uiState` only runs while a screen collects it, and the TV collects `connectUi`.
-                    val view = links.view.value
-                    view.state
-                        .toSetupUiState(saved.value, app.value, view.link)
-                        .toHandOffProgress(app.value.received, failed, app.value.attempts)
+                    // Read from the machine directly: the screens' flows only run while one collects them.
+                    links.view.value.state
+                        .toHandOffProgress(app.value.received, failed, app.value.attempts, saved = saved.value != null)
                 },
             )
 

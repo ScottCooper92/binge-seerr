@@ -26,9 +26,9 @@ internal fun EditConnectionEntry(
     showBack: Boolean,
     source: SharedSetupViewModel = hiltViewModel(),
 ) {
-    val state by source.uiState.collectAsStateWithLifecycle()
+    val ui by source.connectUi.collectAsStateWithLifecycle()
     LaunchedEffect(source) { source.beginEdit() }
-    rememberEnteredEditingGuard(state, onDone)
+    rememberEnteredEditingGuard(ui.state, onDone)
     SeerrConnectScreen(
         vm = source,
         title = stringResource(R.string.settings_edit_connection),
