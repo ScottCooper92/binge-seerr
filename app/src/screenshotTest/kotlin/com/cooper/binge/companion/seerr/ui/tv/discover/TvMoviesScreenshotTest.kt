@@ -5,8 +5,11 @@ import com.android.tools.screenshot.PreviewTest
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.title.TitleRatings
+import com.cooper.binge.companion.seerr.preview.BACKDROP_HEIGHT_PX
+import com.cooper.binge.companion.seerr.preview.BACKDROP_WIDTH_PX
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
+import com.cooper.binge.companion.seerr.preview.WithPreviewArtwork
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.tv.PreviewTabShell
@@ -29,14 +32,16 @@ class TvMoviesScreenshotTest {
             tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests, TvTab.Issues),
             tab = TvTab.Movies,
         ) {
-            TvDiscoverHub(
-                tab = HubTab.Movies,
-                state = state,
-                onRetry = {},
-                onOpenTitle = {},
-                initialFocusedKey = focusedRow,
-                initialTaglines = taglines,
-            )
+            WithPreviewArtwork(BACKDROP_WIDTH_PX, BACKDROP_HEIGHT_PX) {
+                TvDiscoverHub(
+                    tab = HubTab.Movies,
+                    state = state,
+                    onRetry = {},
+                    onOpenTitle = {},
+                    initialFocusedKey = focusedRow,
+                    initialTaglines = taglines,
+                )
+            }
         }
     }
 

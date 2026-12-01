@@ -9,8 +9,11 @@ import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.binge.designsystem.tv.nav.LocalTvHostedAsOverlay
 import com.binge.designsystem.tv.template.TvCollectionPage
 import com.binge.designsystem.tv.template.TvCollectionPageState
+import com.cooper.binge.companion.seerr.preview.BACKDROP_HEIGHT_PX
+import com.cooper.binge.companion.seerr.preview.BACKDROP_WIDTH_PX
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
+import com.cooper.binge.companion.seerr.preview.WithPreviewArtwork
 
 /**
  * A collection's page on television: with its backdrop, poster and overview, with each left out in turn and with all three, with no
@@ -21,7 +24,9 @@ class TvCollectionScreenshotTest {
     private fun Page(state: TvCollectionPageState) {
         val closer = rememberTvOverlayCloser(restoreTo = null, onClose = {})
         CompositionLocalProvider(LocalTvHostedAsOverlay provides true) {
-            TvCollectionPage(state = state, closer = closer, onPartClick = { _, _ -> })
+            WithPreviewArtwork(BACKDROP_WIDTH_PX, BACKDROP_HEIGHT_PX) {
+                TvCollectionPage(state = state, closer = closer, onPartClick = { _, _ -> })
+            }
         }
     }
 

@@ -5,8 +5,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import com.android.tools.screenshot.PreviewTest
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
+import com.cooper.binge.companion.seerr.preview.BACKDROP_HEIGHT_PX
+import com.cooper.binge.companion.seerr.preview.BACKDROP_WIDTH_PX
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
+import com.cooper.binge.companion.seerr.preview.WithPreviewArtwork
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 
@@ -22,13 +25,15 @@ class TvTitleScreenshotTest {
         view: TvTitleView,
         expandedOn: String? = null,
     ) {
-        TvTitlePage(
-            view = view,
-            actions = TvTitlePageActions(onRequest = {}, onOpenTitle = {}),
-            actionsFocus = remember { FocusRequester() },
-            initialExpanded = expandedOn != null,
-            initialTabKey = expandedOn,
-        )
+        WithPreviewArtwork(BACKDROP_WIDTH_PX, BACKDROP_HEIGHT_PX) {
+            TvTitlePage(
+                view = view,
+                actions = TvTitlePageActions(onRequest = {}, onOpenTitle = {}),
+                actionsFocus = remember { FocusRequester() },
+                initialExpanded = expandedOn != null,
+                initialTabKey = expandedOn,
+            )
+        }
     }
 
     @PreviewTest
