@@ -1,6 +1,8 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import com.binge.designsystem.component.IncludeExcludeState
+import com.binge.designsystem.tv.component.TvFilterCategory
+import com.binge.designsystem.tv.template.TV_FILTER_KEY_MATCH_ALL
 import com.binge.designsystem.tv.template.TvGridResults
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
@@ -15,7 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private val Labels = GridCategoryLabels("Sort by", "Genres", "Language") { it.value }
+private val Labels = GridCategoryLabels("Sort by", { it.name }, { it.value }, "Match all genres")
 
 class TvDiscoverGridModelTest {
     private var loadMores = 0
@@ -70,11 +72,61 @@ class TvDiscoverGridModelTest {
 
         val categories = gridCategories(TitleKind.Movie, controls.sort, controls.filters, controls.vocabulary, Labels)
 
-        assertEquals(listOf(CATEGORY_SORT, CATEGORY_GENRE, CATEGORY_LANGUAGE), categories.map { it.key })
-        assertEquals(listOf("popularity.desc"), categories[0].values.filter { it.state == IncludeExcludeState.Include }.map { it.key })
-        assertEquals(listOf("18"), categories[1].values.filter { it.state == IncludeExcludeState.Include }.map { it.key })
-        assertTrue(categories[1].multiSelect)
-        assertEquals(listOf("es"), categories[2].values.filter { it.state == IncludeExcludeState.Include }.map { it.key })
+        assertEquals(
+            "the order, then the sheet's own order of filters",
+            listOf(CATEGORY_SORT, CATEGORY_GENRE, CATEGORY_RELEASE, CATEGORY_RATING, CATEGORY_LANGUAGE),
+            categories.map { it.key },
+        )
+        assertEquals(listOf("popularity.desc"), chosen(categories, CATEGORY_SORT))
+        assertEquals(listOf("18"), chosen(categories, CATEGORY_GENRE))
+        assertTrue(categories.first { it.key == CATEGORY_GENRE }.multiSelect)
+        assertEquals(listOf("es"), chosen(categories, CATEGORY_LANGUAGE))
+    }
+
+    private fun chosen(
+        categories: List<TvFilterCategory>,
+        key: String,
+    ) = categories.first { it.key == key }.values.filter { it.state == IncludeExcludeState.Include }.map { it.key }
+
+    @Test
+    fun theGenresCarryTheMatchAllSwitchThatIsOnUntilAnyIsChosen() {
+        val all = gridCategories(TitleKind.Movie, DiscoverSort.PopularityDesc, DiscoverFilters(genresAny = false), gridVocabulary(), Labels)
+        val any = gridCategories(TitleKind.Movie, DiscoverSort.PopularityDesc, DiscoverFilters(genresAny = true), gridVocabulary(), Labels)
+
+        assertEquals(IncludeExcludeState.Include, all.first { it.key == CATEGORY_GENRE }.pinnedOptions.single().state)
+        assertEquals(IncludeExcludeState.Neutral, any.first { it.key == CATEGORY_GENRE }.pinnedOptions.single().state)
+    }
+
+    @Test
+    fun aRangeCategoryReadsAsItsWordsWhileItIsSetAndAsNothingWhileItIsNot() {
+        val none = gridCategories(TitleKind.Movie, DiscoverSort.PopularityDesc, DiscoverFilters(), gridVocabulary(), Labels) { "words" }
+        val set =
+            gridCategories(
+                TitleKind.Movie,
+                DiscoverSort.PopularityDesc,
+                DiscoverFilters(ratingMin = 7.0, releaseFrom = "2020-01-01"),
+                gridVocabulary(),
+                Labels,
+            ) { "words" }
+
+        assertTrue(none.first { it.key == CATEGORY_RATING }.values.isEmpty())
+        assertEquals(listOf("summary"), chosen(set, CATEGORY_RATING))
+        assertEquals("words", set.first { it.key == CATEGORY_RELEASE }.values.single().label)
+    }
+
+    @Test
+    fun aFilterTheGridOpenedWithThatTheServersListLacksStillShows() {
+        val categories =
+            gridCategories(
+                TitleKind.Movie,
+                DiscoverSort.PopularityDesc,
+                DiscoverFilters(genres = setOf(99), language = "xx"),
+                FilterVocabulary(),
+                Labels,
+            )
+
+        assertEquals(listOf("99"), chosen(categories, CATEGORY_GENRE))
+        assertEquals(listOf("xx"), chosen(categories, CATEGORY_LANGUAGE))
     }
 
     @Test
@@ -82,14 +134,19 @@ class TvDiscoverGridModelTest {
         val categories = gridCategories(TitleKind.Series, null, DiscoverFilters(), FilterVocabulary(), Labels)
 
         assertTrue("a list that takes no order and a server with no vocabulary leave the pane empty", categories.isEmpty())
+        assertTrue(
+            "a list that takes no order has no filters to set, whatever it is opened with",
+            gridCategories(TitleKind.Series, null, DiscoverFilters(ratingMin = 7.0), FilterVocabulary(), Labels).isEmpty(),
+        )
     }
 
     @Test
     fun theSeriesOrdersAreTheShowsOwn() {
         val categories = gridCategories(TitleKind.Series, DiscoverSort.PopularityDesc, DiscoverFilters(), FilterVocabulary(), Labels)
 
-        assertTrue(categories.single().values.any { it.key == DiscoverSort.FirstAirNewest.value })
-        assertFalse(categories.single().values.any { it.key == DiscoverSort.ReleaseNewest.value })
+        val orders = categories.first { it.key == CATEGORY_SORT }.values
+        assertTrue(orders.any { it.key == DiscoverSort.FirstAirNewest.value })
+        assertFalse(orders.any { it.key == DiscoverSort.ReleaseNewest.value })
     }
 
     @Test
@@ -139,8 +196,39 @@ class TvDiscoverGridModelTest {
     }
 
     @Test
-    fun theFilterCountIsTheGenresAndTheLanguage() {
+    fun theMatchAllSwitchFlipsHowTheGenresJoin() {
+        val start = DiscoverFilters(genres = setOf(18))
+
+        val any = toggled(CATEGORY_GENRE, TV_FILTER_KEY_MATCH_ALL, DiscoverSort.PopularityDesc, start, TitleKind.Movie).second
+        val all = toggled(CATEGORY_GENRE, TV_FILTER_KEY_MATCH_ALL, DiscoverSort.PopularityDesc, any, TitleKind.Movie).second
+
+        assertTrue(any.genresAny)
+        assertEquals("the switch does not touch the genres", setOf(18), any.genres)
+        assertFalse(all.genresAny)
+    }
+
+    @Test
+    fun clearOnARangeDropsWhatTheUserSetAndKeepsWhatTheGridOpenedWith() {
+        val filters = DiscoverFilters(ratingMin = 7.0, releaseFrom = "2024-01-01", releaseTo = "2024-12-31")
+        val order = DiscoverSort.RatingDesc
+        val default = DiscoverSort.PopularityDesc
+
+        assertEquals(order to filters.copy(ratingMin = null), clearedCategory(CATEGORY_RATING, order, filters, default, filters))
+        assertEquals(
+            "a window the grid opened with stays, as the phone's chip clear keeps it",
+            order to filters,
+            clearedCategory(CATEGORY_RELEASE, order, filters, default, DiscoverFilters(ratingMin = 7.0)),
+        )
+        assertEquals(
+            order to filters.copy(releaseFrom = null, releaseTo = null),
+            clearedCategory(CATEGORY_RELEASE, order, filters, default, filters),
+        )
+    }
+
+    @Test
+    fun theFilterCountIsOnePerRowSet() {
         assertEquals(0, DiscoverFilters().addedCount())
-        assertEquals(3, DiscoverFilters(genres = setOf(1, 2), language = "es").addedCount())
+        assertEquals(2, DiscoverFilters(genres = setOf(1, 2), language = "es").addedCount())
+        assertEquals(3, DiscoverFilters(genres = setOf(1), ratingMin = 7.0, releaseTo = "2024-12-31").addedCount())
     }
 }

@@ -24,11 +24,11 @@ internal fun TvDiscoverGridEntry(
     route: DiscoverGridRoute,
     onOpenTitle: (HubCard) -> Unit,
 ) {
-    val tomorrow = remember { LocalDate.now().plusDays(1).toString() }
+    val today = remember { LocalDate.now() }
     val model =
         hiltViewModel<DiscoverGridViewModel, DiscoverGridViewModel.Factory>(
             key = "tv-grid-$route",
-            creationCallback = { it.create(route.kind, route.preset, route.title, tomorrow, route.filters, route.sort) },
+            creationCallback = { it.create(route.kind, route.preset, route.title, today.plusDays(1).toString(), route.filters, route.sort) },
         )
     val state by model.uiState.collectAsStateWithLifecycle()
     val currentOpen by rememberUpdatedState(onOpenTitle)
@@ -43,6 +43,7 @@ internal fun TvDiscoverGridEntry(
         kind = route.kind,
         state = state,
         defaultSort = route.preset.startingSort(route.kind),
+        today = today,
         actions =
             TvDiscoverGridActions(
                 onApply = model::onApply,

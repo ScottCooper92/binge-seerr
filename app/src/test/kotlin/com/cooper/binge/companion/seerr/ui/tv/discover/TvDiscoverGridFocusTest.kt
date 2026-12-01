@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
@@ -19,18 +20,23 @@ import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
+import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 /**
  * The grid page on its own under a real D-pad: it takes focus when it opens, OK on a title hands it up, a pick in the pane reaches the
  * view model as one change, and a failed grid offers a focusable retry. Back and the return of focus to the tile are the overlay host's,
  * which `TvOverlayHostFocusTest` runs through the real shell.
  */
+private val TODAY: LocalDate = LocalDate.of(2026, 6, 1)
+
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w960dp-h540dp-television-xhdpi")
 class TvDiscoverGridFocusTest {
@@ -49,6 +55,7 @@ class TvDiscoverGridFocusTest {
                     kind = TitleKind.Movie,
                     state = grid,
                     defaultSort = DiscoverSort.PopularityDesc,
+                    today = TODAY,
                     actions =
                         TvDiscoverGridActions(
                             onApply = { sort, filters -> applied += sort to filters },
@@ -96,6 +103,77 @@ class TvDiscoverGridFocusTest {
         press(Key.DirectionCenter)
 
         assertEquals(1, retries)
+    }
+
+    @Test
+    fun theMatchAllSwitchIsTheRowAboveTheGenresAndOkFlipsIt() {
+        setGrid()
+
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+
+        assertEquals(listOf(true), applied.map { it.second.genresAny })
+        assertEquals("the switch leaves the genres as they were", setOf(18), applied.single().second.genres)
+    }
+
+    @Test
+    fun aReleaseYearIsPickedOnItsScaleAndAppliedAsTheWholeYear() {
+        setGrid()
+
+        openCategory(DiscoverR.string.grid_filter_release)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+
+        assertEquals("the first step is the newest year, set as the window's start", "2036-01-01", applied.single().second.releaseFrom)
+    }
+
+    @Test
+    fun anAnyOnTheScaleClearsTheBoundAndBackLeavesTheCategory() {
+        grid = gridReady(controls = gridControls(DiscoverFilters(releaseFrom = "2036-01-01")))
+        setGrid()
+
+        openCategory(DiscoverR.string.grid_filter_release)
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        assertNull(applied.single().second.releaseFrom)
+
+        press(Key.Back)
+        composeTestRule.onNode(hasText(string(DiscoverR.string.grid_filter_rating))).assertIsDisplayed()
+    }
+
+    @Test
+    fun aRatingIsPickedOnItsScale() {
+        setGrid()
+
+        openCategory(DiscoverR.string.grid_filter_rating)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+
+        assertEquals("the first step is half a point, set as the minimum", 0.5, applied.single().second.ratingMin)
+    }
+
+    @Test
+    fun aFilterTheGridOpenedWithIsInTheListAndReadsAsSet() {
+        grid = gridReady(controls = gridControls(DiscoverFilters(ratingMin = 7.0)))
+        setGrid()
+
+        composeTestRule.onNode(hasText(string(DiscoverR.string.grid_filter_rating))).assertIsDisplayed()
+        composeTestRule.onNode(hasText(string(DiscoverR.string.grid_filter_rating_value, "7"))).assertIsDisplayed()
+    }
+
+    /** Moves down the category list to the row named [label] and opens it. */
+    private fun openCategory(label: Int) {
+        val order =
+            listOf(
+                DiscoverR.string.grid_filters_sort,
+                DiscoverR.string.grid_filter_genres,
+                DiscoverR.string.grid_filter_release,
+                DiscoverR.string.grid_filter_rating,
+            )
+        repeat(order.indexOf(label)) { press(Key.DirectionDown) }
+        press(Key.DirectionCenter)
     }
 
     private fun press(key: Key) {

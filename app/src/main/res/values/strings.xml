@@ -461,6 +461,7 @@
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
+    <string name="tv_grid_match_all">Match all genres</string>
     <string name="tv_grid_excluded">not %1$s</string>
     <string name="tv_grid_minimum">Minimum</string>
     <string name="tv_grid_maximum">Maximum</string>
