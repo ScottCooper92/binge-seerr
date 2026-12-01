@@ -95,6 +95,10 @@ internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
         }
     val status = actions.primary.state.statusLabel()
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
+    val info =
+        movie.detailEntries(resources, locale).toInfoGroups() +
+            extras.ratingsGroup(resources, locale) +
+            movie.providers.providersGroups(resources)
     return TvTitleView(
         detail = movie.toDetailTitle(facts = listOfNotNull(status, movie.year, runtime)),
         info = info,
@@ -115,7 +119,10 @@ internal fun SeriesPageUiState.Ready.toTvView(): TvTitleView {
     val count = series.seasonCount?.let { pluralStringResource(DiscoverR.plurals.series_stat_seasons, it, it) }
     val status = actions.primary.state.statusLabel()
     val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
-    val info = series.detailEntries(resources, locale).toInfoGroups() + extras.ratingsGroup(resources, locale) + series.providers.providersGroups(resources)
+    val info =
+        series.detailEntries(resources, locale).toInfoGroups() +
+            extras.ratingsGroup(resources, locale) +
+            series.providers.providersGroups(resources)
     return TvTitleView(
         detail = series.toDetailTitle(facts = listOfNotNull(status, series.firstAirYear, count)),
         info = info,
