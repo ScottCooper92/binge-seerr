@@ -290,7 +290,7 @@ class TvDiscoverGridFocusTest {
         press(Key.DirectionCenter)
     }
 
-    /** Back as the host sends it, to the activity's dispatcher, where the pane's own handler takes it; a synthetic key never reaches that. */
+    /** Back as the host sends it, to the activity's dispatcher, where the pane's handler takes it. A synthetic key never reaches it. */
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
