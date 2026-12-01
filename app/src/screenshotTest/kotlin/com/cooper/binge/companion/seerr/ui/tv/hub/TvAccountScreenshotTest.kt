@@ -60,8 +60,8 @@ private fun detail(
 private val PreviewBarAccount = TvTopBarAccount(name = "Scott Cooper", avatarUrl = null)
 
 /**
- * The television account menu (#1916), drawn open from the avatar: the header, the contact line and a line per request quota
- * (one spent, one part used; or both unlimited) over Sign out, and none for a key connection; the confirm Sign out asks;
+ * The television account menu (#1916, #2913), drawn open from the avatar: the header, then one quota line (the type nearest its
+ * limit, or unlimited) over the rows with Sign out last, and none for a key connection; the confirm Sign out asks;
  * the menu before the account is known and after it failed; and the top bar over Home: the Home and Issues tabs, the avatar
  * and the Settings gear, or the avatar and the gear alone when only one tab is offered. The user's own requests are a row on
  * Home, framed on `TvRequestsScreenshotTest`.
@@ -95,6 +95,22 @@ class TvAccountScreenshotTest {
     @Composable
     fun Owner() {
         Menu(detail(HubQuota(movie = null, tv = null), id = 1))
+    }
+
+    /** A plain user, not an admin: the role line reads User, with a limit on movies only. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun PlainUser() {
+        Menu(detail(HubQuota(movie = HubQuotaBucket(limit = 20, remaining = 8, days = 30), tv = null)), isAdmin = false)
+    }
+
+    /** The demo account: the Demo tag beside the name. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun Demo() {
+        Menu(detail(HubQuota(movie = null, tv = null)), demo = true)
     }
 
     @PreviewTest
@@ -187,17 +203,19 @@ class TvAccountScreenshotTest {
     private fun Menu(
         detail: UserDetailUiState?,
         canSignOut: Boolean = true,
+        isAdmin: Boolean = true,
+        demo: Boolean = false,
     ) {
         val item = (detail as? UserDetailUiState.Ready)?.detail?.item ?: (detail as? UserDetailUiState.Seeded)?.item
         PreviewTabShell(
             account =
                 tvAccountMenu(
-                    account = HubAccount(id = item?.id ?: 7, name = item?.name ?: "Scott", isAdmin = true, avatarUrl = null),
+                    account = HubAccount(id = item?.id ?: 7, name = item?.name ?: "Scott", isAdmin = isAdmin, avatarUrl = null),
                     detail = detail,
                     accountFailed = detail is UserDetailUiState.Error,
                     onRetry = {},
                     onSignOut = if (canSignOut) ({}) else null,
-                    demo = false,
+                    demo = demo,
                     initiallyOpen = true,
                 ),
         ) {
