@@ -4,8 +4,6 @@ import com.binge.designsystem.tv.template.TV_FILTER_KEY_MATCH_ALL
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
-import com.cooper.binge.companion.seerr.discover.grid.FilterGroup
-import com.cooper.binge.companion.seerr.discover.grid.cleared
 import com.cooper.binge.companion.seerr.discover.grid.setGroups
 
 /** How many filters the pane counts: each filter the phone's sheet counts, one per row. The order is a choice, not a filter. */
@@ -54,42 +52,3 @@ private fun DiscoverFilters.afterGenrePick(valueKey: String): DiscoverFilters {
     val id = valueKey.toIntOrNull() ?: return this
     return copy(genres = if (id in genres) genres - id else genres + id)
 }
-
-/**
- * The order and filters after Clear on one category: the order returns to its default, and what the user added to the category is
- * dropped. What the grid opened with ([DiscoverFilters] without [added]) stays, as the phone's clear keeps it.
- */
-internal fun clearedCategory(
-    categoryKey: String,
-    sort: DiscoverSort,
-    filters: DiscoverFilters,
-    default: DiscoverSort,
-    added: DiscoverFilters,
-): Pair<DiscoverSort, DiscoverFilters> =
-    when (categoryKey) {
-        CATEGORY_SORT -> default to filters
-        CATEGORY_GENRE -> sort to filters.copy(genres = filters.genres - added.genres, genresAny = false)
-        CATEGORY_LANGUAGE -> sort to filters.copy(language = filters.language.takeIf { added.language == null })
-        else -> sort to (sectionOf(categoryKey)?.let { filters.clearedExceptOpened(it.group, added) } ?: filters)
-    }
-
-/** These filters with [group] cleared except what the grid opened with, which is what [added] is not. */
-private fun DiscoverFilters.clearedExceptOpened(
-    group: FilterGroup,
-    added: DiscoverFilters,
-): DiscoverFilters =
-    cleared(group).let { cleared ->
-        when (group) {
-            FilterGroup.Release ->
-                cleared.copy(
-                    releaseFrom = releaseFrom.takeIf { added.releaseFrom == null },
-                    releaseTo = releaseTo.takeIf { added.releaseTo == null },
-                )
-            FilterGroup.Where ->
-                (providers - added.providers).let { kept ->
-                    cleared.copy(providers = kept, region = region.takeIf { kept.isNotEmpty() })
-                }
-            FilterGroup.Keywords -> cleared.copy(keywords = keywords - added.keywords)
-            else -> cleared
-        }
-    }
