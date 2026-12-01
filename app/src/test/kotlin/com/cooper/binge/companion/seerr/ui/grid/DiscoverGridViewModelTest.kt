@@ -388,7 +388,8 @@ class DiscoverGridViewModelTest {
     fun `a retry that fails a list which had loaded keeps the list`() {
         grid.failGenres = true
         runVm { vm ->
-            assertEquals(listOf("Japanese"), vm.uiState.value.controls.vocabulary.languages.map { it.name })
+            val loaded = vm.uiState.value.controls.vocabulary
+            assertEquals(listOf("Japanese"), loaded.languages.map { it.name })
             grid.failGenres = false
             grid.failLanguages = true
             vm.onFilterSheetOpened()
