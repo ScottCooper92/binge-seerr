@@ -31,13 +31,14 @@ private fun HubTab.path() = if (this == HubTab.Movies) "movie" else "tv"
 internal fun card(
     tab: HubTab,
     id: Int,
+    availability: TitleAvailability = TitleAvailability.None,
 ) = HubCard(
     tab.kind(),
     id,
     "${tab.noun()} $id",
     "2024",
     null,
-    TitleAvailability.None,
+    availability,
     "https://server.example/${tab.path()}/$id",
     7.4f,
     overview = "A washed-up bounty hunter takes one last job, and the job takes the rest of what he had left to lose.",
@@ -77,14 +78,28 @@ internal fun bareHero(tab: HubTab = HubTab.Movies) =
         "https://server.example/${tab.path()}/$HERO_ID",
     )
 
-/** The server's rows in its order: popular, a genre tile row, then upcoming. [bare] gives every title only its name. */
+/** What the server holds of each title in a row of [CARDS], so a frame shows every mark and a card with none. */
+private val MARKED =
+    listOf(TitleAvailability.Pending, TitleAvailability.Processing, TitleAvailability.PartiallyAvailable, TitleAvailability.Available)
+
+/**
+ * The server's rows in its order: popular, a genre tile row, then upcoming. [bare] gives every title only its name, and [marked] gives the
+ * popular row one title in each state a request can be in, as the server's list says.
+ */
 internal fun readyState(
     hero: List<HubHero> = listOf(hero()),
     pending: Int = 0,
     bare: Boolean = false,
     tab: HubTab = HubTab.Movies,
+    marked: Boolean = false,
 ): DiscoverHubUiState.Ready {
-    val titleCard: (Int) -> HubCard = { if (bare) bareCard(tab, it) else card(tab, it) }
+    val titleCard: (Int) -> HubCard = {
+        when {
+            bare -> bareCard(tab, it)
+            marked && it - POPULAR_FIRST in MARKED.indices -> card(tab, it, MARKED[it - POPULAR_FIRST])
+            else -> card(tab, it)
+        }
+    }
     return DiscoverHubUiState.Ready(
         rows =
             listOf(
