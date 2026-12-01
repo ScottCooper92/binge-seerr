@@ -1,6 +1,5 @@
 package com.cooper.binge.companion.seerr.ui
 
-import com.cooper.binge.companion.seerr.seerr.SeerrCredentials
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 
@@ -104,76 +103,4 @@ sealed interface AddressHandOff {
         /** The listener could not be opened, or failed while open. */
         CouldNotListen,
     }
-}
-
-/** The screen's state: which step of setup the user is on, or the saved connection. */
-sealed interface SetupUiState {
-    data object Loading : SetupUiState
-
-    /**
-     * Step one: the address, and nothing else until the server answers. An [insecure] address, plain
-     * HTTP to a public host, is not read until the user has ticked [cleartextAllowed] for it. A local
-     * address on a platform that gates the local network shows [needsLocalNetwork] until it is allowed;
-     * meanwhile asking for the permission takes Continue's place, and a grant reads the server at once. A [handOff] in
-     * progress takes the television's page over until it ends.
-     */
-    data class Address(
-        val serverUrl: String,
-        val insecure: Boolean,
-        val isInspecting: Boolean,
-        val error: SetupError?,
-        val cleartextAllowed: Boolean = false,
-        val handOff: AddressHandOff? = null,
-        val needsLocalNetwork: Boolean = false,
-        /** The hand-off's live code, kept after an address arrives so a phone can send another if that one failed. */
-        val code: AddressHandOff.Listening? = null,
-        /** Whether [serverUrl] came from a phone rather than the remote. */
-        val received: Boolean = false,
-        /** Whether the demo is offered here: on a first connection, never while editing one or when a phone sent an address. */
-        val canTryDemo: Boolean = false,
-    ) : SetupUiState {
-        val canContinue: Boolean get() = serverUrl.isNotBlank() && !isInspecting && (!insecure || cleartextAllowed)
-
-        /**
-         * A phone sent an address that uses plain HTTP to a public host, and the TV is waiting for the user to agree to it on
-         * screen (#907). Until they do, nothing is read, so the TV shows the opt-in rather than its code.
-         */
-        val awaitingCleartextConsent: Boolean get() = received && insecure && !cleartextAllowed && !isInspecting
-
-        /**
-         * A phone sent [serverUrl], and the TV waits for its user to confirm it with the remote before reading it (#1084).
-         * The PIN and token cross the network in the clear, so a peer that saw them could send an address of its own. The
-         * TV's screen is the one place such a peer cannot write to, so the address is read only once its user goes on.
-         */
-        val awaitingConfirm: Boolean get() = received && !isInspecting && error == null
-    }
-
-    /** Step two: this server's own sign-in modes. */
-    data class SignIn(
-        val server: SetupServer,
-        val form: SignInForm,
-        val isConnecting: Boolean,
-        val link: LinkFlow?,
-        val error: SetupError?,
-        val notice: SetupNotice?,
-        /** The hand-off's code, while one is live: on a TV the step opens on it, so a phone can finish the sign-in. */
-        val code: AddressHandOff.Listening? = null,
-        /** A reset link went out in the last minute: Forgot password? waits, as each new link voids the last. */
-        val resetCoolingDown: Boolean = false,
-    ) : SetupUiState
-
-    /**
-     * The server was found but has not finished its first-run setup, so the sign-in is replaced by a message and a way to
-     * read the server again ([isChecking] while it does). [error] is why the last read failed.
-     */
-    data class NotSetUp(
-        val server: SetupServer,
-        val isChecking: Boolean,
-        val error: SetupError?,
-    ) : SetupUiState
-
-    /** The credentials landed; the home swaps to the hub on the next frame. */
-    data class Connected(
-        val credentials: SeerrCredentials,
-    ) : SetupUiState
 }
