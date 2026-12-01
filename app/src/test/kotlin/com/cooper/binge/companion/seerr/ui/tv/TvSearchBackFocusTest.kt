@@ -20,9 +20,11 @@ import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.ui.search.title.SearchType
 import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchUiState
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleSearch
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleSearchActions
+import com.cooper.binge.companion.seerr.ui.tv.discover.tvPage
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,10 +36,13 @@ import org.robolectric.annotation.Config
 
 private const val RESULT_COUNT = 24
 
-private fun result(id: Int) = TitleResult(TitleKind.Movie, id, "Result $id", "2024", null, null, null, null, TitleAvailability.None, null)
+private fun result(
+    id: Int,
+    kind: TitleKind = TitleKind.Movie,
+) = TitleResult(kind, id, "Result $id", "2024", null, null, null, null, TitleAvailability.None, null)
 
-private fun readyResults(): TitleSearchUiState.Ready {
-    val all = (1..RESULT_COUNT).map(::result)
+private fun readyResults(firstKind: TitleKind = TitleKind.Movie): TitleSearchUiState.Ready {
+    val all = (1..RESULT_COUNT).map { result(it, if (it == 1) firstKind else TitleKind.Movie) }
     return TitleSearchUiState.Ready(
         text = "result",
         results = all,
@@ -64,7 +69,7 @@ class TvSearchBackFocusTest {
 
     private lateinit var stack: TvOverlayStack
 
-    private fun setHost() {
+    private fun setHost(firstKind: TitleKind = TitleKind.Movie) {
         composeTestRule.setContent {
             BingeTvTheme {
                 val owned = viewModel<TvOverlayStack>()
@@ -73,6 +78,7 @@ class TvSearchBackFocusTest {
                 TvOverlayHost(
                     stack = owned,
                     titleEntry = { ref -> TitleStandIn(ref) },
+                    personEntry = { ref, _ -> PersonStandIn(ref) },
                     gridEntry = {},
                 ) {
                     TvTabShell(
@@ -87,7 +93,7 @@ class TvSearchBackFocusTest {
                         contentRequester = content,
                     ) {
                         TvTitleSearch(
-                            state = readyResults(),
+                            state = readyResults(firstKind),
                             actions =
                                 TvTitleSearchActions(
                                     onQueryChange = {},
@@ -95,7 +101,7 @@ class TvSearchBackFocusTest {
                                     onRecent = {},
                                     onRetry = {},
                                     onLoadMore = {},
-                                    onOpenTitle = { owned.openTitle(it.kind, it.tmdbId) },
+                                    onOpenTitle = { owned.open(it.kind.tvPage(it.tmdbId)) },
                                 ),
                         )
                     }
@@ -109,6 +115,13 @@ class TvSearchBackFocusTest {
     private fun TitleStandIn(ref: TvTitleRef) {
         val requester = remember { FocusRequester() }
         Box(Modifier.fillMaxSize().focusRequester(requester).focusable()) { BasicText("title ${ref.tmdbId}") }
+        LaunchedEffect(Unit) { requester.requestFocus() }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun PersonStandIn(ref: TvPersonRef) {
+        val requester = remember { FocusRequester() }
+        Box(Modifier.fillMaxSize().focusRequester(requester).focusable()) { BasicText("person ${ref.personId}") }
         LaunchedEffect(Unit) { requester.requestFocus() }
     }
 
@@ -145,5 +158,20 @@ class TvSearchBackFocusTest {
         val opened = openResultAfter(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight))
         assertTrue("it is not the first result", opened.tmdbId > 1)
         backAndConfirm(opened)
+    }
+
+    @Test
+    fun backFromAPersonResultReturnsToThatResult() {
+        setHost(firstKind = TitleKind.Person)
+        composeTestRule.press(Key.DirectionDown)
+        composeTestRule.press(Key.DirectionRight)
+        composeTestRule.press(Key.DirectionCenter)
+        val opened = top() as TvPersonRef
+        composeTestRule.onNodeWithText("person ${opened.personId}").assertIsDisplayed()
+        composeTestRule.press(Key.Back)
+        composeTestRule.settleShellHandOff()
+        assertEquals("Back closes the person", TvShellRoute, top())
+        composeTestRule.press(Key.DirectionCenter)
+        assertEquals("OK lands on the result the page was opened from", opened, top())
     }
 }
