@@ -19,6 +19,7 @@ private const val PREVIEW_CAST = 4
 private const val PREVIEW_SIMILAR = 3
 private const val PREVIEW_SEASONS = 2
 private const val PREVIEW_EPISODES = 3
+private val PREVIEW_SEASON_STATES = listOf("Available", "Requested")
 
 /** A title with every field the page draws, as a frame or a test has it with no server. */
 internal fun previewTitleView(
@@ -68,9 +69,16 @@ internal fun previewSimilar(id: Int) =
     TitleResult(TitleKind.Movie, id, "Movie $id", "2023", null, null, null, 7.0, TitleAvailability.None, null)
 
 /** A show's seasons with the first one's episodes read. */
-internal fun previewSeasons(failed: SeerrError? = null) =
+internal fun previewSeasons(
+    failed: SeerrError? = null,
+    withStates: Boolean = false,
+) =
     TvSeasonsView(
-        seasons = List(PREVIEW_SEASONS) { TvDetailSeason(it + 1, "Season ${it + 1}", "$PREVIEW_EPISODES episodes") },
+        seasons =
+            List(PREVIEW_SEASONS) {
+                val state = if (withStates) " · ${PREVIEW_SEASON_STATES[it % PREVIEW_SEASON_STATES.size]}" else ""
+                TvDetailSeason(it + 1, "Season ${it + 1}", "$PREVIEW_EPISODES episodes$state")
+            },
         current = "1",
         episodes =
             List(PREVIEW_EPISODES) {
@@ -84,7 +92,7 @@ internal fun previewSeasons(failed: SeerrError? = null) =
                     title = "Episode ${it + 1}",
                     overview = "A washed-up bounty hunter takes one last job.",
                     rating = 7.5f,
-                    facts = listOf("2024"),
+                    facts = if (withStates) listOf("2024", PREVIEW_SEASON_STATES.first()) else listOf("2024"),
                 )
             },
         failed = failed,
