@@ -49,11 +49,17 @@ class FilterVocabularyLoader(
         scope.launch { loadLists() }
     }
 
+    /** The list [load] gives, or [previous] when it fails, so asking again never empties a list that had loaded. */
+    private suspend fun <T> list(
+        previous: T,
+        load: suspend () -> T,
+    ): T = attempt { load() }.onFailure { listsFailed = true }.getOrDefault(previous)
+
     private suspend fun loadLists() {
         listsFailed = false
-        val capabilities = attempt { lookups.capabilities() }.onFailure { listsFailed = true }.getOrDefault(state.value.capabilities)
-        val genres = attempt { grid.genres(kind) }.onFailure { listsFailed = true }.getOrDefault(emptyList())
-        val languages = attempt { grid.languages() }.onFailure { listsFailed = true }.getOrDefault(emptyList())
+        val capabilities = list(state.value.capabilities) { lookups.capabilities() }
+        val genres = list(state.value.genres) { grid.genres(kind) }
+        val languages = list(state.value.languages) { grid.languages() }
         state.update { it.copy(genres = genres, languages = languages, capabilities = capabilities) }
         if (capabilities.watch) loadWatch()
         if (capabilities.certification) loadCertifications()
@@ -62,13 +68,13 @@ class FilterVocabularyLoader(
 
     private suspend fun loadWatch() {
         // No default region is not a failure: a user with no region, on a server with none, on a phone with no country has none to offer.
-        val default = attempt { lookups.defaultRegion() }.onFailure { listsFailed = true }.getOrNull()
+        val default = list(state.value.defaultRegion) { lookups.defaultRegion() }
         state.update { it.copy(defaultRegion = default) }
         default?.let { providersFor(it) }
     }
 
     private suspend fun loadCertifications() {
-        val ratings = attempt { lookups.certifications(kind) }.onFailure { listsFailed = true }.getOrDefault(emptyMap())
+        val ratings = list(state.value.certifications) { lookups.certifications(kind) }
         state.update { it.copy(certifications = ratings) }
     }
 

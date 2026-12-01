@@ -81,6 +81,26 @@ class TvMoviesScreenshotTest {
     @Composable
     fun HeroWithStatusOnly() = Hub(readyState(hero = listOf(hero(availability = TitleAvailability.Available))))
 
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun RowsWithMarks() = Hub(readyState(marked = true))
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun RowsWithMarksLargeText() = Hub(readyState(marked = true))
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun RowFocusedWithMarks() = Hub(readyState(marked = true), focusedRow = "slider-1")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun RowFocusedWithMarksLargeText() = Hub(readyState(marked = true), focusedRow = "slider-1")
+
     /** Every title has only its name: no year, score, synopsis, genres or backdrop, and the hero has no genres, score or rank. */
     @PreviewTest
     @SeerrTvScreenPreviews
