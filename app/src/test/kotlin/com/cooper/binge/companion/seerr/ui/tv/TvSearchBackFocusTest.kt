@@ -164,6 +164,7 @@ class TvSearchBackFocusTest {
         setHost(firstKind = TitleKind.Person)
         composeTestRule.press(Key.DirectionDown)
         composeTestRule.press(Key.DirectionRight)
+        composeTestRule.press(Key.DirectionRight)
         composeTestRule.press(Key.DirectionCenter)
         val opened = top() as TvPersonRef
         composeTestRule.onNodeWithText("person ${opened.personId}").assertIsDisplayed()
