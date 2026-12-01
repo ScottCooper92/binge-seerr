@@ -24,7 +24,9 @@ internal const val PREVIEW_ARTWORK_HOST = "https://preview.invalid/"
 internal const val HERO_ID = 900
 internal const val POPULAR_FIRST = 1
 internal const val UPCOMING_FIRST = 101
-private const val CARDS = 4
+
+/** How many titles each card row of the preview hub holds. */
+internal const val CARDS_IN_A_ROW = 4
 
 private fun HubTab.kind() = if (this == HubTab.Movies) TitleKind.Movie else TitleKind.Series
 
@@ -111,9 +113,9 @@ internal fun readyState(
     return DiscoverHubUiState.Ready(
         rows =
             listOf(
-                HubRowUi.Cards(HubRow.Popular(1, null, tab), List(CARDS) { titleCard(POPULAR_FIRST + it) }),
+                HubRowUi.Cards(HubRow.Popular(1, null, tab), List(CARDS_IN_A_ROW) { titleCard(POPULAR_FIRST + it) }),
                 HubRowUi.Tiles(HubRow.Genres(2, null, tab), listOf(HubTile(1, "Drama", null))),
-                HubRowUi.Cards(HubRow.Upcoming(3, "Coming soon", tab), List(CARDS) { titleCard(UPCOMING_FIRST + it) }),
+                HubRowUi.Cards(HubRow.Upcoming(3, "Coming soon", tab), List(CARDS_IN_A_ROW) { titleCard(UPCOMING_FIRST + it) }),
             ),
         pending = pending,
         refreshing = false,
