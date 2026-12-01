@@ -36,6 +36,7 @@ import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.hubs.HubRowUi
 import com.cooper.binge.companion.seerr.ui.hubs.title
 import com.cooper.binge.companion.seerr.ui.hubs.toHeroItems
+import com.cooper.binge.companion.seerr.ui.tv.LocalTvHeroPaused
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
@@ -135,6 +136,7 @@ internal fun TvDiscoverHub(
                     heroItems = heroItems,
                     loading = ready == null,
                     takeFocusOnEntry = holdsFocus,
+                    heroPaused = LocalTvHeroPaused.current,
                     initialFocusedKey = initialFocusedKey,
                     initialExtras = initialExtras,
                 )

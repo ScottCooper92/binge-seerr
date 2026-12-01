@@ -170,7 +170,10 @@ internal fun TvOverlayHost(
                 entry<TvShellRoute> {
                     // The shell's view models stay in the store they had before it became an entry: the entry decorator would give it a
                     // new one, and the board would then read a different instance from the one the shell's own callbacks refresh.
-                    CompositionLocalProvider(LocalViewModelStoreOwner provides shellOwner) { currentShell() }
+                    CompositionLocalProvider(
+                        LocalViewModelStoreOwner provides shellOwner,
+                        LocalTvHeroPaused provides stack.covered,
+                    ) { currentShell() }
                 }
                 entry<TvTitleRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { titleEntry(ref) } }
                 entry<TvPersonRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> personEntry(ref, closer) } }
