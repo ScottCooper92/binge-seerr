@@ -138,7 +138,7 @@ class HubViewModel
          */
         private val browseAll = MutableStateFlow<Boolean?>(null)
 
-        /** The pages past the first of each row that pages in place, by slider id; kept here so a row's first page is the loader's alone. */
+        /** The pages past the first of each row that pages in place, by row; kept here so a row's first page is the loader's alone. */
         private val more = MutableStateFlow<Map<HubRow, MoreCards>>(emptyMap())
 
         /** Moves on at each refresh, so a page asked for before it cannot land on the rows read after it. */
