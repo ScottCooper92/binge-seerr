@@ -113,7 +113,10 @@ internal fun TvTitlePage(
             ?: view.status?.let { status -> TvDetailAction(status.label, Icons.Filled.Info, actions.onStatus, isPrimary = true) }
     val watchlist =
         view.watchlist?.let { list ->
-            val label = stringResource(if (list.onList) DiscoverR.string.title_page_watchlist_remove else DiscoverR.string.title_page_watchlist_add)
+            val label =
+                stringResource(
+                    if (list.onList) DiscoverR.string.title_page_watchlist_remove else DiscoverR.string.title_page_watchlist_add,
+                )
             TvDetailAction(label, if (list.onList) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, actions.onToggleWatchlist)
         }
     // Block is reversible, so it is an outline, and it comes last among the actions; a confirm stands between it and the server.

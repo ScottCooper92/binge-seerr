@@ -14,6 +14,7 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,7 +102,7 @@ class TvTitleManageActionsFocusTest {
         notice = TvPageNotice(FAILED) { retries++ }
         setPage()
 
-        composeTestRule.onAllNodes(hasText(FAILED)).fetchSemanticsNodes().isNotEmpty().let { assertEquals(true, it) }
+        assertTrue(composeTestRule.onAllNodes(hasText(FAILED)).fetchSemanticsNodes().isNotEmpty())
         repeat(3) { composeTestRule.pressOnRoot(Key.DirectionRight) }
         composeTestRule.onNode(hasText(string(UiR.string.action_try_again))).assertIsFocused()
         composeTestRule.pressOnRoot(Key.DirectionCenter)
