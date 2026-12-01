@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cooper.binge.companion.seerr.discover.grid.startingSort
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
+import com.cooper.binge.companion.seerr.ui.grid.DiscoverFilterSection
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridEvent
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridViewModel
 import java.time.LocalDate
@@ -33,8 +34,11 @@ internal fun TvDiscoverGridEntry(
         )
     val state by model.uiState.collectAsStateWithLifecycle()
     val currentOpen by rememberUpdatedState(onOpenTitle)
-    // The pane lists the services of one region, so they are asked for once the region is known, as the phone's page asks on opening.
-    val region = state.controls.filters.region ?: state.controls.vocabulary.defaultRegion
+    // The pane lists the services of one region, so they are asked for once the region is known and the server takes the filter, as the
+    // phone's page asks only when its row is offered and opened.
+    val vocabulary = state.controls.vocabulary
+    val offered = DiscoverFilterSection.WhereToWatch.isOffered(vocabulary, route.kind)
+    val region = (state.controls.filters.region ?: vocabulary.defaultRegion).takeIf { offered }
     LaunchedEffect(model, region) { region?.let(model::onProvidersNeeded) }
     LaunchedEffect(model) {
         model.events.collect { event ->
