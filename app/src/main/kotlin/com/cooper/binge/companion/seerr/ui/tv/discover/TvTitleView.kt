@@ -19,13 +19,17 @@ import com.cooper.binge.companion.seerr.discover.title.SeasonInfo
 import com.cooper.binge.companion.seerr.discover.title.SeriesDetails
 import com.cooper.binge.companion.seerr.discover.title.TitleExtras
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
+import com.cooper.binge.companion.seerr.discover.title.TitleProviders
 import com.cooper.binge.companion.seerr.discover.title.VersionState
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.discover.title.EpisodesState
 import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.TitleState
+import com.cooper.binge.companion.seerr.ui.discover.title.WatchKind
+import com.cooper.binge.companion.seerr.ui.discover.title.availableKinds
 import com.cooper.binge.companion.seerr.ui.discover.title.detailEntries
+import com.cooper.binge.companion.seerr.ui.discover.title.forKind
 import com.cooper.binge.companion.seerr.ui.discover.title.labelRes
 import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.discover.title.titleActionsModel
@@ -93,7 +97,8 @@ internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
     return TvTitleView(
         detail = movie.toDetailTitle(facts = listOfNotNull(status, movie.year, runtime)),
-        info = movie.detailEntries(resources, locale).toInfoGroups() + extras.ratingsGroup(resources, locale),
+        info = movie.detailEntries(resources, locale).toInfoGroups() + extras.ratingsGroup(resources, locale) +
+                movie.providers.providersGroups(resources),
         cast = movie.cast,
         similar = extras.similarTitles(),
         request = request,
@@ -113,7 +118,8 @@ internal fun SeriesPageUiState.Ready.toTvView(): TvTitleView {
     val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
     return TvTitleView(
         detail = series.toDetailTitle(facts = listOfNotNull(status, series.firstAirYear, count)),
-        info = series.detailEntries(resources, locale).toInfoGroups() + extras.ratingsGroup(resources, locale),
+        info = series.detailEntries(resources, locale).toInfoGroups() + extras.ratingsGroup(resources, locale) +
+                series.providers.providersGroups(resources),
         cast = series.cast,
         similar = extras.similarTitles(),
         request = request,
@@ -194,6 +200,29 @@ private fun TitleExtras?.ratingsGroup(
     val separator = resources.getString(DiscoverR.string.series_season_separator)
     val label = resources.getString(DiscoverR.string.title_page_stat_rating)
     return listOf(TvInfoGroup(label, scores.joinToString(separator) { it.contentDescription }))
+}
+
+/**
+ * Where the title can be watched in the server's region, as plain facts: one row each for the providers that stream it and that sell it,
+ * in the server's order, then the credit the data needs. A TV cannot open a provider's page, so nothing here is a link. None where there are none.
+ */
+private fun TitleProviders?.providersGroups(resources: Resources): List<TvInfoGroup> {
+    if (this == null || isEmpty) return emptyList()
+    val separator = resources.getString(DiscoverR.string.series_season_separator)
+    val rows =
+        availableKinds().map { kind ->
+            val label =
+                resources.getString(
+                    if (kind == WatchKind.Stream) DiscoverR.string.title_page_watch_stream else DiscoverR.string.title_page_watch_buy,
+                )
+            TvInfoGroup(label, forKind(kind).joinToString(separator) { it.name })
+        }
+    val credit =
+        TvInfoGroup(
+            resources.getString(DiscoverR.string.title_page_where_to_watch),
+            resources.getString(DiscoverR.string.title_page_justwatch),
+        )
+    return rows + credit
 }
 
 /** The server's facts as the Details tab draws them: one text for each, and none where the server gave nothing. */
