@@ -3,6 +3,9 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
@@ -31,6 +34,7 @@ import com.binge.designsystem.tv.template.TvPageHosting
 import com.binge.designsystem.tv.template.TvSlotCarouselSeeAll
 import com.binge.designsystem.tv.template.TvTitleDetailPage
 import com.binge.designsystem.tv.template.tvDetailLoadingTabs
+import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
@@ -64,6 +68,8 @@ internal class TvTitlePageActions(
     val onOpenCollection: (TvCollectionRef) -> Unit = {},
     val onSelectSeason: (Int) -> Unit = {},
     val onRetryEpisodes: () -> Unit = {},
+    val onToggleWatchlist: () -> Unit = {},
+    val onBlock: () -> Unit = {},
 )
 
 /**
@@ -105,16 +111,30 @@ internal fun TvTitlePage(
     val primary =
         view.request?.let { request -> TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true) }
             ?: view.status?.let { status -> TvDetailAction(status.label, Icons.Filled.Info, actions.onStatus, isPrimary = true) }
+    val watchlist =
+        view.watchlist?.let { list ->
+            val label = stringResource(if (list.onList) DiscoverR.string.title_page_watchlist_remove else DiscoverR.string.title_page_watchlist_add)
+            TvDetailAction(label, if (list.onList) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, actions.onToggleWatchlist)
+        }
+    // Block is reversible, so it is an outline, and it comes last among the actions; a confirm stands between it and the server.
+    val block =
+        TvDetailAction(
+            stringResource(DiscoverR.string.title_page_action_block),
+            Icons.Filled.Block,
+            actions.onBlock,
+            showLabel = true,
+            style = TvButtonStyle.DestructiveOutline,
+        ).takeIf { view.canBlock }
     val focusManager = LocalFocusManager.current
     val retry =
         notice?.let { n ->
             TvDetailAction(
                 stringResource(UiR.string.action_try_again),
                 Icons.Filled.Refresh,
-                { retryFromHere(focusManager, hasPrimary = primary != null, n) },
+                { retryFromHere(focusManager, hasPrimary = listOfNotNull(primary, watchlist, block).isNotEmpty(), n) },
             )
         }
-    val row = listOfNotNull(primary, retry)
+    val row = listOfNotNull(primary, watchlist, block, retry)
     TvTitleDetailPage(
         title = view.detail.withNotice(notice),
         tabs = tabs,

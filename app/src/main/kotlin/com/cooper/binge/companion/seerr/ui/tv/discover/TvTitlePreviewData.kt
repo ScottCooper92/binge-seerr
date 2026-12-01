@@ -31,6 +31,8 @@ internal fun previewTitleView(
     collection: TvCollectionView? = null,
     similarAvailability: TitleAvailability = TitleAvailability.None,
     withRatings: Boolean = false,
+    watchlist: TvWatchlistAction? = null,
+    canBlock: Boolean = false,
 ) = TvTitleView(
     detail =
         TvDetailTitle(
@@ -50,6 +52,8 @@ internal fun previewTitleView(
     seasons = seasons,
     status = status,
     collection = collection,
+    watchlist = watchlist,
+    canBlock = canBlock,
 )
 
 /** A title the list gave nothing but its name for, with nothing to request: the page keeps its name and tabs. */
