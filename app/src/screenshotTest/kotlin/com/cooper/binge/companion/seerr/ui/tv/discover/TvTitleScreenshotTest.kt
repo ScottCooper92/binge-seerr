@@ -67,6 +67,17 @@ class TvTitleScreenshotTest {
     @Composable
     fun SeasonsTab() = Page(previewTitleView(seasons = previewSeasons()), expandedOn = "seasons")
 
+    /** Each season's pill says where the server holds it, and the episodes' meta line says the same of theirs. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun SeasonsTabWithStates() = Page(previewTitleView(seasons = previewSeasons(withStates = true)), expandedOn = "seasons")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun SeasonsTabWithStatesLargeText() = Page(previewTitleView(seasons = previewSeasons(withStates = true)), expandedOn = "seasons")
+
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
