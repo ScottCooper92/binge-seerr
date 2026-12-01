@@ -29,8 +29,9 @@ class TvTitleStatusSheetScreenshotTest {
     ) = TvStatusFacts("Hero Movie", state, canRequest, requestCount, fourKOpen, remainingOpen, mayUnblock)
 
     @Composable
-    private fun Sheet(facts: TvStatusFacts) =
+    private fun Sheet(facts: TvStatusFacts) {
         SheetFrame { TvTitleStatusSheet(facts, remember { FocusRequester() }, onRow = {}, onClose = {}) }
+    }
 
     @PreviewTest
     @SeerrTvScreenPreviews

@@ -42,7 +42,15 @@ class TvTitleStatusSheetFocusTest {
     private var facts by mutableStateOf(factsWith(fourKOpen = true))
 
     private fun factsWith(fourKOpen: Boolean) =
-        TvStatusFacts("Hero Movie", TitleState.Available, canRequest = true, requestCount = 1, fourKOpen, remainingOpen = false, mayUnblock = false)
+        TvStatusFacts(
+            title = "Hero Movie",
+            state = TitleState.Available,
+            canRequest = true,
+            requestCount = 1,
+            fourKOpen = fourKOpen,
+            remainingOpen = false,
+            mayUnblock = false,
+        )
 
     private fun setPage() {
         composeTestRule.setContent {
