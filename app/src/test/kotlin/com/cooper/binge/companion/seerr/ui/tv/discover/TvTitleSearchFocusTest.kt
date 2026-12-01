@@ -14,10 +14,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -73,7 +71,7 @@ class TvTitleSearchFocusTest {
         cell.requestFocus()
         composeTestRule.waitForIdle()
         cell.assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf("Alpha Film"), opened.map { it.name })
     }
@@ -90,7 +88,7 @@ class TvTitleSearchFocusTest {
         state = TitleSearchUiState.Error("a", SeerrError.Unreachable)
         composeTestRule.waitForIdle()
         composeTestRule.onNode(isFocused()).assert(hasText("Try again", substring = true, ignoreCase = true))
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, retries)
     }
@@ -109,11 +107,6 @@ class TvTitleSearchFocusTest {
         field.requestFocus()
         composeTestRule.waitForIdle()
         field.assertIsFocused()
-    }
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
     }
 
     private fun ready(): TitleSearchUiState.Ready {
