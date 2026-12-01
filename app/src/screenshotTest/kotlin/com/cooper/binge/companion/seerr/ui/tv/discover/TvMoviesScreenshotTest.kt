@@ -50,6 +50,21 @@ class TvMoviesScreenshotTest {
     @Composable
     fun RowFocusedLargeText() = Hub(readyState(), focusedRow = "slider-1")
 
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun TileRowsFocused() = Hub(readyState(hero = emptyList(), manyTiles = true), focusedRow = "slider-2")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun TileRowsFocusedLargeText() = Hub(readyState(hero = emptyList(), manyTiles = true), focusedRow = "slider-2")
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun LogoTileRowFocused() = Hub(readyState(hero = emptyList(), manyTiles = true), focusedRow = "slider-4")
+
     /** Every title has only its name: no year, score, synopsis, genres or backdrop, and the hero has no genres, score or rank. */
     @PreviewTest
     @SeerrTvScreenPreviews
