@@ -44,7 +44,7 @@ import javax.inject.Inject
 
 /**
  * Setup on the shared connect machine: the one setup view model, for the phone's connect screen and the television's own screens.
- * It gives them a [SetupUiState] and [SetupActions]. The address and sign-in steps are the machine's; what is beside it is the
+ * It gives them a [SeerrConnectUi] and [SetupActions]. The address and sign-in steps are the machine's; what is beside it is the
  * app's own: the television's hand-off, the password reset and the notice. Plex and Quick Connect, which finish in another app,
  * run on the library's link flows ([links]).
  */
@@ -128,11 +128,6 @@ class SharedSetupViewModel
                         .toHandOffProgress(app.value.received, failed, app.value.attempts, saved = saved.value != null)
                 },
             )
-
-        val uiState: StateFlow<SetupUiState> =
-            combine(links.view, connection.credentials, app) { view, saved, beside ->
-                view.state.toSetupUiState(saved, beside, view.link)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SetupUiState.Loading)
 
         /** What the shared connect screen reads: the machine's step, and the two things beside it that are the app's own. */
         internal val connectUi: StateFlow<SeerrConnectUi> =
@@ -267,17 +262,6 @@ class SharedSetupViewModel
         ) {
             app.update { it.copy(notice = null, handOffRejected = false, resetError = null) }
             machine.editForm { with(id, value) }
-        }
-
-        fun editForm(transform: SignInForm.() -> SignInForm) {
-            val before =
-                machine.draft.value.form
-                    .toSetupForm()
-            val after = before.transform()
-            app.update { it.copy(notice = null, handOffRejected = false, resetError = null) }
-            if (after.mode != before.mode) after.mode.formMode()?.let(machine::selectMode)
-            val changed = SIGN_IN_FIELD_IDS.filter { id -> after.field(id) != before.field(id) }
-            if (changed.isNotEmpty()) machine.editForm { changed.fold(this) { form, id -> form.with(id, after.field(id)) } }
         }
 
         /** A sign-in with fields runs on the machine; one with none (Plex, Quick Connect) asks for its code, a short one for a television. */

@@ -116,8 +116,6 @@ class SharedSetupHandOffTest {
         return vm
     }
 
-    private suspend fun SharedSetupViewModel.awaitAddress(match: (SetupUiState.Address) -> Boolean = { true }): SetupUiState.Address =
-        uiState.first { it is SetupUiState.Address && match(it) } as SetupUiState.Address
 
     /** The TV's user going on with an address a phone sent, once it is on screen waiting for them (#1084). */
     private suspend fun SharedSetupViewModel.confirmSent() {
@@ -143,7 +141,7 @@ class SharedSetupHandOffTest {
             session.address.complete(seerr.url("/"))
             vm.confirmSent()
 
-            val signIn = vm.uiState.first { it is SetupUiState.SignIn } as SetupUiState.SignIn
+            val signIn = vm.awaitSignIn()
             assertEquals(seerr.url("/"), signIn.server.baseUrl)
         }
 
@@ -168,11 +166,11 @@ class SharedSetupHandOffTest {
             seerr.enqueue(json("[]"))
             vm.inspect()
 
-            assertTrue(vm.uiState.first { it is SetupUiState.SignIn } is SetupUiState.SignIn)
+            vm.awaitSignIn()
             assertTrue(session.progress() is HandOffProgress.SignIn)
         }
 
-    /** The TV reads `connectUi` and never `uiState`, so the progress a phone is served must not depend on `uiState` running. */
+    /** The TV reads `connectUi`, so the progress a phone is served must not depend on a screen collecting any other flow. */
     @Test
     fun `the progress reaches the sign-in with only the connect screen's state collected`() =
         runTest {
@@ -211,7 +209,7 @@ class SharedSetupHandOffTest {
             seerr.enqueue(json("[]"))
             vm.allowCleartext(true)
 
-            val signIn = vm.uiState.first { it is SetupUiState.SignIn } as SetupUiState.SignIn
+            val signIn = vm.awaitSignIn()
             assertEquals("http://seerr.example.com:5055/", signIn.server.baseUrl)
         }
 
@@ -228,7 +226,7 @@ class SharedSetupHandOffTest {
 
             session.address.complete(seerr.url("/"))
             vm.confirmSent()
-            val signIn = vm.uiState.first { it is SetupUiState.SignIn } as SetupUiState.SignIn
+            val signIn = vm.awaitSignIn()
 
             // The plate going when the address arrived is the page moving on: it must not close the listener.
             vm.showHandOff(false)
@@ -243,7 +241,7 @@ class SharedSetupHandOffTest {
             withTimeout(HAND_OFF_SIGN_IN_TIMEOUT * 2) { while (!session.closed) delay(1_000) }
             assertTrue(session.closed)
             // The step is still on screen and still says to sign in on the phone, so its code is replaced, not left empty.
-            vm.uiState.first { it is SetupUiState.SignIn && it.code != null }
+            vm.awaitSignIn { it.code != null }
             vm.showHandOff(false)
         }
 
@@ -286,7 +284,7 @@ class SharedSetupHandOffTest {
             seerr.enqueue(json("[]"))
             sessions[0].address.complete(seerr.url("/"))
             vm.confirmSent()
-            vm.uiState.first { it is SetupUiState.SignIn && !it.isConnecting }
+            vm.awaitSignIn { !it.isConnecting }
 
             // Back from the sign-in: the follow loop is still up, and the button must still work.
             vm.changeServer()
@@ -411,11 +409,11 @@ class SharedSetupHandOffTest {
             seerr.enqueue(json("[]"))
             sessions.single().address.complete(seerr.url("/"))
             vm.confirmSent()
-            vm.uiState.first { it is SetupUiState.SignIn && it.code?.url?.endsWith("code0") == true }
+            vm.awaitSignIn { it.code?.url?.endsWith("code0") == true }
 
             sessions.single().lock.complete(Unit)
 
-            vm.uiState.first { it is SetupUiState.SignIn && it.code?.url?.endsWith("code1") == true }
+            vm.awaitSignIn { it.code?.url?.endsWith("code1") == true }
             assertTrue(sessions[0].closed)
             vm.showHandOff(false)
         }
@@ -488,14 +486,14 @@ class SharedSetupHandOffTest {
             seerr.enqueue(json("[]"))
             session.address.complete(seerr.url("/"))
             vm.confirmSent()
-            vm.uiState.first { it is SetupUiState.SignIn }
+            vm.awaitSignIn()
 
             // The server goes quiet: the phone told the TV would count this as attempt 1, and it must.
             seerr.enqueue(
                 FakeResponse(code = 500, headers = headersOf("Content-Type", "application/json"), body = """{"message":"down"}"""),
             )
             session.sendCredentials(HandOffCredentials(mode = HAND_OFF_SESSION_MODE, session = "ph0n3"))
-            vm.uiState.first { it is SetupUiState.SignIn && it.error != null }
+            vm.awaitSignIn { it.error != null }
 
             val progress = session.progress() as HandOffProgress.SignIn
             assertTrue(progress.failed)
@@ -512,20 +510,20 @@ class SharedSetupHandOffTest {
             vm.awaitAddress { it.handOff != null }
 
             session.sendCredentials(HandOffCredentials(mode = "Local", email = "ana@example.com", password = "x"))
-            assertTrue(vm.uiState.value is SetupUiState.Address)
+            assertTrue(vm.connectUi.value.state is ConnectState.Address)
 
             seerr.enqueueProfile(json("""{"version":"3.4.0"}"""), json("""{"mediaServerType":2,"localLogin":true}"""))
             seerr.enqueue(json("[]"))
             session.address.complete(seerr.url("/"))
             vm.confirmSent()
-            val signIn = vm.uiState.first { it is SetupUiState.SignIn } as SetupUiState.SignIn
+            val signIn = vm.awaitSignIn()
             val untouched = signIn.form
 
             session.sendCredentials(HandOffCredentials(mode = "Emby", username = "ana", password = "x"))
             session.sendCredentials(HandOffCredentials(mode = "Plex"))
             session.sendCredentials(HandOffCredentials(mode = "NotAMode"))
 
-            assertEquals(untouched, (vm.uiState.value as SetupUiState.SignIn).form)
+            assertEquals(untouched, requireNotNull(vm.connectUi.value.signInRead()).form)
         }
 
     internal class FakeSession(
