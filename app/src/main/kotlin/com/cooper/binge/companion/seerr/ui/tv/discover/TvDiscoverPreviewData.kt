@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubHero
 import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
+import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.FilterVocabulary
 import com.cooper.binge.companion.seerr.ui.grid.GridControls
@@ -52,19 +53,23 @@ internal fun bareCard(
     id: Int,
 ) = HubCard(tab.kind(), id, "${tab.noun()} $id", null, null, TitleAvailability.None, "https://server.example/${tab.path()}/$id")
 
-internal fun hero(tab: HubTab = HubTab.Movies) =
-    HubHero(
-        tab.kind(),
-        HERO_ID,
-        "Hero ${tab.noun()}",
-        "https://preview.invalid/backdrop.jpg",
-        "2024",
-        TitleAvailability.None,
-        "https://server.example/${tab.path()}/$HERO_ID",
-        genres = listOf("Drama"),
-        rank = 1,
-        rating = 8.1f,
-    )
+internal fun hero(
+    tab: HubTab = HubTab.Movies,
+    availability: TitleAvailability = TitleAvailability.None,
+    ratings: TitleRatings? = null,
+) = HubHero(
+    tab.kind(),
+    HERO_ID,
+    "Hero ${tab.noun()}",
+    "https://preview.invalid/backdrop.jpg",
+    "2024",
+    availability,
+    "https://server.example/${tab.path()}/$HERO_ID",
+    genres = listOf("Drama"),
+    rank = 1,
+    rating = 8.1f,
+    ratings = ratings,
+)
 
 /** A hero the trending list gave only a name and a backdrop for. */
 internal fun bareHero(tab: HubTab = HubTab.Movies) =
