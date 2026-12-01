@@ -12,12 +12,16 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+/** What the title's own meta line says here: nothing the episode's row also says, so a match is only the episode's row. */
+private const val TITLE_FACT = "2h 11m"
 
 /**
  * The Seasons tab's focused episode keeps its rating and facts row at a large font (#2955): the design system's episode copy gives up
@@ -30,7 +34,10 @@ class TvTitleSeasonsClippingTest {
     @get:Rule
     val composeTestRule = createSeerrKeyboardAndroidComposeRule<ComponentActivity>()
 
-    /** The episode's facts as the strip joins them: the year and the season's state, and not the season pill, which says "episodes". */
+    /**
+     * The episode's facts as the strip joins them: the year and the season's state. The title's own meta line is given other facts in the
+     * test, and the season pill, which says "episodes", is left out, so this is the one row the test is about.
+     */
     private val factsRow =
         SemanticsMatcher("the episode's facts row") { node ->
             val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
@@ -44,7 +51,7 @@ class TvTitleSeasonsClippingTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 BingeTvTheme {
                     TvTitlePage(
-                        view = previewTitleView(seasons = previewSeasons(withStates = true)),
+                        view = previewTitleView(facts = listOf(TITLE_FACT), seasons = previewSeasons(withStates = true)),
                         actions = TvTitlePageActions(onRequest = {}, onOpenTitle = {}),
                         actionsFocus = remember { FocusRequester() },
                         initialExpanded = true,
@@ -57,13 +64,13 @@ class TvTitleSeasonsClippingTest {
 
         val nodes = composeTestRule.onAllNodes(factsRow).fetchSemanticsNodes()
         val root = composeTestRule.onRoot().fetchSemanticsNode()
-        assertTrue("the facts row is not in the tab at font scale $fontScale", nodes.isNotEmpty())
-        val whole =
-            nodes.any { node ->
-                val drawn = node.boundsInRoot
-                drawn.height >= node.size.height - 1f && drawn.bottom <= root.size.height + 1f && drawn.right <= root.size.width + 1f
-            }
-        assertTrue("the facts row is clipped or off the screen at font scale $fontScale", whole)
+        assertEquals("exactly one facts row is in the tab at font scale $fontScale", 1, nodes.size)
+        val row = nodes.single()
+        val drawn = row.boundsInRoot
+        val height = row.size.height
+        assertTrue("the facts row is clipped at font scale $fontScale", drawn.height >= height - 1f)
+        assertTrue("the facts row is off the screen at font scale $fontScale", drawn.bottom <= root.size.height + 1f)
+        assertTrue("the facts row runs off the right edge at font scale $fontScale", drawn.right <= root.size.width + 1f)
     }
 
     @Test
