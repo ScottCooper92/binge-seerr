@@ -37,7 +37,6 @@ import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.binge.companion.seerr.ui.tv.NoSetupActions
-import com.cooper.binge.companion.seerr.ui.tv.TvConsentScreen
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.cooper.binge.companion.seerr.ui.tv.TvSetupScreen
 import com.cooper.binge.companion.seerr.ui.tv.issues.ISSUE_PAGE_PHONE
@@ -60,6 +59,7 @@ import com.cooper.binge.companion.seerr.ui.tv.setupSignIn
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import com.cooper.binge.companion.seerr.util.requestDetail
 import com.cooper.homelab.core.presentation.connect.LinkState
+import com.cooper.homelab.core.uitv.consent.TvConsentScreen
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
