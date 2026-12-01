@@ -86,7 +86,7 @@ internal class SharedHandedSession(
             inspect()
         } else if (form != null) {
             app.update { it.copy(attempts = it.attempts + 1, notice = null, handOffRejected = false) }
-            machine.selectMode(form.mode)
+            form.mode?.let(machine::selectMode)
             machine.editForm {
                 listOf(FIELD_API_KEY, FIELD_USERNAME, FIELD_EMAIL, FIELD_PASSWORD).fold(this) { acc, id ->
                     form.value(id).takeIf { it.isNotEmpty() }?.let { acc.with(id, it) } ?: acc
