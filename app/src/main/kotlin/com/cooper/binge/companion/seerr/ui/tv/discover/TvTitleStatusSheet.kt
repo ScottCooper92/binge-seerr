@@ -159,7 +159,7 @@ private const val STATUS_PAGE_ROOT = "status"
  * The status sheet over the page, and the pages of its requests. It closes through its closer, so focus goes back to the page's primary,
  * and Back from the list closes it and nothing under it; Back from a request's page returns to its row. Unblock closes it through the
  * closer. [onChanged] runs when a request's moderation has answered, so the title can read what it now holds. [requestPage] draws a
- * request's pages, over its own view model.
+ * request's pages, over its own view model. [runs] is held above the stack, so a status outlives the page that started it.
  */
 @Composable
 internal fun TvStatusOverlay(
@@ -168,8 +168,9 @@ internal fun TvStatusOverlay(
     onRow: (TvStatusRow) -> Unit,
     onClosed: () -> Unit,
     onChanged: () -> Unit = {},
+    runs: TvRequestRuns = remember { TvRequestRuns() },
     requestPage: @Composable ColumnScope.(page: TvRequestPageName, nav: TvRequestPageNav) -> Unit = { page, nav ->
-        TvRequestPagesBound(page, nav, remember { TvRequestRuns() }, onChanged)
+        TvRequestPagesBound(page, nav, runs, onChanged)
     },
 ) {
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
