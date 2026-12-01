@@ -17,6 +17,7 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
+import com.cooper.binge.companion.seerr.discover.grid.FilterGroup
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
@@ -47,6 +48,7 @@ class TvDiscoverGridFocusTest {
 
     private val opened = mutableListOf<Int>()
     private val applied = mutableListOf<Pair<DiscoverSort, DiscoverFilters>>()
+    private val clearedGroups = mutableListOf<FilterGroup>()
     private var retries = 0
     private var grid: DiscoverGridUiState by mutableStateOf(gridReady())
     private var kind = TitleKind.Movie
@@ -63,6 +65,7 @@ class TvDiscoverGridFocusTest {
                         TvDiscoverGridActions(
                             onApply = { sort, filters -> applied += sort to filters },
                             onClearAll = {},
+                            onClearGroup = { clearedGroups += it },
                             onRetry = { retries++ },
                             onLoadMore = {},
                             onOpenTitle = { opened += it.tmdbId },
@@ -200,8 +203,7 @@ class TvDiscoverGridFocusTest {
 
         press(Key.DirectionUp)
         press(Key.DirectionCenter)
-        assertEquals("the count row's Clear drops the services", emptySet<Int>(), applied.last().second.providers)
-        assertNull(applied.last().second.region)
+        assertEquals("the count row's Clear hands the services group to the view model", listOf(FilterGroup.Where), clearedGroups)
     }
 
     @Test
@@ -242,7 +244,8 @@ class TvDiscoverGridFocusTest {
         press(Key.DirectionUp)
         press(Key.DirectionCenter)
 
-        assertEquals(emptySet<Int>(), applied.single().second.excludeKeywords)
+        assertEquals(listOf(FilterGroup.ExcludedKeywords), clearedGroups)
+        assertEquals("Clear applies nothing itself", emptyList<Any>(), applied)
     }
 
     @Test
@@ -258,7 +261,7 @@ class TvDiscoverGridFocusTest {
 
         press(Key.DirectionUp)
         press(Key.DirectionCenter)
-        assertEquals("the count row's Clear drops them", emptySet<Int>(), applied.last().second.status)
+        assertEquals("the count row's Clear hands the status group to the view model", listOf(FilterGroup.Status), clearedGroups)
     }
 
     /** Moves down the category list to the row named [label] and opens it. */

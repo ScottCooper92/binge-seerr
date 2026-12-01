@@ -51,6 +51,7 @@ class DiscoverGridViewModelTest {
     ) : DiscoverGridRepository {
         val requests = mutableListOf<Pair<GridRequest, Int>>()
         var failGenres = false
+        var failLanguages = false
         var genresCalls = 0
 
         override suspend fun canRefine(preset: GridPreset) = refinable
@@ -61,7 +62,10 @@ class DiscoverGridViewModelTest {
             return listOf(FilterOption("18", "Drama"), FilterOption("35", "Comedy"))
         }
 
-        override suspend fun languages() = listOf(FilterOption("ja", "Japanese"))
+        override suspend fun languages(): List<FilterOption> {
+            if (failLanguages) throw IOException("down")
+            return listOf(FilterOption("ja", "Japanese"))
+        }
 
         override suspend fun load(
             request: GridRequest,
@@ -377,6 +381,22 @@ class DiscoverGridViewModelTest {
                 vm.uiState.value.controls.vocabulary.genres
                     .map { it.name },
             )
+        }
+    }
+
+    @Test
+    fun `a retry that fails a list which had loaded keeps the list`() {
+        grid.failGenres = true
+        runVm { vm ->
+            val loaded = vm.uiState.value.controls.vocabulary
+            assertEquals(listOf("Japanese"), loaded.languages.map { it.name })
+            grid.failGenres = false
+            grid.failLanguages = true
+            vm.onFilterSheetOpened()
+            advanceUntilIdle()
+            val vocabulary = vm.uiState.value.controls.vocabulary
+            assertEquals(listOf("Drama", "Comedy"), vocabulary.genres.map { it.name })
+            assertEquals("the language row that had loaded is not emptied", listOf("Japanese"), vocabulary.languages.map { it.name })
         }
     }
 

@@ -7,6 +7,7 @@ import com.binge.designsystem.tv.template.TvGridResults
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
+import com.cooper.binge.companion.seerr.discover.grid.FilterGroup
 import com.cooper.binge.companion.seerr.discover.grid.FilterOption
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverFilterSection
@@ -150,19 +151,12 @@ class TvDiscoverGridModelTest {
     }
 
     @Test
-    fun clearOnTheKeywordsKeepsWhatTheGridOpenedWith() {
-        val filters = DiscoverFilters(keywords = setOf(7, 9), excludeKeywords = setOf(5), status = setOf(0))
-        val order = DiscoverSort.PopularityDesc
-
-        assertEquals(
-            order to filters.copy(keywords = setOf(7)),
-            clearedCategory(CATEGORY_KEYWORDS, order, filters, order, DiscoverFilters(keywords = setOf(9))),
-        )
-        assertEquals(
-            order to filters.copy(excludeKeywords = emptySet()),
-            clearedCategory(CATEGORY_EXCLUDED_KEYWORDS, order, filters, order, filters),
-        )
-        assertEquals(order to filters.copy(status = emptySet()), clearedCategory(CATEGORY_STATUS, order, filters, order, filters))
+    fun everyCategoryButTheOrderMapsToTheSectionsGroup() {
+        assertNull(sectionOf(CATEGORY_SORT))
+        assertEquals(FilterGroup.ExcludedKeywords, sectionOf(CATEGORY_EXCLUDED_KEYWORDS)?.group)
+        assertEquals(FilterGroup.Where, sectionOf(CATEGORY_WHERE)?.group)
+        assertEquals(FilterGroup.Genres, sectionOf(CATEGORY_GENRE)?.group)
+        DiscoverFilterSection.entries.forEach { assertEquals(it, sectionOf(it.categoryKey())) }
     }
 
     @Test
@@ -198,18 +192,6 @@ class TvDiscoverGridModelTest {
 
         assertEquals(DiscoverFilters(providers = setOf(8), region = "GB"), added)
         assertEquals("with no service left the region means nothing", DiscoverFilters(), removed)
-    }
-
-    @Test
-    fun clearOnTheServicesKeepsWhatTheGridOpenedWith() {
-        val filters = DiscoverFilters(providers = setOf(8, 9), region = "GB")
-        val order = DiscoverSort.PopularityDesc
-
-        assertEquals(
-            order to DiscoverFilters(providers = setOf(8), region = "GB"),
-            clearedCategory(CATEGORY_WHERE, order, filters, order, DiscoverFilters(providers = setOf(9), region = "GB")),
-        )
-        assertEquals(order to DiscoverFilters(), clearedCategory(CATEGORY_WHERE, order, filters, order, filters))
     }
 
     @Test
@@ -307,27 +289,6 @@ class TvDiscoverGridModelTest {
     }
 
     @Test
-    fun clearOnACategoryResetsOnlyWhatTheUserAdded() {
-        val filters = DiscoverFilters(genres = setOf(18, 28), genresAny = true, language = "es")
-        val added = DiscoverFilters(genres = setOf(28), language = "es")
-        val order = DiscoverSort.RatingDesc
-        val default = DiscoverSort.PopularityDesc
-
-        assertEquals(default to filters, clearedCategory(CATEGORY_SORT, order, filters, default, added))
-        assertEquals(
-            "the genre the grid opened with stays",
-            order to filters.copy(genres = setOf(18), genresAny = false),
-            clearedCategory(CATEGORY_GENRE, order, filters, default, added),
-        )
-        assertEquals(order to filters.copy(language = null), clearedCategory(CATEGORY_LANGUAGE, order, filters, default, added))
-        assertEquals(
-            "a language the grid opened with stays",
-            order to filters,
-            clearedCategory(CATEGORY_LANGUAGE, order, filters, default, DiscoverFilters(genres = setOf(28))),
-        )
-    }
-
-    @Test
     fun theMatchAllSwitchFlipsHowTheGenresJoin() {
         val start = DiscoverFilters(genres = setOf(18))
 
@@ -337,24 +298,6 @@ class TvDiscoverGridModelTest {
         assertTrue(any.genresAny)
         assertEquals("the switch does not touch the genres", setOf(18), any.genres)
         assertFalse(all.genresAny)
-    }
-
-    @Test
-    fun clearOnARangeDropsWhatTheUserSetAndKeepsWhatTheGridOpenedWith() {
-        val filters = DiscoverFilters(ratingMin = 7.0, releaseFrom = "2024-01-01", releaseTo = "2024-12-31")
-        val order = DiscoverSort.RatingDesc
-        val default = DiscoverSort.PopularityDesc
-
-        assertEquals(order to filters.copy(ratingMin = null), clearedCategory(CATEGORY_RATING, order, filters, default, filters))
-        assertEquals(
-            "a window the grid opened with stays, as the phone's chip clear keeps it",
-            order to filters,
-            clearedCategory(CATEGORY_RELEASE, order, filters, default, DiscoverFilters(ratingMin = 7.0)),
-        )
-        assertEquals(
-            order to filters.copy(releaseFrom = null, releaseTo = null),
-            clearedCategory(CATEGORY_RELEASE, order, filters, default, filters),
-        )
     }
 
     @Test
