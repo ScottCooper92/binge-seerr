@@ -11,7 +11,8 @@ private const val PREVIEW_OVERVIEW =
         "one release after the next."
 
 /** The films of a collection as cards, in release order. */
-internal fun previewCollectionParts(): List<TvHubItem> = List(PREVIEW_PARTS) { previewSimilar(PREVIEW_COLLECTION_FIRST_ID + it).toHubItem() }
+internal fun previewCollectionParts(): List<TvHubItem> =
+    List(PREVIEW_PARTS) { previewSimilar(PREVIEW_COLLECTION_FIRST_ID + it).toHubItem() }
 
 /** A collection as the page draws it, with every field or with the backdrop, the poster and the overview each left out. */
 internal fun previewCollectionReady(
