@@ -9,6 +9,11 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
@@ -18,6 +23,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import coil3.compose.AsyncImage
+import com.binge.companion.sdk.attempt
 import com.binge.designsystem.tv.component.TvDetailAction
 import com.binge.designsystem.tv.component.TvDetailActionRow
 import com.binge.designsystem.tv.template.TV_DETAIL_LOADING_TITLE
@@ -138,6 +144,12 @@ internal fun TvTitlePage(
             )
         }
     val row = listOfNotNull(primary, watchlist, block, retry)
+    // Block leaves the row once it has gone through, and focus on it would go with it, so focus is handed to the row's entry as it goes.
+    var hadBlock by remember { mutableStateOf(view.canBlock) }
+    LaunchedEffect(view.canBlock) {
+        if (hadBlock && !view.canBlock) attempt { actionsFocus.requestFocus() }
+        hadBlock = view.canBlock
+    }
     TvTitleDetailPage(
         title = view.detail.withNotice(notice),
         tabs = tabs,

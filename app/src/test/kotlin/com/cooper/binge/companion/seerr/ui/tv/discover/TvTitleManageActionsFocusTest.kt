@@ -86,6 +86,19 @@ class TvTitleManageActionsFocusTest {
     }
 
     @Test
+    fun focusGoesBackToTheEntryWhenBlockLeavesTheRowWhileFocused() {
+        setPage()
+
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.onNode(hasText(string(DiscoverR.string.title_page_action_block))).assertIsFocused()
+        view = previewTitleView(watchlist = TvWatchlistAction(onList = false), canBlock = false)
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNode(hasText("Request")).assertIsFocused()
+    }
+
+    @Test
     fun aTitleTheAccountMayNotBlockOrWatchlistOffersNeither() {
         view = previewTitleView()
         setPage()

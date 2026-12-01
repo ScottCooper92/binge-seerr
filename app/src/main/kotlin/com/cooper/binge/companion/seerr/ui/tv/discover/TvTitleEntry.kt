@@ -100,7 +100,7 @@ private fun TvMovieEntry(
     }
 }
 
-/** The sheets a film's page opens: where it stands, and its request. Each hands focus back to the primary as it closes. */
+/** The sheets a film's page opens: where it stands, its request and Block's confirm. The first two hand focus back to the primary as they close. */
 @Composable
 private fun TvMovieSheets(
     current: TitlePageUiState.Ready,
@@ -212,7 +212,7 @@ private fun TvSeriesEntry(
     }
 }
 
-/** The sheets a show's page opens: where it stands, and its request. Each hands focus back to the primary as it closes. */
+/** The sheets a show's page opens: where it stands, its request and Block's confirm. The first two hand focus back to the primary as they close. */
 @Composable
 private fun TvSeriesSheets(
     current: SeriesPageUiState.Ready,
