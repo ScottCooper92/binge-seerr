@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvSideSheetPanel
 import com.cooper.binge.companion.seerr.R
@@ -39,6 +37,7 @@ import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.binge.companion.seerr.ui.tv.NoSetupActions
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.cooper.binge.companion.seerr.ui.tv.TvSetupScreen
+import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.ui.tv.issues.ISSUE_PAGE_PHONE
 import com.cooper.binge.companion.seerr.ui.tv.issues.ISSUE_PAGE_THREAD
 import com.cooper.binge.companion.seerr.ui.tv.issues.KEY_REPORT
@@ -163,7 +162,7 @@ class TvPagesClippingTest {
                     canDeleteFiles = false,
                 ),
             onSelect = { _, _ -> },
-            entryFocus = remember { FocusRequester() },
+            rows = TvSheetRows.None,
         )
 
     private fun detailActions() =

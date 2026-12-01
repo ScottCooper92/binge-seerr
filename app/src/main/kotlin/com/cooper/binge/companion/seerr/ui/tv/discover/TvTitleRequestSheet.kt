@@ -29,6 +29,7 @@ import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetViewMode
 import com.cooper.binge.companion.seerr.ui.discover.request.toDialogMessage
 import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.state.messageRes
+import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -37,19 +38,6 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 /** The rows focus lands on: Try again where the sheet failed to open, and Request once its form is there. */
 private const val RETRY_ROW = "retry"
 private const val SUBMIT_ROW = "submit"
-
-/**
- * Puts focus on [key] as the page's rows arrive. The sheet opens before its form has loaded, so the stack's own arrival found no row yet; this
- * runs as the form or its retry composes, and again if the page swaps from one to the other.
- */
-@Composable
-private fun ArriveOnRows(
-    rows: TvSheetRows,
-    key: String,
-) {
-    rows.arriveAt(key)
-    LaunchedEffect(key) { rows.focusEntry() }
-}
 
 /**
  * A title's request as a side sheet, over the phone's request view model: the version where both are open, a show's seasons where the

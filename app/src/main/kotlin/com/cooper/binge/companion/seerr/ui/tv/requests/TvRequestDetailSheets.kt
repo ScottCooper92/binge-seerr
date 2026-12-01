@@ -11,9 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.MaterialTheme
@@ -26,7 +23,6 @@ import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.binge.designsystem.tv.component.TvSideSheetStack
-import com.binge.designsystem.tv.component.TvSideSheetStepFocus
 import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.cooper.binge.companion.seerr.R
@@ -40,9 +36,12 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.icon
 import com.cooper.binge.companion.seerr.ui.requests.labelRes
 import com.cooper.binge.companion.seerr.ui.requests.removeConfirmMessage
+import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
 import com.cooper.binge.companion.seerr.ui.tv.ScopedTo
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvPhoneCode
+import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
+import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -95,6 +94,11 @@ internal class TvDetailPageHost(
     val onMarkAsShown: (Boolean) -> Unit,
 )
 
+/** The keys of the rows focus lands on in each page: the Mark as page's instances and states, and the Report page's code. */
+private const val INSTANCE_ROW_PREFIX = "instance-"
+private const val CHOICE_ROW_PREFIX = "choice-"
+private const val PHONE_CODE_ROW = "phone-code"
+
 /** The sheet [host] names, opened from the action row. Each closes through its own closer, so focus returns to its button. */
 @Composable
 internal fun TvRequestDetailSheet(
@@ -105,9 +109,8 @@ internal fun TvRequestDetailSheet(
     // The two confirms are a question and nothing else, so each is a dialog; the rest carry a list, a form or a code, so
     // they are pages of a sheet.
     if (host.step.isPage) {
-        TvSideSheetStack(root = host.step.name, onDismissRequest = closer::close, closer = closer) {
-            val entryFocus = remember { FocusRequester() }
-            TvRequestDetailPage(host.step, page, entryFocus, onEditClosed = closer::close)
+        TvSideSheetStack(root = host.step.name, onDismissRequest = closer::close, closer = closer) { nav ->
+            TvRequestDetailPage(host.step, page, nav.toSheetRows(), onEditClosed = closer::close)
         }
     } else {
         closer.ReportDisposal()
@@ -146,7 +149,7 @@ internal fun TvRequestConfirm(
 }
 
 /**
- * One of the pages, [step]: Edit, Mark as or Report. Each brings its own arrival focus through [entryFocus]. [onEditClosed]
+ * One of the pages, [step]: Edit, Mark as or Report. Each names its own arrival row through [rows]. [onEditClosed]
  * runs once a saved edit has closed the editor. An edit the page leaves unsaved is dropped, as the phone's sheet drops it;
  * a configuration change keeps it, since the page comes back.
  */
@@ -154,7 +157,7 @@ internal fun TvRequestConfirm(
 internal fun ColumnScope.TvRequestDetailPage(
     step: DetailSheet,
     host: TvDetailPageHost,
-    entryFocus: FocusRequester,
+    rows: TvSheetRows,
     onEditClosed: () -> Unit,
 ) {
     val content = host.content
@@ -165,14 +168,14 @@ internal fun ColumnScope.TvRequestDetailPage(
                 DisposableEffect(edit.controls) {
                     onDispose { if (activity?.isChangingConfigurations != true) edit.controls.cancel() }
                 }
-                TvEditRequestSheet(content.item, content.edit, edit.controls, onClosed = onEditClosed, entryFocus = entryFocus)
+                TvEditRequestSheet(content.item, content.edit, edit.controls, onClosed = onEditClosed, rows = rows)
             }
         DetailSheet.MarkAs -> {
             content.media?.let {
                 TvMarkAsSteps(
                     media = it,
                     onSelect = { instance, choice -> host.actions.onSetMediaStatus(it.mediaId, choice, instance.is4k) },
-                    entryFocus = entryFocus,
+                    rows = rows,
                     status = host.run.status,
                     onRetry = host.run::again,
                     actionInFlight = host.isActing,
@@ -193,7 +196,7 @@ internal fun ColumnScope.TvRequestDetailPage(
                 serverName = content.serverName,
                 title = content.item.title ?: stringResource(content.item.mediaType.labelRes()),
                 is4k = content.item.is4k,
-                entryFocus = entryFocus,
+                rows = rows,
             )
         DetailSheet.Remove, DetailSheet.Block -> Unit
     }
@@ -210,7 +213,7 @@ internal fun ColumnScope.TvRequestDetailPage(
 internal fun ColumnScope.TvMarkAsSteps(
     media: MediaRecord,
     onSelect: (MediaInstance, MediaStatusChoice) -> Unit,
-    entryFocus: FocusRequester,
+    rows: TvSheetRows,
     status: SaveStatus = SaveStatus.Idle,
     onRetry: () -> Unit = {},
     actionInFlight: Boolean = false,
@@ -237,11 +240,11 @@ internal fun ColumnScope.TvMarkAsSteps(
                     icon = candidate.icon(media.isTv),
                     onClick = { picked = candidate.is4k },
                     opensPage = true,
-                    modifier = if (index == 0) Modifier.focusRequester(entryFocus) else Modifier,
+                    modifier = rows.modifier(INSTANCE_ROW_PREFIX + index),
                 )
             }
         }
-        TvSideSheetStepFocus(entryFocus)
+        ArriveOnRows(rows, INSTANCE_ROW_PREFIX + 0)
     } else {
         TvSideSheetBody(stringResource(instance.labelRes()) + "\n" + stringResource(AdminR.string.media_mark_as_scope_caption))
         // Saving and saved show in the row picked. A failure says so here, with its Retry: above the options, not under them,
@@ -267,11 +270,11 @@ internal fun ColumnScope.TvMarkAsSteps(
                             onSelect(instance, choice)
                         }
                     },
-                    modifier = if (index == 0) Modifier.focusRequester(entryFocus) else Modifier,
+                    modifier = rows.modifier(CHOICE_ROW_PREFIX + index),
                 )
             }
         }
-        TvSideSheetStepFocus(entryFocus)
+        ArriveOnRows(rows, CHOICE_ROW_PREFIX + 0)
     }
 }
 
@@ -286,7 +289,7 @@ internal fun ColumnScope.TvReportOnPhoneStep(
     serverName: String,
     title: String,
     is4k: Boolean,
-    entryFocus: FocusRequester,
+    rows: TvSheetRows,
 ) {
     TvSideSheetTitle(stringResource(UiR.string.issue_report_title))
     Text(
@@ -300,7 +303,7 @@ internal fun ColumnScope.TvReportOnPhoneStep(
     TvPhoneCode(
         url = webUrl,
         body = stringResource(R.string.tv_detail_report_on_phone, serverName) + "\n" + stringResource(R.string.tv_detail_report_scan_hint),
-        modifier = Modifier.focusRequester(entryFocus),
+        modifier = rows.modifier(PHONE_CODE_ROW),
     )
-    TvSideSheetStepFocus(entryFocus)
+    ArriveOnRows(rows, PHONE_CODE_ROW)
 }

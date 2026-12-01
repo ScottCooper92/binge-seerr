@@ -274,7 +274,7 @@ private fun ManageStack(
         actions = pageHost.actions,
         onOpenPage = openPage,
         closer = closer,
-    ) { step, entryFocus, pop ->
-        TvRequestDetailPage(step, pageHost, entryFocus, onEditClosed = pop)
+    ) { step, rows, pop ->
+        TvRequestDetailPage(step, pageHost, rows, onEditClosed = pop)
     }
 }
