@@ -447,5 +447,4 @@
     <string name="tv_person_movies">Películas</string>
     <string name="tv_person_series">Series</string>
     <string name="tv_person_credits_failed">No se pudieron cargar sus títulos.</string>
-    <string name="tv_try_again">Reintentar</string>
 </resources>

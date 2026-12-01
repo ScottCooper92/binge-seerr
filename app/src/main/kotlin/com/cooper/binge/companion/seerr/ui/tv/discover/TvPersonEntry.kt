@@ -24,6 +24,7 @@ import com.cooper.binge.companion.seerr.ui.discover.person.PersonPageViewModel
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.state.titleRes
 import com.cooper.binge.companion.seerr.ui.state.toErrorKind
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 private const val MOVIES_ROW = "movies"
 private const val SERIES_ROW = "series"
@@ -99,7 +100,7 @@ private fun PersonCreditsState.toRows(onRetry: () -> Unit): List<TvHubRow<TvHubI
                     failure =
                         TvHubRowFailure(
                             stringResource(R.string.tv_person_credits_failed),
-                            stringResource(R.string.tv_try_again),
+                            stringResource(UiR.string.action_try_again),
                             onRetry,
                         ),
                 ),

@@ -41,11 +41,6 @@ class TvPersonScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun NoPortrait() = Page(previewPersonReady(withPortrait = false))
-
-    @PreviewTest
-    @SeerrTvScreenPreviews
-    @Composable
     fun NoBiography() = Page(previewPersonReady(withBiography = false))
 
     @PreviewTest

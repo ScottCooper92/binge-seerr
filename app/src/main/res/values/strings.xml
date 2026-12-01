@@ -472,5 +472,4 @@
     <string name="tv_person_movies">Movies</string>
     <string name="tv_person_series">TV shows</string>
     <string name="tv_person_credits_failed">Their titles couldn\'t be loaded.</string>
-    <string name="tv_try_again">Try again</string>
 </resources>
