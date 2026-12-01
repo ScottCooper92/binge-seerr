@@ -69,8 +69,8 @@ class TvTitleSeasonsClippingTest {
     fun theFocusedEpisodesFactsRowIsDrawnWholeAtTheDefaultFont() = assertFactsRowDrawn(1f)
 
     @Test
-    fun theFocusedEpisodesFactsRowIsDrawnWholeAt1_5x() = assertFactsRowDrawn(1.5f)
+    fun theFocusedEpisodesFactsRowIsDrawnWholeAtOneAndAHalfTimes() = assertFactsRowDrawn(1.5f)
 
     @Test
-    fun theFocusedEpisodesFactsRowIsDrawnWholeAt2x() = assertFactsRowDrawn(2f)
+    fun theFocusedEpisodesFactsRowIsDrawnWholeAtTwiceTheSize() = assertFactsRowDrawn(2f)
 }
