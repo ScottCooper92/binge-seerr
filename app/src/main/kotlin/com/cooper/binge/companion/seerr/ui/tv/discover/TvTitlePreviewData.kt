@@ -26,6 +26,7 @@ internal fun previewTitleView(
     seasons: TvSeasonsView? = null,
     withPeople: Boolean = true,
     collection: TvCollectionView? = null,
+    similarAvailability: TitleAvailability = TitleAvailability.None,
 ) = TvTitleView(
     detail =
         TvDetailTitle(
