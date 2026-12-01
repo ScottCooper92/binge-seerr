@@ -52,11 +52,27 @@ class SeerrHubTitleExtras(
                 when (kind) {
                     TitleKind.Series ->
                         series.series(tmdbId).let {
-                            HubTitleExtras(it.overview, it.firstAirYear, null, it.seasonCount, it.certification, it.tagline, it.voteAverage?.toFloat())
+                            HubTitleExtras(
+                                it.overview,
+                                it.firstAirYear,
+                                null,
+                                it.seasonCount,
+                                it.certification,
+                                it.tagline,
+                                it.voteAverage?.toFloat(),
+                            )
                         }
                     else ->
                         movies.movie(tmdbId).let {
-                            HubTitleExtras(it.overview, it.year, it.runtimeMinutes, null, it.certification, it.tagline, it.voteAverage?.toFloat())
+                            HubTitleExtras(
+                                it.overview,
+                                it.year,
+                                it.runtimeMinutes,
+                                null,
+                                it.certification,
+                                it.tagline,
+                                it.voteAverage?.toFloat(),
+                            )
                         }
                 }
             }.getOrNull()

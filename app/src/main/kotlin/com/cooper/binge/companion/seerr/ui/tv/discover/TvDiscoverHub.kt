@@ -108,7 +108,13 @@ internal fun TvDiscoverHub(
                     },
                     heroExtras = { hero ->
                         val key = hubKey(heroKind, hero.id)
-                        loadExtras.forTitle(heroKind, hero.id, hero.year, onTagline = { taglines[hero.id] = it }, onRating = { ratings[key] = it })
+                        loadExtras.forTitle(
+                            heroKind,
+                            hero.id,
+                            hero.year,
+                            onRating = { ratings[key] = it },
+                            onTagline = { taglines[hero.id] = it },
+                        )
                     },
                     heroItems = heroItems,
                     loading = ready == null,
