@@ -45,10 +45,17 @@ private const val SEASONS = "seasons"
 private const val MORE_LIKE_THIS = "more"
 private const val POSTER_ASPECT = 2f / 3f
 
-/** What the page asks of the screen around it: a request, another title's, a person's or a collection's page, a season's episodes. */
+/** A message the page keeps in place after a call failed, with the one action that tries it again. */
+internal class TvPageNotice(
+    val message: String,
+    val onRetry: () -> Unit,
+)
+
+/** What the page asks of the screen around it: a request, its status, another title's, a person's or a collection's page, a season's episodes. */
 internal class TvTitlePageActions(
     val onRequest: (TvRequestAction) -> Unit,
     val onOpenTitle: (TvTitleRef) -> Unit,
+    val onStatus: () -> Unit = {},
     val onOpenPerson: (TvPersonRef) -> Unit = {},
     val onOpenCollection: (TvCollectionRef) -> Unit = {},
     val onSelectSeason: (Int) -> Unit = {},
