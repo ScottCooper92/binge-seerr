@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
 import com.cooper.binge.companion.seerr.discover.grid.isSet
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverFilterSection
 import com.cooper.binge.companion.seerr.ui.grid.FilterVocabulary
+import com.cooper.binge.companion.seerr.ui.grid.STATUS_CODES
 
 /** The keys of the pane's categories; the keys the toggles come back with. The rest are the phone sheet's sections, by [categoryKey]. */
 internal const val CATEGORY_SORT = "sort"
@@ -22,6 +23,9 @@ internal const val CATEGORY_RUNTIME = "runtime"
 internal const val CATEGORY_VOTES = "votes"
 internal const val CATEGORY_WHERE = "wheretowatch"
 internal const val CATEGORY_CERTIFICATION = "certification"
+internal const val CATEGORY_KEYWORDS = "keywords"
+internal const val CATEGORY_EXCLUDED_KEYWORDS = "excludekeywords"
+internal const val CATEGORY_STATUS = "status"
 
 /** The one value a range category carries: what it is set to, in words, so the category list can show it. */
 private const val VALUE_SUMMARY = "summary"
@@ -59,6 +63,11 @@ internal fun gridCategories(
                 when (section) {
                     DiscoverFilterSection.Genres -> genreCategory(filters, vocabulary, labels)
                     DiscoverFilterSection.Language -> languageCategory(filters, vocabulary, labels)
+                    DiscoverFilterSection.Keywords ->
+                        keywordsCategory(section, CATEGORY_KEYWORDS, filters.keywords, sort != null, vocabulary, labels)
+                    DiscoverFilterSection.ExcludeKeywords ->
+                        keywordsCategory(section, CATEGORY_EXCLUDED_KEYWORDS, filters.excludeKeywords, sort != null, vocabulary, labels)
+                    DiscoverFilterSection.Status -> statusCategory(kind, sort != null, filters, vocabulary, labels)
                     DiscoverFilterSection.WhereToWatch -> whereCategory(kind, sort != null, filters, vocabulary, labels)
                     DiscoverFilterSection.Release,
                     DiscoverFilterSection.Rating,
@@ -66,7 +75,6 @@ internal fun gridCategories(
                     DiscoverFilterSection.Votes,
                     DiscoverFilterSection.Certification,
                     -> rangeCategory(section, kind, sort != null, filters, vocabulary, labels, summaries)
-                    else -> null
                 }
             if (category != null) add(category)
         }
@@ -142,6 +150,49 @@ private fun whereCategory(
     )
 }
 
+/**
+ * The keywords the grid is narrowed by, or left out by, to see and to take off. The pane has no text entry to search the server's
+ * keywords with, so a row with none chosen is not offered, where the phone offers the search; one chosen is named from what the
+ * server has answered, or by its number.
+ */
+private fun keywordsCategory(
+    section: DiscoverFilterSection,
+    key: String,
+    chosen: Set<Int>,
+    refinable: Boolean,
+    vocabulary: FilterVocabulary,
+    labels: GridCategoryLabels,
+): TvFilterCategory? {
+    if (!refinable || chosen.isEmpty()) return null
+    return TvFilterCategory(
+        key = key,
+        label = labels.section(section),
+        values =
+            chosen.sorted().map {
+                TvFilterValue(it.toString(), vocabulary.keywordNames[it] ?: it.toString(), IncludeExcludeState.Include)
+            },
+        multiSelect = true,
+    )
+}
+
+/** A show's status, any of which a title may have; offered where the phone offers it, or while one is set. */
+private fun statusCategory(
+    kind: TitleKind,
+    refinable: Boolean,
+    filters: DiscoverFilters,
+    vocabulary: FilterVocabulary,
+    labels: GridCategoryLabels,
+): TvFilterCategory? {
+    val section = DiscoverFilterSection.Status
+    if (!refinable || !(section.isOffered(vocabulary, kind) || filters.status.isNotEmpty())) return null
+    return TvFilterCategory(
+        key = CATEGORY_STATUS,
+        label = labels.section(section),
+        values = STATUS_CODES.map { TvFilterValue(it.toString(), labels.statusName(it), chosenIf(it in filters.status)) },
+        multiSelect = true,
+    )
+}
+
 /** A filter picked on a scale: offered where the phone offers it, or while it is set, and with its words as the one chosen value. */
 private fun rangeCategory(
     section: DiscoverFilterSection,
@@ -167,4 +218,5 @@ internal class GridCategoryLabels(
     val section: (DiscoverFilterSection) -> String,
     val sortName: (DiscoverSort) -> String,
     val matchAll: String,
+    val statusName: (Int) -> String,
 )

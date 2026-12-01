@@ -29,8 +29,16 @@ internal fun toggled(
         CATEGORY_GENRE -> sort to filters.afterGenrePick(valueKey)
         CATEGORY_LANGUAGE -> sort to filters.copy(language = valueKey.takeUnless { it == filters.language })
         CATEGORY_WHERE -> sort to filters.afterServicePick(valueKey, region)
+        CATEGORY_KEYWORDS -> sort to filters.copy(keywords = filters.keywords.without(valueKey))
+        CATEGORY_EXCLUDED_KEYWORDS -> sort to filters.copy(excludeKeywords = filters.excludeKeywords.without(valueKey))
+        CATEGORY_STATUS -> sort to filters.copy(status = valueKey.toIntOrNull()?.let { filters.status.flipped(it) } ?: filters.status)
         else -> sort to filters
     }
+
+/** A keyword picked is taken off: the pane lists only the ones chosen, as it has no way to search for more. */
+private fun Set<Int>.without(valueKey: String): Set<Int> = valueKey.toIntOrNull()?.let { this - it } ?: this
+
+private fun Set<Int>.flipped(id: Int): Set<Int> = if (id in this) this - id else this + id
 
 private fun DiscoverFilters.afterServicePick(
     valueKey: String,
@@ -81,6 +89,7 @@ private fun DiscoverFilters.clearedExceptOpened(
                 (providers - added.providers).let { kept ->
                     cleared.copy(providers = kept, region = region.takeIf { kept.isNotEmpty() })
                 }
+            FilterGroup.Keywords -> cleared.copy(keywords = keywords - added.keywords)
             else -> cleared
         }
     }
