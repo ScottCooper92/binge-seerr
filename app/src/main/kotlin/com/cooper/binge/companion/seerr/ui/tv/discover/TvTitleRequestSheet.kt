@@ -7,9 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -22,7 +19,6 @@ import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
-import com.binge.designsystem.tv.component.TvSideSheetStepFocus
 import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.request.SeasonChoice
@@ -33,9 +29,27 @@ import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetViewMode
 import com.cooper.binge.companion.seerr.ui.discover.request.toDialogMessage
 import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.state.messageRes
+import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
+
+/** The rows focus lands on: Try again where the sheet failed to open, and Request once its form is there. */
+private const val RETRY_ROW = "retry"
+private const val SUBMIT_ROW = "submit"
+
+/**
+ * Puts focus on [key] as the page's rows arrive. The sheet opens before its form has loaded, so the stack's own arrival found no row yet; this
+ * runs as the form or its retry composes, and again if the page swaps from one to the other.
+ */
+@Composable
+private fun ArriveOnRows(
+    rows: TvSheetRows,
+    key: String,
+) {
+    rows.arriveAt(key)
+    LaunchedEffect(key) { rows.focusEntry() }
+}
 
 /**
  * A title's request as a side sheet, over the phone's request view model: the version where both are open, a show's seasons where the
@@ -46,7 +60,7 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 @Composable
 internal fun ColumnScope.TvTitleRequestSheet(
     target: RequestSheetTarget,
-    entryFocus: FocusRequester,
+    rows: TvSheetRows,
     onResult: (RequestResult) -> Unit,
 ) {
     val viewModel =
@@ -69,13 +83,13 @@ internal fun ColumnScope.TvTitleRequestSheet(
                 TvSideSheetRow(
                     label = stringResource(UiR.string.action_try_again),
                     onClick = viewModel::load,
-                    modifier = Modifier.focusRequester(entryFocus),
+                    modifier = rows.modifier(RETRY_ROW),
                 )
-                TvSideSheetStepFocus(entryFocus)
+                ArriveOnRows(rows, RETRY_ROW)
             }
         is RequestSheetUiState.Ready -> {
-            TvRequestForm(current, viewModel, entryFocus)
-            TvSideSheetStepFocus(entryFocus)
+            TvRequestForm(current, viewModel, rows)
+            ArriveOnRows(rows, SUBMIT_ROW)
         }
     }
 }
@@ -84,7 +98,7 @@ internal fun ColumnScope.TvTitleRequestSheet(
 private fun ColumnScope.TvRequestForm(
     state: RequestSheetUiState.Ready,
     viewModel: RequestSheetViewModel,
-    entryFocus: FocusRequester,
+    rows: TvSheetRows,
 ) {
     val seasons = state.seasons
     val resources = LocalContext.current.resources
@@ -124,7 +138,7 @@ private fun ColumnScope.TvRequestForm(
             label = stringResource(if (state.use4k) DiscoverR.string.request_sheet_submit_4k else DiscoverR.string.request_sheet_submit),
             onClick = viewModel::submit,
             enabled = state.canSubmit || state.submitting,
-            modifier = Modifier.focusRequester(entryFocus),
+            modifier = rows.modifier(SUBMIT_ROW),
         )
     }
 }
