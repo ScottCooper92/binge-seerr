@@ -17,6 +17,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -87,14 +88,45 @@ class TvAccountMenuTest {
             ).assertExists()
     }
 
+    /** One quota line under the header, which already names the account: the name is not said again, nor an email under it. */
     @Test
-    fun theMenuShowsTheContactLineAndEachQuota() {
+    fun theMenuShowsOneQuotaLineAndNoRepeatedName() {
         setBar(detail = UserDetailUiState.Ready(detail()))
         focusAvatar()
 
-        composeTestRule.onNodeWithText("scott@example.com · scott").assertExists()
-        composeTestRule.onNode(hasText("7 of 10 left", substring = true)).assertExists()
-        composeTestRule.onNode(hasText(string(UiR.string.hub_quota_unlimited), substring = true)).assertExists()
+        composeTestRule.onAllNodes(hasText("Scott"), useUnmergedTree = true).assertCountEquals(1)
+        composeTestRule.onNodeWithText("scott@example.com · scott").assertDoesNotExist()
+        composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).assertTextEquals(
+            string(UiR.string.hub_quota_movies) + " · 7 of 10 left",
+        )
+        composeTestRule.onAllNodes(hasText(string(UiR.string.hub_quota_tv) + " ·", substring = true)).assertCountEquals(0)
+    }
+
+    /** With neither type metered the one line says so in the phone's words. */
+    @Test
+    fun unmeteredQuotaReadsUnlimitedInOneLine() {
+        setBar(detail = UserDetailUiState.Ready(detail(HubQuota(movie = null, tv = null))))
+        focusAvatar()
+
+        composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).assertTextEquals(
+            string(UiR.string.hub_quota_title) + " · " + string(UiR.string.hub_quota_unlimited),
+        )
+    }
+
+    /** A spent bucket says None left, and the type nearest its limit is the one named. */
+    @Test
+    fun theTightestTypeIsTheOneNamed() {
+        val quota =
+            HubQuota(
+                movie = HubQuotaBucket(limit = 10, remaining = 7, days = 7),
+                tv = HubQuotaBucket(limit = 5, remaining = 0, days = 7),
+            )
+        setBar(detail = UserDetailUiState.Ready(detail(quota)))
+        focusAvatar()
+
+        composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).assertTextEquals(
+            string(UiR.string.hub_quota_tv) + " · " + string(R.string.tv_hub_quota_none_left),
+        )
     }
 
     /** The hook for what is marked visible only while the menu is open is composed then, and not before. */
@@ -113,7 +145,7 @@ class TvAccountMenuTest {
         setBar(detail = UserDetailUiState.Seeded(user()))
         focusAvatar()
         val loading = composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).getUnclippedBoundsInRoot()
-        composeTestRule.onAllNodes(hasText(string(R.string.hub_stat_placeholder), substring = true)).assertCountEquals(2)
+        composeTestRule.onAllNodes(hasText(string(R.string.hub_stat_placeholder), substring = true)).assertCountEquals(1)
 
         detail = UserDetailUiState.Ready(detail())
         composeTestRule.waitForIdle()
@@ -122,7 +154,7 @@ class TvAccountMenuTest {
         assertEquals(loading.height, loaded.height)
     }
 
-    /** Before the account's own read has answered nothing is known of it but a dash, in the same three lines. */
+    /** Before the account's own read has answered nothing is known of it but a dash, in the same one line. */
     @Test
     fun anUnreadAccountHoldsTheSameHeightAsALoadedOne() {
         setBar(detail = UserDetailUiState.Loading)
@@ -191,6 +223,36 @@ class TvAccountMenuTest {
         composeTestRule.waitForIdle()
 
         assertEquals(1, signOuts)
+    }
+
+    /** Down walks the menu to Sign out, Select asks first, and each Back undoes one layer: the dialog onto its row, then the menu onto the avatar. */
+    @Test
+    fun theMenuAndItsConfirmReturnFocusOneLayerAtATime() {
+        setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
+        focusAvatar()
+        avatar().assertIsFocused()
+        press(Key.DirectionDown)
+        accountRow().assertIsFocused()
+        press(Key.DirectionDown)
+        signOutRow().assertIsFocused()
+
+        press(Key.DirectionCenter)
+        composeTestRule.onNodeWithText(string(R.string.tv_account_sign_out_title)).assertExists()
+        assertEquals(0, signOuts)
+
+        composeTestRule
+            .onAllNodes(hasText(string(R.string.tv_account_sign_out)) and isFocusable())
+            .filterToOne(hasAnyAncestor(isDialog()))
+            .requestFocus()
+            .performKeyInput { pressKey(Key.Back) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(string(R.string.tv_account_sign_out_title)).assertDoesNotExist()
+        signOutRow().assertIsFocused()
+        assertEquals(0, signOuts)
+
+        pressBack()
+        avatar().assertIsFocused()
+        composeTestRule.onAllNodes(hasText(string(R.string.tv_account_sign_out)) and isFocusable()).assertCountEquals(0)
     }
 
     @Test
@@ -306,11 +368,11 @@ class TvAccountMenuTest {
             createdAtMillis = null,
         )
 
-    private fun detail() =
+    private fun detail(quota: HubQuota = HubQuota(movie = HubQuotaBucket(limit = 10, remaining = 7, days = 7), tv = null)) =
         UserDetail(
             item = user(),
             permissions = emptySet(),
-            quota = HubQuota(movie = HubQuotaBucket(limit = 10, remaining = 7, days = 7), tv = null),
+            quota = quota,
             watch = null,
             watchlist = emptyList(),
             isSelf = true,
