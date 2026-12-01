@@ -11,10 +11,10 @@ import com.cooper.binge.companion.seerr.ui.Choice
 import com.cooper.binge.companion.seerr.ui.DestinationChoices
 import com.cooper.binge.companion.seerr.ui.LinkFlow
 import com.cooper.binge.companion.seerr.ui.SetupLinkContent
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.binge.companion.seerr.ui.handoff.SendAddressActions
 import com.cooper.binge.companion.seerr.ui.handoff.SendAddressSheetContent
 import com.cooper.binge.companion.seerr.ui.handoff.SendAddressUiState
+import com.cooper.binge.companion.seerr.ui.handoff.SendCredentialsForm
 import com.cooper.binge.companion.seerr.ui.handoff.SignInOffer
 import com.cooper.binge.companion.seerr.ui.handoff.SignInStep
 import com.cooper.binge.companion.seerr.ui.issues.CommentActionsContent
@@ -330,7 +330,7 @@ class SheetsClippingTest {
                         SignInStep.Form(
                             "Alexandria's Front Room Jellyseerr",
                             listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.Local, SeerrSignInMode.Plex),
-                            SignInForm(mode = SeerrSignInMode.Local, email = LONG_EMAIL, password = "secret"),
+                            SendCredentialsForm(mode = SeerrSignInMode.Local, email = LONG_EMAIL, password = "secret"),
                             address = "http://192.168.1.66:5055/with/a/rather/long/path",
                             rejected = true,
                         ),

@@ -21,7 +21,6 @@ import com.cooper.binge.companion.seerr.handoff.normaliseServerAddress
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.displayString
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -216,7 +215,7 @@ class SendAddressViewModel
         }
 
         /** The sign-in form changed; nothing leaves the phone until [sendSignIn]. */
-        fun editSignIn(transform: SignInForm.() -> SignInForm) =
+        fun editSignIn(transform: SendCredentialsForm.() -> SendCredentialsForm) =
             _uiState.updateForm { if (it.isSending) it else it.copy(form = it.form.transform(), rejected = false) }
 
         /** Seals what the form holds for this TV and sends it. The only place credentials leave the phone, and only on the tap. */

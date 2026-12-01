@@ -8,7 +8,6 @@ import com.cooper.binge.companion.seerr.handoff.HandOffStatus
 import com.cooper.binge.companion.seerr.handoff.TvHandOffTarget
 import com.cooper.binge.companion.seerr.handoff.normaliseServerAddress
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.encodeToString
@@ -32,7 +31,14 @@ internal fun SignInStep.Form?.followedTo(
     address: String?,
 ): SignInStep.Form =
     when {
-        this == null -> SignInStep.Form(server, modes, SignInForm(mode = modes.first()), sessionOffer = sessionOffer, address = address)
+        this == null ->
+            SignInStep.Form(
+                server,
+                modes,
+                SendCredentialsForm(mode = modes.first()),
+                sessionOffer = sessionOffer,
+                address = address,
+            )
         refusedBy(status) ->
             copy(
                 isSending = false,
@@ -49,7 +55,7 @@ internal fun SignInStep.Form?.followedTo(
     }
 
 /** What a form holds, as the TV's own sign-in reads it. */
-internal fun SignInForm.toCredentials(): HandOffCredentials =
+internal fun SendCredentialsForm.toCredentials(): HandOffCredentials =
     HandOffCredentials(mode = mode.name, apiKey = apiKey, email = email, username = username, password = password)
 
 /** A `failed` counts only once the TV has reached the attempt this phone sent; before that it is the last attempt's. */
@@ -65,7 +71,7 @@ internal fun fallbackFrom(
     if (modes.isEmpty()) {
         SignInStep.OnTv(server)
     } else {
-        SignInStep.Form(server, modes, SignInForm(mode = modes.first()), rejected = true, address = address)
+        SignInStep.Form(server, modes, SendCredentialsForm(mode = modes.first()), rejected = true, address = address)
     }
 
 /** [session], sealed for this TV's code and [address] as credentials of the session mode; null for a target without a key. */
