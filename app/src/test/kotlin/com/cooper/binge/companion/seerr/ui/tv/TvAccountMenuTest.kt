@@ -56,6 +56,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -240,11 +241,12 @@ class TvAccountMenuTest {
         composeTestRule.onNodeWithText(string(R.string.tv_account_sign_out_title)).assertExists()
         assertEquals(0, signOuts)
 
+        // A Robolectric dialog window takes no Back key, so Cancel stands in: it runs the same dismiss request Back does.
         composeTestRule
-            .onAllNodes(hasText(string(R.string.tv_account_sign_out)) and isFocusable())
+            .onAllNodes(hasText(string(DesR.string.action_cancel)) and isFocusable())
             .filterToOne(hasAnyAncestor(isDialog()))
             .requestFocus()
-            .performKeyInput { pressKey(Key.Back) }
+            .performKeyInput { pressKey(Key.DirectionCenter) }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText(string(R.string.tv_account_sign_out_title)).assertDoesNotExist()
         signOutRow().assertIsFocused()
