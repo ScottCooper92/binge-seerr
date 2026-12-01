@@ -79,9 +79,11 @@ class TvDiscoverGridModelTest {
         )
         assertEquals(listOf("popularity.desc"), chosen(categories, CATEGORY_SORT))
         assertEquals(listOf("18"), chosen(categories, CATEGORY_GENRE))
-        assertTrue(categories.first { it.key == CATEGORY_GENRE }.multiSelect)
+        assertTrue(categories.category(CATEGORY_GENRE).multiSelect)
         assertEquals(listOf("es"), chosen(categories, CATEGORY_LANGUAGE))
     }
+
+    private fun List<TvFilterCategory>.category(key: String) = first { it.key == key }
 
     private fun chosen(
         categories: List<TvFilterCategory>,
@@ -120,9 +122,10 @@ class TvDiscoverGridModelTest {
                 Labels,
             ) { "words" }
 
-        assertTrue(none.first { it.key == CATEGORY_RATING }.values.isEmpty())
+        assertTrue(none.category(CATEGORY_RATING).values.isEmpty())
         assertEquals(listOf("summary"), chosen(set, CATEGORY_RATING))
-        assertEquals("words", set.first { it.key == CATEGORY_RELEASE }.values.single().label)
+        val release = set.category(CATEGORY_RELEASE).values
+        assertEquals("words", release.single().label)
     }
 
     @Test
@@ -155,7 +158,7 @@ class TvDiscoverGridModelTest {
     fun theSeriesOrdersAreTheShowsOwn() {
         val categories = gridCategories(TitleKind.Series, DiscoverSort.PopularityDesc, DiscoverFilters(), FilterVocabulary(), Labels)
 
-        val orders = categories.first { it.key == CATEGORY_SORT }.values
+        val orders = categories.category(CATEGORY_SORT).values
         assertTrue(orders.any { it.key == DiscoverSort.FirstAirNewest.value })
         assertFalse(orders.any { it.key == DiscoverSort.ReleaseNewest.value })
     }
