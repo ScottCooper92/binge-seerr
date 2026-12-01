@@ -16,14 +16,13 @@ import com.cooper.binge.companion.seerr.ui.requests.ModerationEvent
 import com.cooper.binge.companion.seerr.ui.requests.RequestActions
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
 import com.cooper.binge.companion.seerr.ui.requests.RequestSummary
+import com.cooper.binge.companion.seerr.ui.requests.pendingDetail
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageName
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageNav
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPages
-import com.cooper.binge.companion.seerr.util.requestDetail
-import com.cooper.binge.companion.seerr.util.requestItem
 import kotlinx.coroutines.flow.emptyFlow
 
 private const val HOUR_MILLIS = 3_600_000L
@@ -53,7 +52,8 @@ class TvRequestSheetScreenshotTest {
 
     @Composable
     private fun Page(actions: RequestActions) {
-        val detail = requestDetail(item = requestItem(id = 2, status = SeerrRequestStatusCode.Pending), actions = actions, canEdit = true)
+        val pending = pendingDetail()
+        val detail = pending.copy(item = pending.item.copy(id = 2), actions = actions)
         SheetFrame {
             TvRequestPages(
                 page = TvRequestPageName(2),
