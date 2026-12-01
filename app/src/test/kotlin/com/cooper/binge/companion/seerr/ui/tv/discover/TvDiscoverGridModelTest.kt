@@ -131,12 +131,12 @@ class TvDiscoverGridModelTest {
 
         assertFalse("a movie has no status", movie.any { it.key == CATEGORY_STATUS })
         assertFalse("the pane cannot search for a keyword, so none chosen offers none", movie.any { it.key == CATEGORY_KEYWORDS })
-        assertEquals(listOf("7", "9"), named.first { it.key == CATEGORY_KEYWORDS }.values.map { it.key })
-        assertEquals(listOf("Heist", "Dystopia"), named.first { it.key == CATEGORY_KEYWORDS }.values.map { it.label })
+        assertEquals(listOf("7", "9"), named.category(CATEGORY_KEYWORDS).values.map { it.key })
+        assertEquals(listOf("Heist", "Dystopia"), named.category(CATEGORY_KEYWORDS).values.map { it.label })
         assertEquals(
             "a keyword the server has not named reads as its number",
             "42",
-            named.first { it.key == CATEGORY_EXCLUDED_KEYWORDS }.values.single().label,
+            named.category(CATEGORY_EXCLUDED_KEYWORDS).values.single().label,
         )
         assertEquals("a status set is shown even where it would not be offered", listOf("3"), chosen(named, CATEGORY_STATUS))
     }
