@@ -248,7 +248,7 @@ private fun TvRequestDetailContent(
  * What a page reads, readied as it opens: the editor started, and another action's status cleared, keeping one still saving
  * so its answer lands (#1519).
  */
-private fun readyPage(
+internal fun readyPage(
     step: DetailSheet,
     actions: TvRequestDetailActions,
     run: TvActionRun,
