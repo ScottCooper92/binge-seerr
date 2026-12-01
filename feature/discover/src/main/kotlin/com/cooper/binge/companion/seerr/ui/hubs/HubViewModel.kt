@@ -13,7 +13,6 @@ import com.cooper.binge.companion.seerr.discover.overlaid
 import com.cooper.binge.companion.seerr.discover.sliders.DiscoverSliderRepository
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubCardLoader
-import com.cooper.binge.companion.seerr.discover.sliders.HubCardPage
 import com.cooper.binge.companion.seerr.discover.sliders.HubFirstFrame
 import com.cooper.binge.companion.seerr.discover.sliders.HubFirstFrames
 import com.cooper.binge.companion.seerr.discover.sliders.HubHero
@@ -140,7 +139,10 @@ class HubViewModel
         private val browseAll = MutableStateFlow<Boolean?>(null)
 
         /** The pages past the first of each row that pages in place, by slider id; kept here so a row's first page is the loader's alone. */
-        private val more = MutableStateFlow<Map<Int, MoreCards>>(emptyMap())
+        private val more = MutableStateFlow<Map<HubRow, MoreCards>>(emptyMap())
+
+        /** Moves on at each refresh, so a page asked for before it cannot land on the rows read after it. */
+        private var epoch = 0
 
         val uiState: StateFlow<DiscoverHubUiState> =
             combine(sliders.sliders, loader.state, loader.refreshing, hero, browseAll) { list, rows, refreshing, hero, browseAll ->
@@ -178,21 +180,23 @@ class HubViewModel
          */
         fun loadMore(row: HubRow) {
             if (!row.pagesInPlace()) return
-            val id = row.sliderId
-            val current = more.value[id] ?: MoreCards()
+            val current = more.value[row] ?: MoreCards()
             if (!current.hasMore || current.loading || current.failed) return
-            more.update { it + (id to current.copy(loading = true)) }
+            more.update { it + (row to current.copy(loading = true)) }
+            val asked = epoch
             viewModelScope.launch {
                 val page = attempt { cards.loadPage(row, current.nextPage) }.getOrNull()
+                if (asked != epoch) return@launch
                 more.update { held ->
-                    val now = held[id] ?: current
-                    held + (id to if (page == null) now.copy(loading = false, failed = true) else now.after(page))
+                    val now = held[row] ?: current
+                    held + (row to if (page == null) now.copy(loading = false, failed = true) else now.after(page))
                 }
             }
         }
 
         /** Reads the slider list, the hero and every row again, as a pull to refresh does. */
         fun refresh() {
+            epoch++
             more.value = emptyMap()
             load()
             loader.refresh()
@@ -225,32 +229,6 @@ class HubViewModel
         interface Factory {
             fun create(tab: HubTab): HubViewModel
         }
-    }
-
-/** What a row that pages in place has gained past its first page. */
-private data class MoreCards(
-    val cards: List<HubCard> = emptyList(),
-    val nextPage: Int = 2,
-    val hasMore: Boolean = true,
-    val loading: Boolean = false,
-    val failed: Boolean = false,
-) {
-    fun after(page: HubCardPage) = copy(cards = cards + page.cards, nextPage = nextPage + 1, hasMore = page.hasMore, loading = false)
-}
-
-private fun DiscoverHubUiState.withMore(more: Map<Int, MoreCards>): DiscoverHubUiState =
-    if (this !is DiscoverHubUiState.Ready || more.isEmpty()) {
-        this
-    } else {
-        copy(rows = rows.map { row -> if (row is HubRowUi.Cards) row.withMore(more[row.row.sliderId]) else row })
-    }
-
-/** A row with the pages it has gained, each title once, as a page can repeat the one before. */
-private fun HubRowUi.Cards.withMore(gained: MoreCards?): HubRowUi.Cards =
-    if (gained == null) {
-        this
-    } else {
-        copy(cards = (cards + gained.cards).distinctBy { it.kind to it.tmdbId }, hasMore = gained.hasMore, appendFailed = gained.failed)
     }
 
 /** What the hero's place holds: kept while it loads, filled with the titles, or gone where the answer is that there are none. */

@@ -327,6 +327,28 @@ class HubViewModelTest {
         }
 
     @Test
+    fun `a page asked for before a refresh does not land on the rows read after it`() =
+        runTest {
+            val titles = PagedTitles(pages = 3)
+            val model = vm(searchRow(), titles)
+            val row = model.searchRowUi().row
+            titles.gate = CompletableDeferred()
+
+            model.loadMore(row)
+            model.refresh()
+            titles.gate?.complete(Unit)
+            advanceUntilIdle()
+            titles.gate = null
+            model.uiState.first { state ->
+                ((state as? DiscoverHubUiState.Ready)?.rows?.firstOrNull() as? HubRowUi.Cards)?.cards?.size == 4
+            }
+
+            assertEquals("only the first page, as read again", listOf(1, 2, 3, 4), model.titlesOf())
+            model.loadMoreAndWait(row, expected = 8)
+            assertEquals("and the next page asked for is page 2, not 3", (1..8).toList(), model.titlesOf())
+        }
+
+    @Test
     fun `a refresh reads the first page again and forgets the pages gained`() =
         runTest {
             val titles = PagedTitles(pages = 3)
