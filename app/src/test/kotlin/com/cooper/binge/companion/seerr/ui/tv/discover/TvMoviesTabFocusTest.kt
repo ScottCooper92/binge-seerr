@@ -198,12 +198,12 @@ class TvMoviesTabFocusTest {
         state = readyState(manyTiles = true)
         setShell()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
-        repeat(GENRE_TILES + 2) { press(Key.DirectionRight) }
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        repeat(GENRE_TILES + 2) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("the second tile, then the last one however far right goes", listOf(2, GENRE_TILES), tiles)
     }
@@ -213,12 +213,12 @@ class TvMoviesTabFocusTest {
         state = readyState(manyTiles = true)
         setShell()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
-        press(Key.DirectionRight)
-        press(Key.DirectionDown)
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(2), tiles)
     }
