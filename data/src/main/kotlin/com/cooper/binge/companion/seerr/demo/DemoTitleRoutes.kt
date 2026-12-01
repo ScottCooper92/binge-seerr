@@ -33,6 +33,9 @@ private const val RELATED_SKIP_SIMILAR = 2
 private const val DEMO_COLLECTION_ID = 9500
 private const val DEMO_COLLECTION_FILMS = 3
 private const val DEMO_COLLECTION_NAME = "The Demo Collection"
+private const val DEMO_SPARSE_COLLECTION_ID = 9501
+private const val DEMO_SPARSE_COLLECTION_FILMS = 2
+private const val DEMO_BARE_COLLECTION_ID = 9502
 
 /** Hand-authored people and places, so no real name or address is in the demo. */
 private val DEMO_CAST =
@@ -52,6 +55,34 @@ private val DEMO_CREW =
 /** The first few demo films, which the demo makes one collection so the film page's rail has something to show. */
 private val DEMO_COLLECTION = DEMO_TITLES.filter { it.isMovie }.take(DEMO_COLLECTION_FILMS)
 
+/**
+ * What a demo collection has beyond its films, so the television page can be seen with all of it and without: [withOverview] and
+ * [withArtwork] (a poster, and the backdrop the repository takes from it) are false for the two thinner ones.
+ */
+private class DemoCollection(
+    val id: Int,
+    val name: String,
+    val films: List<DemoTitle>,
+    val withOverview: Boolean,
+    val withArtwork: Boolean,
+)
+
+private val DEMO_COLLECTIONS =
+    DEMO_TITLES.filter { it.isMovie }.let { movies ->
+        val sparse = movies.drop(DEMO_COLLECTION_FILMS).take(DEMO_SPARSE_COLLECTION_FILMS)
+        listOf(
+            DemoCollection(DEMO_COLLECTION_ID, DEMO_COLLECTION_NAME, DEMO_COLLECTION, withOverview = true, withArtwork = true),
+            DemoCollection(DEMO_SPARSE_COLLECTION_ID, "The Quiet Collection", sparse, withOverview = false, withArtwork = true),
+            DemoCollection(
+                DEMO_BARE_COLLECTION_ID,
+                "The Bare Collection",
+                movies.drop(DEMO_COLLECTION_FILMS + DEMO_SPARSE_COLLECTION_FILMS).take(1),
+                withOverview = false,
+                withArtwork = false,
+            ),
+        )
+    }
+
 /** The film page's reads beyond the thin lookup: its collection, recommendations, similar titles and the combined ratings. */
 internal fun DemoData.titleRoutes(): List<DemoRoute> =
     listOf(
@@ -70,25 +101,25 @@ private fun DemoData.setCollectionBlocked(
     id: Int?,
     blocked: Boolean,
 ): DemoAnswer {
-    if (id != DEMO_COLLECTION_ID) return demoNotFound
-    DEMO_COLLECTION.forEach { if (blocked) block(it, DEMO_USER_ID) else unblock(it.tmdbId) }
+    val found = DEMO_COLLECTIONS.firstOrNull { it.id == id } ?: return demoNotFound
+    found.films.forEach { if (blocked) block(it, DEMO_USER_ID) else unblock(it.tmdbId) }
     return done
 }
 
-private fun DemoData.collection(id: Int?): DemoAnswer =
-    if (id != DEMO_COLLECTION_ID) {
-        demoNotFound
-    } else {
-        ok(
-            SeerrCollectionDto(
-                id = DEMO_COLLECTION_ID,
-                name = DEMO_COLLECTION_NAME,
-                overview = "Three demo films that belong together.",
-                posterPath = DEMO_COLLECTION.firstOrNull()?.poster,
-                parts = DEMO_COLLECTION.map { toResult(it) },
-            ),
-        )
-    }
+private fun DemoData.collection(id: Int?): DemoAnswer {
+    val found = DEMO_COLLECTIONS.firstOrNull { it.id == id } ?: return demoNotFound
+    val first = found.films.firstOrNull()
+    return ok(
+        SeerrCollectionDto(
+            id = found.id,
+            name = found.name,
+            overview = "Three demo films that belong together.".takeIf { found.withOverview },
+            posterPath = first?.poster.takeIf { found.withArtwork },
+            backdropPath = first?.backdrop.takeIf { found.id == DEMO_COLLECTION_ID },
+            parts = found.films.map { toResult(it) },
+        ),
+    )
+}
 
 private fun DemoData.related(
     id: String,
@@ -137,8 +168,9 @@ private fun DemoData.titleBody(
     onUserWatchlist = onWatchlist("movie", tmdbId),
 )
 
-/** The collection a demo film belongs to: the first few demo films share one, and no other has any. */
-private fun collectionOf(tmdbId: Int) =
-    DEMO_COLLECTION.firstOrNull { it.tmdbId == tmdbId }?.let {
-        SeerrCollectionRefDto(DEMO_COLLECTION_ID, DEMO_COLLECTION_NAME, DEMO_COLLECTION.first().poster)
-    }
+/** The collection a demo film belongs to: three groups of the first few demo films, and no other film has one. */
+private fun collectionOf(tmdbId: Int): SeerrCollectionRefDto? {
+    val collection = DEMO_COLLECTIONS.firstOrNull { c -> c.films.any { it.tmdbId == tmdbId } } ?: return null
+    val poster = collection.films.first().poster
+    return SeerrCollectionRefDto(collection.id, collection.name, poster.takeIf { collection.withArtwork })
+}

@@ -24,13 +24,14 @@ import javax.inject.Singleton
 class SeerrHubTitleExtrasTest {
     private class Movies(
         var failing: Boolean = false,
+        var tagline: String? = null,
     ) : TitleDetailsRepository {
         var reads = 0
 
         override suspend fun movie(tmdbId: Int): MovieDetails {
             reads++
             if (failing) throw IOException("down")
-            return movieFixture()
+            return movieFixture().copy(tagline = tagline)
         }
 
         override suspend fun unblock(tmdbId: Int) = error("unused")
@@ -56,12 +57,14 @@ class SeerrHubTitleExtrasTest {
         ): TitleExtras = error("unused")
     }
 
-    private class Shows : SeriesDetailsRepository {
+    private class Shows(
+        var tagline: String? = null,
+    ) : SeriesDetailsRepository {
         var reads = 0
 
         override suspend fun series(tmdbId: Int): SeriesDetails {
             reads++
-            return seriesFixture()
+            return seriesFixture().copy(tagline = tagline)
         }
 
         override suspend fun unblock(tmdbId: Int) = error("unused")
@@ -105,6 +108,21 @@ class SeerrHubTitleExtrasTest {
             assertNull(extras?.runtimeMinutes)
             assertEquals(2, extras?.seasons)
             assertEquals("TV-MA", extras?.certification)
+        }
+
+    @Test
+    fun `a film's tagline and a show's come with their extras`() =
+        runTest {
+            val source = SeerrHubTitleExtras(Movies(tagline = "Free your mind."), Shows(tagline = "Winter is coming."))
+
+            assertEquals("Free your mind.", source.load(TitleKind.Movie, 603)?.tagline)
+            assertEquals("Winter is coming.", source.load(TitleKind.Series, 1399)?.tagline)
+        }
+
+    @Test
+    fun `a title the server gave no tagline has none`() =
+        runTest {
+            assertNull(SeerrHubTitleExtras(Movies(), Shows()).load(TitleKind.Movie, 603)?.tagline)
         }
 
     @Test

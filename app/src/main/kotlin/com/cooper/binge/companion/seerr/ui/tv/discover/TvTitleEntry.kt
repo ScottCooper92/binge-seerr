@@ -29,10 +29,11 @@ internal fun TvTitleEntry(
     ref: TvTitleRef,
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenPerson: (TvPersonRef) -> Unit,
+    onOpenCollection: (TvCollectionRef) -> Unit,
 ) {
     when (ref.kind) {
         TitleKind.Series -> TvSeriesEntry(ref.tmdbId, onOpenTitle, onOpenPerson)
-        else -> TvMovieEntry(ref.tmdbId, onOpenTitle, onOpenPerson)
+        else -> TvMovieEntry(ref.tmdbId, onOpenTitle, onOpenPerson, onOpenCollection)
     }
 }
 
@@ -41,6 +42,7 @@ private fun TvMovieEntry(
     tmdbId: Int,
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenPerson: (TvPersonRef) -> Unit,
+    onOpenCollection: (TvCollectionRef) -> Unit,
 ) {
     val viewModel =
         hiltViewModel<TitlePageViewModel, TitlePageViewModel.Factory>(key = "tv-movie-$tmdbId", creationCallback = { it.create(tmdbId) })
@@ -57,6 +59,7 @@ private fun TvMovieEntry(
                         onRequest = { viewModel.requestFromSheet(it.fourK) },
                         onOpenTitle = onOpenTitle,
                         onOpenPerson = onOpenPerson,
+                        onOpenCollection = onOpenCollection,
                     ),
                 actionsFocus = actionsFocus,
             )

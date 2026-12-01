@@ -12,6 +12,9 @@ import com.cooper.binge.companion.seerr.seerr.SeerrError
 
 internal const val PREVIEW_TITLE_NAME = "Hero Movie"
 internal const val PREVIEW_SIMILAR_ID = 7
+internal const val PREVIEW_COLLECTION_ID = 900
+internal const val PREVIEW_COLLECTION_FIRST_ID = 301
+internal const val PREVIEW_COLLECTION_FILMS = 3
 private const val PREVIEW_CAST = 4
 private const val PREVIEW_SIMILAR = 3
 private const val PREVIEW_SEASONS = 2
@@ -22,6 +25,7 @@ internal fun previewTitleView(
     request: TvRequestAction? = TvRequestAction("Request", fourK = false),
     seasons: TvSeasonsView? = null,
     withPeople: Boolean = true,
+    collection: TvCollectionView? = null,
 ) = TvTitleView(
     detail =
         TvDetailTitle(
@@ -39,6 +43,7 @@ internal fun previewTitleView(
     similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it) } else emptyList(),
     request = request,
     seasons = seasons,
+    collection = collection,
 )
 
 /** A title the list gave nothing but its name for, with nothing to request: the page keeps its name and tabs. */
@@ -49,6 +54,14 @@ internal fun previewBareTitleView() =
         cast = emptyList(),
         similar = emptyList(),
         request = null,
+    )
+
+/** A film's collection of [PREVIEW_COLLECTION_FILMS] films, the first of them [PREVIEW_COLLECTION_FIRST_ID]. */
+internal fun previewCollectionView() =
+    TvCollectionView(
+        id = PREVIEW_COLLECTION_ID,
+        name = PREVIEW_COLLECTION_NAME,
+        parts = List(PREVIEW_COLLECTION_FILMS) { previewSimilar(PREVIEW_COLLECTION_FIRST_ID + it) },
     )
 
 internal fun previewSimilar(id: Int) =

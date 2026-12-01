@@ -11,8 +11,8 @@ import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchEvent
 import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchViewModel
 
 /**
- * The Search tab: the phone Search's view model, on its own instance so the two keep their own query. A movie, a series or a person
- * opens through [onOpen], which the overlay stack answers. A collection has no page on television, so its result does nothing.
+ * The Search tab: the phone Search's view model, on its own instance so the two keep their own query. A movie, a series, a person or a
+ * collection opens through [onOpen], which the overlay stack answers.
  */
 @Composable
 internal fun TvSearchEntry(onOpen: (NavKey) -> Unit) {
@@ -23,7 +23,7 @@ internal fun TvSearchEntry(onOpen: (NavKey) -> Unit) {
         model.events.collect { event ->
             if (event is TitleSearchEvent.Open) {
                 val card = event.card
-                card.kind.tvPage(card.tmdbId)?.let { open(it) }
+                open(card.kind.tvPage(card.tmdbId))
             }
         }
     }
