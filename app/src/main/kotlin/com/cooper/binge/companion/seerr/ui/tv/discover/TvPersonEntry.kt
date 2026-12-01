@@ -120,8 +120,10 @@ private fun creditRow(
     key: String,
     heading: String,
     credits: List<PersonCredit>,
-): TvHubRow<TvHubItem>? =
-    credits.takeIf { it.isNotEmpty() }?.let { TvHubRow(key, heading, it.map(PersonCredit::toHubItem), loops = false) }
+): TvHubRow<TvHubItem>? {
+    if (credits.isEmpty()) return null
+    return TvHubRow(key, heading, credits.map(PersonCredit::toHubItem), loops = false)
+}
 
 /** A credit as a card: the title, its poster and score, and the part they played as the line under it. */
 internal fun PersonCredit.toHubItem(): TvHubItem =
