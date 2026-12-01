@@ -102,6 +102,7 @@ internal class TvOverlayStack(
 private const val FADE_MILLIS = 220
 private const val SAVED_PAGES = "pages"
 private const val TITLE_PREFIX = "title:"
+private const val REQUEST_SEPARATOR = ":"
 private const val GRID_PREFIX = "grid:"
 private const val PERSON_PREFIX = "person:"
 private const val COLLECTION_PREFIX = "collection:"
@@ -109,7 +110,7 @@ private const val COLLECTION_PREFIX = "collection:"
 /** A page as saved state keeps it: a title by its kind and id, a person or a collection by its id, a grid by its route, which the app already serialises. */
 private fun encodePage(key: NavKey): String? =
     when (key) {
-        is TvTitleRef -> TITLE_PREFIX + key.key
+        is TvTitleRef -> TITLE_PREFIX + key.key + key.openRequestId?.let { REQUEST_SEPARATOR + it }.orEmpty()
         is TvPersonRef -> PERSON_PREFIX + key.personId
         is TvCollectionRef -> COLLECTION_PREFIX + key.collectionId
         is DiscoverGridRoute -> GRID_PREFIX + Json.encodeToString(serializer<DiscoverGridRoute>(), key)
@@ -119,8 +120,10 @@ private fun encodePage(key: NavKey): String? =
 private fun decodePage(saved: String): NavKey? =
     when {
         saved.startsWith(TITLE_PREFIX) ->
-            saved.removePrefix(TITLE_PREFIX).split(':').takeIf { it.size == 2 }?.let { (kind, id) ->
-                TitleKind.entries.firstOrNull { it.name == kind }?.let { TvTitleRef(it, id.toIntOrNull() ?: return null) }
+            saved.removePrefix(TITLE_PREFIX).split(REQUEST_SEPARATOR).takeIf { it.size in 2..3 }?.let { parts ->
+                TitleKind.entries.firstOrNull { it.name == parts[0] }?.let {
+                    TvTitleRef(it, parts[1].toIntOrNull() ?: return null, parts.getOrNull(2)?.toIntOrNull())
+                }
             }
         saved.startsWith(PERSON_PREFIX) -> saved.removePrefix(PERSON_PREFIX).toIntOrNull()?.let(::TvPersonRef)
         saved.startsWith(COLLECTION_PREFIX) -> saved.removePrefix(COLLECTION_PREFIX).toIntOrNull()?.let(::TvCollectionRef)

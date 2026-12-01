@@ -14,7 +14,9 @@ import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.binge.designsystem.tv.component.TvSideSheetStack
+import com.binge.designsystem.tv.component.TvSideSheetStep
 import com.binge.designsystem.tv.component.TvSideSheetTitle
+import com.binge.designsystem.tv.component.rememberTvSideSheetStackState
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.title.TitleRequest
@@ -163,12 +165,19 @@ internal fun TvStatusOverlay(
     onRow: (TvStatusRow) -> Unit,
     onClosed: () -> Unit,
     onChanged: () -> Unit = {},
+    /** The request whose page the sheet opens on, where the title holds it: a link to one request. Null opens the list. */
+    startRequestId: Int? = null,
     requestPage: @Composable ColumnScope.(page: TvRequestPageName, nav: TvRequestPageNav) -> Unit = { page, nav ->
         TvRequestPagesBound(page, nav, remember { TvRequestRuns() }, onChanged)
     },
 ) {
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
-    TvSideSheetStack(root = STATUS_PAGE_ROOT, onDismissRequest = closer::close, closer = closer) { nav ->
+    val start =
+        startRequestId?.takeIf { id -> facts.requests.any { it.id == id } }?.let {
+            listOf(TvSideSheetStep(STATUS_PAGE_ROOT), TvSideSheetStep(requestRowKey(it), openedBy = requestRowKey(it)))
+        }.orEmpty()
+    val stackState = rememberTvSideSheetStackState(STATUS_PAGE_ROOT, start)
+    TvSideSheetStack(state = stackState, onDismissRequest = closer::close, closer = closer) { nav ->
         val request = TvRequestPageName.parse(nav.page)
         if (request != null) {
             requestPage(request, TvRequestPageNav(nav.toSheetRows(), nav::push, nav::pop))

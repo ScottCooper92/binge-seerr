@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -37,14 +38,15 @@ internal fun TvTitleEntry(
     onOpenCollection: (TvCollectionRef) -> Unit,
 ) {
     when (ref.kind) {
-        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, onOpenTitle, onOpenPerson)
-        else -> TvMovieEntry(ref.tmdbId, onOpenTitle, onOpenPerson, onOpenCollection)
+        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson)
+        else -> TvMovieEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenCollection)
     }
 }
 
 @Composable
 private fun TvMovieEntry(
     tmdbId: Int,
+    openRequestId: Int?,
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenPerson: (TvPersonRef) -> Unit,
     onOpenCollection: (TvCollectionRef) -> Unit,
@@ -96,7 +98,8 @@ private fun TvMovieEntry(
                 actionsFocus = actionsFocus,
                 notice = notice,
             )
-            TvMovieSheets(current, viewModel, actionsFocus)
+            OpenRequestOnce(openRequestId) { viewModel.onPrimary() }
+            TvMovieSheets(current, viewModel, actionsFocus, openRequestId)
         }
     }
 }
@@ -107,6 +110,7 @@ private fun TvMovieSheets(
     current: TitlePageUiState.Ready,
     viewModel: TitlePageViewModel,
     actionsFocus: FocusRequester,
+    openRequestId: Int?,
 ) {
     val movie = current.movie
     if (current.blockConfirmOpen) {
@@ -132,6 +136,7 @@ private fun TvMovieSheets(
             restoreTo = actionsFocus,
             onRow = { row -> viewModel.onStatusRow(row) },
             onChanged = viewModel::reload,
+            startRequestId = openRequestId,
             onClosed = {
                 viewModel.closeSheet(TitleSheet.Status)
                 viewModel.closeSheet(TitleSheet.Manage)
@@ -159,6 +164,7 @@ private fun TvMovieSheets(
 @Composable
 private fun TvSeriesEntry(
     tmdbId: Int,
+    openRequestId: Int?,
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenPerson: (TvPersonRef) -> Unit,
 ) {
@@ -210,7 +216,8 @@ private fun TvSeriesEntry(
                 actionsFocus = actionsFocus,
                 notice = notice,
             )
-            TvSeriesSheets(current, viewModel, actionsFocus)
+            OpenRequestOnce(openRequestId) { viewModel.onPrimary() }
+            TvSeriesSheets(current, viewModel, actionsFocus, openRequestId)
         }
     }
 }
@@ -221,6 +228,7 @@ private fun TvSeriesSheets(
     current: SeriesPageUiState.Ready,
     viewModel: SeriesPageViewModel,
     actionsFocus: FocusRequester,
+    openRequestId: Int?,
 ) {
     val series = current.series
     if (current.blockConfirmOpen) {
@@ -246,6 +254,7 @@ private fun TvSeriesSheets(
             restoreTo = actionsFocus,
             onRow = { row -> viewModel.onStatusRow(row) },
             onChanged = viewModel::reload,
+            startRequestId = openRequestId,
             onClosed = {
                 viewModel.closeSheet(TitleSheet.Status)
                 viewModel.closeSheet(TitleSheet.Manage)
@@ -296,5 +305,23 @@ private fun TvRequestOverlay(
                 closer.close()
             },
         )
+    }
+}
+
+/**
+ * Opens the page's request sheet once when the page was opened for the request [id], and not again after a rotation. The sheet is the one
+ * the primary opens, and it opens on that request's page where the title holds it.
+ */
+@Composable
+private fun OpenRequestOnce(
+    id: Int?,
+    open: () -> Unit,
+) {
+    var done by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        if (id != null && !done) {
+            done = true
+            open()
+        }
     }
 }

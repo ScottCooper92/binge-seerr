@@ -27,12 +27,17 @@ import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
 import com.cooper.binge.companion.seerr.ui.issues.IssueFilter
 import com.cooper.binge.companion.seerr.ui.issues.IssuesViewModel
 import com.cooper.binge.companion.seerr.ui.requests.RequestFilter
+import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SettingsViewModel
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvHubEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvSearchEntry
 import com.cooper.binge.companion.seerr.ui.tv.requests.KEY_MY_REQUESTS
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvLinkedRequestEntry
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDecisionEntry
+import com.cooper.binge.companion.seerr.ui.tv.requests.opensDecision
+import com.cooper.binge.companion.seerr.ui.tv.requests.titleRef
 import com.cooper.homelab.core.uiandroid.flags.LocalFlags
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -72,12 +77,14 @@ internal fun TvConnectedShell(
         if (chosenTab !in tabs) chosenTab = home
     }
     var sheet by rememberSaveable { mutableStateOf(false) }
+    // A link to one request, until its title's page has taken over from it.
+    var linkedRequest by rememberSaveable { mutableStateOf<Int?>(null) }
     val openSheet = rememberSheetOpener(settingsViewModel) { sheet = true }
     LaunchedEffect(linkedRequests) {
         linkedRequests.collect { id ->
             sheet = false
             chosenTab = TvTab.Requests
-            pages[TvDestination.Hub].detailId = id
+            linkedRequest = id
         }
     }
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +95,9 @@ internal fun TvConnectedShell(
     ) { analytics.screen((if (sheet) TvDestination.Settings else tab.destination ?: TvDestination.Hub).screenName()) }
     var editingConnection by rememberSaveable { mutableStateOf(false) }
     val stack = viewModel<TvOverlayStack>()
+    val openRequest: (RequestItem) -> Unit = { item ->
+        if (item.opensDecision()) pages[TvDestination.Hub].detailId = item.id else stack.open(item.titleRef())
+    }
     val destination = tab.destination
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
     val content = remember { FocusRequester() }
@@ -116,17 +126,47 @@ internal fun TvConnectedShell(
                 ),
             contentRequester = content,
             topLayer =
-                if (editingConnection) {
-                    { closer -> ScopedViewModels("edit-connection") { TvEditConnectionOverlay(onDone = closer::close) } }
-                } else {
-                    destination?.let { detailPage(it, pages[it], onIssueChanged = issuesViewModel::refreshCounts) }
+                when {
+                    editingConnection -> {
+                        { closer -> ScopedViewModels("edit-connection") { TvEditConnectionOverlay(onDone = closer::close) } }
+                    }
+                    linkedRequest != null -> {
+                        { closer ->
+                            val id = linkedRequest ?: 0
+                            ScopedViewModels("linked-request-$id") {
+                                TvLinkedRequestEntry(
+                                    requestId = id,
+                                    onResolved = { item ->
+                                        linkedRequest = null
+                                        stack.open(item.titleRef(openRequest = true))
+                                    },
+                                    onDone = closer::close,
+                                )
+                            }
+                        }
+                    }
+                    else ->
+                        destination?.let {
+                            detailPage(
+                                tab = it,
+                                pages = pages[it],
+                                onIssueChanged = issuesViewModel::refreshCounts,
+                                onOpenTitle = { item -> stack.open(item.titleRef()) },
+                            )
+                        }
                 },
-            onCloseTopLayer = { if (editingConnection) editingConnection = false else pages.closeDetail(destination) },
+            onCloseTopLayer = {
+                when {
+                    editingConnection -> editingConnection = false
+                    linkedRequest != null -> linkedRequest = null
+                    else -> pages.closeDetail(destination)
+                }
+            },
             sheet = { closer -> TvSettingsEntry(onDismissRequest = closer::close, closer = closer, viewModel = settingsViewModel) },
         ) { current ->
-            val overlay = seeAllPage?.let { tabPages(it, pages, seeAllAccountId = account?.id) }
+            val overlay = seeAllPage?.let { tabPages(it, pages, seeAllAccountId = account?.id, onOpenRequest = openRequest) }
             TvPageWithOverlay(overlay) {
-                TvTabPage(current, pages, stack, onReconnect = { editingConnection = true })
+                TvTabPage(current, pages, stack, onReconnect = { editingConnection = true }, onOpenRequest = openRequest)
             }
         }
     }
@@ -139,13 +179,14 @@ private fun TvTabPage(
     pages: TvOpenPages,
     stack: TvOverlayStack,
     onReconnect: () -> Unit,
+    onOpenRequest: (RequestItem) -> Unit,
 ) {
     when (tab) {
         // Requests is what needs attention: the rows over a backdrop, once the server answers.
         TvTab.Requests ->
             TvHomeEntry(
                 onReconnect = onReconnect,
-                onOpenRequest = { pages[TvDestination.Hub].detailId = it },
+                onOpenRequest = onOpenRequest,
                 onSeeAll = { pages[TvDestination.Hub].seeAll = it.name },
                 onSeeAllMine = { pages[TvDestination.Hub].seeAll = SEE_ALL_MINE },
             )
@@ -198,6 +239,7 @@ internal fun TvTabPages.drawsSeeAll(accountId: Int?): Boolean = seeAll != null &
 private fun TvHubPages(
     pages: TvTabPages,
     seeAllAccountId: Int?,
+    onOpenRequest: (RequestItem) -> Unit,
 ) {
     when (val seeAll = pages.seeAll) {
         null -> Unit
@@ -206,7 +248,7 @@ private fun TvHubPages(
                 TvAccountRequestsGridOverlay(
                     accountId = seeAllAccountId,
                     detailOpen = pages.detailId != null,
-                    onOpenRequest = { pages.detailId = it },
+                    onOpenRequest = onOpenRequest,
                     onDone = { pages.seeAll = null },
                 )
             }
@@ -214,7 +256,7 @@ private fun TvHubPages(
             TvRequestsGridOverlay(
                 filter = RequestFilter.valueOf(seeAll),
                 detailOpen = pages.detailId != null,
-                onOpenRequest = { pages.detailId = it },
+                onOpenRequest = onOpenRequest,
                 onDone = { pages.seeAll = null },
             )
     }
@@ -234,7 +276,7 @@ private fun TvIssuesPages(pages: TvTabPages) {
 }
 
 /**
- * The tab's open title over the bar: a request's page on Home, an issue's sheet on Issues. Each page has its own view
+ * The tab's open title over the bar: a pending request's decision sheet on Home, an issue's sheet on Issues. Each page has its own view
  * models, cleared when it closes: a reopened page starts fresh, and nothing piles up in the activity's store or outlives a
  * change of server (#789).
  */
@@ -242,11 +284,16 @@ private fun detailPage(
     tab: TvDestination,
     pages: TvTabPages,
     onIssueChanged: () -> Unit,
+    onOpenTitle: (RequestItem) -> Unit,
 ): (@Composable (TvOverlayCloser) -> Unit)? {
     val id = pages.detailId ?: return null
     return when (tab) {
         TvDestination.Hub -> {
-            { closer -> ScopedViewModels("request-detail-$id") { TvRequestDetailOverlay(requestId = id, onDone = closer::close) } }
+            { closer ->
+                ScopedViewModels("request-decision-$id") {
+                    TvRequestDecisionEntry(requestId = id, closer = closer, onOpenTitle = onOpenTitle)
+                }
+            }
         }
         TvDestination.Issues -> {
             { closer ->
@@ -264,10 +311,11 @@ private fun tabPages(
     tab: TvDestination,
     pages: TvOpenPages,
     seeAllAccountId: Int?,
+    onOpenRequest: (RequestItem) -> Unit,
 ): (@Composable BoxScope.() -> Unit)? =
     when (tab) {
         TvDestination.Hub -> {
-            { TvHubPages(pages[tab], seeAllAccountId) }
+            { TvHubPages(pages[tab], seeAllAccountId, onOpenRequest) }
         }
         TvDestination.Issues -> {
             { TvIssuesPages(pages[tab]) }
