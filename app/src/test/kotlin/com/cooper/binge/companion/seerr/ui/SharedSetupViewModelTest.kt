@@ -27,9 +27,6 @@ import com.cooper.homelab.core.server.network.DataStoreCleartextConsent
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import com.cooper.homelab.core.testing.InMemoryDataStore
 import com.cooper.homelab.core.testing.RecordingAnalytics
-import java.io.IOException
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -52,6 +49,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Setup on the shared connect machine: the address and sign-in steps, read through what the screens read, [SeerrConnectUi]; the flow's
@@ -131,8 +131,6 @@ class SharedSetupViewModelTest {
         return vm
     }
 
-
-
     /**
      * The sign-in progress the phone is told, once it has failed. The error reaches the screen's state and the session's progress
      * through different reads, so a test that has seen the one waits here for the other rather than reading it at once (#2873).
@@ -144,8 +142,6 @@ class SharedSetupViewModelTest {
                 progress() as HandOffProgress.SignIn
             }
         }
-
-
 
     /** Scripts the three unauthenticated calls the address step makes, then reads the server. */
     private suspend fun SharedSetupViewModel.read(

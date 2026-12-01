@@ -77,7 +77,8 @@ internal class NotSetUpRead(
 internal fun SeerrConnectUi.addressRead(): AddressRead? =
     state.let { step -> if (step is ConnectState.Address) AddressRead(this, step) else null }
 
-internal fun SeerrConnectUi.signInRead(): SignInRead? = state.let { step -> if (step is ConnectState.SignIn) SignInRead(this, step) else null }
+internal fun SeerrConnectUi.signInRead(): SignInRead? =
+    state.let { step -> if (step is ConnectState.SignIn) SignInRead(this, step) else null }
 
 internal fun SeerrConnectUi.notSetUpRead(): NotSetUpRead? =
     state.let { step ->

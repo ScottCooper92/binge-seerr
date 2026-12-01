@@ -24,12 +24,6 @@ import com.cooper.homelab.core.server.network.DataStoreCleartextConsent
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import com.cooper.homelab.core.testing.InMemoryDataStore
 import com.cooper.homelab.core.testing.RecordingAnalytics
-import java.io.IOException
-import java.security.GeneralSecurityException
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -46,6 +40,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The setup screen's two steps over an in-memory connection: DataStore in a temp file, HTTP into a
@@ -152,13 +152,14 @@ class SharedSetupFlowTest {
         return vm
     }
 
-
-
     /** [awaitSignIn] without suspending, so the test scheduler cannot advance virtual time while it waits. */
     private fun SharedSetupViewModel.blockUntilSignIn(match: (SignInRead) -> Boolean): SignInRead {
         val deadline = System.nanoTime() + 5.seconds.inWholeNanoseconds
         while (System.nanoTime() < deadline) {
-            connectUi.value.signInRead()?.takeIf(match)?.let { return it }
+            connectUi.value
+                .signInRead()
+                ?.takeIf(match)
+                ?.let { return it }
             Thread.sleep(5)
         }
         throw AssertionError("sign-in state never matched; last was ${connectUi.value}")
@@ -172,7 +173,6 @@ class SharedSetupFlowTest {
         val deadline = System.nanoTime() + 5.seconds.inWholeNanoseconds
         while (analytics.events.size < count && System.nanoTime() < deadline) Thread.sleep(5)
     }
-
 
     /** Scripts the three unauthenticated calls the address step makes, then reads the server. */
     private suspend fun SharedSetupViewModel.inspect(
@@ -621,7 +621,6 @@ class SharedSetupFlowTest {
             editor.connect()
             assertEquals(SeerrAuth.ApiKey("n3w"), editor.awaitConnected(connection).auth)
         }
-
 
     @Test
     fun `a server that says it is set up offers its sign-in as before`() =

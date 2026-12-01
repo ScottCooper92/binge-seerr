@@ -118,9 +118,7 @@ class SharedSetupLinksTest {
         return vm
     }
 
-
     private suspend fun SharedSetupViewModel.awaitLink(): SeerrConnectUi = connectUi.first { it.link != null }
-
 
     /** Scripts the address step's reads, then reads the server. */
     private suspend fun SharedSetupViewModel.inspect(

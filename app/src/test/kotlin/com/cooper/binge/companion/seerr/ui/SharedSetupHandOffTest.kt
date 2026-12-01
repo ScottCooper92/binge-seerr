@@ -116,7 +116,6 @@ class SharedSetupHandOffTest {
         return vm
     }
 
-
     /** The TV's user going on with an address a phone sent, once it is on screen waiting for them (#1084). */
     private suspend fun SharedSetupViewModel.confirmSent() {
         awaitAddress { it.awaitingConfirm }
