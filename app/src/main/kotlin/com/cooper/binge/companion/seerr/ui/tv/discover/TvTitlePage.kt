@@ -3,10 +3,15 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import coil3.compose.AsyncImage
@@ -21,6 +26,7 @@ import com.binge.designsystem.tv.template.TvDetailLoading
 import com.binge.designsystem.tv.template.TvDetailOverview
 import com.binge.designsystem.tv.template.TvDetailSlotCarousel
 import com.binge.designsystem.tv.template.TvDetailTab
+import com.binge.designsystem.tv.template.TvDetailTitle
 import com.binge.designsystem.tv.template.TvPageHosting
 import com.binge.designsystem.tv.template.TvSlotCarouselSeeAll
 import com.binge.designsystem.tv.template.TvTitleDetailPage
@@ -32,6 +38,7 @@ import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.binge.designsystem.R as DesR
 import com.binge.designsystem.tv.R as TvR
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private const val DETAILS = "details"
@@ -42,10 +49,17 @@ private const val SEASONS = "seasons"
 private const val MORE_LIKE_THIS = "more"
 private const val POSTER_ASPECT = 2f / 3f
 
-/** What the page asks of the screen around it: a request, another title's, a person's or a collection's page, a season's episodes. */
+/** A message the page keeps in place after a call failed, with the one action that tries it again. */
+internal class TvPageNotice(
+    val message: String,
+    val onRetry: () -> Unit,
+)
+
+/** What the page asks of the screen around it: a request, its status, another title's, a person's or a collection's page, a season's episodes. */
 internal class TvTitlePageActions(
     val onRequest: (TvRequestAction) -> Unit,
     val onOpenTitle: (TvTitleRef) -> Unit,
+    val onStatus: () -> Unit = {},
     val onOpenPerson: (TvPersonRef) -> Unit = {},
     val onOpenCollection: (TvCollectionRef) -> Unit = {},
     val onSelectSeason: (Int) -> Unit = {},
@@ -66,6 +80,7 @@ internal fun TvTitlePage(
     modifier: Modifier = Modifier,
     initialExpanded: Boolean = false,
     initialTabKey: String? = null,
+    notice: TvPageNotice? = null,
 ) {
     val seasonsLabel = stringResource(DiscoverR.string.request_sheet_seasons)
     val detailsLabel = stringResource(DiscoverR.string.title_page_details)
@@ -87,22 +102,61 @@ internal fun TvTitlePage(
             view.collection?.let { collection -> TvDetailTab(COLLECTION, collectionLabel) { TvCollectionTab(collection, actions) } },
             view.similar.takeIf { it.isNotEmpty() }?.let { TvDetailTab(MORE_LIKE_THIS, moreLabel) { TvSimilarTab(view, actions) } },
         )
+    val primary =
+        view.request?.let { request -> TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true) }
+            ?: view.status?.let { status -> TvDetailAction(status.label, Icons.Filled.Info, actions.onStatus, isPrimary = true) }
+    val focusManager = LocalFocusManager.current
+    val retry =
+        notice?.let { n ->
+            TvDetailAction(
+                stringResource(UiR.string.action_try_again),
+                Icons.Filled.Refresh,
+                { retryFromHere(focusManager, hasPrimary = primary != null, n) },
+            )
+        }
+    val row = listOfNotNull(primary, retry)
     TvTitleDetailPage(
-        title = view.detail,
+        title = view.detail.withNotice(notice),
         tabs = tabs,
         actionsFocus = actionsFocus,
-        hasActions = view.request != null,
+        hasActions = row.isNotEmpty(),
         modifier = modifier,
         initialExpanded = initialExpanded,
         initialTabKey = initialTabKey,
         loadingHasActions = false,
     ) {
-        view.request?.let { request ->
-            val primary = TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true)
-            TvDetailActionRow(actions = listOf(primary), entryFocus = actionsFocus)
-        }
+        if (row.isNotEmpty()) TvDetailActionRow(actions = row, entryFocus = actionsFocus)
     }
 }
+
+/** A retry clears its own notice and the button leaves the row with it, so focus steps Left to the primary first rather than being lost. */
+private fun retryFromHere(
+    focusManager: FocusManager,
+    hasPrimary: Boolean,
+    notice: TvPageNotice,
+) {
+    if (hasPrimary) focusManager.moveFocus(FocusDirection.Left)
+    notice.onRetry()
+}
+
+/** The notice leads the meta line, where the page has room for words, so a failed call is said in place and not in a toast. */
+private fun TvDetailTitle.withNotice(notice: TvPageNotice?): TvDetailTitle =
+    if (notice == null) {
+        this
+    } else {
+        TvDetailTitle(
+            title = title,
+            logoUrl = logoUrl,
+            backdropUrl = backdropUrl,
+            overview = overview,
+            genres = genres,
+            facts = listOf(notice.message) + facts,
+            rating = rating,
+            certification = certification,
+            portraitUrl = portraitUrl,
+            portraitTint = portraitTint,
+        )
+    }
 
 /**
  * The page while its title loads: the design system's loading page over the tabs the loaded page opens with, which stay focusable. There is

@@ -128,8 +128,9 @@ fun TitleStatusSheetContent(
     }
 }
 
+/** What the status sheet says of a state in a sentence, and why a request is not on offer where it is not. */
 @StringRes
-private fun TitleState.noteRes(canRequest: Boolean) =
+fun TitleState.noteRes(canRequest: Boolean) =
     when (this) {
         TitleState.Request -> if (canRequest) R.string.title_sheet_note_nothing_to_request else R.string.title_sheet_note_cannot_request
         TitleState.Declined -> R.string.title_sheet_note_declined

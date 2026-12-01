@@ -26,6 +26,7 @@ import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.TitleState
 import com.cooper.binge.companion.seerr.ui.discover.title.detailEntries
+import com.cooper.binge.companion.seerr.ui.discover.title.labelRes
 import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.discover.title.titleActionsModel
 import com.cooper.binge.companion.seerr.ui.discover.title.toAvailability
@@ -41,6 +42,11 @@ private const val YEAR_LENGTH = 4
 internal class TvRequestAction(
     val label: String,
     val fourK: Boolean,
+)
+
+/** What a title's primary says where there is nothing to ask for: where the title stands. It opens the sheet that explains it. */
+internal class TvStatusAction(
+    val label: String,
 )
 
 /** A show's seasons as the Seasons tab draws them: the pills, the selected one, the episodes read so far, and a failed read. */
@@ -69,6 +75,7 @@ internal class TvTitleView(
     val similar: List<TitleResult>,
     val request: TvRequestAction?,
     val seasons: TvSeasonsView? = null,
+    val status: TvStatusAction? = null,
     val collection: TvCollectionView? = null,
 )
 
@@ -83,12 +90,14 @@ internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
             stringResource(DiscoverR.string.title_page_runtime, it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
         }
     val status = actions.primary.state.statusLabel()
+    val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
     return TvTitleView(
         detail = movie.toDetailTitle(facts = listOfNotNull(status, movie.year, runtime)),
         info = movie.detailEntries(resources, locale).toInfoGroups() + extras.ratingsGroup(resources, locale),
         cast = movie.cast,
         similar = extras.similarTitles(),
-        request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false),
+        request = request,
+        status = statusAction(request, actions.primary.state),
         collection = movie.collection?.takeIf { collectionParts.isNotEmpty() }?.let { TvCollectionView(it.id, it.name, collectionParts) },
     )
 }
@@ -101,15 +110,24 @@ internal fun SeriesPageUiState.Ready.toTvView(): TvTitleView {
     val locale = LocalConfiguration.current.locales[0]
     val count = series.seasonCount?.let { pluralStringResource(DiscoverR.plurals.series_stat_seasons, it, it) }
     val status = actions.primary.state.statusLabel()
+    val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
     return TvTitleView(
         detail = series.toDetailTitle(facts = listOfNotNull(status, series.firstAirYear, count)),
         info = series.detailEntries(resources, locale).toInfoGroups() + extras.ratingsGroup(resources, locale),
         cast = series.cast,
         similar = extras.similarTitles(),
-        request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true),
+        request = request,
         seasons = seasonsView(),
+        status = statusAction(request, actions.primary.state),
     )
 }
+
+/** The primary where there is no request to make: the title's state, so the page always has one action and it says where things stand. */
+@Composable
+private fun statusAction(
+    request: TvRequestAction?,
+    state: TitleState,
+): TvStatusAction? = if (request == null) TvStatusAction(stringResource(state.labelRes())) else null
 
 @Composable
 private fun TitleState.statusLabel(): String? = toAvailability().statusStyle()?.let { stringResource(it.label) }
