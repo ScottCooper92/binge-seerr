@@ -23,6 +23,7 @@ import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageViewModel
 import com.cooper.binge.companion.seerr.ui.discover.title.TitleSheet
 import com.cooper.binge.companion.seerr.ui.discover.title.titleActionsModel
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
+import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 
 /**
  * A title's page, a film's or a show's, over the phone's view model for it: loading, failed in place with Retry, or ready. It is an entry
@@ -242,11 +243,10 @@ private fun TvRequestOverlay(
 ) {
     var answer by remember { mutableStateOf<RequestResult?>(null) }
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = { onClosed(answer) })
-    TvSideSheetStack(root = REQUEST_PAGE_ROOT, onDismissRequest = closer::close, closer = closer) {
-        val entryFocus = remember { FocusRequester() }
+    TvSideSheetStack(root = REQUEST_PAGE_ROOT, onDismissRequest = closer::close, closer = closer) { nav ->
         TvTitleRequestSheet(
             target = target,
-            entryFocus = entryFocus,
+            rows = nav.toSheetRows(),
             onResult = {
                 answer = it
                 closer.close()

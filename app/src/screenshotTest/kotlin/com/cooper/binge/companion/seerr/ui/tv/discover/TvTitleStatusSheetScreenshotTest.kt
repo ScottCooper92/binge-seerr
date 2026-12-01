@@ -4,15 +4,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import com.android.tools.screenshot.PreviewTest
 import com.binge.designsystem.tv.component.TvSideSheetPanel
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.ui.discover.title.TitleState
+import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 
 /**
  * A title's status sheet on the panel, as it stands in each state: nothing to do, more to ask for, and a blocklisted title that may be
@@ -32,7 +31,7 @@ class TvTitleStatusSheetScreenshotTest {
 
     @Composable
     private fun Sheet(facts: TvStatusFacts) {
-        SheetFrame { TvTitleStatusSheet(facts, remember { FocusRequester() }, onRow = {}, onClose = {}) }
+        SheetFrame { TvTitleStatusSheet(facts, TvSheetRows.None, onRow = {}, onClose = {}) }
     }
 
     @PreviewTest

@@ -2,16 +2,12 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.binge.designsystem.tv.component.TvSideSheetStack
-import com.binge.designsystem.tv.component.TvSideSheetStepFocus
 import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.cooper.binge.companion.seerr.R
@@ -19,6 +15,8 @@ import com.cooper.binge.companion.seerr.ui.discover.title.TitleState
 import com.cooper.binge.companion.seerr.ui.discover.title.isInLibrary
 import com.cooper.binge.companion.seerr.ui.discover.title.labelRes
 import com.cooper.binge.companion.seerr.ui.discover.title.noteRes
+import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
+import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
@@ -60,30 +58,29 @@ internal fun TvStatusFacts.rows(): List<TvStatusRow> =
 @Composable
 internal fun ColumnScope.TvTitleStatusSheet(
     facts: TvStatusFacts,
-    entryFocus: FocusRequester,
+    rows: TvSheetRows,
     onRow: (TvStatusRow) -> Unit,
     onClose: () -> Unit,
 ) {
-    val rows = facts.rows()
+    val offered = facts.rows()
     TvSideSheetTitle(facts.title)
     TvSideSheetBody(stringResource(facts.state.labelRes()))
     facts.note()?.let { TvSideSheetBody(stringResource(it)) }
     if (facts.requestCount > 1) TvSideSheetBody(stringResource(DiscoverR.string.title_sheet_requests, facts.requestCount))
     TvSideSheetRows {
-        rows.forEachIndexed { index, row ->
+        offered.forEach { row ->
             TvSideSheetRow(
                 label = stringResource(row.labelRes()),
                 onClick = { onRow(row) },
-                modifier = if (index == 0) Modifier.focusRequester(entryFocus) else Modifier,
+                modifier = rows.modifier(row.name),
             )
         }
         TvSideSheetRow(
             label = stringResource(R.string.tv_sheet_close),
             onClick = onClose,
-            modifier = if (rows.isEmpty()) Modifier.focusRequester(entryFocus) else Modifier,
+            modifier = rows.modifier(CLOSE_ROW),
         )
     }
-    TvSideSheetStepFocus(entryFocus)
 }
 
 private fun TvStatusRow.labelRes() =
@@ -92,6 +89,9 @@ private fun TvStatusRow.labelRes() =
         TvStatusRow.RequestFourK -> DiscoverR.string.request_sheet_submit_4k
         TvStatusRow.Unblock -> UiR.string.blocklist_unblock
     }
+
+/** The Close row's key: the page's last row, and the only one when there is nothing to do. */
+private const val CLOSE_ROW = "close"
 
 /** The status sheet's one page. */
 private const val STATUS_PAGE_ROOT = "status"
@@ -108,11 +108,10 @@ internal fun TvStatusOverlay(
     onClosed: () -> Unit,
 ) {
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
-    TvSideSheetStack(root = STATUS_PAGE_ROOT, onDismissRequest = closer::close, closer = closer) {
-        val entryFocus = remember { FocusRequester() }
+    TvSideSheetStack(root = STATUS_PAGE_ROOT, onDismissRequest = closer::close, closer = closer) { nav ->
         TvTitleStatusSheet(
             facts = facts,
-            entryFocus = entryFocus,
+            rows = nav.toSheetRows(),
             onRow = { row ->
                 // Unblock changes the page through the view model, which drops this sheet by state; closing through the closer first is
                 // what hands focus back to the primary. The request rows hand over to the request sheet, which restores it itself.
