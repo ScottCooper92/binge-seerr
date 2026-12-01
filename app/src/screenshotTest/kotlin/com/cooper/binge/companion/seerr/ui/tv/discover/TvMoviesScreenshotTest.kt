@@ -18,7 +18,8 @@ import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 
 /**
  * The television Movies hub under the app's top bar: the hero and rows at rest and a row focused, with every field and with only names,
- * a late row, loading, empty and failed. The focused card's synopsis and age rating load after the first frame, so a frame cannot show them.
+ * a late row, loading, empty and failed. The hero's own extras are seeded, so its title is drawn. The focused card's synopsis and age rating load
+ * after the first frame, so a frame cannot show them.
  */
 class TvMoviesScreenshotTest {
     @Composable
@@ -26,6 +27,7 @@ class TvMoviesScreenshotTest {
         state: DiscoverHubUiState,
         focusedRow: String? = null,
         taglines: Map<Int, String> = emptyMap(),
+        bare: Boolean = false,
     ) {
         PreviewTabShell(
             account = TvTopBarAccount(name = "Scott Cooper", avatarUrl = null),
@@ -40,6 +42,7 @@ class TvMoviesScreenshotTest {
                     onOpenTitle = {},
                     initialFocusedKey = focusedRow,
                     initialTaglines = taglines,
+                    initialExtras = if (focusedRow == null) previewHeroExtras(state, HubTab.Movies, bare) else emptyMap(),
                 )
             }
         }
@@ -97,6 +100,11 @@ class TvMoviesScreenshotTest {
     fun HeroWithStatusOnly() = Hub(readyState(hero = listOf(hero(availability = TitleAvailability.Available))))
 
     @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun HeroWithStatusOnlyLargeText() = Hub(readyState(hero = listOf(hero(availability = TitleAvailability.Available))))
+
+    @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
     fun RowsWithMarks() = Hub(readyState(marked = true))
@@ -125,7 +133,7 @@ class TvMoviesScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun HeroAndRowsNoFields() = Hub(readyState(hero = listOf(bareHero()), bare = true))
+    fun HeroAndRowsNoFields() = Hub(readyState(hero = listOf(bareHero()), bare = true), bare = true)
 
     @PreviewTest
     @SeerrTvScreenPreviews

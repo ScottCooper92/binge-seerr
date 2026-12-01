@@ -24,6 +24,7 @@ class TvSeriesScreenshotTest {
     private fun Hub(
         state: DiscoverHubUiState,
         focusedRow: String? = null,
+        bare: Boolean = false,
     ) {
         PreviewTabShell(
             account = TvTopBarAccount(name = "Scott Cooper", avatarUrl = null),
@@ -31,7 +32,14 @@ class TvSeriesScreenshotTest {
             tab = TvTab.Tv,
         ) {
             WithPreviewArtwork(BACKDROP_WIDTH_PX, BACKDROP_HEIGHT_PX) {
-                TvDiscoverHub(tab = HubTab.Series, state = state, onRetry = {}, onOpenTitle = {}, initialFocusedKey = focusedRow)
+                TvDiscoverHub(
+                    tab = HubTab.Series,
+                    state = state,
+                    onRetry = {},
+                    onOpenTitle = {},
+                    initialFocusedKey = focusedRow,
+                    initialExtras = if (focusedRow == null) previewHeroExtras(state, HubTab.Series, bare) else emptyMap(),
+                )
             }
         }
     }
@@ -60,7 +68,7 @@ class TvSeriesScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun HeroAndRowsNoFields() = Hub(readyState(hero = listOf(bareHero(HubTab.Series)), bare = true, tab = HubTab.Series))
+    fun HeroAndRowsNoFields() = Hub(readyState(hero = listOf(bareHero(HubTab.Series)), bare = true, tab = HubTab.Series), bare = true)
 
     @PreviewTest
     @SeerrTvScreenPreviews

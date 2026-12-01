@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import com.binge.designsystem.tv.template.TvTitleExtras
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
@@ -75,6 +76,34 @@ internal fun hero(
     rating = 8.1f,
     ratings = ratings,
 )
+
+/**
+ * What each hero's own read would have loaded, keyed as the hub keys a hero slide, so a frame draws the hero's title: the hub draws it only
+ * once its extras are in, and a frame runs no effect that loads them. [bare] seeds none of the optional facts, for a title with only a name.
+ */
+internal fun previewHeroExtras(
+    state: DiscoverHubUiState,
+    tab: HubTab = HubTab.Movies,
+    bare: Boolean = false,
+): Map<String, TvTitleExtras> {
+    val extras =
+        if (bare) {
+            TvTitleExtras(logoUrl = null, certification = null)
+        } else {
+            TvTitleExtras(
+                logoUrl = null,
+                certification = "PG-13",
+                overview = "A washed-up bounty hunter takes one last job.",
+                year = "2024",
+                runtimeMinutes = if (tab == HubTab.Movies) PREVIEW_RUNTIME_MINUTES else null,
+                seasons = if (tab == HubTab.Movies) null else PREVIEW_SEASONS,
+            )
+        }
+    return (state as? DiscoverHubUiState.Ready)?.hero.orEmpty().associate { "hero_${it.tmdbId}" to extras }
+}
+
+private const val PREVIEW_RUNTIME_MINUTES = 112
+private const val PREVIEW_SEASONS = 3
 
 /** A hero the trending list gave only a name and a backdrop for. */
 internal fun bareHero(tab: HubTab = HubTab.Movies) =
