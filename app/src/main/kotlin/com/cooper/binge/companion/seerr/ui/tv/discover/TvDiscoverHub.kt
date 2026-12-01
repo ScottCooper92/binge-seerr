@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -7,11 +8,13 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvImageKind
 import com.binge.designsystem.tv.template.TvExpandingRowsHub
@@ -27,6 +30,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubTile
 import com.cooper.binge.companion.seerr.discover.sliders.seeAll
 import com.cooper.binge.companion.seerr.discover.sliders.titleKind
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
+import com.cooper.binge.companion.seerr.ui.discover.title.cardStatus
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.hubs.HubRowUi
 import com.cooper.binge.companion.seerr.ui.hubs.title
@@ -58,6 +62,7 @@ internal fun TvDiscoverHub(
     onSeeAll: (HubRow, String) -> Unit = { _, _ -> },
     loadExtras: LoadHubExtras = NoHubExtras,
     initialFocusedKey: String? = null,
+    initialTaglines: Map<Int, String> = emptyMap(),
 ) {
     // Whether focus is anywhere in the page, read while it is still on the node a state change swaps, so the plate the state resolves
     // to takes focus only from a user who was already there.
@@ -73,9 +78,14 @@ internal fun TvDiscoverHub(
             else -> {
                 val ready = state as? DiscoverHubUiState.Ready
                 val rows = tvHubRows(tab, ready, onSeeAll)
+                val heroes = ready?.hero.orEmpty()
+                // A tagline arrives with the hero's own extras, after the first frame; the hero keeps its height, as the line takes one from the synopsis.
+                val taglines = remember { mutableStateMapOf<Int, String>().apply { putAll(initialTaglines) } }
+                val heroItems = heroes.toHeroItems().map { it.copy(tagline = taglines[it.id]) }
+                val resources = LocalResources.current
                 TvExpandingRowsHub(
                     rows = rows,
-                    item = TvHubTitle::toHubItem,
+                    item = { it.toHubItem(resources) },
                     onItemClick = { id -> ready?.hero?.firstOrNull { it.tmdbId == id }?.let { onOpenTitle(it.toCard()) } },
                     onRowItemClick = { _, title ->
                         when (title) {
@@ -84,8 +94,8 @@ internal fun TvDiscoverHub(
                         }
                     },
                     titleExtras = { title -> (title as? TvHubTitle.Card)?.card?.let { loadExtras.forTitle(it.kind, it.tmdbId, it.year) } },
-                    heroExtras = { hero -> loadExtras.forTitle(tab.titleKind(), hero.id, hero.year) },
-                    heroItems = ready?.hero.orEmpty().toHeroItems(),
+                    heroExtras = { hero -> loadExtras.forTitle(tab.titleKind(), hero.id, hero.year) { taglines[hero.id] = it } },
+                    heroItems = heroItems,
                     loading = ready == null,
                     takeFocusOnEntry = holdsFocus,
                     initialFocusedKey = initialFocusedKey,
@@ -150,14 +160,14 @@ internal fun TvHubTitle.Tile.tileItem(): TvHubItem {
     )
 }
 
-private fun TvHubTitle.toHubItem(): TvHubItem =
+private fun TvHubTitle.toHubItem(resources: Resources): TvHubItem =
     when (this) {
-        is TvHubTitle.Card -> card.cardItem()
+        is TvHubTitle.Card -> card.cardItem(resources)
         is TvHubTitle.Tile -> tileItem()
     }
 
-/** A card as the hub draws it. Its key names the kind, since a movie and a series can share a TMDB id. */
-private fun HubCard.cardItem(): TvHubItem =
+/** A card as the hub draws it, with where a request for it stands. Its key names the kind, since a movie and a series can share a TMDB id. */
+internal fun HubCard.cardItem(resources: Resources): TvHubItem =
     TvHubItem(
         key = "${kind.name}-$tmdbId",
         title = name,
@@ -168,4 +178,5 @@ private fun HubCard.cardItem(): TvHubItem =
         year = year,
         overview = overview,
         posterKind = if (kind == TitleKind.Series) TvImageKind.TvShow else TvImageKind.Movie,
+        status = availability.cardStatus(resources),
     )

@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubHero
 import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
+import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.FilterVocabulary
 import com.cooper.binge.companion.seerr.ui.grid.GridControls
@@ -33,13 +34,14 @@ private fun HubTab.path() = if (this == HubTab.Movies) "movie" else "tv"
 internal fun card(
     tab: HubTab,
     id: Int,
+    availability: TitleAvailability = TitleAvailability.None,
 ) = HubCard(
     tab.kind(),
     id,
     "${tab.noun()} $id",
     "2024",
     null,
-    TitleAvailability.None,
+    availability,
     "https://server.example/${tab.path()}/$id",
     7.4f,
     overview = "A washed-up bounty hunter takes one last job, and the job takes the rest of what he had left to lose.",
@@ -53,19 +55,23 @@ internal fun bareCard(
     id: Int,
 ) = HubCard(tab.kind(), id, "${tab.noun()} $id", null, null, TitleAvailability.None, "https://server.example/${tab.path()}/$id")
 
-internal fun hero(tab: HubTab = HubTab.Movies) =
-    HubHero(
-        tab.kind(),
-        HERO_ID,
-        "Hero ${tab.noun()}",
-        "https://preview.invalid/backdrop.jpg",
-        "2024",
-        TitleAvailability.None,
-        "https://server.example/${tab.path()}/$HERO_ID",
-        genres = listOf("Drama"),
-        rank = 1,
-        rating = 8.1f,
-    )
+internal fun hero(
+    tab: HubTab = HubTab.Movies,
+    availability: TitleAvailability = TitleAvailability.None,
+    ratings: TitleRatings? = null,
+) = HubHero(
+    tab.kind(),
+    HERO_ID,
+    "Hero ${tab.noun()}",
+    "https://preview.invalid/backdrop.jpg",
+    "2024",
+    availability,
+    "https://server.example/${tab.path()}/$HERO_ID",
+    genres = listOf("Drama"),
+    rank = 1,
+    rating = 8.1f,
+    ratings = ratings,
+)
 
 /** A hero the trending list gave only a name and a backdrop for. */
 internal fun bareHero(tab: HubTab = HubTab.Movies) =
@@ -79,15 +85,29 @@ internal fun bareHero(tab: HubTab = HubTab.Movies) =
         "https://server.example/${tab.path()}/$HERO_ID",
     )
 
-/** The server's rows in its order: popular, a genre tile row, then upcoming. [bare] gives every title only its name. */
+/** What the server holds of each title in a row of [CARDS], so a frame shows every mark and a card with none. */
+private val MARKED =
+    listOf(TitleAvailability.Pending, TitleAvailability.Processing, TitleAvailability.PartiallyAvailable, TitleAvailability.Available)
+
+/**
+ * The server's rows in its order: popular, a genre tile row, then upcoming. [bare] gives every title only its name, and [marked] gives the
+ * popular row one title in each state a request can be in, as the server's list says.
+ */
 internal fun readyState(
     hero: List<HubHero> = listOf(hero()),
     pending: Int = 0,
     bare: Boolean = false,
     tab: HubTab = HubTab.Movies,
     manyTiles: Boolean = false,
+    marked: Boolean = false,
 ): DiscoverHubUiState.Ready {
-    val titleCard: (Int) -> HubCard = { if (bare) bareCard(tab, it) else card(tab, it) }
+    val titleCard: (Int) -> HubCard = {
+        when {
+            bare -> bareCard(tab, it)
+            marked && it - POPULAR_FIRST in MARKED.indices -> card(tab, it, MARKED[it - POPULAR_FIRST])
+            else -> card(tab, it)
+        }
+    }
     return DiscoverHubUiState.Ready(
         rows =
             listOf(
