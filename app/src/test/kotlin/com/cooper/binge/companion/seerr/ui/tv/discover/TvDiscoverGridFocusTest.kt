@@ -5,9 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -227,7 +229,7 @@ class TvDiscoverGridFocusTest {
         assertEquals("OK on the keyword takes it off", emptySet<Int>(), applied.single().second.keywords)
 
         pressBack()
-        composeTestRule.onNode(hasText(string(DiscoverR.string.grid_filter_keywords))).assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("Heist").assertCountEquals(0)
     }
 
     @Test
