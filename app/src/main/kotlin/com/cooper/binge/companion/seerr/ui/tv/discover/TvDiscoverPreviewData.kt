@@ -110,7 +110,8 @@ internal fun fullGridVocabulary() =
     gridVocabulary().copy(
         capabilities = FilterCapabilities(watch = true, certification = true, keywords = true, excludeKeywords = true, status = true),
         defaultRegion = "GB",
-        providers = mapOf("GB" to listOf(FilterOption("8", "Netflix"), FilterOption("9", "Prime Video"), FilterOption("337", "Disney Plus"))),
+        providers =
+            mapOf("GB" to listOf(FilterOption("8", "Netflix"), FilterOption("9", "Prime Video"), FilterOption("337", "Disney Plus"))),
         certifications = mapOf("GB" to listOf("U", "PG", "12A", "15", "18")),
         keywordNames = mapOf(7 to "Heist", 9 to "Dystopia"),
     )

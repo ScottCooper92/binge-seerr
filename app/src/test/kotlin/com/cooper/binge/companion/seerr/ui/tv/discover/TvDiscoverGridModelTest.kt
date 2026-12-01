@@ -180,7 +180,9 @@ class TvDiscoverGridModelTest {
         val vocabulary =
             fullGridVocabulary().let { it.copy(providers = mapOf("GB" to listOf(FilterOption("8", "Netflix", "logo.png")))) }
 
-        val where = gridCategories(TitleKind.Movie, DiscoverSort.PopularityDesc, filters, vocabulary, Labels).first { it.key == CATEGORY_WHERE }
+        val where =
+            gridCategories(TitleKind.Movie, DiscoverSort.PopularityDesc, filters, vocabulary, Labels)
+                .first { it.key == CATEGORY_WHERE }
 
         assertEquals(listOf("8", "999"), where.values.map { it.key })
         assertEquals("logo.png", where.values.first().logoUrl)
