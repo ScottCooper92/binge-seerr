@@ -240,9 +240,9 @@ class TvMoviesTabFocusTest {
             )
         setShell()
 
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         assertEquals("nothing is asked for at the start of the row", emptyList<Int>(), loadMores)
-        repeat(PAGE_OF_TITLES - 3) { press(Key.DirectionRight) }
+        repeat(PAGE_OF_TITLES - 3) { composeTestRule.pressOnRoot(Key.DirectionRight) }
 
         assertTrue("the row asked for its next page near the end", 9 in loadMores)
         assertEquals("and a row with no grid has no See all", emptyList<String>(), seeAlls)
