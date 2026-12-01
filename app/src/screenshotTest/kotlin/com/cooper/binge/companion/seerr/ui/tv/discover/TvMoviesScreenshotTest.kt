@@ -63,7 +63,7 @@ class TvMoviesScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun LogoTileRowFocused() = Hub(readyState(hero = emptyList(), manyTiles = true), focusedRow = "slider-4")
+    fun StudioTileRowFocused() = Hub(readyState(hero = emptyList(), manyTiles = true), focusedRow = "slider-4")
 
     /** Every title has only its name: no year, score, synopsis, genres or backdrop, and the hero has no genres, score or rank. */
     @PreviewTest

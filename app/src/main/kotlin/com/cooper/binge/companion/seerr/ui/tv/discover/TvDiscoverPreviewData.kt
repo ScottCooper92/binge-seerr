@@ -114,13 +114,13 @@ private fun genreTiles(many: Boolean) =
         listOf(HubTile(1, "Drama", null))
     }
 
-/** Studio tiles, each with a logo the preview cannot load, so the plate shows as it does while a logo is on its way. */
+/** Studio tiles with no logo, which draw their name on the plate. A logo the preview cannot load would leave the plate blank. */
 private fun studioTiles() =
     listOf("Studio One", "Studio Two", "Studio Three", "Studio Four").mapIndexed {
         index,
         name,
         ->
-        HubTile(index + 1, name, "https://preview.invalid/logo-$index.png")
+        HubTile(index + 1, name, null)
     }
 
 /** The genres and languages the grid's pane offers in a frame and a test. */
