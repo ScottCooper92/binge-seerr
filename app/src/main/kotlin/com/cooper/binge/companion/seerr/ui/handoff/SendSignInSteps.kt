@@ -31,7 +31,14 @@ internal fun SignInStep.Form?.followedTo(
     address: String?,
 ): SignInStep.Form =
     when {
-        this == null -> SignInStep.Form(server, modes, SendCredentialsForm(mode = modes.first()), sessionOffer = sessionOffer, address = address)
+        this == null ->
+            SignInStep.Form(
+                server,
+                modes,
+                SendCredentialsForm(mode = modes.first()),
+                sessionOffer = sessionOffer,
+                address = address,
+            )
         refusedBy(status) ->
             copy(
                 isSending = false,
