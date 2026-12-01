@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import com.android.tools.screenshot.PreviewTest
+import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -61,10 +62,32 @@ class TvTitleScreenshotTest {
     @Composable
     fun SeasonsTab() = Page(previewTitleView(seasons = previewSeasons()), expandedOn = "seasons")
 
+    /** Each season's pill says where the server holds it, and the episodes' meta line says the same of theirs. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun SeasonsTabWithStates() = Page(previewTitleView(seasons = previewSeasons(withStates = true)), expandedOn = "seasons")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun SeasonsTabWithStatesLargeText() = Page(previewTitleView(seasons = previewSeasons(withStates = true)), expandedOn = "seasons")
+
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
     fun SeasonsReadFailed() = Page(previewTitleView(seasons = previewSeasons(SeerrError.Unreachable)), expandedOn = "seasons")
+
+    /** Related titles the server already holds say so under their names, since the poster has no mark. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun MoreLikeThisWithStates() = Page(previewTitleView(similarAvailability = TitleAvailability.Available), expandedOn = "more")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun MoreLikeThisWithStatesLargeText() = Page(previewTitleView(similarAvailability = TitleAvailability.Pending), expandedOn = "more")
 
     /** The Details tab with the server's other ratings, and without them where it gave none. */
     @PreviewTest

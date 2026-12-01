@@ -19,6 +19,7 @@ private const val PREVIEW_CAST = 4
 private const val PREVIEW_SIMILAR = 3
 private const val PREVIEW_SEASONS = 2
 private const val PREVIEW_EPISODES = 3
+private val PREVIEW_SEASON_STATES = listOf("Available", "Requested")
 
 /** A title with every field the page draws, as a frame or a test has it with no server. */
 internal fun previewTitleView(
@@ -26,6 +27,7 @@ internal fun previewTitleView(
     seasons: TvSeasonsView? = null,
     withPeople: Boolean = true,
     collection: TvCollectionView? = null,
+    similarAvailability: TitleAvailability = TitleAvailability.None,
     withRatings: Boolean = false,
 ) = TvTitleView(
     detail =
@@ -41,7 +43,7 @@ internal fun previewTitleView(
         ),
     info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")) + previewRatings(withRatings),
     cast = if (withPeople) List(PREVIEW_CAST) { TitlePerson(it, "Actor $it", "Role $it", null) } else emptyList(),
-    similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it) } else emptyList(),
+    similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it, similarAvailability) } else emptyList(),
     request = request,
     seasons = seasons,
     collection = collection,
@@ -65,31 +67,39 @@ internal fun previewCollectionView() =
         parts = List(PREVIEW_COLLECTION_FILMS) { previewSimilar(PREVIEW_COLLECTION_FIRST_ID + it) },
     )
 
-internal fun previewSimilar(id: Int) =
-    TitleResult(TitleKind.Movie, id, "Movie $id", "2023", null, null, null, 7.0, TitleAvailability.None, null)
+internal fun previewSimilar(
+    id: Int,
+    availability: TitleAvailability = TitleAvailability.None,
+) = TitleResult(TitleKind.Movie, id, "Movie $id", "2023", null, null, null, 7.0, availability, null)
 
 /** A show's seasons with the first one's episodes read. */
-internal fun previewSeasons(failed: SeerrError? = null) =
-    TvSeasonsView(
-        seasons = List(PREVIEW_SEASONS) { TvDetailSeason(it + 1, "Season ${it + 1}", "$PREVIEW_EPISODES episodes") },
-        current = "1",
-        episodes =
-            List(PREVIEW_EPISODES) {
-                TvDetailEpisode(
-                    key = "1-${it + 1}",
-                    seasonKey = "1",
-                    episodeNumber = it + 1,
-                    stillUrl = null,
-                    badge = "${it + 1}",
-                    focusedBadge = "S1 E${it + 1}",
-                    title = "Episode ${it + 1}",
-                    overview = "A washed-up bounty hunter takes one last job.",
-                    rating = 7.5f,
-                    facts = listOf("2024"),
-                )
-            },
-        failed = failed,
-    )
+internal fun previewSeasons(
+    failed: SeerrError? = null,
+    withStates: Boolean = false,
+) = TvSeasonsView(
+    seasons =
+        List(PREVIEW_SEASONS) {
+            val state = if (withStates) " · ${PREVIEW_SEASON_STATES[it % PREVIEW_SEASON_STATES.size]}" else ""
+            TvDetailSeason(it + 1, "Season ${it + 1}", "$PREVIEW_EPISODES episodes$state")
+        },
+    current = "1",
+    episodes =
+        List(PREVIEW_EPISODES) {
+            TvDetailEpisode(
+                key = "1-${it + 1}",
+                seasonKey = "1",
+                episodeNumber = it + 1,
+                stillUrl = null,
+                badge = "${it + 1}",
+                focusedBadge = "S1 E${it + 1}",
+                title = "Episode ${it + 1}",
+                overview = "A washed-up bounty hunter takes one last job.",
+                rating = 7.5f,
+                facts = if (withStates) listOf("2024", PREVIEW_SEASON_STATES.first()) else listOf("2024"),
+            )
+        },
+    failed = failed,
+)
 
 private fun previewRatings(present: Boolean) =
     if (present) listOf(TvInfoGroup("Rating", "Critics 92 percent · Audience 88 percent · IMDb 7.9 out of 10")) else emptyList()
