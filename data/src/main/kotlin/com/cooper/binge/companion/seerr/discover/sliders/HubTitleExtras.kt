@@ -18,6 +18,8 @@ data class HubTitleExtras(
     val certification: String?,
     /** The line under a title's name, which a hub's hero draws; null where the server has none. */
     val tagline: String? = null,
+    /** The title page's own rating, which a hub draws once it has read it, so a title shows one value; null where the page has none. */
+    val voteAverage: Float? = null,
 )
 
 /** Reads a title's [HubTitleExtras]; null where the read failed, so the caller keeps what its list gave it. */
@@ -50,11 +52,11 @@ class SeerrHubTitleExtras(
                 when (kind) {
                     TitleKind.Series ->
                         series.series(tmdbId).let {
-                            HubTitleExtras(it.overview, it.firstAirYear, null, it.seasonCount, it.certification, it.tagline)
+                            HubTitleExtras(it.overview, it.firstAirYear, null, it.seasonCount, it.certification, it.tagline, it.voteAverage?.toFloat())
                         }
                     else ->
                         movies.movie(tmdbId).let {
-                            HubTitleExtras(it.overview, it.year, it.runtimeMinutes, null, it.certification, it.tagline)
+                            HubTitleExtras(it.overview, it.year, it.runtimeMinutes, null, it.certification, it.tagline, it.voteAverage?.toFloat())
                         }
                 }
             }.getOrNull()

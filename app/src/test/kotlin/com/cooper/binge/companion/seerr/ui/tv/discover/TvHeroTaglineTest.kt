@@ -23,6 +23,30 @@ class TvHeroTaglineTest {
         }
 
     @Test
+    fun theRatingTheDetailsCarriedIsHandedOnSoTheHeroAndThePageAgree() =
+        runTest {
+            val listRating = 6.6f
+            val detailRating = 6.5f
+            val load: LoadHubExtras = { _, _ -> HubTitleExtras("Synopsis.", "2024", null, null, null, voteAverage = detailRating) }
+            var shown: Float? = listRating
+
+            load.forTitle(TitleKind.Movie, 1, "2024", onRating = { shown = it })
+
+            assertEquals(detailRating, shown)
+        }
+
+    @Test
+    fun aReadWithNoRatingLeavesTheListsOneStanding() =
+        runTest {
+            val load: LoadHubExtras = { _, _ -> extras(null) }
+            var shown: Float? = 6.6f
+
+            load.forTitle(TitleKind.Movie, 1, "2024", onRating = { shown = it })
+
+            assertEquals(6.6f, shown)
+        }
+
+    @Test
     fun aTitleTheServerGaveNoTaglineHandsOnNothing() =
         runTest {
             val load: LoadHubExtras = { _, _ -> extras(null) }
