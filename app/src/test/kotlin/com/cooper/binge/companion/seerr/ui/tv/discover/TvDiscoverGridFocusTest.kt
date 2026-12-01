@@ -30,13 +30,13 @@ import java.time.LocalDate
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
+private val TODAY: LocalDate = LocalDate.of(2026, 6, 1)
+
 /**
  * The grid page on its own under a real D-pad: it takes focus when it opens, OK on a title hands it up, a pick in the pane reaches the
  * view model as one change, and a failed grid offers a focusable retry. Back and the return of focus to the tile are the overlay host's,
  * which `TvOverlayHostFocusTest` runs through the real shell.
  */
-private val TODAY: LocalDate = LocalDate.of(2026, 6, 1)
-
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w960dp-h540dp-television-xhdpi")
 class TvDiscoverGridFocusTest {

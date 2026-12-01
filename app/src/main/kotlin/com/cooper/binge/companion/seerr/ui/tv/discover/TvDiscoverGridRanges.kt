@@ -3,6 +3,8 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import com.binge.designsystem.tv.template.TvFilterRangeSpec
 import com.binge.designsystem.tv.template.TvRangeStep
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
+import com.cooper.binge.companion.seerr.discover.grid.RATING_SLIDER_MAX
+import com.cooper.binge.companion.seerr.discover.grid.RATING_SLIDER_STEPS
 import com.cooper.binge.companion.seerr.discover.grid.RUNTIME_SLIDER_MAX_MINUTES
 import com.cooper.binge.companion.seerr.discover.grid.VoteSliderStops
 import com.cooper.binge.companion.seerr.discover.grid.releaseYearRange
@@ -36,8 +38,7 @@ internal fun gridRanges(
 
 private const val YEAR_LENGTH = 4
 private const val MONTHS = 12f
-private const val RATING_STEP = 0.5f
-private const val RATING_STEPS = 19
+private const val RATING_STEP = RATING_SLIDER_MAX / (RATING_SLIDER_STEPS + 1)
 private const val RUNTIME_STEP_MINUTES = 15
 
 /**
@@ -81,7 +82,7 @@ private fun ratingRange(
     words: GridRangeWords,
     onChange: (DiscoverFilters) -> Unit,
 ) = TvFilterRangeSpec(
-    steps = (1..RATING_STEPS).map { (it * RATING_STEP).let { rating -> TvRangeStep(rating.toString(), words.rating(rating)) } },
+    steps = (1..RATING_SLIDER_STEPS).map { (it * RATING_STEP).let { rating -> TvRangeStep(rating.toString(), words.rating(rating)) } },
     from = filters.ratingMin?.toString(),
     to = filters.ratingMax?.toString(),
     onChange = { (from, to) -> onChange(filters.copy(ratingMin = from?.toDoubleOrNull(), ratingMax = to?.toDoubleOrNull())) },
