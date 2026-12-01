@@ -2,14 +2,15 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import com.binge.designsystem.tv.component.TvSideSheet
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
+import com.binge.designsystem.tv.component.TvSideSheetStack
 import com.binge.designsystem.tv.component.TvSideSheetStepFocus
 import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
@@ -92,6 +93,9 @@ private fun TvStatusRow.labelRes() =
         TvStatusRow.Unblock -> UiR.string.blocklist_unblock
     }
 
+/** The status sheet's one page. */
+private const val STATUS_PAGE_ROOT = "status"
+
 /**
  * The status sheet over the page. It closes through its closer, so focus goes back to the page's primary, and Back closes it and nothing
  * under it. A request row hands the page to the request sheet, which closes this one itself; Unblock closes it through the closer.
@@ -104,7 +108,8 @@ internal fun TvStatusOverlay(
     onClosed: () -> Unit,
 ) {
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
-    TvSideSheet(onDismissRequest = closer::close, closer = closer) { entryFocus ->
+    TvSideSheetStack(root = STATUS_PAGE_ROOT, onDismissRequest = closer::close, closer = closer) {
+        val entryFocus = remember { FocusRequester() }
         TvTitleStatusSheet(
             facts = facts,
             entryFocus = entryFocus,
