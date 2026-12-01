@@ -27,7 +27,7 @@ internal fun previewTitleView(
         TvDetailTitle(
             title = PREVIEW_TITLE_NAME,
             logoUrl = null,
-            backdropUrl = "https://preview.invalid/backdrop.jpg",
+            backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop.jpg",
             overview = "A washed-up bounty hunter takes one last job, and the job takes the rest of what he had left to lose.",
             genres = listOf("Drama", "Thriller"),
             facts = listOf("Available", "2024", "2h 11m"),

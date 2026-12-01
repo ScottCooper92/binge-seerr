@@ -17,6 +17,9 @@ import com.cooper.binge.companion.seerr.ui.grid.GridControls
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.hubs.HubRowUi
 
+/** Where the preview data's artwork URLs live. A frame draws a URL here as a known picture and any other model as no image. */
+internal const val PREVIEW_ARTWORK_HOST = "https://preview.invalid/"
+
 internal const val HERO_ID = 900
 internal const val POPULAR_FIRST = 1
 internal const val UPCOMING_FIRST = 101
@@ -41,7 +44,7 @@ internal fun card(
     "https://server.example/${tab.path()}/$id",
     7.4f,
     overview = "A washed-up bounty hunter takes one last job, and the job takes the rest of what he had left to lose.",
-    backdropUrl = "https://preview.invalid/backdrop-$id.jpg",
+    backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop-$id.jpg",
     genres = listOf("Adventure", "Action"),
 )
 
@@ -56,7 +59,7 @@ internal fun hero(tab: HubTab = HubTab.Movies) =
         tab.kind(),
         HERO_ID,
         "Hero ${tab.noun()}",
-        "https://preview.invalid/backdrop.jpg",
+        "${PREVIEW_ARTWORK_HOST}backdrop.jpg",
         "2024",
         TitleAvailability.None,
         "https://server.example/${tab.path()}/$HERO_ID",
@@ -71,7 +74,7 @@ internal fun bareHero(tab: HubTab = HubTab.Movies) =
         tab.kind(),
         HERO_ID,
         "Hero ${tab.noun()}",
-        "https://preview.invalid/backdrop.jpg",
+        "${PREVIEW_ARTWORK_HOST}backdrop.jpg",
         null,
         TitleAvailability.None,
         "https://server.example/${tab.path()}/$HERO_ID",
