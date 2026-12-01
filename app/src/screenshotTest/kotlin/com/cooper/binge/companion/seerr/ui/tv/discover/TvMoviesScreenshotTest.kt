@@ -54,6 +54,26 @@ class TvMoviesScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
+    fun RowsWithMarks() = Hub(readyState(marked = true))
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun RowsWithMarksLargeText() = Hub(readyState(marked = true))
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun RowFocusedWithMarks() = Hub(readyState(marked = true), focusedRow = "slider-1")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun RowFocusedWithMarksLargeText() = Hub(readyState(marked = true), focusedRow = "slider-1")
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
     fun HeroAndRowsNoFields() = Hub(readyState(hero = listOf(bareHero()), bare = true))
 
     @PreviewTest

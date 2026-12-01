@@ -1,7 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.discover.person
 
 import android.content.res.Resources
-import com.binge.designsystem.component.MediaCardStatus
 import com.binge.designsystem.component.PersonFact
 import com.binge.designsystem.template.CreditSection
 import com.binge.designsystem.template.CreditsState
@@ -13,7 +12,7 @@ import com.cooper.binge.companion.seerr.discover.person.PersonCredit
 import com.cooper.binge.companion.seerr.discover.person.PersonDetails
 import com.cooper.binge.companion.seerr.discover.person.PersonGender
 import com.cooper.binge.companion.seerr.feature.discover.R
-import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
+import com.cooper.binge.companion.seerr.ui.discover.title.cardStatus
 import com.cooper.binge.companion.seerr.ui.discover.title.toDisplayDate
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.state.titleRes
@@ -83,7 +82,7 @@ private fun PersonCredit.toGridItem(resources: Resources) =
         posterUrl = posterUrl,
         title = title,
         rating = rating,
-        status = availability.statusStyle()?.let { MediaCardStatus(resources.getString(it.label), it.sentiment) },
+        status = availability.cardStatus(resources),
         subtitle = role,
     )
 
