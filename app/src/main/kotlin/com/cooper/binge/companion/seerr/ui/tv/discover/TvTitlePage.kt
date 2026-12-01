@@ -102,7 +102,10 @@ internal fun TvTitlePage(
     val primary =
         view.request?.let { request -> TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true) }
             ?: view.status?.let { status -> TvDetailAction(status.label, Icons.Filled.Info, actions.onStatus, isPrimary = true) }
-    val retry = notice?.let { TvDetailAction(stringResource(UiR.string.action_try_again), Icons.Filled.Refresh, it.onRetry) }
+    val retry =
+        notice?.let { n ->
+            TvDetailAction(stringResource(UiR.string.action_try_again), Icons.Filled.Refresh, { retryFromHere(actionsFocus, n) })
+        }
     val row = listOfNotNull(primary, retry)
     TvTitleDetailPage(
         title = view.detail.withNotice(notice),
@@ -116,6 +119,12 @@ internal fun TvTitlePage(
     ) {
         if (row.isNotEmpty()) TvDetailActionRow(actions = row, entryFocus = actionsFocus)
     }
+}
+
+/** A retry clears its own notice, and the button leaves the row with it, so focus moves to the primary first rather than being lost. */
+private fun retryFromHere(primaryFocus: FocusRequester, notice: TvPageNotice) {
+    primaryFocus.requestFocus()
+    notice.onRetry()
 }
 
 /** The notice leads the meta line, where the page has room for words, so a failed call is said in place and not in a toast. */

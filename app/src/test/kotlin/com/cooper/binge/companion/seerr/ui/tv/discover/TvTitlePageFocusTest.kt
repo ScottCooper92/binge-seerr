@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -136,5 +137,23 @@ class TvTitlePageFocusTest {
 
         assertEquals(1, retries)
         assertEquals(0, statuses)
+    }
+
+    @Test
+    fun aTryAgainThatClearsItsNoticeHandsFocusBackToTheState() {
+        view = previewTitleView(request = null, status = TvStatusAction(STATE_LABEL))
+        notice =
+            TvPageNotice(NOTICE) {
+                retries++
+                notice = null
+            }
+        setPage()
+
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        assertEquals(1, retries)
+        composeTestRule.onNode(hasText(NOTICE, substring = true)).assertDoesNotExist()
+        composeTestRule.onNode(hasText(STATE_LABEL)).assertIsFocused()
     }
 }
