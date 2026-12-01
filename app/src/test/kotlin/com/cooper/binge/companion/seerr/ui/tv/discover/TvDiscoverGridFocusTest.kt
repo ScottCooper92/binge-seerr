@@ -216,7 +216,7 @@ class TvDiscoverGridFocusTest {
     }
 
     @Test
-    fun aKeywordTheGridOpenedWithIsTakenOffAndLeftLeavesTheCategory() {
+    fun aKeywordTheGridOpenedWithIsTakenOffAndBackLeavesTheCategory() {
         val set = DiscoverFilters(keywords = setOf(7))
         grid = gridReady(controls = gridControls(set, added = set, vocabulary = fullGridVocabulary()))
         setGrid()
@@ -226,7 +226,7 @@ class TvDiscoverGridFocusTest {
         press(Key.DirectionCenter)
         assertEquals("OK on the keyword takes it off", emptySet<Int>(), applied.single().second.keywords)
 
-        press(Key.DirectionLeft)
+        pressBack()
         composeTestRule.onNode(hasText(string(DiscoverR.string.grid_filter_keywords))).assertIsDisplayed()
     }
 
