@@ -409,7 +409,8 @@ class SharedSetupViewModelTest {
             session.address.complete(seerr.url("/"))
             vm.awaitAddress { it.awaitingConfirm }
             vm.inspect()
-            vm.awaitSignIn()
+            // Idle, not merely shown: credentials that arrive while an attempt runs are dropped (#2874).
+            vm.awaitSignIn { !it.isConnecting }
 
             seerr.enqueue(FakeResponse(code = 401, headers = headersOf("Content-Type", "application/json"), body = """{"message":"no"}"""))
             session.sendCredentials(HandOffCredentials(mode = "Local", email = "ana@example.com", password = "wrong"))
@@ -495,7 +496,8 @@ class SharedSetupViewModelTest {
             seerr.enqueue(json("[]"))
             vm.editAddress(seerr.url("/"))
             vm.inspect()
-            vm.awaitSignIn()
+            // Idle, not merely shown: credentials that arrive while an attempt runs are dropped (#2874).
+            vm.awaitSignIn { !it.isConnecting }
             seerr.enqueue(FakeResponse(code = 401, headers = headersOf("Content-Type", "application/json"), body = """{"message":"no"}"""))
             session.sendCredentials(HandOffCredentials(mode = "Local", email = "ana@example.com", password = "wrong"))
             vm.awaitSignIn { it.error != null }
@@ -516,7 +518,8 @@ class SharedSetupViewModelTest {
             session.address.complete(seerr.url("/"))
             vm.awaitAddress { it.awaitingConfirm }
             vm.inspect()
-            vm.awaitSignIn()
+            // Idle, not merely shown: credentials that arrive while an attempt runs are dropped (#2874).
+            vm.awaitSignIn { !it.isConnecting }
             seerr.enqueue(FakeResponse(code = 401, headers = headersOf("Content-Type", "application/json"), body = """{"message":"no"}"""))
             session.sendCredentials(HandOffCredentials(mode = "Local", email = "ana@example.com", password = "wrong"))
             vm.awaitSignIn { it.error != null }
