@@ -66,7 +66,7 @@ internal fun ColumnScope.TvTitleStatusSheet(
 ) {
     val rows = facts.rows()
     TvSideSheetTitle(facts.title)
-    TvSideSheetBody(stringResource(facts.state.labelRes()))
+    TvSideSheetBody(stringResource(facts.state.labelRes(facts.canRequest)))
     facts.note()?.let { TvSideSheetBody(stringResource(it)) }
     if (facts.requestCount > 1) TvSideSheetBody(stringResource(DiscoverR.string.title_sheet_requests, facts.requestCount))
     TvSideSheetRows {

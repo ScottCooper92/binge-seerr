@@ -55,6 +55,10 @@ fun TitleState.sentiment() =
         else -> toAvailability().statusStyle()?.sentiment ?: BingeSentiment.Neutral
     }
 
+/** [labelRes], but a title the account may not request reads as that rather than as "Request", which a button would then not do. */
+fun TitleState.labelRes(canRequest: Boolean) =
+    if (this == TitleState.Request && !canRequest) R.string.title_page_cannot_request else labelRes()
+
 fun TitleState.labelRes() =
     when (this) {
         TitleState.Declined -> UiR.string.request_state_declined

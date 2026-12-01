@@ -105,7 +105,7 @@ internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
         cast = movie.cast,
         similar = extras.similarTitles(),
         request = request,
-        status = statusAction(request, actions.primary.state),
+        status = statusAction(request, actions.primary.state, movie.canRequest),
         collection = movie.collection?.takeIf { collectionParts.isNotEmpty() }?.let { TvCollectionView(it.id, it.name, collectionParts) },
     )
 }
@@ -130,7 +130,7 @@ internal fun SeriesPageUiState.Ready.toTvView(): TvTitleView {
         similar = extras.similarTitles(),
         request = request,
         seasons = seasonsView(),
-        status = statusAction(request, actions.primary.state),
+        status = statusAction(request, actions.primary.state, series.canRequest),
     )
 }
 
@@ -139,7 +139,8 @@ internal fun SeriesPageUiState.Ready.toTvView(): TvTitleView {
 private fun statusAction(
     request: TvRequestAction?,
     state: TitleState,
-): TvStatusAction? = if (request == null) TvStatusAction(stringResource(state.labelRes())) else null
+    canRequest: Boolean,
+): TvStatusAction? = if (request == null) TvStatusAction(stringResource(state.labelRes(canRequest))) else null
 
 @Composable
 private fun TitleState.statusLabel(): String? = toAvailability().statusStyle()?.let { stringResource(it.label) }
