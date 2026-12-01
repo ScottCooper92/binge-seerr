@@ -436,6 +436,7 @@
         <item quantity="many">%1$d seleccionados</item>
         <item quantity="other">%1$d seleccionados</item>
     </plurals>
+    <string name="tv_grid_match_all">Coincidir con todos los géneros</string>
     <string name="tv_grid_excluded">no %1$s</string>
     <string name="tv_grid_minimum">Mínimo</string>
     <string name="tv_grid_maximum">Máximo</string>

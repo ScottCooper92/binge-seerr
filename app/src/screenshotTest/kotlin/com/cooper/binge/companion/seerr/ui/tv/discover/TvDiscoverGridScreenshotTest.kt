@@ -17,6 +17,7 @@ import com.cooper.binge.companion.seerr.ui.tv.PreviewTabShell
 import com.cooper.binge.companion.seerr.ui.tv.TvOverlaySurface
 import com.cooper.binge.companion.seerr.ui.tv.TvTab
 import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
+import java.time.LocalDate
 
 /**
  * The filterable grid behind a Movies tile: the pane beside the posters, with a genre chosen, mid-load, empty (by its filters and by
@@ -30,6 +31,7 @@ class TvDiscoverGridScreenshotTest {
             state = state,
             defaultSort = DiscoverSort.PopularityDesc,
             actions = TvDiscoverGridActions({ _, _ -> }, {}, {}, {}, {}),
+            today = TODAY,
         )
     }
 
@@ -37,6 +39,28 @@ class TvDiscoverGridScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun Results() = Grid(gridReady())
+
+    /** No filter set: every row of the pane reads Any. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun ResultsWithNoFilters() = Grid(gridReady(controls = gridControls(DiscoverFilters())))
+
+    /** Every filter the pane offers so far set, so each row shows what it is set to. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun ResultsWithEveryFilterSet() = Grid(gridReady(controls = gridControls(EVERY_FILTER, DiscoverFilters())))
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun ResultsWithEveryFilterSetLargeText() = Grid(gridReady(controls = gridControls(EVERY_FILTER, DiscoverFilters())))
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun ResultsWithNoFiltersLargeText() = Grid(gridReady(controls = gridControls(DiscoverFilters())))
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
@@ -119,6 +143,7 @@ class TvDiscoverGridScreenshotTest {
                         state = state,
                         defaultSort = DiscoverSort.PopularityDesc,
                         actions = TvDiscoverGridActions({ _, _ -> }, {}, {}, {}, {}),
+                        today = TODAY,
                     )
                 }
             }
@@ -135,3 +160,18 @@ class TvDiscoverGridScreenshotTest {
     @Composable
     fun EmptyOverTheHub() = GridOverHub(DiscoverGridUiState.Empty(gridControls(), GridEmptyReason.Nothing))
 }
+
+/** The day the frames read a release window against, so a preset's words and a date do not move with the clock. */
+private val TODAY: LocalDate = LocalDate.of(2026, 6, 1)
+
+/** Every filter the pane offers, set: the genres joined by any, a release window, a rating range and a language. */
+private val EVERY_FILTER =
+    DiscoverFilters(
+        genres = setOf(18, 28),
+        genresAny = true,
+        releaseFrom = "2020-01-01",
+        releaseTo = "2024-12-31",
+        ratingMin = 7.0,
+        ratingMax = 9.0,
+        language = "es",
+    )

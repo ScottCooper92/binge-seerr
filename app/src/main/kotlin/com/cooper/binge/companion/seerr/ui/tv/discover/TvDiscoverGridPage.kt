@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvPosterCell
@@ -20,8 +21,14 @@ import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
+import com.cooper.binge.companion.seerr.ui.grid.DiscoverFilterSection
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.labelRes
+import com.cooper.binge.companion.seerr.ui.grid.ratingLabel
+import com.cooper.binge.companion.seerr.ui.grid.summary
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
@@ -35,10 +42,10 @@ internal class TvDiscoverGridActions(
 )
 
 /**
- * The "see all" grid on television: the design system's filter page, the pane of the order, genres and language beside the server's
- * filterable poster grid. Every pick applies at once and the grid starts again from its first page. The page claims first focus
+ * The "see all" grid on television: the design system's filter page, the pane of the order and every filter the phone's sheet offers
+ * beside the server's filterable poster grid. Every pick applies at once and the grid starts again from its first page. The page claims first focus
  * for itself when it opens, since the overlay host does not move focus into a page. It draws no background: the host's surface is
- * opaque. [defaultSort] is what Clear returns the order to.
+ * opaque. [defaultSort] is what Clear returns the order to, and [today] is the day a release window is read against.
  */
 @Composable
 internal fun TvDiscoverGridPage(
@@ -47,17 +54,25 @@ internal fun TvDiscoverGridPage(
     defaultSort: DiscoverSort,
     actions: TvDiscoverGridActions,
     modifier: Modifier = Modifier,
+    today: LocalDate = LocalDate.now(),
 ) {
     val controls = state.controls
     val sort = controls.sort ?: defaultSort
     val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
     val labels =
         GridCategoryLabels(
             sort = stringResource(DiscoverR.string.grid_filters_sort),
-            genre = stringResource(DiscoverR.string.grid_filter_genres),
-            language = stringResource(DiscoverR.string.grid_filter_language),
+            section = { resources.getString(it.title) },
             sortName = { resources.getString(it.labelRes()) },
+            matchAll = stringResource(R.string.tv_grid_match_all),
         )
+    val words =
+        GridRangeWords(
+            rating = { ratingLabel(it, locale) },
+            date = { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(it) },
+        )
+    val summaries = DiscoverFilterSection.entries.associateWith { it.summary(controls.filters, controls.vocabulary, today) }
     val results = state.toTvResults(actions.onLoadMore)
     val entry = remember { FocusRequester() }
     TvOverlayArrivalFocusEffect(entry)
@@ -69,7 +84,7 @@ internal fun TvDiscoverGridPage(
                 .focusGroup(),
     ) {
         TvFilterGridPage(
-            categories = gridCategories(kind, controls.sort, controls.filters, controls.vocabulary, labels),
+            categories = gridCategories(kind, controls.sort, controls.filters, controls.vocabulary, labels) { summaries.getValue(it) },
             paneCopy = paneCopy(),
             gridCopy =
                 TvFilterGridCopy(
@@ -94,6 +109,7 @@ internal fun TvDiscoverGridPage(
                 actions.onApply(nextSort, nextFilters)
             },
             onRetry = actions.onRetry,
+            ranges = gridRanges(controls.filters, today, words) { actions.onApply(sort, it) },
             loadingShell = state is DiscoverGridUiState.Loading && controls.vocabulary.genres.isEmpty() && controls.sort == null,
         )
     }
