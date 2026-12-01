@@ -36,6 +36,13 @@ internal class TvStatusFacts(
 )
 
 /**
+ * The sentence under the state, or null where there is none to say. A pending title with a request on file opens this sheet from the
+ * primary, and the phone's "another user requested this title" would then be wrong of the viewer's own request, so it says nothing there.
+ */
+internal fun TvStatusFacts.note(): Int? =
+    if (state == TitleState.Requested && requestCount > 0) null else state.noteRes(canRequest)
+
+/**
  * The rows the sheet holds, as the phone's status sheet offers them: more seasons or 4K only once the title is in the library, and Unblock
  * only on a blocklisted title the account may unblock. Empty is a sheet that says where the title stands and offers nothing.
  */
@@ -60,7 +67,7 @@ internal fun ColumnScope.TvTitleStatusSheet(
     val rows = facts.rows()
     TvSideSheetTitle(facts.title)
     TvSideSheetBody(stringResource(facts.state.labelRes()))
-    TvSideSheetBody(stringResource(facts.state.noteRes(facts.canRequest)))
+    facts.note()?.let { TvSideSheetBody(stringResource(it)) }
     if (facts.requestCount > 1) TvSideSheetBody(stringResource(DiscoverR.string.title_sheet_requests, facts.requestCount))
     TvSideSheetRows {
         rows.forEachIndexed { index, row ->
@@ -88,7 +95,7 @@ private fun TvStatusRow.labelRes() =
 
 /**
  * The status sheet over the page. It closes through its closer, so focus goes back to the page's primary, and Back closes it and nothing
- * under it. A row hands the page to the request sheet or the blocklist, which close this one themselves.
+ * under it. A request row hands the page to the request sheet, which closes this one itself; Unblock closes it through the closer.
  */
 @Composable
 internal fun TvStatusOverlay(
@@ -99,6 +106,16 @@ internal fun TvStatusOverlay(
 ) {
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
     TvSideSheet(onDismissRequest = closer::close, closer = closer) { entryFocus ->
-        TvTitleStatusSheet(facts = facts, entryFocus = entryFocus, onRow = onRow, onClose = closer::close)
+        TvTitleStatusSheet(
+            facts = facts,
+            entryFocus = entryFocus,
+            onRow = { row ->
+                // Unblock changes the page through the view model, which drops this sheet by state; closing through the closer first is
+                // what hands focus back to the primary. The request rows hand over to the request sheet, which restores it itself.
+                if (row == TvStatusRow.Unblock) closer.close()
+                onRow(row)
+            },
+            onClose = closer::close,
+        )
     }
 }

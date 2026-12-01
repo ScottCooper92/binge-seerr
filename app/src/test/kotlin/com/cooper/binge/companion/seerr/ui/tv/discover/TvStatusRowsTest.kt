@@ -1,7 +1,9 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import com.cooper.binge.companion.seerr.ui.discover.title.TitleState
+import com.cooper.binge.companion.seerr.ui.discover.title.noteRes
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,5 +37,24 @@ class TvStatusRowsTest {
     fun aBlocklistedTitleOffersUnblockOnlyToWhoMayUnblock() {
         assertEquals(listOf(TvStatusRow.Unblock), facts(TitleState.Blocklisted, mayUnblock = true).rows())
         assertTrue(facts(TitleState.Blocklisted).rows().isEmpty())
+    }
+
+    @Test
+    fun aPendingTitleWithARequestOnFileSaysNothingOfAnotherUser() {
+        assertNull(facts(TitleState.Requested).note())
+    }
+
+    @Test
+    fun aPendingTitleWithNoRequestOnFileSaysSo() {
+        val noRequest = TvStatusFacts("Title", TitleState.Requested, canRequest = true, requestCount = 0, false, false, false)
+
+        assertEquals(TitleState.Requested.noteRes(canRequest = true), noRequest.note())
+    }
+
+    @Test
+    fun everyOtherStateKeepsItsNote() {
+        TitleState.entries.filter { it != TitleState.Requested }.forEach {
+            assertEquals(it.noteRes(canRequest = true), facts(it).note())
+        }
     }
 }

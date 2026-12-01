@@ -102,6 +102,28 @@ class TvTitleStatusSheetFocusTest {
     }
 
     @Test
+    fun unblockClosesTheSheetThroughItsCloserAndFocusReturnsToThePrimary() {
+        facts =
+            TvStatusFacts(
+                title = "Hero Movie",
+                state = TitleState.Blocklisted,
+                canRequest = false,
+                requestCount = 0,
+                fourKOpen = false,
+                remainingOpen = false,
+                mayUnblock = true,
+            )
+        setPage()
+
+        press(Key.DirectionCenter)
+        press(Key.DirectionCenter)
+
+        assertEquals(listOf(TvStatusRow.Unblock), rows)
+        assertEquals("the sheet closed through its closer", 1, closed)
+        composeTestRule.onNode(hasText(STATE_LABEL)).assertIsFocused()
+    }
+
+    @Test
     fun aSheetWithNoRowsRestsOnCloseAndOkClosesIt() {
         facts = factsWith(fourKOpen = false)
         setPage()

@@ -38,12 +38,18 @@ class TvTitleStatusSheetScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun Requested() = Sheet(facts(TitleState.Requested))
+    fun Requested() = Sheet(facts(TitleState.Requested, requestCount = 0))
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable
-    fun RequestedLargeText() = Sheet(facts(TitleState.Requested))
+    fun RequestedLargeText() = Sheet(facts(TitleState.Requested, requestCount = 0))
+
+    /** A pending title with a request on file opens this sheet from the primary: the state, and no note about another user. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun RequestedWithARequestOnFile() = Sheet(facts(TitleState.Requested, requestCount = 1))
 
     @PreviewTest
     @SeerrTvScreenPreviews
