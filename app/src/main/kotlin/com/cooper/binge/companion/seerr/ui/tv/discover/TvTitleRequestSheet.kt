@@ -105,6 +105,13 @@ private fun ColumnScope.TvRequestForm(
                 TvSeasonRow(season, checked = season.number in seasons.picked, onToggle = { viewModel.toggleSeasons(season.number) })
             }
         }
+        seasons?.limit?.takeIf { it > 0 }?.let { limit ->
+            when {
+                seasons.overLimit -> stringResource(DiscoverR.string.request_sheet_seasons_over, seasons.open.size)
+                seasons.partialAllowed -> pluralStringResource(DiscoverR.plurals.request_sheet_seasons_limit, limit, limit)
+                else -> null
+            }?.let { TvSideSheetBody(it) }
+        }
         if (state.quotaSpent) TvSideSheetBody(stringResource(DiscoverR.string.request_sheet_quota_spent))
         state.problem?.let { problem -> TvSideSheetBody(problem.toDialogMessage(resources::getString).body) }
         TvSaveStatus(

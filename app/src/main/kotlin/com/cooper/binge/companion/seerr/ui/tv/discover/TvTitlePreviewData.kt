@@ -22,6 +22,8 @@ internal fun previewTitleView(
     request: TvRequestAction? = TvRequestAction("Request", fourK = false),
     seasons: TvSeasonsView? = null,
     withPeople: Boolean = true,
+    status: TvStatusAction? = null,
+    facts: List<String> = listOf("Available", "2024", "2h 11m"),
 ) = TvTitleView(
     detail =
         TvDetailTitle(
@@ -30,7 +32,7 @@ internal fun previewTitleView(
             backdropUrl = "https://preview.invalid/backdrop.jpg",
             overview = "A washed-up bounty hunter takes one last job, and the job takes the rest of what he had left to lose.",
             genres = listOf("Drama", "Thriller"),
-            facts = listOf("Available", "2024", "2h 11m"),
+            facts = facts,
             rating = 8.1f,
             certification = "12A",
         ),
@@ -39,6 +41,7 @@ internal fun previewTitleView(
     similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it) } else emptyList(),
     request = request,
     seasons = seasons,
+    status = status,
 )
 
 /** A title the list gave nothing but its name for, with nothing to request: the page keeps its name and tabs. */

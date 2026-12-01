@@ -20,6 +20,7 @@ class TvTitleScreenshotTest {
     private fun Page(
         view: TvTitleView,
         expandedOn: String? = null,
+        notice: TvPageNotice? = null,
     ) {
         TvTitlePage(
             view = view,
@@ -27,8 +28,12 @@ class TvTitleScreenshotTest {
             actionsFocus = remember { FocusRequester() },
             initialExpanded = expandedOn != null,
             initialTabKey = expandedOn,
+            notice = notice,
         )
     }
+
+    private fun requested(facts: List<String> = listOf("Requested", "2024", "2h 11m")) =
+        previewTitleView(request = null, status = TvStatusAction("Requested"), facts = facts)
 
     @PreviewTest
     @SeerrTvScreenPreviews
@@ -55,6 +60,34 @@ class TvTitleScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun RequestMoreSeasons() = Page(previewTitleView(request = moreSeasons, seasons = previewSeasons()))
+
+    /** Already requested: the primary is the state, and the meta line says it too. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun StateRequested() = Page(requested())
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun StateRequestedLargeText() = Page(requested())
+
+    /** The state with its meta line cut to the one fact the server gave, as a title with no year or runtime has it. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun StateRequestedOnlyAFact() = Page(requested(facts = listOf("Requested")))
+
+    /** A read that failed after a request: said in the meta line, with Try again beside the state. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun RefreshFailed() = Page(requested(), notice = TvPageNotice("Couldn't refresh this page") {})
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun RefreshFailedLargeText() = Page(requested(), notice = TvPageNotice("Couldn't refresh this page") {})
 
     @PreviewTest
     @SeerrTvScreenPreviews

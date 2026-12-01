@@ -3,6 +3,8 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -21,12 +23,14 @@ import com.binge.designsystem.tv.template.TvDetailLoading
 import com.binge.designsystem.tv.template.TvDetailOverview
 import com.binge.designsystem.tv.template.TvDetailSlotCarousel
 import com.binge.designsystem.tv.template.TvDetailTab
+import com.binge.designsystem.tv.template.TvDetailTitle
 import com.binge.designsystem.tv.template.TvPageHosting
 import com.binge.designsystem.tv.template.TvTitleDetailPage
 import com.binge.designsystem.tv.template.tvDetailLoadingTabs
 import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.binge.designsystem.tv.R as TvR
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private const val DETAILS = "details"
@@ -58,6 +62,7 @@ internal fun TvTitlePage(
     modifier: Modifier = Modifier,
     initialExpanded: Boolean = false,
     initialTabKey: String? = null,
+    notice: TvPageNotice? = null,
 ) {
     val seasonsLabel = stringResource(DiscoverR.string.request_sheet_seasons)
     val detailsLabel = stringResource(DiscoverR.string.title_page_details)
@@ -77,22 +82,43 @@ internal fun TvTitlePage(
             },
             view.similar.takeIf { it.isNotEmpty() }?.let { TvDetailTab(MORE_LIKE_THIS, moreLabel) { TvSimilarTab(view, actions) } },
         )
+    val primary =
+        view.request?.let { request -> TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true) }
+            ?: view.status?.let { status -> TvDetailAction(status.label, Icons.Filled.Info, actions.onStatus, isPrimary = true) }
+    val retry = notice?.let { TvDetailAction(stringResource(UiR.string.action_try_again), Icons.Filled.Refresh, it.onRetry) }
+    val row = listOfNotNull(primary, retry)
     TvTitleDetailPage(
-        title = view.detail,
+        title = view.detail.withNotice(notice),
         tabs = tabs,
         actionsFocus = actionsFocus,
-        hasActions = view.request != null,
+        hasActions = row.isNotEmpty(),
         modifier = modifier,
         initialExpanded = initialExpanded,
         initialTabKey = initialTabKey,
         loadingHasActions = false,
     ) {
-        view.request?.let { request ->
-            val primary = TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true)
-            TvDetailActionRow(actions = listOf(primary), entryFocus = actionsFocus)
-        }
+        if (row.isNotEmpty()) TvDetailActionRow(actions = row, entryFocus = actionsFocus)
     }
 }
+
+/** The notice leads the meta line, where the page has room for words, so a failed call is said in place and not in a toast. */
+private fun TvDetailTitle.withNotice(notice: TvPageNotice?): TvDetailTitle =
+    if (notice == null) {
+        this
+    } else {
+        TvDetailTitle(
+            title = title,
+            logoUrl = logoUrl,
+            backdropUrl = backdropUrl,
+            overview = overview,
+            genres = genres,
+            facts = listOf(notice.message) + facts,
+            rating = rating,
+            certification = certification,
+            portraitUrl = portraitUrl,
+            portraitTint = portraitTint,
+        )
+    }
 
 /**
  * The page while its title loads: the design system's loading page over the tabs the loaded page opens with, which stay focusable. There is
