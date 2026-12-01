@@ -41,6 +41,9 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private val Tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests)
 
+/** How many genre tiles the preview hub holds when it has many. */
+private const val GENRE_TILES = 6
+
 /**
  * The Movies hub as the shell hosts it, under a real D-pad: the hub claims the shell's arrival, Up reaches the Movies tab, Back goes
  * page to tab, a title is observed by what OK opens, and the failed and empty pages. A tile row is in the hub, and OK on a tile opens its grid.
@@ -190,6 +193,36 @@ class TvMoviesTabFocusTest {
 
         assertEquals(listOf(POPULAR_FIRST + CARDS_IN_A_ROW - 1), opened)
         assertEquals(emptyList<String>(), seeAlls)
+    }
+
+    @Test
+    fun aStepRightAcrossATileRowOpensThatTileAndTheRowStopsAtItsLast() {
+        state = readyState(manyTiles = true)
+        setShell()
+
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        repeat(GENRE_TILES + 2) { press(Key.DirectionRight) }
+        press(Key.DirectionCenter)
+
+        assertEquals("the second tile, then the last one however far right goes", listOf(2, GENRE_TILES), tiles)
+    }
+
+    @Test
+    fun aTileRowRemembersItsTileWhenFocusLeavesItAndReturns() {
+        state = readyState(manyTiles = true)
+        setShell()
+
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        press(Key.DirectionDown)
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+
+        assertEquals(listOf(2), tiles)
     }
 
     @Test
