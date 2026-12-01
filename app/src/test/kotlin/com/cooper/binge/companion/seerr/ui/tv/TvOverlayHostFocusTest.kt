@@ -116,6 +116,7 @@ class TvOverlayHostFocusTest {
                 TvDiscoverGridActions(
                     onApply = { _, _ -> },
                     onClearAll = {},
+                    onClearGroup = {},
                     onRetry = {},
                     onLoadMore = {},
                     onOpenTitle = { owned.openTitle(it.kind, it.tmdbId) },

@@ -33,7 +33,7 @@ class TvDiscoverGridScreenshotTest {
             kind = kind,
             state = state,
             defaultSort = DiscoverSort.PopularityDesc,
-            actions = TvDiscoverGridActions({ _, _ -> }, {}, {}, {}, {}),
+            actions = TvDiscoverGridActions({ _, _ -> }, {}, {}, {}, {}, {}),
             today = TODAY,
         )
     }
@@ -145,7 +145,7 @@ class TvDiscoverGridScreenshotTest {
                         kind = TitleKind.Movie,
                         state = state,
                         defaultSort = DiscoverSort.PopularityDesc,
-                        actions = TvDiscoverGridActions({ _, _ -> }, {}, {}, {}, {}),
+                        actions = TvDiscoverGridActions({ _, _ -> }, {}, {}, {}, {}, {}),
                         today = TODAY,
                     )
                 }
