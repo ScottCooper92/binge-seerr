@@ -10,9 +10,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -89,7 +87,7 @@ class TvSeriesTabFocusTest {
     fun theHeroTakesTheShellsArrivalAndOkOpensItsTitle() {
         setShell()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(HERO_ID), opened)
     }
@@ -98,7 +96,7 @@ class TvSeriesTabFocusTest {
     fun theHeroAndACardReadTheirExtrasAsSeries() {
         setShell()
 
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         assertEquals(listOf(TitleKind.Series to HERO_ID), extrasReads.filter { it.second == HERO_ID })
         assertEquals(listOf(TitleKind.Series to POPULAR_FIRST), extrasReads.filter { it.second == POPULAR_FIRST })
@@ -109,7 +107,7 @@ class TvSeriesTabFocusTest {
         setShell()
 
         assertTrue("the hero's name", composeTestRule.onAllNodes(hasText("Hero Show")).fetchSemanticsNodes().isNotEmpty())
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         assertTrue("the focused card's name", composeTestRule.onAllNodes(hasText("Show $POPULAR_FIRST")).fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -118,7 +116,7 @@ class TvSeriesTabFocusTest {
         extrasFail = true
         setShell()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(HERO_ID), opened)
     }
@@ -127,15 +125,15 @@ class TvSeriesTabFocusTest {
     fun theRowsFollowTheServersOrderAndATileRowIsAmongThem() {
         setShell()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("the second row is the genre tiles, and OK opens the tile", listOf(1), tiles)
         assertEquals(emptyList<Int>(), opened)
 
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("the third row is Upcoming", listOf(UPCOMING_FIRST), opened)
     }
@@ -144,9 +142,9 @@ class TvSeriesTabFocusTest {
     fun upFromThePageReachesTheTvTabAndBackGoesPageToTab() {
         setShell()
 
-        press(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
         item(R.string.shell_tab_tv).assertIsFocused()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         pressBack()
 
         item(R.string.shell_tab_tv).assertIsFocused()
@@ -155,7 +153,7 @@ class TvSeriesTabFocusTest {
     @Test
     fun anEmptyHubSaysSoAndLeavesFocusOnTheBar() {
         setShell()
-        press(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
         item(R.string.shell_tab_tv).assertIsFocused()
 
         state = DiscoverHubUiState.Empty
@@ -164,16 +162,11 @@ class TvSeriesTabFocusTest {
         composeTestRule.onNode(hasText(string(DiscoverR.string.hubs_empty_message))).assertExists()
         composeTestRule.onNode(hasText(string(UiR.string.action_try_again))).assertDoesNotExist()
         item(R.string.shell_tab_tv).assertIsFocused()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         item(R.string.shell_tab_tv).assertIsFocused()
     }
 
     private fun item(labelRes: Int) = composeTestRule.onNode(hasContentDescription(string(labelRes)))
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }

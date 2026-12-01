@@ -17,12 +17,12 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import com.binge.designsystem.SaveStatus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -178,7 +178,7 @@ class TvSettingsSheetFocusTest {
         setSheet(config = ServerConfig())
         open(string(R.string.tv_settings_group_media))
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(PLEX_FULL_SCAN_JOB_ID), runs)
         assertEquals(emptyList<String>(), cancels)
@@ -191,7 +191,7 @@ class TvSettingsSheetFocusTest {
         setSheet(config = ServerConfig())
         open(string(R.string.tv_settings_group_media))
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(JELLYFIN_FULL_SCAN_JOB_ID), runs)
     }
@@ -204,7 +204,7 @@ class TvSettingsSheetFocusTest {
         open(string(R.string.tv_settings_group_media))
 
         composeTestRule.onNodeWithText(string(R.string.tv_settings_start_library_scan)).assertDoesNotExist()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(PLEX_FULL_SCAN_JOB_ID), cancels)
         assertEquals(emptyList<String>(), runs)
@@ -262,7 +262,7 @@ class TvSettingsSheetFocusTest {
         groupRow(SYNC_JOB_NAME).requestFocus()
         composeTestRule.mainClock.autoAdvance = false
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.mainClock.advanceTimeByFrame()
 
         assertEquals(listOf(SYNC_JOB_ID), runs)
@@ -279,7 +279,7 @@ class TvSettingsSheetFocusTest {
         open(string(R.string.tv_settings_group_maintenance))
         groupRow(SYNC_JOB_NAME).requestFocus()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         jobsState = jobsReady(scanRunning = false, syncRunning = false)
         composeTestRule.mainClock.advanceTimeBy(JOB_MIN_WORKING_MILLIS + A_FRAME_MILLIS)
         composeTestRule.waitForIdle()
@@ -353,7 +353,7 @@ class TvSettingsSheetFocusTest {
         composeTestRule.waitForIdle()
         row.assert(isSwitch(ToggleableState.Off))
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertTrue(sharingUsage)
         row.assert(isSwitch(ToggleableState.On))
@@ -367,20 +367,20 @@ class TvSettingsSheetFocusTest {
         open(string(R.string.settings_group_app))
 
         bingeRow().assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals(1, bingeOpens)
 
         binge = BingeStatus.NotConnected
         composeTestRule.waitForIdle()
         bingeRow().requestFocus()
         composeTestRule.onNodeWithText(string(R.string.tv_settings_binge_connect)).assertExists()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals(1, connectOpens)
 
         binge = BingeStatus.NotInstalled
         composeTestRule.waitForIdle()
         bingeRow().requestFocus()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals(1, listingOpens)
     }
 
@@ -391,7 +391,7 @@ class TvSettingsSheetFocusTest {
         composeTestRule.onNode(hasText(string(R.string.tv_settings_release_notes)) and isFocusable()).requestFocus()
         composeTestRule.waitForIdle()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule
             .onNodeWithText(string(R.string.tv_settings_release_notes_scan, "https://github.com/seerr-team/seerr/releases"))
             .assertExists()
@@ -416,7 +416,7 @@ class TvSettingsSheetFocusTest {
         composeTestRule.onNode(hasText(string(R.string.settings_report_bug)) and isFocusable()).requestFocus()
         composeTestRule.waitForIdle()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNodeWithText(string(R.string.tv_settings_report_bug_scan)).assertExists()
         composeTestRule.onNodeWithContentDescription(string(R.string.tv_settings_report_bug_code_description)).assertIsFocused()
         composeTestRule.onNodeWithText(string(R.string.tv_sheet_close)).assertDoesNotExist()
@@ -434,7 +434,7 @@ class TvSettingsSheetFocusTest {
 
         val row = composeTestRule.onNode(hasText(string(AdminR.string.settings_hide_available)) and isFocusable())
         row.requestFocus()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(true, household?.hideAvailable)
         row.assert(isSwitch(ToggleableState.On))
@@ -481,7 +481,7 @@ class TvSettingsSheetFocusTest {
 
         val toggle = composeTestRule.onNode(hasText(string(AdminR.string.settings_agent_discord)) and isFocusable())
         toggle.assertIsFocused().assert(isSwitch(ToggleableState.Off))
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(true), agentEnabled)
         pressBack()
@@ -500,7 +500,7 @@ class TvSettingsSheetFocusTest {
         // A disabled row is dimmed and focusable, and pressing it does nothing.
         val toggle = composeTestRule.onNode(hasText(string(AdminR.string.settings_agent_discord)) and isFocusable())
         toggle.assertIsFocused().assert(isSwitch(ToggleableState.Off))
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(emptyList<Boolean>(), agentEnabled)
         toggle.assert(isSwitch(ToggleableState.Off))
@@ -516,7 +516,7 @@ class TvSettingsSheetFocusTest {
 
         val retry = composeTestRule.onNode(hasText(string(UiR.string.action_try_again)) and isFocusable())
         retry.assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, agentReloads)
         composeTestRule.onNode(hasText(string(AdminR.string.settings_agent_discord)) and isFocusable()).assertExists()
@@ -593,7 +593,7 @@ class TvSettingsSheetFocusTest {
     private fun open(title: String) {
         groupRow(title).requestFocus()
         composeTestRule.waitForIdle()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
     }
 
     private fun groupRow(title: String) = composeTestRule.onNode(hasText(title) and isFocusable())
@@ -607,11 +607,6 @@ class TvSettingsSheetFocusTest {
     private fun bingeRow() = composeTestRule.onNode(hasText(string(R.string.settings_binge)) and isFocusable())
 
     private fun scanRow() = composeTestRule.onNode(hasText(string(R.string.tv_settings_start_library_scan)) and isFocusable())
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }

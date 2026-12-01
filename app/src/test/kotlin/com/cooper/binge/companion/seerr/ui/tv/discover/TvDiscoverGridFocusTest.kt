@@ -10,9 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
@@ -80,8 +78,8 @@ class TvDiscoverGridFocusTest {
     fun theGridTakesFocusWhenItOpensAndOkOnATitleHandsItUp() {
         setGrid()
 
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(GRID_FIRST), opened)
     }
@@ -90,9 +88,9 @@ class TvDiscoverGridFocusTest {
     fun aPickInThePaneReachesTheViewModelAsOneChange() {
         setGrid()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("one pick is one change", 1, applied.size)
         assertEquals(DiscoverSort.PopularityDesc, applied.single().first)
@@ -104,9 +102,9 @@ class TvDiscoverGridFocusTest {
         grid = DiscoverGridUiState.Error(gridControls(), SeerrError.Unreachable)
         setGrid()
 
-        press(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
         composeTestRule.onNode(hasText(string(UiR.string.action_try_again))).assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, retries)
     }
@@ -115,10 +113,10 @@ class TvDiscoverGridFocusTest {
     fun theMatchAllSwitchIsTheRowAboveTheGenresAndOkFlipsIt() {
         setGrid()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(true), applied.map { it.second.genresAny })
         assertEquals("the switch leaves the genres as they were", setOf(18), applied.single().second.genres)
@@ -129,8 +127,8 @@ class TvDiscoverGridFocusTest {
         setGrid()
 
         openCategory(DiscoverR.string.grid_filter_release)
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("the first step is the newest year, set as the window's start", "2036-01-01", applied.single().second.releaseFrom)
     }
@@ -141,8 +139,8 @@ class TvDiscoverGridFocusTest {
         setGrid()
 
         openCategory(DiscoverR.string.grid_filter_release)
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertNull(applied.single().second.releaseFrom)
 
         pressBack()
@@ -154,8 +152,8 @@ class TvDiscoverGridFocusTest {
         setGrid()
 
         openCategory(DiscoverR.string.grid_filter_rating)
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("the first step is half a point, set as the minimum", 0.5, applied.single().second.ratingMin)
     }
@@ -174,8 +172,8 @@ class TvDiscoverGridFocusTest {
         setGrid()
 
         openCategory(DiscoverR.string.grid_filter_runtime)
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("the first step is a quarter hour, set as the minimum", 15, applied.single().second.runtimeMin)
     }
@@ -185,8 +183,8 @@ class TvDiscoverGridFocusTest {
         setGrid()
 
         openCategory(DiscoverR.string.grid_filter_votes)
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("the first stop is ten votes, set as the minimum", 10, applied.single().second.voteCountMin)
     }
@@ -198,11 +196,11 @@ class TvDiscoverGridFocusTest {
         setGrid()
 
         openCategory(DiscoverR.string.grid_filter_where)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK on the ticked service takes it off", emptySet<Int>(), applied.single().second.providers)
 
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("the count row's Clear hands the services group to the view model", listOf(FilterGroup.Where), clearedGroups)
     }
 
@@ -212,8 +210,8 @@ class TvDiscoverGridFocusTest {
         setGrid()
 
         openCategory(DiscoverR.string.grid_filter_cert)
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("U", applied.single().second.certificationGte)
         assertEquals("GB", applied.single().second.certificationCountry)
@@ -227,7 +225,7 @@ class TvDiscoverGridFocusTest {
 
         openCategory(DiscoverR.string.grid_filter_keywords)
         composeTestRule.onNode(hasText("Heist")).assertIsDisplayed()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK on the keyword takes it off", emptySet<Int>(), applied.single().second.keywords)
 
         pressBack()
@@ -241,8 +239,8 @@ class TvDiscoverGridFocusTest {
         setGrid()
 
         openCategory(DiscoverR.string.grid_filter_keywords_exclude)
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(FilterGroup.ExcludedKeywords), clearedGroups)
         assertEquals("Clear applies nothing itself", emptyList<Any>(), applied)
@@ -256,11 +254,11 @@ class TvDiscoverGridFocusTest {
         setGrid()
 
         openCategory(DiscoverR.string.grid_filter_status)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("the first status is ticked beside the one set", setOf(0, 3), applied.single().second.status)
 
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("the count row's Clear hands the status group to the view model", listOf(FilterGroup.Status), clearedGroups)
     }
 
@@ -291,18 +289,13 @@ class TvDiscoverGridFocusTest {
                     else -> true
                 }
             }
-        repeat(shown.indexOf(label)) { press(Key.DirectionDown) }
-        press(Key.DirectionCenter)
+        repeat(shown.indexOf(label)) { composeTestRule.pressOnRoot(Key.DirectionDown) }
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
     }
 
     /** Back as the host sends it, to the activity's dispatcher, where the pane's handler takes it. A synthetic key never reaches it. */
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
-        composeTestRule.waitForIdle()
-    }
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
         composeTestRule.waitForIdle()
     }
 }

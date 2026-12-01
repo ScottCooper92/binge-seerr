@@ -70,7 +70,13 @@ internal fun TvDiscoverHub(
     var holdsFocus by remember { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize().onFocusChanged { holdsFocus = it.hasFocus }) {
         when (state) {
-            is DiscoverHubUiState.Error -> TvSeerrErrorPage(state.error, onRetry, hosting = TvPageHosting.Destination)
+            is DiscoverHubUiState.Error ->
+                TvSeerrErrorPage(
+                    error = state.error,
+                    onRetry = onRetry,
+                    hosting = TvPageHosting.Destination,
+                    replacedFocus = holdsFocus,
+                )
             DiscoverHubUiState.Empty ->
                 TvMessagePage(
                     body = stringResource(DiscoverR.string.hubs_empty_message),
@@ -88,11 +94,18 @@ internal fun TvDiscoverHub(
                 val heroes = ready?.hero.orEmpty()
                 // A tagline arrives with the hero's own extras, after the first frame; the hero keeps its height, as the line takes one from the synopsis.
                 val taglines = remember { mutableStateMapOf<Int, String>().apply { putAll(initialTaglines) } }
-                val heroItems = heroes.toHeroItems().map { it.copy(tagline = taglines[it.id]) }
+                // The rating the title's own details carry, keyed as a card is: the title page shows that value, so the hero and a card show it
+                // too once they have it, and the list's own until then.
+                val ratings = remember { mutableStateMapOf<String, Float>() }
+                val heroKind = tab.titleKind()
+                val heroItems =
+                    heroes.toHeroItems().map {
+                        it.copy(tagline = taglines[it.id], rating = ratings[hubKey(heroKind, it.id)] ?: it.rating)
+                    }
                 val resources = LocalResources.current
                 TvExpandingRowsHub(
                     rows = rows,
-                    item = { it.toHubItem(resources) },
+                    item = { it.toHubItem(resources, ratings) },
                     onItemClick = { id -> ready?.hero?.firstOrNull { it.tmdbId == id }?.let { onOpenTitle(it.toCard()) } },
                     onRowItemClick = { _, title ->
                         when (title) {
@@ -100,9 +113,23 @@ internal fun TvDiscoverHub(
                             is TvHubTitle.Tile -> onOpenTile(title.row, title.tile)
                         }
                     },
-                    titleExtras = { title -> (title as? TvHubTitle.Card)?.card?.let { loadExtras.forTitle(it.kind, it.tmdbId, it.year) } },
+                    titleExtras = { title ->
+                        (title as? TvHubTitle.Card)?.card?.let { card ->
+                            val key = hubKey(card.kind, card.tmdbId)
+                            loadExtras.forTitle(card.kind, card.tmdbId, card.year, onRating = { ratings[key] = it })
+                        }
+                    },
                     rowPages = { key -> pagedRows[key]?.toRowPages(onLoadMore) },
-                    heroExtras = { hero -> loadExtras.forTitle(tab.titleKind(), hero.id, hero.year) { taglines[hero.id] = it } },
+                    heroExtras = { hero ->
+                        val key = hubKey(heroKind, hero.id)
+                        loadExtras.forTitle(
+                            heroKind,
+                            hero.id,
+                            hero.year,
+                            onRating = { ratings[key] = it },
+                            onTagline = { taglines[hero.id] = it },
+                        )
+                    },
                     heroItems = heroItems,
                     loading = ready == null,
                     takeFocusOnEntry = holdsFocus,
@@ -168,16 +195,22 @@ internal fun TvHubTitle.Tile.tileItem(): TvHubItem {
     )
 }
 
-private fun TvHubTitle.toHubItem(resources: Resources): TvHubItem =
+private fun TvHubTitle.toHubItem(
+    resources: Resources,
+    ratings: Map<String, Float>,
+): TvHubItem =
     when (this) {
-        is TvHubTitle.Card -> card.cardItem(resources)
+        is TvHubTitle.Card -> card.cardItem(resources, ratings[hubKey(card.kind, card.tmdbId)] ?: card.rating)
         is TvHubTitle.Tile -> tileItem()
     }
 
 /** A card as the hub draws it, with where a request for it stands. Its key names the kind, since a movie and a series can share a TMDB id. */
-internal fun HubCard.cardItem(resources: Resources): TvHubItem =
+internal fun HubCard.cardItem(
+    resources: Resources,
+    rating: Float? = this.rating,
+): TvHubItem =
     TvHubItem(
-        key = "${kind.name}-$tmdbId",
+        key = hubKey(kind, tmdbId),
         title = name,
         posterUrl = artworkUrl,
         rating = rating,
@@ -188,3 +221,9 @@ internal fun HubCard.cardItem(resources: Resources): TvHubItem =
         posterKind = if (kind == TitleKind.Series) TvImageKind.TvShow else TvImageKind.Movie,
         status = availability.cardStatus(resources),
     )
+
+/** A title's key in the hub: its kind and TMDB id, since a movie and a series can share an id. */
+private fun hubKey(
+    kind: TitleKind,
+    tmdbId: Int,
+) = "${kind.name}-$tmdbId"

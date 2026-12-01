@@ -269,6 +269,8 @@ dependencies {
     implementation(libs.homelab.server)
     implementation(libs.homelab.presentation)
     implementation(libs.homelab.uiandroid)
+    // The shared television consent gate and its page, on binge-design-system's TV layer.
+    implementation(libs.homelab.uitv)
     // The vendor adapters behind it: Google Play (the review card and the tip jar), PostHog and Firebase.
     implementation(libs.homelab.appservices.play)
     implementation(libs.homelab.appservices.posthog)
@@ -325,6 +327,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(testFixtures(libs.binge.designsystem))
+    testImplementation(testFixtures(libs.binge.designsystem.tv))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.paging.testing)

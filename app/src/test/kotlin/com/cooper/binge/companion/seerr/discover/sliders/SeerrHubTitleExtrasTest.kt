@@ -95,7 +95,7 @@ class SeerrHubTitleExtrasTest {
         runTest {
             val extras = SeerrHubTitleExtras(Movies(), Shows()).load(TitleKind.Movie, 603)
 
-            assertEquals(HubTitleExtras("A hacker.", "1999", 136, null, "R"), extras)
+            assertEquals(HubTitleExtras("A hacker.", "1999", 136, null, "R", voteAverage = 8.2f), extras)
         }
 
     @Test
@@ -117,6 +117,15 @@ class SeerrHubTitleExtrasTest {
 
             assertEquals("Free your mind.", source.load(TitleKind.Movie, 603)?.tagline)
             assertEquals("Winter is coming.", source.load(TitleKind.Series, 1399)?.tagline)
+        }
+
+    @Test
+    fun `a title's rating is the detail's, the value its page shows, whatever the list said`() =
+        runTest {
+            val source = SeerrHubTitleExtras(Movies(), Shows())
+
+            assertEquals(movieFixture().voteAverage?.toFloat(), source.load(TitleKind.Movie, 603)?.voteAverage)
+            assertEquals(seriesFixture().voteAverage?.toFloat(), source.load(TitleKind.Series, 1399)?.voteAverage)
         }
 
     @Test

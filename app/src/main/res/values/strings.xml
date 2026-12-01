@@ -326,9 +326,6 @@
     <string name="tv_sheet_close">Close</string>
     <string name="settings_share_usage_data">Share usage data</string>
     <string name="settings_send_crash_reports">Send crash reports</string>
-    <string name="tv_consent_point_change_title">Off with one press</string>
-    <string name="tv_consent_point_change_detail">Change your mind any time in Settings, under This app.</string>
-    <string name="tv_consent_reassurance">Nothing is collected unless you choose Share.</string>
 
     <!-- Debug builds only: the hub's entry point into developer options. Read from every variant
          (the row's label/detail), so it stays here rather than in src/debug's strings.xml — its

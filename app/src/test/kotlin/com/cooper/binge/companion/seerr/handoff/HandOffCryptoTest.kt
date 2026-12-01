@@ -25,8 +25,12 @@ class HandOffCryptoTest {
         val sealed = key.seal(message, context = "k7m2pqx4")
 
         assertTrue(Regex("[A-Za-z0-9_-]+").matches(sealed))
-        assertFalse(sealed.contains("correct"))
-        assertFalse(sealed.contains("ana"))
+        val raw =
+            java.util.Base64
+                .getUrlDecoder()
+                .decode(sealed)
+        assertFalse("the plaintext appears in the sealed bytes", raw.decodeToString().contains(message.decodeToString()))
+        assertFalse(sealed.contains(message.decodeToString()))
     }
 
     @Test

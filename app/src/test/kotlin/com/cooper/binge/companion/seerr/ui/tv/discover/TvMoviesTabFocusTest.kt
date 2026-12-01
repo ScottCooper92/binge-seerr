@@ -12,10 +12,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.isFocusable
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -106,7 +104,7 @@ class TvMoviesTabFocusTest {
     fun theHeroTakesTheShellsArrivalAndOkOpensItsTitle() {
         setShell()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(HERO_ID), opened)
     }
@@ -123,7 +121,7 @@ class TvMoviesTabFocusTest {
         setShell()
 
         assertTrue("the hero's name", composeTestRule.onAllNodes(hasText("Hero Movie")).fetchSemanticsNodes().isNotEmpty())
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         val card = composeTestRule.onAllNodes(hasText("Movie $POPULAR_FIRST")).fetchSemanticsNodes()
         assertTrue("the focused card's name", card.isNotEmpty())
     }
@@ -132,9 +130,9 @@ class TvMoviesTabFocusTest {
     fun aTitleIsReadOnceHoweverOftenFocusReturnsToIt() {
         setShell()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionUp)
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         assertEquals(1, extrasReads.count { it.second == HERO_ID })
         assertEquals(1, extrasReads.count { it.second == POPULAR_FIRST })
@@ -145,7 +143,7 @@ class TvMoviesTabFocusTest {
         extrasFail = true
         setShell()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(HERO_ID), opened)
     }
@@ -154,8 +152,8 @@ class TvMoviesTabFocusTest {
     fun downFromTheHeroReachesTheFirstRowAndOkOpensItsFirstTitle() {
         setShell()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(POPULAR_FIRST), opened)
     }
@@ -164,15 +162,15 @@ class TvMoviesTabFocusTest {
     fun theRowsFollowTheServersOrderAndATileRowIsAmongThem() {
         setShell()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("the second row is the genre tiles, and OK opens the tile", listOf(1), tiles)
         assertEquals(emptyList<Int>(), opened)
 
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("the third row is Upcoming", listOf(UPCOMING_FIRST), opened)
     }
@@ -181,9 +179,9 @@ class TvMoviesTabFocusTest {
     fun aPosterRowEndsInSeeAllAndOkOpensItsGridRatherThanATitle() {
         setShell()
 
-        press(Key.DirectionDown)
-        repeat(CARDS_IN_A_ROW) { press(Key.DirectionRight) }
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        repeat(CARDS_IN_A_ROW) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf("Popular movies"), seeAlls)
         assertEquals(emptyList<Int>(), opened)
@@ -193,10 +191,10 @@ class TvMoviesTabFocusTest {
     fun aStepLeftFromSeeAllLandsOnTheRowsLastTitle() {
         setShell()
 
-        press(Key.DirectionDown)
-        repeat(CARDS_IN_A_ROW) { press(Key.DirectionRight) }
-        press(Key.DirectionLeft)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        repeat(CARDS_IN_A_ROW) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        composeTestRule.pressOnRoot(Key.DirectionLeft)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(POPULAR_FIRST + CARDS_IN_A_ROW - 1), opened)
         assertEquals(emptyList<String>(), seeAlls)
@@ -207,12 +205,12 @@ class TvMoviesTabFocusTest {
         state = readyState(manyTiles = true)
         setShell()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
-        repeat(GENRE_TILES + 2) { press(Key.DirectionRight) }
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        repeat(GENRE_TILES + 2) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("the second tile, then the last one however far right goes", listOf(2, GENRE_TILES), tiles)
     }
@@ -222,12 +220,12 @@ class TvMoviesTabFocusTest {
         state = readyState(manyTiles = true)
         setShell()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
-        press(Key.DirectionRight)
-        press(Key.DirectionDown)
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(2), tiles)
     }
@@ -254,10 +252,10 @@ class TvMoviesTabFocusTest {
     fun aTileRowHasNoSeeAllBecauseItsTilesAreTheGrids() {
         setShell()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(emptyList<String>(), seeAlls)
     }
@@ -266,9 +264,9 @@ class TvMoviesTabFocusTest {
     fun upFromThePageReachesTheMoviesTabAndBackGoesPageToTab() {
         setShell()
 
-        press(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
         item(R.string.shell_tab_movies).assertIsFocused()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         pressBack()
 
         item(R.string.shell_tab_movies).assertIsFocused()
@@ -282,7 +280,7 @@ class TvMoviesTabFocusTest {
         val retry = composeTestRule.onNode(hasTextExactly(string(UiR.string.action_try_again)) and isFocusable())
         retry.requestFocus()
         composeTestRule.waitForIdle()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, retries)
     }
@@ -290,7 +288,7 @@ class TvMoviesTabFocusTest {
     @Test
     fun anEmptyHubSaysSoAndLeavesFocusOnTheBar() {
         setShell()
-        press(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
         item(R.string.shell_tab_movies).assertIsFocused()
 
         state = DiscoverHubUiState.Empty
@@ -299,16 +297,11 @@ class TvMoviesTabFocusTest {
         composeTestRule.onNode(hasText(string(DiscoverR.string.hubs_empty_message))).assertExists()
         composeTestRule.onNode(hasText(string(UiR.string.action_try_again))).assertDoesNotExist()
         item(R.string.shell_tab_movies).assertIsFocused()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         item(R.string.shell_tab_movies).assertIsFocused()
     }
 
     private fun item(labelRes: Int) = composeTestRule.onNode(hasContentDescription(string(labelRes)))
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
