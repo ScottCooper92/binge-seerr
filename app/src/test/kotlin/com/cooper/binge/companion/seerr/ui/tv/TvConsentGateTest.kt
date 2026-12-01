@@ -14,6 +14,7 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.ui.consent.ConsentViewModel
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import com.cooper.binge.companion.seerr.util.string
+import com.cooper.homelab.core.uitv.consent.TvConsentScreen
 import com.cooper.homelab.core.telemetry.AnalyticsConsent
 import com.cooper.homelab.core.telemetry.TelemetryPrefs
 import kotlinx.coroutines.CoroutineScope
@@ -86,7 +87,7 @@ class TvConsentGateTest {
                 crashReportingDefault = false,
             )
         val viewModel = ConsentViewModel(prefs, Dispatchers.IO)
-        composeTestRule.setContent { BingeTvTheme { TvConsentGate(viewModel = viewModel) { Text(CONTENT) } } }
+        composeTestRule.setContent { BingeTvTheme { TvAppConsentGate(viewModel = viewModel) { Text(CONTENT) } } }
 
         composeTestRule.waitUntil(WAIT_MILLIS) { answerExists(GlueR.string.consent_decline) }
         composeTestRule.onNodeWithText(CONTENT).assertDoesNotExist()
