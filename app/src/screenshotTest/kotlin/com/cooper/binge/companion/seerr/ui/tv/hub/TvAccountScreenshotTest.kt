@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.android.tools.screenshot.PreviewTest
 import com.binge.designsystem.tv.component.TvConfirmDialogContent
 import com.cooper.binge.companion.seerr.R
+import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.FIXED_NOW_MILLIS
@@ -198,6 +199,36 @@ class TvAccountScreenshotTest {
         )
     }
 
+    /** The menu with Sign out, the destructive row, focused: its pill is the destructive fill. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun SignOutFocused() {
+        Menu(detail(HubQuota(movie = null, tv = null)), initiallyFocusedRowKey = SIGN_OUT_KEY)
+    }
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun SignOutFocusedLargeText() {
+        Menu(detail(HubQuota(movie = null, tv = null)), initiallyFocusedRowKey = SIGN_OUT_KEY)
+    }
+
+    /** Sign out's confirm over the open menu, with Cancel focused: the question a destructive row asks first. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun SignOutConfirmOverMenu() {
+        Menu(detail(HubQuota(movie = null, tv = null)), initiallyConfirmingRowKey = SIGN_OUT_KEY)
+    }
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun SignOutConfirmOverMenuLargeText() {
+        Menu(detail(HubQuota(movie = null, tv = null)), initiallyConfirmingRowKey = SIGN_OUT_KEY)
+    }
+
     /** The bar over an empty Home, with the account menu drawn open from the avatar: [detail] is what the account's read has said. */
     @Composable
     private fun Menu(
@@ -205,6 +236,8 @@ class TvAccountScreenshotTest {
         canSignOut: Boolean = true,
         isAdmin: Boolean = true,
         demo: Boolean = false,
+        initiallyFocusedRowKey: Any? = null,
+        initiallyConfirmingRowKey: Any? = null,
     ) {
         val item = (detail as? UserDetailUiState.Ready)?.detail?.item ?: (detail as? UserDetailUiState.Seeded)?.item
         PreviewTabShell(
@@ -217,6 +250,8 @@ class TvAccountScreenshotTest {
                     onSignOut = if (canSignOut) ({}) else null,
                     demo = demo,
                     initiallyOpen = true,
+                    initiallyFocusedRowKey = initiallyFocusedRowKey,
+                    initiallyConfirmingRowKey = initiallyConfirmingRowKey,
                 ),
         ) {
             Box(modifier = Modifier.fillMaxSize())
