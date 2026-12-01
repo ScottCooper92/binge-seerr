@@ -14,9 +14,9 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.ui.consent.ConsentViewModel
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import com.cooper.binge.companion.seerr.util.string
-import com.cooper.homelab.core.uitv.consent.TvConsentScreen
 import com.cooper.homelab.core.telemetry.AnalyticsConsent
 import com.cooper.homelab.core.telemetry.TelemetryPrefs
+import com.cooper.homelab.core.uitv.consent.TvConsentScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
