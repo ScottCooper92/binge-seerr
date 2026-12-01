@@ -9,9 +9,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
@@ -72,7 +70,7 @@ class TvTitlePageFocusTest {
         setPage()
 
         composeTestRule.onNode(hasText("Request")).assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(view.request?.label), requests.map { it.label })
         assertEquals(listOf(false), requests.map { it.fourK })
@@ -92,17 +90,12 @@ class TvTitlePageFocusTest {
         view = previewTitleView(request = null)
         setPage()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionRight)
-        press(Key.DirectionRight)
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(TvTitleRef(TitleKind.Movie, PREVIEW_SIMILAR_ID)), opened)
-    }
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
     }
 }

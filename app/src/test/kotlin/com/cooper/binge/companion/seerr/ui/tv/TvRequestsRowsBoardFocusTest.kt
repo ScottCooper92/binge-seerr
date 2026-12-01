@@ -6,10 +6,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.isFocusable
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -273,14 +271,9 @@ class TvRequestsRowsBoardFocusTest {
 
     private fun seeAllTile() = composeTestRule.onNode(hasContentDescription(SEE_ALL) and isFocusable())
 
-    private fun pressDown() = press(Key.DirectionDown)
+    private fun pressDown() = composeTestRule.pressOnRoot(Key.DirectionDown)
 
-    private fun pressRight() = press(Key.DirectionRight)
+    private fun pressRight() = composeTestRule.pressOnRoot(Key.DirectionRight)
 
-    private fun pressOk() = press(Key.DirectionCenter)
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
+    private fun pressOk() = composeTestRule.pressOnRoot(Key.DirectionCenter)
 }
