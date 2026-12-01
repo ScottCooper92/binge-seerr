@@ -59,7 +59,7 @@ class TvHeroPausedTest {
     }
 
     // The clock is manual, so the write is applied and a frame drawn before time moves on.
-    private fun setPaused(value: Boolean) {
+    private fun holdHero(value: Boolean) {
         paused = value
         Snapshot.sendApplyNotifications()
         composeTestRule.mainClock.advanceTimeByFrame()
@@ -70,12 +70,12 @@ class TvHeroPausedTest {
     @Test
     fun aPausedHeroHoldsAcrossMoreThanOneIntervalAndAdvancesOnceResumed() {
         setHub()
-        setPaused(true)
+        holdHero(true)
         composeTestRule.mainClock.advanceTimeBy(HOLD_MILLIS)
         assertTrue("the first hero still shows", shows("Hero Movie"))
         assertFalse("the second has not come", shows(SECOND_HERO))
 
-        setPaused(false)
+        holdHero(false)
         composeTestRule.mainClock.advanceTimeBy(RESUME_MILLIS)
 
         assertTrue("the second hero comes once nothing is over the hub", shows(SECOND_HERO))
