@@ -26,6 +26,7 @@ import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.labelRes
 import com.cooper.binge.companion.seerr.ui.grid.ratingLabel
 import com.cooper.binge.companion.seerr.ui.grid.summary
+import com.cooper.binge.companion.seerr.ui.grid.voteLabel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -71,6 +72,8 @@ internal fun TvDiscoverGridPage(
         GridRangeWords(
             rating = { ratingLabel(it, locale) },
             date = { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(it) },
+            minutes = { resources.getString(DiscoverR.string.grid_filter_minutes, it) },
+            votes = { voteLabel(it, locale) },
         )
     val summaries = DiscoverFilterSection.entries.associateWith { it.summary(controls.filters, controls.vocabulary, today) }
     val results = state.toTvResults(actions.onLoadMore)
@@ -101,7 +104,7 @@ internal fun TvDiscoverGridPage(
             listKey = controls.filters to sort,
             onClearAll = actions.onClearAll,
             onToggle = { category, value ->
-                val (nextSort, nextFilters) = toggled(category, value, sort, controls.filters, kind)
+                val (nextSort, nextFilters) = toggled(category, value, sort, controls.filters, kind, controls.vocabulary.defaultRegion)
                 actions.onApply(nextSort, nextFilters)
             },
             onClearCategory = { category ->
@@ -109,7 +112,7 @@ internal fun TvDiscoverGridPage(
                 actions.onApply(nextSort, nextFilters)
             },
             onRetry = actions.onRetry,
-            ranges = gridRanges(controls.filters, today, words) { actions.onApply(sort, it) },
+            ranges = gridRanges(controls.filters, controls.vocabulary, today, words) { actions.onApply(sort, it) },
             loadingShell = state is DiscoverGridUiState.Loading && controls.vocabulary.genres.isEmpty() && controls.sort == null,
         )
     }

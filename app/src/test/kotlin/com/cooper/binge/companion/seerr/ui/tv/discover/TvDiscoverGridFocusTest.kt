@@ -30,13 +30,13 @@ import java.time.LocalDate
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
+private val TODAY: LocalDate = LocalDate.of(2026, 6, 1)
+
 /**
  * The grid page on its own under a real D-pad: it takes focus when it opens, OK on a title hands it up, a pick in the pane reaches the
  * view model as one change, and a failed grid offers a focusable retry. Back and the return of focus to the tile are the overlay host's,
  * which `TvOverlayHostFocusTest` runs through the real shell.
  */
-private val TODAY: LocalDate = LocalDate.of(2026, 6, 1)
-
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w960dp-h540dp-television-xhdpi")
 class TvDiscoverGridFocusTest {
@@ -163,6 +163,57 @@ class TvDiscoverGridFocusTest {
         composeTestRule.onNode(hasText(string(DiscoverR.string.grid_filter_rating_value, "7"))).assertIsDisplayed()
     }
 
+    @Test
+    fun aRuntimeIsPickedOnItsScaleInQuarterHours() {
+        setGrid()
+
+        openCategory(DiscoverR.string.grid_filter_runtime)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+
+        assertEquals("the first step is a quarter hour, set as the minimum", 15, applied.single().second.runtimeMin)
+    }
+
+    @Test
+    fun aVoteCountIsPickedOnItsScale() {
+        setGrid()
+
+        openCategory(DiscoverR.string.grid_filter_votes)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+
+        assertEquals("the first stop is ten votes, set as the minimum", 10, applied.single().second.voteCountMin)
+    }
+
+    @Test
+    fun aServiceIsUntickedAndItsCountRowClearsWhatTheUserAdded() {
+        val set = DiscoverFilters(providers = setOf(8), region = "GB")
+        grid = gridReady(controls = gridControls(set, added = set, vocabulary = fullGridVocabulary()))
+        setGrid()
+
+        openCategory(DiscoverR.string.grid_filter_where)
+        press(Key.DirectionCenter)
+        assertEquals("OK on the ticked service takes it off", emptySet<Int>(), applied.single().second.providers)
+
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        assertEquals("the count row's Clear drops the services", emptySet<Int>(), applied.last().second.providers)
+        assertNull(applied.last().second.region)
+    }
+
+    @Test
+    fun aContentRatingIsPickedOnItsScaleAndCarriesItsRegion() {
+        grid = gridReady(controls = gridControls(vocabulary = fullGridVocabulary()))
+        setGrid()
+
+        openCategory(DiscoverR.string.grid_filter_cert)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+
+        assertEquals("U", applied.single().second.certificationGte)
+        assertEquals("GB", applied.single().second.certificationCountry)
+    }
+
     /** Moves down the category list to the row named [label] and opens it. */
     private fun openCategory(label: Int) {
         val order =
@@ -171,6 +222,11 @@ class TvDiscoverGridFocusTest {
                 DiscoverR.string.grid_filter_genres,
                 DiscoverR.string.grid_filter_release,
                 DiscoverR.string.grid_filter_rating,
+                DiscoverR.string.grid_filter_runtime,
+                DiscoverR.string.grid_filter_votes,
+                DiscoverR.string.grid_filter_language,
+                DiscoverR.string.grid_filter_where,
+                DiscoverR.string.grid_filter_cert,
             )
         repeat(order.indexOf(label)) { press(Key.DirectionDown) }
         press(Key.DirectionCenter)

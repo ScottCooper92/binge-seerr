@@ -13,7 +13,8 @@ internal fun DiscoverFilters.addedCount(): Int = setGroups().size
 
 /**
  * The order and filters after one pick in [categoryKey]; a pick of what is already chosen in a single-choice category clears it. The
- * ranges are not here: the pane hands each pick of a scale straight to its range.
+ * ranges are not here: the pane hands each pick of a scale straight to its range. A service picked is read in [region], the server's
+ * own unless the filters carry one.
  */
 internal fun toggled(
     categoryKey: String,
@@ -21,13 +22,24 @@ internal fun toggled(
     sort: DiscoverSort,
     filters: DiscoverFilters,
     kind: TitleKind,
+    region: String? = null,
 ): Pair<DiscoverSort, DiscoverFilters> =
     when (categoryKey) {
         CATEGORY_SORT -> (DiscoverSort.forKind(kind).firstOrNull { it.value == valueKey } ?: sort) to filters
         CATEGORY_GENRE -> sort to filters.afterGenrePick(valueKey)
         CATEGORY_LANGUAGE -> sort to filters.copy(language = valueKey.takeUnless { it == filters.language })
+        CATEGORY_WHERE -> sort to filters.afterServicePick(valueKey, region)
         else -> sort to filters
     }
+
+private fun DiscoverFilters.afterServicePick(
+    valueKey: String,
+    region: String?,
+): DiscoverFilters {
+    val id = valueKey.toIntOrNull() ?: return this
+    val next = if (id in providers) providers - id else providers + id
+    return copy(providers = next, region = if (next.isEmpty()) null else this.region ?: region)
+}
 
 private fun DiscoverFilters.afterGenrePick(valueKey: String): DiscoverFilters {
     if (valueKey == TV_FILTER_KEY_MATCH_ALL) return copy(genresAny = !genresAny)
@@ -65,6 +77,10 @@ private fun DiscoverFilters.clearedExceptOpened(
                     releaseFrom = releaseFrom.takeIf { added.releaseFrom == null },
                     releaseTo = releaseTo.takeIf { added.releaseTo == null },
                 )
+            FilterGroup.Where ->
+                (providers - added.providers).let { kept ->
+                    cleared.copy(providers = kept, region = region.takeIf { kept.isNotEmpty() })
+                }
             else -> cleared
         }
     }

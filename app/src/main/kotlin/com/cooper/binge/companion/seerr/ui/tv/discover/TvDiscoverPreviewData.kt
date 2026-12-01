@@ -4,6 +4,7 @@ import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
+import com.cooper.binge.companion.seerr.discover.grid.FilterCapabilities
 import com.cooper.binge.companion.seerr.discover.grid.FilterOption
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubHero
@@ -104,10 +105,21 @@ internal fun gridVocabulary() =
         languages = listOf(FilterOption("en", "English"), FilterOption("es", "Spanish")),
     )
 
+/** What a server that takes every filter lists: the genres and languages, the services and content ratings of one region. */
+internal fun fullGridVocabulary() =
+    gridVocabulary().copy(
+        capabilities = FilterCapabilities(watch = true, certification = true, keywords = true, excludeKeywords = true, status = true),
+        defaultRegion = "GB",
+        providers =
+            mapOf("GB" to listOf(FilterOption("8", "Netflix"), FilterOption("9", "Prime Video"), FilterOption("337", "Disney Plus"))),
+        certifications = mapOf("GB" to listOf("U", "PG", "12A", "15", "18")),
+    )
+
 internal fun gridControls(
     filters: DiscoverFilters = DiscoverFilters(genres = setOf(18)),
     added: DiscoverFilters = DiscoverFilters(),
-) = GridControls(sort = DiscoverSort.PopularityDesc, chip = null, filters = filters, vocabulary = gridVocabulary(), added = added)
+    vocabulary: FilterVocabulary = gridVocabulary(),
+) = GridControls(sort = DiscoverSort.PopularityDesc, chip = null, filters = filters, vocabulary = vocabulary, added = added)
 
 internal fun gridReady(
     cards: Int = GRID_CARDS,

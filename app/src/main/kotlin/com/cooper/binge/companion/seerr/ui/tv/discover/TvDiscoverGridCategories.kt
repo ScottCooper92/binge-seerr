@@ -18,6 +18,10 @@ internal const val CATEGORY_GENRE = "genre"
 internal const val CATEGORY_LANGUAGE = "language"
 internal const val CATEGORY_RELEASE = "release"
 internal const val CATEGORY_RATING = "rating"
+internal const val CATEGORY_RUNTIME = "runtime"
+internal const val CATEGORY_VOTES = "votes"
+internal const val CATEGORY_WHERE = "wheretowatch"
+internal const val CATEGORY_CERTIFICATION = "certification"
 
 /** The one value a range category carries: what it is set to, in words, so the category list can show it. */
 private const val VALUE_SUMMARY = "summary"
@@ -55,8 +59,12 @@ internal fun gridCategories(
                 when (section) {
                     DiscoverFilterSection.Genres -> genreCategory(filters, vocabulary, labels)
                     DiscoverFilterSection.Language -> languageCategory(filters, vocabulary, labels)
+                    DiscoverFilterSection.WhereToWatch -> whereCategory(kind, sort != null, filters, vocabulary, labels)
                     DiscoverFilterSection.Release,
                     DiscoverFilterSection.Rating,
+                    DiscoverFilterSection.Runtime,
+                    DiscoverFilterSection.Votes,
+                    DiscoverFilterSection.Certification,
                     -> rangeCategory(section, kind, sort != null, filters, vocabulary, labels, summaries)
                     else -> null
                 }
@@ -106,6 +114,31 @@ private fun languageCategory(
         values =
             vocabulary.languages.map { TvFilterValue(it.id, it.name, chosenIf(it.id == filters.language)) } +
                 listOfNotNull(unlisted?.let { TvFilterValue(it, it, IncludeExcludeState.Include) }),
+    )
+}
+
+/**
+ * The streaming services of the region the filters carry, or the server's, with their logos. A service the grid opened with that the
+ * region's list has not loaded, or lacks, still shows, by its number, so it can be seen and cleared.
+ */
+private fun whereCategory(
+    kind: TitleKind,
+    refinable: Boolean,
+    filters: DiscoverFilters,
+    vocabulary: FilterVocabulary,
+    labels: GridCategoryLabels,
+): TvFilterCategory? {
+    val section = DiscoverFilterSection.WhereToWatch
+    if (!refinable || !(section.isOffered(vocabulary, kind) || filters.providers.isNotEmpty())) return null
+    val listed = vocabulary.providers[filters.region ?: vocabulary.defaultRegion].orEmpty()
+    val unlisted = filters.providers.filter { id -> listed.none { it.id.toIntOrNull() == id } }.sorted()
+    return TvFilterCategory(
+        key = CATEGORY_WHERE,
+        label = labels.section(section),
+        values =
+            listed.map { TvFilterValue(it.id, it.name, chosenIf(it.id.toIntOrNull() in filters.providers), logoUrl = it.imageUrl) } +
+                unlisted.map { TvFilterValue(it.toString(), it.toString(), IncludeExcludeState.Include) },
+        multiSelect = true,
     )
 }
 
