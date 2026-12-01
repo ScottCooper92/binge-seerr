@@ -1,6 +1,5 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
-import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
