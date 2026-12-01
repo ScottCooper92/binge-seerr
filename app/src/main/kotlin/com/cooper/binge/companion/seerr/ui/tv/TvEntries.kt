@@ -156,7 +156,7 @@ private fun TvTabPage(
             )
         TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = stack::open, onOpenGrid = stack::open)
         TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = stack::open, onOpenGrid = stack::open)
-        TvTab.Search -> TvSearchEntry(onOpenTitle = stack::open)
+        TvTab.Search -> TvSearchEntry(onOpen = stack::open)
     }
 }
 

@@ -4,13 +4,19 @@ import androidx.lifecycle.SavedStateHandle
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
+import com.cooper.binge.companion.seerr.ui.tv.discover.tvPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TvOverlayStackTest {
+    private companion object {
+        const val PERSON_ID = 42
+    }
+
     private val movie = TvTitleRef(TitleKind.Movie, 1)
     private val series = TvTitleRef(TitleKind.Series, 1)
     private val grid = DiscoverGridRoute(TitleKind.Movie, GridPreset.Genre(18), "Drama")
@@ -95,6 +101,53 @@ class TvOverlayStackTest {
         val restored = TvOverlayStack(survivingKill(handle))
 
         assertEquals(listOf<Any>(TvShellRoute), restored.backStack.toList())
+    }
+
+    @Test
+    fun aPersonOpensFromATitleAndATitleFromThePersonAndBackWalksDownThree() {
+        val stack = TvOverlayStack()
+
+        stack.open(movie)
+        stack.openPerson(PERSON_ID)
+        stack.openTitle(TitleKind.Series, 1)
+
+        assertEquals(listOf<Any>(TvShellRoute, movie, TvPersonRef(PERSON_ID), series), stack.backStack.toList())
+        stack.pop()
+        assertEquals(TvPersonRef(PERSON_ID), stack.backStack.last())
+        stack.pop()
+        assertEquals(movie, stack.backStack.last())
+        stack.pop()
+        assertFalse(stack.covered)
+    }
+
+    @Test
+    fun thePersonAlreadyOnTopOpensNothingAgain() {
+        val stack = TvOverlayStack()
+
+        stack.openPerson(PERSON_ID)
+        stack.openPerson(PERSON_ID)
+
+        assertEquals(2, stack.backStack.size)
+    }
+
+    @Test
+    fun aPersonIsSavedAndComesBackAfterTheProcessWasKilled() {
+        val handle = SavedStateHandle()
+        val stack = TvOverlayStack(handle)
+        stack.open(movie)
+        stack.openPerson(PERSON_ID)
+
+        val restored = TvOverlayStack(survivingKill(handle))
+
+        assertEquals(listOf<Any>(TvShellRoute, movie, TvPersonRef(PERSON_ID)), restored.backStack.toList())
+    }
+
+    @Test
+    fun aResultOpensThePageOfItsKind() {
+        assertEquals(TvTitleRef(TitleKind.Movie, 5), TitleKind.Movie.tvPage(5))
+        assertEquals(TvTitleRef(TitleKind.Series, 5), TitleKind.Series.tvPage(5))
+        assertEquals(TvPersonRef(5), TitleKind.Person.tvPage(5))
+        assertEquals(null, TitleKind.Collection.tvPage(5))
     }
 
     private fun survivingKill(handle: SavedStateHandle) = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })

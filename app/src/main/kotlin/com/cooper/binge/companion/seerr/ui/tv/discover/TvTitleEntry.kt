@@ -28,10 +28,11 @@ import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 internal fun TvTitleEntry(
     ref: TvTitleRef,
     onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenPerson: (TvPersonRef) -> Unit,
 ) {
     when (ref.kind) {
-        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, onOpenTitle)
-        else -> TvMovieEntry(ref.tmdbId, onOpenTitle)
+        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, onOpenTitle, onOpenPerson)
+        else -> TvMovieEntry(ref.tmdbId, onOpenTitle, onOpenPerson)
     }
 }
 
@@ -39,6 +40,7 @@ internal fun TvTitleEntry(
 private fun TvMovieEntry(
     tmdbId: Int,
     onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenPerson: (TvPersonRef) -> Unit,
 ) {
     val viewModel =
         hiltViewModel<TitlePageViewModel, TitlePageViewModel.Factory>(key = "tv-movie-$tmdbId", creationCallback = { it.create(tmdbId) })
@@ -50,7 +52,12 @@ private fun TvMovieEntry(
         is TitlePageUiState.Ready -> {
             TvTitlePage(
                 view = current.toTvView(),
-                actions = TvTitlePageActions(onRequest = { viewModel.requestFromSheet(it.fourK) }, onOpenTitle = onOpenTitle),
+                actions =
+                    TvTitlePageActions(
+                        onRequest = { viewModel.requestFromSheet(it.fourK) },
+                        onOpenTitle = onOpenTitle,
+                        onOpenPerson = onOpenPerson,
+                    ),
                 actionsFocus = actionsFocus,
             )
             if (current.requestSheetOpen) {
@@ -78,6 +85,7 @@ private fun TvMovieEntry(
 private fun TvSeriesEntry(
     tmdbId: Int,
     onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenPerson: (TvPersonRef) -> Unit,
 ) {
     val viewModel =
         hiltViewModel<SeriesPageViewModel, SeriesPageViewModel.Factory>(key = "tv-series-$tmdbId", creationCallback = { it.create(tmdbId) })
@@ -93,6 +101,7 @@ private fun TvSeriesEntry(
                     TvTitlePageActions(
                         onRequest = { viewModel.requestFromSheet(it.fourK) },
                         onOpenTitle = onOpenTitle,
+                        onOpenPerson = onOpenPerson,
                         onSelectSeason = viewModel::selectSeason,
                         onRetryEpisodes = viewModel::retryEpisodes,
                     ),
