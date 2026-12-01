@@ -5,9 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -47,12 +49,13 @@ class TvDiscoverGridFocusTest {
     private val applied = mutableListOf<Pair<DiscoverSort, DiscoverFilters>>()
     private var retries = 0
     private var grid: DiscoverGridUiState by mutableStateOf(gridReady())
+    private var kind = TitleKind.Movie
 
     private fun setGrid() {
         composeTestRule.setContent {
             BingeTvTheme {
                 TvDiscoverGridPage(
-                    kind = TitleKind.Movie,
+                    kind = kind,
                     state = grid,
                     defaultSort = DiscoverSort.PopularityDesc,
                     today = TODAY,
@@ -214,6 +217,50 @@ class TvDiscoverGridFocusTest {
         assertEquals("GB", applied.single().second.certificationCountry)
     }
 
+    @Test
+    fun aKeywordTheGridOpenedWithIsTakenOffAndBackLeavesTheCategory() {
+        val set = DiscoverFilters(keywords = setOf(7))
+        grid = gridReady(controls = gridControls(set, added = set, vocabulary = fullGridVocabulary()))
+        setGrid()
+
+        openCategory(DiscoverR.string.grid_filter_keywords)
+        composeTestRule.onNode(hasText("Heist")).assertIsDisplayed()
+        press(Key.DirectionCenter)
+        assertEquals("OK on the keyword takes it off", emptySet<Int>(), applied.single().second.keywords)
+
+        pressBack()
+        composeTestRule.onAllNodesWithText("Heist").assertCountEquals(0)
+    }
+
+    @Test
+    fun anExcludedKeywordIsClearedFromItsCountRow() {
+        val set = DiscoverFilters(excludeKeywords = setOf(9))
+        grid = gridReady(controls = gridControls(set, added = set, vocabulary = fullGridVocabulary()))
+        setGrid()
+
+        openCategory(DiscoverR.string.grid_filter_keywords_exclude)
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+
+        assertEquals(emptySet<Int>(), applied.single().second.excludeKeywords)
+    }
+
+    @Test
+    fun aStatusIsTickedOnAShowsGridAndItsCountRowClearsIt() {
+        kind = TitleKind.Series
+        val set = DiscoverFilters(status = setOf(3))
+        grid = gridReady(controls = gridControls(set, added = set, vocabulary = fullGridVocabulary()))
+        setGrid()
+
+        openCategory(DiscoverR.string.grid_filter_status)
+        press(Key.DirectionCenter)
+        assertEquals("the first status is ticked beside the one set", setOf(0, 3), applied.single().second.status)
+
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        assertEquals("the count row's Clear drops them", emptySet<Int>(), applied.last().second.status)
+    }
+
     /** Moves down the category list to the row named [label] and opens it. */
     private fun openCategory(label: Int) {
         val order =
@@ -227,8 +274,21 @@ class TvDiscoverGridFocusTest {
                 DiscoverR.string.grid_filter_language,
                 DiscoverR.string.grid_filter_where,
                 DiscoverR.string.grid_filter_cert,
+                DiscoverR.string.grid_filter_keywords,
+                DiscoverR.string.grid_filter_keywords_exclude,
+                DiscoverR.string.grid_filter_status,
             )
-        repeat(order.indexOf(label)) { press(Key.DirectionDown) }
+        // The pane has no keyword rows while none is chosen, so what follows them moves up.
+        val filters = grid.controls.filters
+        val shown =
+            order.filter {
+                when (it) {
+                    DiscoverR.string.grid_filter_keywords -> filters.keywords.isNotEmpty()
+                    DiscoverR.string.grid_filter_keywords_exclude -> filters.excludeKeywords.isNotEmpty()
+                    else -> true
+                }
+            }
+        repeat(shown.indexOf(label)) { press(Key.DirectionDown) }
         press(Key.DirectionCenter)
     }
 

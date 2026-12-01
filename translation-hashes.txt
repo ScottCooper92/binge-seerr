@@ -344,6 +344,12 @@ app:tv_issue_phone_body  6b601f93dd67
 app:tv_issue_reply_on_phone  41c67f791595
 app:tv_link_plex_body  87fe288ab29e
 app:tv_list_load_failed  718a36e76415
+app:tv_person_credits  30a8f17c6d5e
+app:tv_person_credits_failed  7fc526e282e5
+app:tv_person_loading  5b11e49e4b61
+app:tv_person_movies  dff924b69f96
+app:tv_person_no_credits  3eb640c2f54e
+app:tv_person_series  222906f88a30
 app:tv_see_all  d7a8c446069a
 app:tv_settings_agent_body  863d7d173a6b
 app:tv_settings_agent_setup_first  424a7f02b01f

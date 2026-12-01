@@ -25,6 +25,7 @@ import com.cooper.binge.companion.seerr.ui.grid.DiscoverFilterSection
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.labelRes
 import com.cooper.binge.companion.seerr.ui.grid.ratingLabel
+import com.cooper.binge.companion.seerr.ui.grid.statusLabel
 import com.cooper.binge.companion.seerr.ui.grid.summary
 import com.cooper.binge.companion.seerr.ui.grid.voteLabel
 import java.time.LocalDate
@@ -67,6 +68,7 @@ internal fun TvDiscoverGridPage(
             section = { resources.getString(it.title) },
             sortName = { resources.getString(it.labelRes()) },
             matchAll = stringResource(R.string.tv_grid_match_all),
+            statusName = { code -> statusLabel(code)?.let(resources::getString).orEmpty() },
         )
     val words =
         GridRangeWords(

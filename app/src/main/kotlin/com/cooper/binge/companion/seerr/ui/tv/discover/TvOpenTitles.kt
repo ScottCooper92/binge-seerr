@@ -17,6 +17,12 @@ internal data class TvTitleRef(
     val key: String get() = "${kind.name}:$tmdbId"
 }
 
+/** A person the television opens a page for, and the route of that page on the overlay stack: their portrait, biography and credits. */
+@Serializable
+internal data class TvPersonRef(
+    val personId: Int,
+) : NavKey
+
 /** A collection the television opens a page for, and the route of that page on the overlay stack: its poster, overview and films. */
 @Serializable
 internal data class TvCollectionRef(
@@ -24,15 +30,15 @@ internal data class TvCollectionRef(
 ) : NavKey
 
 /**
- * The page a result of this kind opens on the overlay stack: a film's or a show's, or a collection's. A person has none on television
- * yet, so it opens nothing. [id] is the TMDB id, which a collection has as well.
+ * The page a result of this kind opens on the overlay stack: a film's or a show's, a person's, or a collection's. [id] is the TMDB id,
+ * which a person and a collection have as well.
  */
-internal fun TitleKind.tvPage(id: Int): NavKey? =
+internal fun TitleKind.tvPage(id: Int): NavKey =
     when (this) {
         TitleKind.Movie, TitleKind.Series -> TvTitleRef(this, id)
+        TitleKind.Person -> TvPersonRef(id)
         TitleKind.Collection -> TvCollectionRef(id)
-        TitleKind.Person -> null
     }
 
-/** Whether a title page exists for [kind]: a collection has a page of its own ([TvCollectionRef]), and a person has none on television yet. */
+/** Whether a title page exists for [kind]: a person ([TvPersonRef]) and a collection ([TvCollectionRef]) have pages of their own. */
 internal fun TitleKind.hasTvTitlePage(): Boolean = this == TitleKind.Movie || this == TitleKind.Series

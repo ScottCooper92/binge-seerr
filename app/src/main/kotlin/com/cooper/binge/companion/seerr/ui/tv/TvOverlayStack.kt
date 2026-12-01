@@ -38,6 +38,8 @@ import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCollectionEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCollectionRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvDiscoverGridEntry
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonEntry
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.hasTvTitlePage
@@ -52,8 +54,9 @@ internal data object TvShellRoute : NavKey
 /**
  * The pages open over the tab shell, in a view model so they outlive the shell entry (Navigation 3 disposes the entry under an overlay)
  * and a configuration change, and in its [saved] state so they come back after the process was killed. The shell is the base route and
- * is never popped; a title page ([TvTitleRef]), a collection's page ([TvCollectionRef]) and a tile's grid ([DiscoverGridRoute]) are pushed
- * above it, a title opened from a grid or a collection above that page, and a collection from a title above the title.
+ * is never popped; a title page ([TvTitleRef]), a person's page ([TvPersonRef]), a collection's page ([TvCollectionRef]) and a tile's grid
+ * ([DiscoverGridRoute]) are pushed above it, a title opened from a grid, a person or a collection above that page, and a person or a
+ * collection from a title above the title.
  */
 internal class TvOverlayStack(
     private val saved: SavedStateHandle = SavedStateHandle(),
@@ -79,6 +82,8 @@ internal class TvOverlayStack(
         tmdbId: Int,
     ) = open(TvTitleRef(kind, tmdbId))
 
+    fun openPerson(personId: Int) = open(TvPersonRef(personId))
+
     fun openCollection(collectionId: Int) = open(TvCollectionRef(collectionId))
 
     /** Closes the top page; false with none open, where Back belongs to the shell. */
@@ -98,12 +103,14 @@ private const val FADE_MILLIS = 220
 private const val SAVED_PAGES = "pages"
 private const val TITLE_PREFIX = "title:"
 private const val GRID_PREFIX = "grid:"
+private const val PERSON_PREFIX = "person:"
 private const val COLLECTION_PREFIX = "collection:"
 
-/** A page as saved state keeps it: a title by its kind and id, a collection by its id, a grid by its route, which the app already serialises. */
+/** A page as saved state keeps it: a title by its kind and id, a person or a collection by its id, a grid by its route, which the app already serialises. */
 private fun encodePage(key: NavKey): String? =
     when (key) {
         is TvTitleRef -> TITLE_PREFIX + key.key
+        is TvPersonRef -> PERSON_PREFIX + key.personId
         is TvCollectionRef -> COLLECTION_PREFIX + key.collectionId
         is DiscoverGridRoute -> GRID_PREFIX + Json.encodeToString(serializer<DiscoverGridRoute>(), key)
         else -> null
@@ -115,17 +122,18 @@ private fun decodePage(saved: String): NavKey? =
             saved.removePrefix(TITLE_PREFIX).split(':').takeIf { it.size == 2 }?.let { (kind, id) ->
                 TitleKind.entries.firstOrNull { it.name == kind }?.let { TvTitleRef(it, id.toIntOrNull() ?: return null) }
             }
+        saved.startsWith(PERSON_PREFIX) -> saved.removePrefix(PERSON_PREFIX).toIntOrNull()?.let(::TvPersonRef)
         saved.startsWith(COLLECTION_PREFIX) -> saved.removePrefix(COLLECTION_PREFIX).toIntOrNull()?.let(::TvCollectionRef)
         saved.startsWith(GRID_PREFIX) -> Json.decodeFromString(serializer<DiscoverGridRoute>(), saved.removePrefix(GRID_PREFIX))
         else -> null
     }
 
 /**
- * The TV app's one navigation host: [shell] is the base entry, and the title, collection and grid pages are entries above it on [stack], each
- * opaque and over the whole screen, the bar included. One cross-fade serves a push, a pop and a predictive pop, since a D-pad has no
- * back drag. Each entry has its own view-model store, so a page's view models end with its place on the stack.
+ * The TV app's one navigation host: [shell] is the base entry, and the title, person, collection and grid pages are entries above it on
+ * [stack], each opaque and over the whole screen, the bar included. One cross-fade serves a push, a pop and a predictive pop, since a D-pad
+ * has no back drag. Each entry has its own view-model store, so a page's view models end with its place on the stack.
  *
- * [titleEntry], [collectionEntry] and [gridEntry] are what a page shows, so a test can stand in for the view models. [shell] is read through a lambda, not captured: Navigation 3 keeps an entry's content until the stack changes, and the bar's inputs
+ * [titleEntry], [personEntry], [collectionEntry] and [gridEntry] are what a page shows, so a test can stand in for the view models. [shell] is read through a lambda, not captured: Navigation 3 keeps an entry's content until the stack changes, and the bar's inputs
  * (the flag, the account, the tabs) change without it.
  */
 @Composable
@@ -133,7 +141,10 @@ internal fun TvOverlayHost(
     stack: TvOverlayStack,
     modifier: Modifier = Modifier,
     titleEntry: @Composable (TvTitleRef) -> Unit = { ref ->
-        TvTitleEntry(ref = ref, onOpenTitle = stack::open, onOpenCollection = stack::open)
+        TvTitleEntry(ref = ref, onOpenTitle = stack::open, onOpenPerson = stack::open, onOpenCollection = stack::open)
+    },
+    personEntry: @Composable (TvPersonRef, TvOverlayCloser) -> Unit = { ref, closer ->
+        TvPersonEntry(ref = ref, closer = closer, onOpenTitle = stack::open)
     },
     collectionEntry: @Composable (TvCollectionRef, TvOverlayCloser) -> Unit = { ref, closer ->
         TvCollectionEntry(ref = ref, closer = closer, onOpenTitle = stack::open)
@@ -162,6 +173,7 @@ internal fun TvOverlayHost(
                     CompositionLocalProvider(LocalViewModelStoreOwner provides shellOwner) { currentShell() }
                 }
                 entry<TvTitleRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { titleEntry(ref) } }
+                entry<TvPersonRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> personEntry(ref, closer) } }
                 entry<TvCollectionRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> collectionEntry(ref, closer) } }
                 entry<DiscoverGridRoute> { route -> TvOverlaySurface(onClose = { stack.pop() }) { gridEntry(route) } }
             },

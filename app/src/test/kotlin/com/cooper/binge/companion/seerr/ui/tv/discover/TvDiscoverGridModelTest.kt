@@ -19,7 +19,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private val Labels = GridCategoryLabels("Sort by", { it.name }, { it.value }, "Match all genres")
+private val Labels = GridCategoryLabels("Sort by", { it.name }, { it.value }, "Match all genres") { "status$it" }
 
 class TvDiscoverGridModelTest {
     private var loadMores = 0
@@ -111,9 +111,58 @@ class TvDiscoverGridModelTest {
                 CATEGORY_LANGUAGE,
                 CATEGORY_WHERE,
                 CATEGORY_CERTIFICATION,
+                CATEGORY_STATUS,
             ),
             categories.map { it.key },
         )
+    }
+
+    @Test
+    fun theStatusIsAShowsAloneAndKeywordsAreOfferedOnlyWhileChosen() {
+        val movie = gridCategories(TitleKind.Movie, DiscoverSort.PopularityDesc, DiscoverFilters(), fullGridVocabulary(), Labels)
+        val named =
+            gridCategories(
+                TitleKind.Movie,
+                DiscoverSort.PopularityDesc,
+                DiscoverFilters(keywords = setOf(9, 7), excludeKeywords = setOf(42), status = setOf(3)),
+                fullGridVocabulary(),
+                Labels,
+            )
+
+        assertFalse("a movie has no status", movie.any { it.key == CATEGORY_STATUS })
+        assertFalse("the pane cannot search for a keyword, so none chosen offers none", movie.any { it.key == CATEGORY_KEYWORDS })
+        assertEquals(listOf("7", "9"), named.category(CATEGORY_KEYWORDS).values.map { it.key })
+        assertEquals(listOf("Heist", "Dystopia"), named.category(CATEGORY_KEYWORDS).values.map { it.label })
+        val excluded = named.category(CATEGORY_EXCLUDED_KEYWORDS).values
+        assertEquals("a keyword the server has not named reads as its number", "42", excluded.single().label)
+        assertEquals("a status set is shown even where it would not be offered", listOf("3"), chosen(named, CATEGORY_STATUS))
+    }
+
+    @Test
+    fun aKeywordPickTakesItOffAndAStatusPickTogglesIt() {
+        val start = DiscoverFilters(keywords = setOf(7, 9), excludeKeywords = setOf(5), status = setOf(0))
+        val order = DiscoverSort.PopularityDesc
+
+        assertEquals(setOf(9), toggled(CATEGORY_KEYWORDS, "7", order, start, TitleKind.Series).second.keywords)
+        assertEquals(emptySet<Int>(), toggled(CATEGORY_EXCLUDED_KEYWORDS, "5", order, start, TitleKind.Series).second.excludeKeywords)
+        assertEquals(setOf(0, 3), toggled(CATEGORY_STATUS, "3", order, start, TitleKind.Series).second.status)
+        assertEquals(emptySet<Int>(), toggled(CATEGORY_STATUS, "0", order, start, TitleKind.Series).second.status)
+    }
+
+    @Test
+    fun clearOnTheKeywordsKeepsWhatTheGridOpenedWith() {
+        val filters = DiscoverFilters(keywords = setOf(7, 9), excludeKeywords = setOf(5), status = setOf(0))
+        val order = DiscoverSort.PopularityDesc
+
+        assertEquals(
+            order to filters.copy(keywords = setOf(7)),
+            clearedCategory(CATEGORY_KEYWORDS, order, filters, order, DiscoverFilters(keywords = setOf(9))),
+        )
+        assertEquals(
+            order to filters.copy(excludeKeywords = emptySet()),
+            clearedCategory(CATEGORY_EXCLUDED_KEYWORDS, order, filters, order, filters),
+        )
+        assertEquals(order to filters.copy(status = emptySet()), clearedCategory(CATEGORY_STATUS, order, filters, order, filters))
     }
 
     @Test

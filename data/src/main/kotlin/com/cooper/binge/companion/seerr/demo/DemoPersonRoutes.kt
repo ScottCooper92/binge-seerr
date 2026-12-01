@@ -32,23 +32,38 @@ private val DEMO_PEOPLE =
 /** `person/{id}` and its credits, hand-authored: the credits are titles the demo has, so a tap opens a real demo page. */
 internal fun DemoData.personRoutes(): List<DemoRoute> =
     listOf(
-        route("GET", "person", "{}") { _, (id) -> ok(demoPerson(id.toInt())) },
+        route("GET", "person", "{}") { _, (id) -> ok(demoPerson(id.toInt(), demoPortrait())) },
         route("GET", "person", "{}", "combined_credits") { _, _ -> ok(demoCredits()) },
     )
 
-private fun demoPerson(id: Int) =
-    SeerrPersonDetailsDto(
-        id = id,
-        name = DEMO_PEOPLE[id] ?: "Demo Person $id",
-        biography = "A made-up person, with nothing real behind them. They have appeared in a handful of the demo's titles.",
-        birthday = "1980-02-14",
-        placeOfBirth = "Demo City",
-        knownForDepartment = if (id in FIRST_CREW_ID until SEARCH_PERSON_FIRST) "Directing" else "Acting",
-        alsoKnownAs = listOf("The Demo"),
-        gender = if (id % 2 == 0) DEMO_GENDER_FEMALE else DEMO_GENDER_MALE,
-        popularity = DEMO_POPULARITY,
-        homepage = "https://demo.example.com/people/$id",
-    )
+/**
+ * A demo person's photo: a demo title's poster, so no real person's face is in the demo. The people the television page is shown with
+ * vary on purpose, so it can be seen with a portrait and a biography, with one, and with neither: [PORTRAIT_IDS] have a photo and
+ * [NO_BIOGRAPHY_IDS] have no biography.
+ */
+private fun demoPortrait(): String? = DEMO_TITLES.firstOrNull { it.poster.isNotBlank() }?.poster
+
+private val PORTRAIT_IDS = setOf(9001, 9003)
+private val NO_BIOGRAPHY_IDS = setOf(9003, 9101)
+
+private fun demoPerson(
+    id: Int,
+    portrait: String?,
+) = SeerrPersonDetailsDto(
+    id = id,
+    name = DEMO_PEOPLE[id] ?: "Demo Person $id",
+    biography =
+        "A made-up person, with nothing real behind them. They have appeared in a handful of the demo's titles."
+            .takeUnless { id in NO_BIOGRAPHY_IDS },
+    profilePath = portrait.takeIf { id in PORTRAIT_IDS },
+    birthday = "1980-02-14",
+    placeOfBirth = "Demo City",
+    knownForDepartment = if (id in FIRST_CREW_ID until SEARCH_PERSON_FIRST) "Directing" else "Acting",
+    alsoKnownAs = listOf("The Demo"),
+    gender = if (id % 2 == 0) DEMO_GENDER_FEMALE else DEMO_GENDER_MALE,
+    popularity = DEMO_POPULARITY,
+    homepage = "https://demo.example.com/people/$id",
+)
 
 /** Every demo person is in the same few titles: nothing real is behind any of them, and a tap opens a demo page either way. */
 private fun DemoData.demoCredits(): SeerrPersonCreditsDto {

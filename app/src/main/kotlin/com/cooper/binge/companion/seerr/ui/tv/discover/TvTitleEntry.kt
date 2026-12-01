@@ -28,11 +28,12 @@ import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 internal fun TvTitleEntry(
     ref: TvTitleRef,
     onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenPerson: (TvPersonRef) -> Unit,
     onOpenCollection: (TvCollectionRef) -> Unit,
 ) {
     when (ref.kind) {
-        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, onOpenTitle)
-        else -> TvMovieEntry(ref.tmdbId, onOpenTitle, onOpenCollection)
+        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, onOpenTitle, onOpenPerson)
+        else -> TvMovieEntry(ref.tmdbId, onOpenTitle, onOpenPerson, onOpenCollection)
     }
 }
 
@@ -40,6 +41,7 @@ internal fun TvTitleEntry(
 private fun TvMovieEntry(
     tmdbId: Int,
     onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenPerson: (TvPersonRef) -> Unit,
     onOpenCollection: (TvCollectionRef) -> Unit,
 ) {
     val viewModel =
@@ -56,6 +58,7 @@ private fun TvMovieEntry(
                     TvTitlePageActions(
                         onRequest = { viewModel.requestFromSheet(it.fourK) },
                         onOpenTitle = onOpenTitle,
+                        onOpenPerson = onOpenPerson,
                         onOpenCollection = onOpenCollection,
                     ),
                 actionsFocus = actionsFocus,
@@ -85,6 +88,7 @@ private fun TvMovieEntry(
 private fun TvSeriesEntry(
     tmdbId: Int,
     onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenPerson: (TvPersonRef) -> Unit,
 ) {
     val viewModel =
         hiltViewModel<SeriesPageViewModel, SeriesPageViewModel.Factory>(key = "tv-series-$tmdbId", creationCallback = { it.create(tmdbId) })
@@ -100,6 +104,7 @@ private fun TvSeriesEntry(
                     TvTitlePageActions(
                         onRequest = { viewModel.requestFromSheet(it.fourK) },
                         onOpenTitle = onOpenTitle,
+                        onOpenPerson = onOpenPerson,
                         onSelectSeason = viewModel::selectSeason,
                         onRetryEpisodes = viewModel::retryEpisodes,
                     ),

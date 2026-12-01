@@ -25,9 +25,12 @@ import java.time.LocalDate
  */
 class TvDiscoverGridScreenshotTest {
     @Composable
-    private fun Grid(state: DiscoverGridUiState) {
+    private fun Grid(
+        state: DiscoverGridUiState,
+        kind: TitleKind = TitleKind.Movie,
+    ) {
         TvDiscoverGridPage(
-            kind = TitleKind.Movie,
+            kind = kind,
             state = state,
             defaultSort = DiscoverSort.PopularityDesc,
             actions = TvDiscoverGridActions({ _, _ -> }, {}, {}, {}, {}),
@@ -46,16 +49,16 @@ class TvDiscoverGridScreenshotTest {
     @Composable
     fun ResultsWithNoFilters() = Grid(gridReady(controls = gridControls(DiscoverFilters(), vocabulary = fullGridVocabulary())))
 
-    /** Every filter the pane offers so far set, so each row shows what it is set to. */
+    /** Every filter the pane offers set, so each row shows what it is set to. */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun ResultsWithEveryFilterSet() = Grid(gridReady(controls = everyFilter()))
+    fun ResultsWithEveryFilterSet() = Grid(gridReady(controls = everyFilter()), TitleKind.Series)
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable
-    fun ResultsWithEveryFilterSetLargeText() = Grid(gridReady(controls = everyFilter()))
+    fun ResultsWithEveryFilterSetLargeText() = Grid(gridReady(controls = everyFilter()), TitleKind.Series)
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
@@ -166,7 +169,8 @@ private val TODAY: LocalDate = LocalDate.of(2026, 6, 1)
 
 /**
  * Every filter the pane offers, set: the genres joined by any, a release window, a rating, a runtime, a vote count, two services,
- * a content rating range and a language.
+ * a content rating range, a language, keywords to include and to leave out, and statuses. It is a show's grid, which is the one
+ * that offers a status.
  */
 private val EVERY_FILTER =
     DiscoverFilters(
@@ -185,6 +189,9 @@ private val EVERY_FILTER =
         certificationCountry = "GB",
         certificationGte = "PG",
         certificationLte = "15",
+        keywords = setOf(7, 9),
+        excludeKeywords = setOf(42),
+        status = setOf(0, 3),
     )
 
 private fun everyFilter() = gridControls(EVERY_FILTER, DiscoverFilters(), fullGridVocabulary())

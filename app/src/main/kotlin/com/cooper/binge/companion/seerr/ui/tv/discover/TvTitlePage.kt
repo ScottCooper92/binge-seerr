@@ -41,10 +41,11 @@ private const val SEASONS = "seasons"
 private const val MORE_LIKE_THIS = "more"
 private const val POSTER_ASPECT = 2f / 3f
 
-/** What the page asks of the screen around it: a request, another title's page, a collection's page, a season's episodes. */
+/** What the page asks of the screen around it: a request, another title's, a person's or a collection's page, a season's episodes. */
 internal class TvTitlePageActions(
     val onRequest: (TvRequestAction) -> Unit,
     val onOpenTitle: (TvTitleRef) -> Unit,
+    val onOpenPerson: (TvPersonRef) -> Unit = {},
     val onOpenCollection: (TvCollectionRef) -> Unit = {},
     val onSelectSeason: (Int) -> Unit = {},
     val onRetryEpisodes: () -> Unit = {},
@@ -78,7 +79,7 @@ internal fun TvTitlePage(
                 TvDetailTab(CAST, castLabel) {
                     TvDetailCast(
                         people = cast.map { TvCastCell(it.personId.toString(), it.name, it.role, it.photoUrl) },
-                        onCastClick = {},
+                        onCastClick = { index -> cast.getOrNull(index)?.let { actions.onOpenPerson(TvPersonRef(it.personId)) } },
                     )
                 }
             },
