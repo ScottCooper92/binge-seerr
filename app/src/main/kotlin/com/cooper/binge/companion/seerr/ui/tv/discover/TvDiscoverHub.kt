@@ -24,6 +24,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
+import com.cooper.binge.companion.seerr.discover.sliders.seeAll
 import com.cooper.binge.companion.seerr.discover.sliders.titleKind
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
@@ -42,7 +43,8 @@ private const val SLIDER_KEY = "slider-"
  * on its own. It is the design system's expanding-rows hub over the phone hub's state, and the hero is the shell's arrival target.
  *
  * A tile row (genres, studios, networks) is a row of the same kind, its tiles drawn as the design system's cards, and a tile opens its
- * filtered grid through [onOpenTile]. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
+ * filtered grid through [onOpenTile]. A poster row whose list has a grid ends in the design system's See all card, which opens that grid through
+ * [onSeeAll]. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
  * [onOpenTitle] opens a card's title page.
  */
 @Composable
@@ -53,6 +55,7 @@ internal fun TvDiscoverHub(
     onOpenTitle: (HubCard) -> Unit,
     modifier: Modifier = Modifier,
     onOpenTile: (HubRow, HubTile) -> Unit = { _, _ -> },
+    onSeeAll: (HubRow, String) -> Unit = { _, _ -> },
     loadExtras: LoadHubExtras = NoHubExtras,
     initialFocusedKey: String? = null,
 ) {
@@ -69,7 +72,7 @@ internal fun TvDiscoverHub(
                 )
             else -> {
                 val ready = state as? DiscoverHubUiState.Ready
-                val rows = tvHubRows(tab, ready)
+                val rows = tvHubRows(tab, ready, onSeeAll)
                 TvExpandingRowsHub(
                     rows = rows,
                     item = TvHubTitle::toHubItem,
@@ -100,6 +103,7 @@ internal fun TvDiscoverHub(
 private fun tvHubRows(
     tab: HubTab,
     ready: DiscoverHubUiState.Ready?,
+    onSeeAll: (HubRow, String) -> Unit,
 ): List<TvHubRow<TvHubTitle>> {
     if (ready == null) return emptyList()
     val loaded =
@@ -109,7 +113,10 @@ private fun tvHubRows(
                     is HubRowUi.Cards -> row.cards.map { TvHubTitle.Card(it) }
                     is HubRowUi.Tiles -> row.tiles.map { TvHubTitle.Tile(row.row, it) }
                 }
-            TvHubRow(key = SLIDER_KEY + row.row.sliderId, title = row.row.title(tab), items = items)
+            val title = row.row.title(tab)
+            // A poster row that has a grid ends in See all; a tile row's tiles are its grids, and the server's own lists have none.
+            val seeAll = (row as? HubRowUi.Cards)?.takeIf { row.row.seeAll() != null }?.let { { onSeeAll(row.row, title) } }
+            TvHubRow(key = SLIDER_KEY + row.row.sliderId, title = title, items = items, onSeeAll = seeAll)
         }
     val pending = List(ready.pending) { TvHubRow<TvHubTitle>(key = PENDING_KEY + it, title = "", items = emptyList(), isLoading = true) }
     return loaded + pending

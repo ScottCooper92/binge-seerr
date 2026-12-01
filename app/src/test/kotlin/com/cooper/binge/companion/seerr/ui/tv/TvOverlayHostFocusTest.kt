@@ -22,8 +22,10 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
+import com.cooper.binge.companion.seerr.discover.sliders.seeAll
 import com.cooper.binge.companion.seerr.discover.sliders.tileGrid
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
+import com.cooper.binge.companion.seerr.ui.tv.discover.CARDS_IN_A_ROW
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvDiscoverGridActions
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvDiscoverGridPage
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvDiscoverHub
@@ -95,6 +97,7 @@ class TvOverlayHostFocusTest {
                             onOpenTile = { row, tile ->
                                 row.tileGrid(tile)?.let { owned.open(DiscoverGridRoute(it.kind, it.preset, tile.name)) }
                             },
+                            onSeeAll = { row, title -> row.seeAll()?.let { owned.open(DiscoverGridRoute(it.kind, it.preset, title)) } },
                         )
                     }
                 }
@@ -147,6 +150,23 @@ class TvOverlayHostFocusTest {
         assertEquals("Back closes the grid", TvShellRoute, top())
         composeTestRule.press(Key.DirectionCenter)
         assertEquals("OK lands on the tile again, which opens the same grid", opened, top())
+    }
+
+    @Test
+    fun seeAllOpensTheRowsGridAndBackReturnsToTheSameCard() {
+        setHost()
+
+        composeTestRule.press(Key.DirectionDown)
+        repeat(CARDS_IN_A_ROW) { composeTestRule.press(Key.DirectionRight) }
+        composeTestRule.press(Key.DirectionCenter)
+        val opened = top()
+        assertTrue("OK on See all opens the row's grid", opened is DiscoverGridRoute)
+
+        composeTestRule.press(Key.Back)
+        composeTestRule.settleShellHandOff()
+        assertEquals("Back closes the grid", TvShellRoute, top())
+        composeTestRule.press(Key.DirectionCenter)
+        assertEquals("OK lands on See all again, which opens the same grid", opened, top())
     }
 
     @Test
