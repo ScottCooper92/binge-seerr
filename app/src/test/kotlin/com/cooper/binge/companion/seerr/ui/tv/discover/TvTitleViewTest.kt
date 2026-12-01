@@ -1,0 +1,150 @@
+package com.cooper.binge.companion.seerr.ui.tv.discover
+
+import androidx.test.core.app.ApplicationProvider
+import com.binge.designsystem.tv.component.TvInfoGroup
+import com.cooper.binge.companion.seerr.discover.TitleAvailability
+import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.title.TitleExtras
+import com.cooper.binge.companion.seerr.discover.title.TitleRatings
+import com.cooper.binge.companion.seerr.discover.title.VersionState
+import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
+import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
+import com.cooper.binge.companion.seerr.ui.discover.title.movieFixture
+import com.cooper.binge.companion.seerr.ui.discover.title.seriesFixture
+import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
+
+private const val CRITICS = 91
+private const val AUDIENCE = 84
+private const val IMDB = 8.1
+private const val RELATED_MOVIE_ID = 2
+private const val RELATED_PERSON_ID = 3
+
+private fun related(
+    kind: TitleKind,
+    id: Int,
+) = TitleResult(kind, id, "Related $id", "2003", null, null, null, null, TitleAvailability.None, null)
+
+private fun extras(
+    ratings: TitleRatings? = null,
+    recommendations: List<TitleResult> = emptyList(),
+) = TitleExtras(ratings, recommendations, emptyList())
+
+/**
+ * The TV title page's view of a film and a show: the request's label and whether it asks about 4K, the state that stands in for it
+ * where there is nothing to ask, the Details rows and More like this.
+ */
+@RunWith(RobolectricTestRunner::class)
+class TvTitleViewTest {
+    @get:Rule
+    val rule = createSeerrComposeRule()
+
+    private fun string(id: Int): String = ApplicationProvider.getApplicationContext<android.app.Application>().getString(id)
+
+    /** Every state, composed once in one setContent: a test rule takes content only once. */
+    private fun movieViews(vararg states: TitlePageUiState.Ready): List<TvTitleView> {
+        var views = emptyList<TvTitleView>()
+        rule.setContent { views = states.map { it.toTvView() } }
+        rule.waitForIdle()
+        return views
+    }
+
+    private fun seriesViews(vararg states: SeriesPageUiState.Ready): List<TvTitleView> {
+        var views = emptyList<TvTitleView>()
+        rule.setContent { views = states.map { it.toTvView() } }
+        rule.waitForIdle()
+        return views
+    }
+
+    private fun movieView(state: TitlePageUiState.Ready) = movieViews(state).single()
+
+    private fun ratingRow(view: TvTitleView) = view.info.firstOrNull { it.label == string(DiscoverR.string.title_page_stat_rating) }
+
+    private fun scoreCount(row: TvInfoGroup) = row.value.split(string(DiscoverR.string.series_season_separator)).size
+
+    @Test
+    fun aFilmThatMayBeRequestedAsksForTheStandardVersion() {
+        val view = movieView(TitlePageUiState.Ready(movieFixture()))
+        assertEquals(string(DiscoverR.string.request_sheet_submit), view.request?.label)
+        assertFalse(view.request!!.fourK)
+        assertNull(view.status)
+    }
+
+    @Test
+    fun aFilmOnlyOpenInFourKAsksForFourK() {
+        val standard = VersionState(TitleAvailability.Available, mayRequest = false)
+        val fourK = VersionState(TitleAvailability.None, mayRequest = true)
+        val view = movieView(TitlePageUiState.Ready(movieFixture(standard = standard, fourK = fourK)))
+        assertEquals(string(DiscoverR.string.request_sheet_submit_4k), view.request?.label)
+        assertTrue(view.request!!.fourK)
+    }
+
+    @Test
+    fun anAccountThatMayNotRequestGetsAStateThatSaysSo() {
+        val view = movieView(TitlePageUiState.Ready(movieFixture().copy(canRequest = false)))
+        assertNull(view.request)
+        assertEquals(string(DiscoverR.string.title_page_cannot_request), view.status?.label)
+    }
+
+    @Test
+    fun aTitleWithNothingLeftToRequestKeepsTheRequestStateWordsForAnAccountThatMay() {
+        val none = VersionState(TitleAvailability.None, mayRequest = false)
+        val view = movieView(TitlePageUiState.Ready(movieFixture(standard = none)))
+        assertNull(view.request)
+        assertEquals(string(DiscoverR.string.title_page_request), view.status?.label)
+    }
+
+    @Test
+    fun aShowAsksTheSameWayAndSaysSoWhenTheAccountMayNot() {
+        val (asks, barred) =
+            seriesViews(SeriesPageUiState.Ready(seriesFixture()), SeriesPageUiState.Ready(seriesFixture().copy(canRequest = false)))
+        assertEquals(string(DiscoverR.string.request_sheet_submit), asks.request?.label)
+        assertNull(barred.request)
+        assertEquals(string(DiscoverR.string.title_page_cannot_request), barred.status?.label)
+    }
+
+    @Test
+    fun theRatingRowListsEveryScoreTheServerGaveAndNoneItDidNot() {
+        val (all, some, none, absent) =
+            movieViews(
+                TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(CRITICS, AUDIENCE, IMDB))),
+                TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(null, AUDIENCE, null))),
+                TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(null, null, null))),
+                TitlePageUiState.Ready(movieFixture(), extras(ratings = null)),
+            )
+        assertEquals(3, scoreCount(ratingRow(all)!!))
+        assertEquals(1, scoreCount(ratingRow(some)!!))
+        assertNull(ratingRow(none))
+        assertNull(ratingRow(absent))
+    }
+
+    @Test
+    fun theRatingRowComesAfterTheServersFactsOnAShowToo() {
+        val view = seriesViews(SeriesPageUiState.Ready(seriesFixture(), extras(TitleRatings(CRITICS, null, IMDB)))).single()
+        assertEquals(string(DiscoverR.string.title_page_stat_rating), view.info.last().label)
+        assertEquals(2, scoreCount(view.info.last()))
+    }
+
+    @Test
+    fun theDetailsTabHasNoBlankRows() {
+        val view = movieView(TitlePageUiState.Ready(movieFixture()))
+        assertTrue(view.info.isNotEmpty())
+        assertTrue(view.info.none { it.value.isBlank() })
+    }
+
+    @Test
+    fun moreLikeThisLeavesOutAKindWithNoTvPage() {
+        val recommendations = listOf(related(TitleKind.Movie, RELATED_MOVIE_ID), related(TitleKind.Person, RELATED_PERSON_ID))
+        val view = movieView(TitlePageUiState.Ready(movieFixture(), extras(recommendations = recommendations)))
+        assertEquals(listOf(RELATED_MOVIE_ID), view.similar.map { it.tmdbId })
+    }
+}

@@ -22,10 +22,10 @@ import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.tv.component.TvConfirmDialog
 import com.binge.designsystem.tv.component.TvOptionRow
 import com.binge.designsystem.tv.component.TvSaveStatus
-import com.binge.designsystem.tv.component.TvSideSheet
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
+import com.binge.designsystem.tv.component.TvSideSheetStack
 import com.binge.designsystem.tv.component.TvSideSheetStepFocus
 import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.binge.designsystem.tv.focus.TvOverlayCloser
@@ -105,7 +105,8 @@ internal fun TvRequestDetailSheet(
     // The two confirms are a question and nothing else, so each is a dialog; the rest carry a list, a form or a code, so
     // they are pages of a sheet.
     if (host.step.isPage) {
-        TvSideSheet(onDismissRequest = closer::close, closer = closer) { entryFocus ->
+        TvSideSheetStack(root = host.step.name, onDismissRequest = closer::close, closer = closer) {
+            val entryFocus = remember { FocusRequester() }
             TvRequestDetailPage(host.step, page, entryFocus, onEditClosed = closer::close)
         }
     } else {
