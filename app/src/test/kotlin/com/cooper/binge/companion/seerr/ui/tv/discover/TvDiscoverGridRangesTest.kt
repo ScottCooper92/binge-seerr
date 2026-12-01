@@ -2,9 +2,9 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.ui.grid.FilterVocabulary
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalDate
 
 private val Today = LocalDate.of(2026, 6, 1)
 private val Words = GridRangeWords(rating = { "r$it" }, date = { "d$it" }, minutes = { "${it}m" }, votes = { "${it}v" })
