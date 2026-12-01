@@ -258,6 +258,7 @@ class TvMoviesTabFocusTest {
     @Test
     fun aRowWhoseNextPageFailedEndsInATryAgainCardThatRetriesAndThenCarriesOn() {
         val search = HubRow.Search(9, "Alien", HubTab.Movies, "alien")
+
         fun failedRow(
             count: Int,
             failed: Boolean,
