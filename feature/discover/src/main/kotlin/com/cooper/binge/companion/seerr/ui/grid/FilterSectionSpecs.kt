@@ -317,7 +317,7 @@ fun certificationCountry(
 private const val VOTES_PER_THOUSAND = 1_000
 
 /** A vote count as a stop reads: "10k" for whole thousands in English, anything else through the design system's formatter. */
-private fun voteLabel(
+fun voteLabel(
     votes: Int,
     locale: Locale,
 ): String =

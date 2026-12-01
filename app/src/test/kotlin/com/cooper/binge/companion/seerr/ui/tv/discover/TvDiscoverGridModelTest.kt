@@ -7,7 +7,9 @@ import com.binge.designsystem.tv.template.TvGridResults
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
+import com.cooper.binge.companion.seerr.discover.grid.FilterOption
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.grid.DiscoverFilterSection
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.FilterVocabulary
 import com.cooper.binge.companion.seerr.ui.grid.GridEmptyReason
@@ -87,6 +89,71 @@ class TvDiscoverGridModelTest {
         categories: List<TvFilterCategory>,
         key: String,
     ) = categories.first { it.key == key }.values.filter { it.state == IncludeExcludeState.Include }.map { it.key }
+
+    @Test
+    fun aServerThatTakesEveryFilterOffersEachInTheSheetsOrder() {
+        val categories = gridCategories(TitleKind.Series, DiscoverSort.PopularityDesc, DiscoverFilters(), fullGridVocabulary(), Labels)
+
+        assertEquals(
+            listOf(
+                CATEGORY_SORT,
+                CATEGORY_GENRE,
+                CATEGORY_RELEASE,
+                CATEGORY_RATING,
+                CATEGORY_RUNTIME,
+                CATEGORY_VOTES,
+                CATEGORY_LANGUAGE,
+                CATEGORY_WHERE,
+                CATEGORY_CERTIFICATION,
+            ),
+            categories.map { it.key },
+        )
+    }
+
+    @Test
+    fun theCategoryKeysAreTheSectionsOwn() {
+        assertEquals(CATEGORY_RUNTIME, DiscoverFilterSection.Runtime.categoryKey())
+        assertEquals(CATEGORY_VOTES, DiscoverFilterSection.Votes.categoryKey())
+        assertEquals(CATEGORY_WHERE, DiscoverFilterSection.WhereToWatch.categoryKey())
+        assertEquals(CATEGORY_CERTIFICATION, DiscoverFilterSection.Certification.categoryKey())
+    }
+
+    @Test
+    fun theServicesAreTheRegionsWithTheirLogosAndOneNotListedStillShows() {
+        val filters = DiscoverFilters(providers = setOf(8, 999), region = "GB")
+        val vocabulary =
+            fullGridVocabulary().let { it.copy(providers = mapOf("GB" to listOf(FilterOption("8", "Netflix", "logo.png")))) }
+
+        val where = gridCategories(TitleKind.Movie, DiscoverSort.PopularityDesc, filters, vocabulary, Labels).first { it.key == CATEGORY_WHERE }
+
+        assertEquals(listOf("8", "999"), where.values.map { it.key })
+        assertEquals("logo.png", where.values.first().logoUrl)
+        assertEquals(listOf("8", "999"), chosen(listOf(where), CATEGORY_WHERE))
+        assertTrue(where.multiSelect)
+    }
+
+    @Test
+    fun aServicePickToggledItAndCarriesTheServersRegion() {
+        val start = DiscoverFilters()
+
+        val added = toggled(CATEGORY_WHERE, "8", DiscoverSort.PopularityDesc, start, TitleKind.Movie, "GB").second
+        val removed = toggled(CATEGORY_WHERE, "8", DiscoverSort.PopularityDesc, added, TitleKind.Movie, "GB").second
+
+        assertEquals(DiscoverFilters(providers = setOf(8), region = "GB"), added)
+        assertEquals("with no service left the region means nothing", DiscoverFilters(), removed)
+    }
+
+    @Test
+    fun clearOnTheServicesKeepsWhatTheGridOpenedWith() {
+        val filters = DiscoverFilters(providers = setOf(8, 9), region = "GB")
+        val order = DiscoverSort.PopularityDesc
+
+        assertEquals(
+            order to DiscoverFilters(providers = setOf(8), region = "GB"),
+            clearedCategory(CATEGORY_WHERE, order, filters, order, DiscoverFilters(providers = setOf(9), region = "GB")),
+        )
+        assertEquals(order to DiscoverFilters(), clearedCategory(CATEGORY_WHERE, order, filters, order, filters))
+    }
 
     @Test
     fun theGenresCarryTheMatchAllSwitchThatIsOnUntilAnyIsChosen() {

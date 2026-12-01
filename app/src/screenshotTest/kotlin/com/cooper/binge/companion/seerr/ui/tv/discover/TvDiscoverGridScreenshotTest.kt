@@ -44,23 +44,23 @@ class TvDiscoverGridScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun ResultsWithNoFilters() = Grid(gridReady(controls = gridControls(DiscoverFilters())))
+    fun ResultsWithNoFilters() = Grid(gridReady(controls = gridControls(DiscoverFilters(), vocabulary = fullGridVocabulary())))
 
     /** Every filter the pane offers so far set, so each row shows what it is set to. */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun ResultsWithEveryFilterSet() = Grid(gridReady(controls = gridControls(EVERY_FILTER, DiscoverFilters())))
+    fun ResultsWithEveryFilterSet() = Grid(gridReady(controls = everyFilter()))
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable
-    fun ResultsWithEveryFilterSetLargeText() = Grid(gridReady(controls = gridControls(EVERY_FILTER, DiscoverFilters())))
+    fun ResultsWithEveryFilterSetLargeText() = Grid(gridReady(controls = everyFilter()))
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable
-    fun ResultsWithNoFiltersLargeText() = Grid(gridReady(controls = gridControls(DiscoverFilters())))
+    fun ResultsWithNoFiltersLargeText() = Grid(gridReady(controls = gridControls(DiscoverFilters(), vocabulary = fullGridVocabulary())))
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
@@ -164,7 +164,10 @@ class TvDiscoverGridScreenshotTest {
 /** The day the frames read a release window against, so a preset's words and a date do not move with the clock. */
 private val TODAY: LocalDate = LocalDate.of(2026, 6, 1)
 
-/** Every filter the pane offers, set: the genres joined by any, a release window, a rating range and a language. */
+/**
+ * Every filter the pane offers, set: the genres joined by any, a release window, a rating, a runtime, a vote count, two services,
+ * a content rating range and a language.
+ */
 private val EVERY_FILTER =
     DiscoverFilters(
         genres = setOf(18, 28),
@@ -174,4 +177,14 @@ private val EVERY_FILTER =
         ratingMin = 7.0,
         ratingMax = 9.0,
         language = "es",
+        runtimeMin = 90,
+        runtimeMax = 150,
+        voteCountMin = 1_000,
+        providers = setOf(8, 337),
+        region = "GB",
+        certificationCountry = "GB",
+        certificationGte = "PG",
+        certificationLte = "15",
     )
+
+private fun everyFilter() = gridControls(EVERY_FILTER, DiscoverFilters(), fullGridVocabulary())

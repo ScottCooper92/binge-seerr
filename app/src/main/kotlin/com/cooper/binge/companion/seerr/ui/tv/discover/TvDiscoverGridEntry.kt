@@ -32,6 +32,9 @@ internal fun TvDiscoverGridEntry(
         )
     val state by model.uiState.collectAsStateWithLifecycle()
     val currentOpen by rememberUpdatedState(onOpenTitle)
+    // The pane lists the services of one region, so they are asked for once the region is known, as the phone's page asks on opening.
+    val region = state.controls.filters.region ?: state.controls.vocabulary.defaultRegion
+    LaunchedEffect(model, region) { region?.let(model::onProvidersNeeded) }
     LaunchedEffect(model) {
         model.events.collect { event ->
             when (event) {

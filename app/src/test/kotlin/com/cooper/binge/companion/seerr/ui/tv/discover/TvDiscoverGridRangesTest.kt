@@ -1,17 +1,21 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
+import com.cooper.binge.companion.seerr.ui.grid.FilterVocabulary
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 private val Today = LocalDate.of(2026, 6, 1)
-private val Words = GridRangeWords(rating = { "r$it" }, date = { "d$it" })
+private val Words = GridRangeWords(rating = { "r$it" }, date = { "d$it" }, minutes = { "${it}m" }, votes = { "${it}v" })
 
 class TvDiscoverGridRangesTest {
     private val changes = mutableListOf<DiscoverFilters>()
 
-    private fun ranges(filters: DiscoverFilters = DiscoverFilters()) = gridRanges(filters, Today, Words) { changes += it }
+    private fun ranges(
+        filters: DiscoverFilters = DiscoverFilters(),
+        vocabulary: FilterVocabulary = fullGridVocabulary(),
+    ) = gridRanges(filters, vocabulary, Today, Words) { changes += it }
 
     @Test
     fun theReleaseScaleIsYearsNewestFirstAndAYearIsItsWholeSpan() {
@@ -53,5 +57,49 @@ class TvDiscoverGridRangesTest {
         assertEquals(8.3f, spec.rank!!("8.3"), 0f)
         spec.onChange("7.5" to null)
         assertEquals(DiscoverFilters(ratingMin = 7.5, ratingMax = null), changes.single())
+    }
+
+    @Test
+    fun theRuntimeScaleIsQuarterHoursAndTheLastStopOfThePhonesSliderIsAny() {
+        val spec = ranges(DiscoverFilters(runtimeMin = 90, runtimeMax = 100)).getValue(CATEGORY_RUNTIME)
+
+        assertEquals(listOf("15", "30"), spec.steps.take(2).map { it.key })
+        assertEquals("225", spec.steps.last().key)
+        assertEquals("90", spec.from)
+        assertEquals("100m", spec.offScaleLabel("100"))
+        spec.onChange("60" to null)
+        assertEquals(DiscoverFilters(runtimeMin = 60), changes.single())
+    }
+
+    @Test
+    fun theVoteScaleIsTheSlidersNamedStopsBetweenItsEnds() {
+        val spec = ranges(DiscoverFilters(voteCountMin = 300)).getValue(CATEGORY_VOTES)
+
+        assertEquals(listOf("10", "100", "1000", "10000"), spec.steps.map { it.key })
+        assertEquals("300v", spec.offScaleLabel("300"))
+        spec.onChange("1000" to "10000")
+        assertEquals(DiscoverFilters(voteCountMin = 1000, voteCountMax = 10000), changes.single())
+    }
+
+    @Test
+    fun theContentRatingScaleIsTheRegionsRatingsInTheServersOrder() {
+        val spec = ranges(DiscoverFilters(certificationGte = "PG", certificationLte = "15")).getValue(CATEGORY_CERTIFICATION)
+
+        assertEquals(listOf("U", "PG", "12A", "15", "18"), spec.steps.map { it.key })
+        assertEquals("PG", spec.from)
+        assertEquals("15", spec.to)
+        spec.onChange("12A" to null)
+        assertEquals(
+            "the region the ratings were read in goes with them",
+            DiscoverFilters(certificationCountry = "GB", certificationGte = "12A"),
+            changes.single(),
+        )
+        spec.onChange(null to null)
+        assertEquals(DiscoverFilters(), changes.last())
+    }
+
+    @Test
+    fun noContentRatingScaleWhileTheServerListsNone() {
+        assertEquals(false, ranges(vocabulary = FilterVocabulary()).containsKey(CATEGORY_CERTIFICATION))
     }
 }
