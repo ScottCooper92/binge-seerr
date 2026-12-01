@@ -16,6 +16,7 @@ import com.binge.designsystem.tv.focus.TvOverlayArrivalFocusEffect
 import com.binge.designsystem.tv.template.TvFilterGridCopy
 import com.binge.designsystem.tv.template.TvFilterGridPage
 import com.binge.designsystem.tv.template.TvFilterPaneCopy
+import com.binge.designsystem.tv.template.TvFilterSeed
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
@@ -49,7 +50,8 @@ internal class TvDiscoverGridActions(
  * The "see all" grid on television: the design system's filter page, the pane of the order and every filter the phone's sheet offers
  * beside the server's filterable poster grid. Every pick applies at once and the grid starts again from its first page. The page claims first focus
  * for itself when it opens, since the overlay host does not move focus into a page. It draws no background: the host's surface is
- * opaque. [defaultSort] is what Clear returns the order to, and [today] is the day a release window is read against.
+ * opaque. [defaultSort] is what Clear returns the order to, and [today] is the day a release window is read against. [seed] is for a frame,
+ * which draws the pane scrolled or a control focused; production leaves it empty.
  */
 @Composable
 internal fun TvDiscoverGridPage(
@@ -59,6 +61,7 @@ internal fun TvDiscoverGridPage(
     actions: TvDiscoverGridActions,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
+    seed: TvFilterSeed = TvFilterSeed(),
 ) {
     val controls = state.controls
     val sort = controls.sort ?: defaultSort
@@ -106,6 +109,7 @@ internal fun TvDiscoverGridPage(
             results = results,
             cell = { _, card -> card.toCell(actions.onOpenTitle) },
             listKey = controls.filters to sort,
+            seed = seed,
             onClearAll = actions.onClearAll,
             onToggle = { category, value ->
                 val (nextSort, nextFilters) = toggled(category, value, sort, controls.filters, kind, controls.vocabulary.defaultRegion)

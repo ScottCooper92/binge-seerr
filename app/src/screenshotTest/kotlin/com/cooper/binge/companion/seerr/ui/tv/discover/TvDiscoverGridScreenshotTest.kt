@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
+import com.binge.designsystem.tv.template.TvFilterSeed
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
@@ -28,6 +29,7 @@ class TvDiscoverGridScreenshotTest {
     private fun Grid(
         state: DiscoverGridUiState,
         kind: TitleKind = TitleKind.Movie,
+        seed: TvFilterSeed = TvFilterSeed(),
     ) {
         TvDiscoverGridPage(
             kind = kind,
@@ -35,6 +37,7 @@ class TvDiscoverGridScreenshotTest {
             defaultSort = DiscoverSort.PopularityDesc,
             actions = TvDiscoverGridActions({ _, _ -> }, {}, {}, {}, {}, {}),
             today = TODAY,
+            seed = seed,
         )
     }
 
@@ -54,6 +57,28 @@ class TvDiscoverGridScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun ResultsWithEveryFilterSet() = Grid(gridReady(controls = everyFilter()), TitleKind.Series)
+
+    /** The pane scrolled to its end with no filter set: the first row it shows fades under the "No filters" header rather than being cut by it. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun PaneScrolledNoFilters() = Grid(gridReady(controls = noFilters()), seed = SCROLLED)
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun PaneScrolledNoFiltersLargeText() = Grid(gridReady(controls = noFilters()), seed = SCROLLED)
+
+    /** The same with every filter added, so the header is its taller state: the count and Clear. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun PaneScrolledFiltersSet() = Grid(gridReady(controls = everyFilterAdded()), TitleKind.Series, seed = SCROLLED)
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun PaneScrolledFiltersSetLargeText() = Grid(gridReady(controls = everyFilterAdded()), TitleKind.Series, seed = SCROLLED)
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
@@ -193,5 +218,11 @@ private val EVERY_FILTER =
         excludeKeywords = setOf(42),
         status = setOf(0, 3),
     )
+
+private val SCROLLED = TvFilterSeed(scrolledToEnd = true)
+
+private fun noFilters() = gridControls(DiscoverFilters(), vocabulary = fullGridVocabulary())
+
+private fun everyFilterAdded() = gridControls(EVERY_FILTER, EVERY_FILTER, fullGridVocabulary())
 
 private fun everyFilter() = gridControls(EVERY_FILTER, DiscoverFilters(), fullGridVocabulary())
