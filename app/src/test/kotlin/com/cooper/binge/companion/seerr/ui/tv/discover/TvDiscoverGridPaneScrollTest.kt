@@ -74,8 +74,8 @@ class TvDiscoverGridPaneScrollTest {
     fun theLastRowOfAScrolledPaneIsWholeAndClearOfTheHeaderAtTheDefaultFont() = assertLastRowClearOfTheHeader(1f)
 
     @Test
-    fun theLastRowOfAScrolledPaneIsWholeAndClearOfTheHeaderAt1_5x() = assertLastRowClearOfTheHeader(1.5f)
+    fun theLastRowOfAScrolledPaneIsWholeAndClearOfTheHeaderAtOneAndAHalfTimes() = assertLastRowClearOfTheHeader(1.5f)
 
     @Test
-    fun theLastRowOfAScrolledPaneIsWholeAndClearOfTheHeaderAt2x() = assertLastRowClearOfTheHeader(2f)
+    fun theLastRowOfAScrolledPaneIsWholeAndClearOfTheHeaderAtTwiceTheSize() = assertLastRowClearOfTheHeader(2f)
 }
