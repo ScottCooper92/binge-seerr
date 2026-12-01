@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.binge.designsystem.tv.component.TvSideSheet
+import com.binge.designsystem.tv.component.TvSideSheetStack
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.binge.designsystem.tv.template.TvPageHosting
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -227,6 +227,9 @@ private fun TvSeriesSheets(
     }
 }
 
+/** The request sheet's one page. */
+private const val REQUEST_PAGE_ROOT = "request"
+
 /**
  * The request's side sheet. It closes through its closer, so focus goes back to the page's primary, and says how it closed: with the
  * server's answer where the request was sent, or null where the viewer backed out.
@@ -239,7 +242,8 @@ private fun TvRequestOverlay(
 ) {
     var answer by remember { mutableStateOf<RequestResult?>(null) }
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = { onClosed(answer) })
-    TvSideSheet(onDismissRequest = closer::close, closer = closer) { entryFocus ->
+    TvSideSheetStack(root = REQUEST_PAGE_ROOT, onDismissRequest = closer::close, closer = closer) {
+        val entryFocus = remember { FocusRequester() }
         TvTitleRequestSheet(
             target = target,
             entryFocus = entryFocus,
