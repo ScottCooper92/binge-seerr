@@ -33,7 +33,8 @@ class TvTitleSeasonsClippingTest {
     /** The episode's facts as the strip joins them: the year and the season's state, and not the season pill, which says "episodes". */
     private val factsRow =
         SemanticsMatcher("the episode's facts row") { node ->
-            val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
+            val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+            val text = texts.joinToString { it.text }
             "2024" in text && "Available" in text && "episodes" !in text
         }
 
