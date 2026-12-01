@@ -56,7 +56,8 @@ class DemoTvTitleStatesTest {
             val answer = api.requestMedia(SeerrRequestBody("movie", DEMO_REFUSED_TMDB_ID))
 
             assertEquals(502, answer.code())
-            assertTrue(api.movieDetails(DEMO_REFUSED_TMDB_ID).mediaInfo?.requests.orEmpty().isEmpty())
+            val held = api.movieDetails(DEMO_REFUSED_TMDB_ID).mediaInfo?.requests.orEmpty()
+            assertTrue(held.isEmpty())
         }
 
     @Test
