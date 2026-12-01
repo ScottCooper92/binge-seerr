@@ -25,25 +25,32 @@ import com.binge.designsystem.tv.template.TvDetailSlotCarousel
 import com.binge.designsystem.tv.template.TvDetailTab
 import com.binge.designsystem.tv.template.TvDetailTitle
 import com.binge.designsystem.tv.template.TvPageHosting
+import com.binge.designsystem.tv.template.TvSlotCarouselSeeAll
 import com.binge.designsystem.tv.template.TvTitleDetailPage
 import com.binge.designsystem.tv.template.tvDetailLoadingTabs
+import com.cooper.binge.companion.seerr.R
+import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
+import com.binge.designsystem.R as DesR
 import com.binge.designsystem.tv.R as TvR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private const val DETAILS = "details"
 private const val CAST = "cast"
+private const val COLLECTION = "collection"
+private const val COLLECTION_PEEK = 3
 private const val SEASONS = "seasons"
 private const val MORE_LIKE_THIS = "more"
 private const val POSTER_ASPECT = 2f / 3f
 
-/** What the page asks of the screen around it: a request, another title's page, a person's page, a season's episodes. */
+/** What the page asks of the screen around it: a request, another title's, a person's or a collection's page, a season's episodes. */
 internal class TvTitlePageActions(
     val onRequest: (TvRequestAction) -> Unit,
     val onOpenTitle: (TvTitleRef) -> Unit,
     val onOpenPerson: (TvPersonRef) -> Unit = {},
+    val onOpenCollection: (TvCollectionRef) -> Unit = {},
     val onSelectSeason: (Int) -> Unit = {},
     val onRetryEpisodes: () -> Unit = {},
 )
@@ -68,6 +75,7 @@ internal fun TvTitlePage(
     val detailsLabel = stringResource(DiscoverR.string.title_page_details)
     val castLabel = stringResource(DiscoverR.string.title_page_cast)
     val moreLabel = stringResource(DiscoverR.string.title_page_more_like_this)
+    val collectionLabel = stringResource(R.string.tv_title_collection)
     val tabs =
         listOfNotNull(
             view.seasons?.let { seasons -> TvDetailTab(SEASONS, seasonsLabel) { TvSeasonsTab(view, seasons, actions) } },
@@ -80,6 +88,7 @@ internal fun TvTitlePage(
                     )
                 }
             },
+            view.collection?.let { collection -> TvDetailTab(COLLECTION, collectionLabel) { TvCollectionTab(collection, actions) } },
             view.similar.takeIf { it.isNotEmpty() }?.let { TvDetailTab(MORE_LIKE_THIS, moreLabel) { TvSimilarTab(view, actions) } },
         )
     val primary =
@@ -163,6 +172,44 @@ private fun TvSeasonsTab(
     )
 }
 
+/**
+ * The collection's films as a strip, each opening its own page; the card at the end opens the collection's page, with its overview and the
+ * whole of it. The films are in the order the server gave them, which is release order.
+ */
+@Composable
+private fun TvCollectionTab(
+    collection: TvCollectionView,
+    actions: TvTitlePageActions,
+) {
+    val parts = collection.parts
+    TvDetailSlotCarousel(
+        items = parts,
+        key = { "${it.kind.name}:${it.tmdbId}" },
+        aspect = POSTER_ASPECT,
+        slotHeight = dimensionResource(TvR.dimen.tv_detail_cast_slot_height),
+        stripHeight = dimensionResource(TvR.dimen.tv_detail_cast_strip_height),
+        onClick = { index -> parts.getOrNull(index)?.let { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
+        image = { title -> TvPosterImage(title) },
+        caption = { title -> TvDetailCaption(title.name, title.year) },
+        seeAll =
+            TvSlotCarouselSeeAll(
+                label = stringResource(DesR.string.gallery_see_all),
+                peek = parts.filter { it.artworkPath != null }.take(COLLECTION_PEEK).map { part -> { TvPosterImage(part) } },
+                onClick = { actions.onOpenCollection(TvCollectionRef(collection.id)) },
+            ),
+    )
+}
+
+@Composable
+private fun TvPosterImage(title: TitleResult) {
+    AsyncImage(
+        model = title.artworkPath?.toTmdbPosterUrl(),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
+    )
+}
+
 @Composable
 private fun TvSimilarTab(
     view: TvTitleView,
@@ -175,14 +222,7 @@ private fun TvSimilarTab(
         slotHeight = dimensionResource(TvR.dimen.tv_detail_cast_slot_height),
         stripHeight = dimensionResource(TvR.dimen.tv_detail_cast_strip_height),
         onClick = { index -> view.similar.getOrNull(index)?.let { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
-        image = { title ->
-            AsyncImage(
-                model = title.artworkPath?.toTmdbPosterUrl(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        },
+        image = { title -> TvPosterImage(title) },
         caption = { title -> TvDetailCaption(title.name, title.year) },
     )
 }
