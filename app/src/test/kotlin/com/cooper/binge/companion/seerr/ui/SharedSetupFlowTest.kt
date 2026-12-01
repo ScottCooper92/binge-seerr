@@ -18,6 +18,7 @@ import com.cooper.binge.companion.seerr.util.FakeResponse
 import com.cooper.binge.companion.seerr.util.FakeSeerrServer
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.PlainCipher
+import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.server.connection.SecretCipher
 import com.cooper.homelab.core.server.network.DataStoreCleartextConsent
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
@@ -97,7 +98,7 @@ class SharedSetupFlowTest {
         reuseConnection: Boolean = false,
         savedState: SavedStateHandle = SavedStateHandle(),
         cipher: SecretCipher = PlainCipher,
-        seen: MutableList<SetupUiState>? = null,
+        seen: MutableList<SeerrConnectUi>? = null,
         handOffs: AddressHandOffs = AddressHandOffs { HandOffOpening.NoLocalNetwork },
         localNetwork: LocalNetworkPermission = LocalNetworkPermission.AlwaysGranted,
     ): SharedSetupViewModel {
@@ -147,24 +148,21 @@ class SharedSetupFlowTest {
                 localNetwork = localNetwork,
             )
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect { state -> seen?.add(state) } }
+        backgroundScope.launch { vm.connectUi.collect { state -> seen?.add(state) } }
         return vm
     }
 
-    private suspend fun SharedSetupViewModel.awaitAddress(match: (SetupUiState.Address) -> Boolean = { true }): SetupUiState.Address =
-        uiState.first { it is SetupUiState.Address && match(it) } as SetupUiState.Address
-
-    private suspend fun SharedSetupViewModel.awaitSignIn(match: (SetupUiState.SignIn) -> Boolean = { true }): SetupUiState.SignIn =
-        uiState.first { it is SetupUiState.SignIn && match(it) } as SetupUiState.SignIn
-
     /** [awaitSignIn] without suspending, so the test scheduler cannot advance virtual time while it waits. */
-    private fun SharedSetupViewModel.blockUntilSignIn(match: (SetupUiState.SignIn) -> Boolean): SetupUiState.SignIn {
+    private fun SharedSetupViewModel.blockUntilSignIn(match: (SignInRead) -> Boolean): SignInRead {
         val deadline = System.nanoTime() + 5.seconds.inWholeNanoseconds
         while (System.nanoTime() < deadline) {
-            (uiState.value as? SetupUiState.SignIn)?.takeIf(match)?.let { return it }
+            connectUi.value
+                .signInRead()
+                ?.takeIf(match)
+                ?.let { return it }
             Thread.sleep(5)
         }
-        throw AssertionError("sign-in state never matched; last was ${uiState.value}")
+        throw AssertionError("sign-in state never matched; last was ${connectUi.value}")
     }
 
     /**
@@ -176,15 +174,12 @@ class SharedSetupFlowTest {
         while (analytics.events.size < count && System.nanoTime() < deadline) Thread.sleep(5)
     }
 
-    private suspend fun SharedSetupViewModel.awaitConnected(): SetupUiState.Connected =
-        uiState.first { it is SetupUiState.Connected } as SetupUiState.Connected
-
     /** Scripts the three unauthenticated calls the address step makes, then reads the server. */
     private suspend fun SharedSetupViewModel.inspect(
         status: String,
         settings: String,
         backdrops: String = "[]",
-    ): SetupUiState.SignIn {
+    ): SignInRead {
         seerr.enqueueProfile(json(status), json(settings))
         seerr.enqueue(json(backdrops))
         awaitAddress()
@@ -342,11 +337,11 @@ class SharedSetupFlowTest {
             vm.awaitSignIn()
             assertTrue(cleartext.allows("seerr.example.com"))
 
-            vm.editForm { copy(mode = SeerrSignInMode.ApiKey, apiKey = "k3y") }
+            vm.fill(mode = SeerrSignInMode.ApiKey, apiKey = "k3y")
             seerr.enqueue(json("""{"id":1,"permissions":2}"""))
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
             vm.connect()
-            vm.awaitConnected()
+            vm.awaitConnected(connection)
             assertTrue(cleartext.allows("seerr.example.com"))
 
             connection.disconnect()
@@ -362,7 +357,7 @@ class SharedSetupFlowTest {
             seerr.enqueue(json("""{"id":1,"permissions":2}"""))
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
             connection.connect("http://seerr.example.com:8080/", SeerrAuth.ApiKey("k3y")).getOrThrow()
-            vm.awaitConnected()
+            vm.awaitConnected(connection)
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
             seerr.enqueue(json("[]"))
 
@@ -380,7 +375,7 @@ class SharedSetupFlowTest {
             seerr.enqueue(json("""{"id":1,"permissions":2}"""))
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
             connection.connect("http://seerr.lan:5055/", SeerrAuth.ApiKey("k3y")).getOrThrow()
-            vm.awaitConnected()
+            vm.awaitConnected(connection)
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
             seerr.enqueue(json("[]"))
 
@@ -400,7 +395,7 @@ class SharedSetupFlowTest {
             seerr.enqueue(json("""{"id":1,"permissions":2}"""))
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
             val saved = connection.connect(seerr.url("/").toString(), SeerrAuth.ApiKey("k3y")).getOrThrow()
-            vm.awaitConnected()
+            vm.awaitConnected(connection)
             connection.signOut()
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
             seerr.enqueue(json("[]"))
@@ -415,7 +410,7 @@ class SharedSetupFlowTest {
         runTest {
             val vm = viewModel()
             vm.inspect("""{"version":"1.33.2"}""", """{"localLogin":true,"emailEnabled":true}""")
-            vm.editForm { copy(mode = SeerrSignInMode.Local, email = "s@example.com") }
+            vm.fill(mode = SeerrSignInMode.Local, email = "s@example.com")
             repeat(3) { seerr.takeRequest() }
             seerr.enqueue(json("""{"status":"ok"}"""))
 
@@ -434,7 +429,7 @@ class SharedSetupFlowTest {
         runTest {
             val vm = viewModel()
             vm.inspect("""{"version":"1.33.2"}""", """{"localLogin":true,"emailEnabled":true}""")
-            vm.editForm { copy(mode = SeerrSignInMode.Local, email = "s@example.com") }
+            vm.fill(mode = SeerrSignInMode.Local, email = "s@example.com")
             repeat(3) { seerr.takeRequest() }
             seerr.enqueue(json("""{"status":"ok"}"""))
             seerr.enqueue(json("""{"status":"ok"}"""))
@@ -467,7 +462,7 @@ class SharedSetupFlowTest {
             vm.editAddress(seerr.url("/"))
             vm.inspect()
             vm.awaitSignIn()
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             vm.connect()
             vm.awaitSignIn { it.link != null }
 
@@ -497,10 +492,10 @@ class SharedSetupFlowTest {
             vm.editAddress(seerr.url("/"))
             vm.inspect()
             vm.awaitSignIn()
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             vm.connect()
             approved.set(true)
-            vm.awaitConnected()
+            vm.awaitConnected(connection)
 
             // Editing the live connection, then the process dies mid-approval.
             approved.set(false)
@@ -508,17 +503,17 @@ class SharedSetupFlowTest {
             val editing = viewModel(reuseConnection = true, savedState = saved)
             editing.beginEdit()
             editing.awaitSignIn()
-            editing.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            editing.fill(mode = SeerrSignInMode.QuickConnect)
             editing.connect()
             editing.awaitSignIn { it.link != null }
             viewModels.clear()
 
             // Credentials are saved, so a resume that restored `editing` any later than it does
             // would read them as connected and drop the user on the hub, taking the link with it.
-            val seen = mutableListOf<SetupUiState>()
+            val seen = mutableListOf<SeerrConnectUi>()
             val restored = viewModel(reuseConnection = true, savedState = saved, seen = seen)
             assertEquals(LinkFlow.QuickConnect("123456"), restored.awaitSignIn { it.link != null }.link)
-            assertTrue(seen.none { it is SetupUiState.Connected })
+            assertTrue(seen.none { it.state is ConnectState.Connected })
         }
 
     /** Quick Connect end to end, by path: initiate, the poll [approved] answers, then the session. */
@@ -565,7 +560,7 @@ class SharedSetupFlowTest {
             val saved = SavedStateHandle()
             val vm = viewModel(savedState = saved)
             vm.inspect("""{"version":"3.4.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             scriptPendingQuickConnect()
             vm.connect()
             vm.awaitSignIn { it.link != null }
@@ -582,7 +577,7 @@ class SharedSetupFlowTest {
         runTest {
             val vm = viewModel()
             vm.inspect("""{"version":"3.4.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             scriptPendingQuickConnect()
             vm.connect()
             vm.awaitSignIn { it.link != null }
@@ -599,11 +594,11 @@ class SharedSetupFlowTest {
         runTest {
             val vm = viewModel()
             vm.inspect("""{"version":"3.0.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.ApiKey, apiKey = "k3y") }
+            vm.fill(mode = SeerrSignInMode.ApiKey, apiKey = "k3y")
             seerr.enqueue(json("""{"id":1,"permissions":2}"""))
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
             vm.connect()
-            val original = vm.awaitConnected().credentials
+            val original = vm.awaitConnected(connection)
             repeat(6) { seerr.takeRequest() }
 
             // Edit connection opens on its own ViewModel over the same connection, as the entry does.
@@ -615,20 +610,17 @@ class SharedSetupFlowTest {
             assertEquals(original.baseUrl, editing.server.baseUrl)
 
             seerr.enqueue(FakeResponse(code = 401))
-            editor.editForm { copy(mode = SeerrSignInMode.ApiKey, apiKey = "wrong") }
+            editor.fill(mode = SeerrSignInMode.ApiKey, apiKey = "wrong")
             editor.connect()
             assertEquals(SetupError.Rejected, editor.awaitSignIn { it.error != null }.error)
             assertEquals(original, connection.credentials.first())
 
             seerr.enqueue(json("""{"id":1,"permissions":2}"""))
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
-            editor.editForm { copy(apiKey = "n3w") }
+            editor.fill(apiKey = "n3w")
             editor.connect()
-            assertEquals(SeerrAuth.ApiKey("n3w"), editor.awaitConnected().credentials.auth)
+            assertEquals(SeerrAuth.ApiKey("n3w"), editor.awaitConnected(connection).auth)
         }
-
-    private suspend fun SharedSetupViewModel.awaitNotSetUp(match: (SetupUiState.NotSetUp) -> Boolean = { true }): SetupUiState.NotSetUp =
-        uiState.first { it is SetupUiState.NotSetUp && match(it) } as SetupUiState.NotSetUp
 
     @Test
     fun `a server that says it is set up offers its sign-in as before`() =

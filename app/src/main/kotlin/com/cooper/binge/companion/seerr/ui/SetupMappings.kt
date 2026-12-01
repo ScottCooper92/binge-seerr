@@ -19,6 +19,7 @@ import com.cooper.binge.companion.seerr.seerr.isBlockedByLocalNetwork
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.seerr.wantsClientCertificate
 import com.cooper.binge.companion.seerr.telemetry.reportSignIn
+import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.server.network.AddressLocality
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import com.cooper.homelab.core.telemetry.Analytics
@@ -43,33 +44,37 @@ internal fun HandOffCredentials.toSignInForm(offered: List<SeerrSignInMode>): Si
     return SignInForm(mode = mode, apiKey = apiKey, username = username, email = email, password = password)
 }
 
-/** Where the phone's page should say the TV has got to. [received] is whether the address came from a phone. */
-internal fun SetupUiState.toHandOffProgress(
+/**
+ * Where the phone's page should say the TV has got to. [received] is whether the address came from a phone, and [saved] whether a
+ * connection is stored: the machine reads connected a moment before it is.
+ */
+internal fun ConnectState<SetupServer>.toHandOffProgress(
     received: Boolean,
     failed: Boolean,
     attempts: Int,
+    saved: Boolean,
 ): HandOffProgress =
     when (this) {
-        SetupUiState.Loading -> HandOffProgress.Checking
-        is SetupUiState.Address ->
+        ConnectState.Loading -> HandOffProgress.Checking
+        is ConnectState.Address ->
             when {
                 isInspecting -> HandOffProgress.Checking
-                awaitingConfirm || awaitingCleartextConsent -> HandOffProgress.ConfirmOnTv
+                awaitingConfirm(received) || awaitingCleartextConsent(received) -> HandOffProgress.ConfirmOnTv
                 received && failed -> HandOffProgress.Failed
                 else -> HandOffProgress.Waiting
             }
-        is SetupUiState.SignIn ->
+        is ConnectState.SignIn ->
             HandOffProgress.SignIn(
-                server = server.title,
-                address = server.baseUrl,
-                modes = server.modes.filter { it in HandOffSignInModes }.map { it.name },
+                server = setupServer.title,
+                address = setupServer.baseUrl,
+                modes = setupServer.modes.filter { it in HandOffSignInModes }.map { it.name },
                 failed = failed,
                 attempt = attempts,
-                serverId = server.instanceId,
+                serverId = setupServer.instanceId,
             )
         // The server was reached and has nothing to sign in to yet: the page says so, as the TV does, and follows it (#1991).
-        is SetupUiState.NotSetUp -> HandOffProgress.NotSetUp
-        is SetupUiState.Connected -> HandOffProgress.Connected
+        is ConnectState.NotSetUp -> HandOffProgress.NotSetUp
+        ConnectState.Connected -> if (saved) HandOffProgress.Connected else HandOffProgress.Checking
     }
 
 internal fun SeerrServerPreview.toSetupServer(): SetupServer {
