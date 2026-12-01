@@ -31,9 +31,8 @@ import com.cooper.homelab.core.uiandroid.connect.rememberAllowLocalNetwork
  * It is the design system's [TvErrorPage] with this app's words (#1058): the [com.binge.designsystem.ErrorKind] picks the
  * glyph, and the title and message are this app's, since they name the server and the saved sign-in.
  *
- * As a tab's own page ([TvPageHosting.Destination]) it claims the shell's arrival, since the design system's page only routes focus to
- * its action and a failure that lands after the first frame would otherwise leave focus on the bar with the arrival unclaimed, so a first
- * Down is spent on it. [replacedFocus] says focus was on the page this one replaced (the hub's skeleton), which this one then takes.
+ * As a tab's own page ([TvPageHosting.Destination]) it claims the shell's arrival, which the design system's page does not, so a failure
+ * that lands after the first frame cannot spend the first Down. [replacedFocus] says focus was on the page this one replaced.
  */
 @Composable
 internal fun TvSeerrErrorPage(
@@ -70,7 +69,13 @@ private fun TvDestinationArrival(
     val arrival = rememberTvArrivalFocus()
     val owed = remember { replacedFocus }
     TvArrivalFocusEffect(arrival, enabled = owed)
-    Box(Modifier.fillMaxSize().tvArrivalTarget(arrival).focusGroup().tvShellArrivalClaims(arrival.requester)) { content() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .tvArrivalTarget(arrival)
+            .focusGroup()
+            .tvShellArrivalClaims(arrival.requester),
+    ) { content() }
 }
 
 /**

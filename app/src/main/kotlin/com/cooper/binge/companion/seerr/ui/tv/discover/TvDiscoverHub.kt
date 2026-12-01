@@ -69,7 +69,8 @@ internal fun TvDiscoverHub(
     var holdsFocus by remember { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize().onFocusChanged { holdsFocus = it.hasFocus }) {
         when (state) {
-            is DiscoverHubUiState.Error -> TvSeerrErrorPage(
+            is DiscoverHubUiState.Error ->
+                TvSeerrErrorPage(
                     error = state.error,
                     onRetry = onRetry,
                     hosting = TvPageHosting.Destination,
