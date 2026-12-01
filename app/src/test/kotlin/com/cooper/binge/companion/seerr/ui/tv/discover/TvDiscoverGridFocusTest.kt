@@ -131,7 +131,7 @@ class TvDiscoverGridFocusTest {
     }
 
     @Test
-    fun anAnyOnTheScaleClearsTheBoundAndLeftLeavesTheCategory() {
+    fun anAnyOnTheScaleClearsTheBoundAndBackLeavesTheCategory() {
         grid = gridReady(controls = gridControls(DiscoverFilters(releaseFrom = "2036-01-01")))
         setGrid()
 
@@ -140,8 +140,7 @@ class TvDiscoverGridFocusTest {
         press(Key.DirectionCenter)
         assertNull(applied.single().second.releaseFrom)
 
-        // ← leaves a category as Back does; Back's own key path is the design system's, run by its TvFilterPaneBackKeyTest.
-        press(Key.DirectionLeft)
+        pressBack()
         composeTestRule.onNode(hasText(string(DiscoverR.string.grid_filter_rating))).assertIsDisplayed()
     }
 
@@ -289,6 +288,12 @@ class TvDiscoverGridFocusTest {
             }
         repeat(shown.indexOf(label)) { press(Key.DirectionDown) }
         press(Key.DirectionCenter)
+    }
+
+    /** Back as the host sends it, to the activity's dispatcher, where the pane's own handler takes it; a synthetic key never reaches that. */
+    private fun pressBack() {
+        composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeTestRule.waitForIdle()
     }
 
     private fun press(key: Key) {
