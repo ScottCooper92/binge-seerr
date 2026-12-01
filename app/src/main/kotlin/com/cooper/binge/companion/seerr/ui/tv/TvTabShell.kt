@@ -12,8 +12,11 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -124,6 +127,16 @@ internal fun TvTabShell(
             },
         )
     val topLayerCloser = rememberTvOverlayCloser(restoreTo = null, onClose = onCloseTopLayer)
+    // The menu's extra content is composed only while the menu is open, which is the one signal the scaffold gives the app that it is.
+    var accountMenuOpen by remember { mutableStateOf(false) }
+    val accountExtra: @Composable ColumnScope.() -> Unit = {
+        DisposableEffect(Unit) {
+            accountMenuOpen = true
+            onDispose { accountMenuOpen = false }
+        }
+        account.extraContent?.invoke(this)
+    }
+    val heroPaused = LocalTvHeroPaused.current || sheetOpen || accountMenuOpen || topLayer != null || overlayOpen
     TvPageTakesFocusBack(topLayerUp = topLayer != null, overlayUp = overlayOpen, contentRequester)
     Box(modifier = modifier.fillMaxSize()) {
         TvTopBarScaffold(
@@ -144,7 +157,7 @@ internal fun TvTabShell(
             accountRows = account.rows,
             accountDetail = account.detail,
             accountTag = demoTag,
-            accountExtraContent = account.extraContent,
+            accountExtraContent = accountExtra,
             accountInitiallyOpen = account.initiallyOpen,
             pendingKeys = pendingTabs,
             gearReturnEpoch = gearReturn,
@@ -157,7 +170,7 @@ internal fun TvTabShell(
                 active = !sheetOpen,
                 covered = topLayer != null || overlayOpen,
                 sinkOnlyWhileCovered = true,
-            ) { content(tab) }
+            ) { CompositionLocalProvider(LocalTvHeroPaused provides heroPaused) { content(tab) } }
         }
         topLayer?.let { TvShellTopLayer(topLayerCloser, content = it) }
         if (sheetOpen) TvShellSheet(overlayOpen = topLayer != null, closer = sheetCloser) { sheet(sheetCloser) }
