@@ -63,7 +63,8 @@ class TvDiscoverGridPaneScrollTest {
 
         val root = composeTestRule.onRoot().fetchSemanticsNode()
         val header = composeTestRule.onNode(hasText(string(R.string.tv_grid_no_filters))).fetchSemanticsNode()
-        val row = composeTestRule.onAllNodes(focused).fetchSemanticsNodes().last()
+        val focusedNodes = composeTestRule.onAllNodes(focused).fetchSemanticsNodes()
+        val row = focusedNodes.last()
         val drawn = row.boundsInRoot
         assertTrue("the focused row is cut at font scale $fontScale", drawn.height >= row.size.height - 1f)
         assertTrue("the focused row is under the header at font scale $fontScale", drawn.top >= header.boundsInRoot.bottom - 1f)
