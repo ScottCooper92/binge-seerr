@@ -24,6 +24,7 @@ import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleSearch
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleSearchActions
+import com.cooper.binge.companion.seerr.ui.tv.discover.tvPage
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -100,7 +101,7 @@ class TvSearchBackFocusTest {
                                     onRecent = {},
                                     onRetry = {},
                                     onLoadMore = {},
-                                    onOpenTitle = { owned.openTitle(it.kind, it.tmdbId) },
+                                    onOpenTitle = { owned.open(it.kind.tvPage(it.tmdbId)) },
                                 ),
                         )
                     }
