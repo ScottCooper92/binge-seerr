@@ -22,6 +22,7 @@ import com.binge.designsystem.tv.template.TvHubItem
 import com.binge.designsystem.tv.template.TvHubRow
 import com.binge.designsystem.tv.template.TvMessagePage
 import com.binge.designsystem.tv.template.TvPageHosting
+import com.binge.designsystem.tv.template.TvTitleExtras
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubRow
@@ -49,7 +50,7 @@ private const val SLIDER_KEY = "slider-"
  * A tile row (genres, studios, networks) is the design system's tile row, each tile a name over a backdrop or a logo on a plate, and a tile opens its
  * filtered grid through [onOpenTile]. A poster row whose list has a grid ends in the design system's See all card, which opens that grid through
  * [onSeeAll]. A row with no grid pages in place instead, asking [onLoadMore] as the row is read toward its end. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
- * [onOpenTitle] opens a card's title page.
+ * [onOpenTitle] opens a card's title page. [initialExtras] seeds the hub's extras by item key, for a frame, which runs no effect that loads them.
  */
 @Composable
 internal fun TvDiscoverHub(
@@ -64,6 +65,7 @@ internal fun TvDiscoverHub(
     loadExtras: LoadHubExtras = NoHubExtras,
     initialFocusedKey: String? = null,
     initialTaglines: Map<Int, String> = emptyMap(),
+    initialExtras: Map<String, TvTitleExtras> = emptyMap(),
 ) {
     // Whether focus is anywhere in the page, read while it is still on the node a state change swaps, so the plate the state resolves
     // to takes focus only from a user who was already there.
@@ -134,6 +136,7 @@ internal fun TvDiscoverHub(
                     loading = ready == null,
                     takeFocusOnEntry = holdsFocus,
                     initialFocusedKey = initialFocusedKey,
+                    initialExtras = initialExtras,
                 )
             }
         }
