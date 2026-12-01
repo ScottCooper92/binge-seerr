@@ -82,8 +82,10 @@ class TvDetailRatingsTest {
 
         val shown = state.withDetailRatings(mapOf("Movie-5" to detailRating)) as TvPersonPageState.Ready
 
-        assertEquals(detailRating, shown.credits.single().items.single().rating)
-        assertEquals(listRating, state.credits.single().items.single().rating)
+        val shownCard = shown.credits.single().items.single()
+        val heldCard = state.credits.single().items.single()
+        assertEquals(detailRating, shownCard.rating)
+        assertEquals(listRating, heldCard.rating)
     }
 
     @Test
