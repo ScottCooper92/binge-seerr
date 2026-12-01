@@ -113,27 +113,20 @@ class SharedSetupLinksTest {
                 crashBreadcrumbs = breadcrumbs,
             )
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
         backgroundScope.launch { vm.connectUi.collect {} }
         return vm
     }
 
-    private suspend fun SharedSetupViewModel.awaitSignIn(match: (SetupUiState.SignIn) -> Boolean = { true }): SetupUiState.SignIn =
-        uiState.first { it is SetupUiState.SignIn && match(it) } as SetupUiState.SignIn
-
     private suspend fun SharedSetupViewModel.awaitLink(): SeerrConnectUi = connectUi.first { it.link != null }
-
-    private suspend fun SharedSetupViewModel.awaitConnected(): SetupUiState.Connected =
-        uiState.first { it is SetupUiState.Connected } as SetupUiState.Connected
 
     /** Scripts the address step's reads, then reads the server. */
     private suspend fun SharedSetupViewModel.inspect(
         status: String,
         settings: String,
-    ): SetupUiState.SignIn {
+    ): SignInRead {
         seerr.enqueueProfile(json(status), json(settings))
         seerr.enqueue(json("[]"))
-        uiState.first { it is SetupUiState.Address }
+        awaitAddress()
         editAddress(seerr.url("/"))
         inspect()
         return awaitSignIn()
@@ -181,7 +174,7 @@ class SharedSetupLinksTest {
         runTest {
             val vm = viewModel()
             vm.inspect("""{"version":"3.4.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             repeat(3) { seerr.takeRequest() }
             seerr.enqueue(json("""{"code":"123456","secret":"abcdef12"}"""))
             seerr.enqueue(json("""{"authenticated":false}"""))
@@ -192,7 +185,7 @@ class SharedSetupLinksTest {
             vm.connect()
 
             assertEquals("123456", vm.awaitLink().link?.code)
-            assertEquals(SeerrVariant.Seerr, vm.awaitConnected().credentials.variant)
+            assertEquals(SeerrVariant.Seerr, vm.awaitConnected(connection).variant)
             assertEquals("/api/v1/auth/jellyfin/quickconnect/initiate", seerr.takeRequest().url.encodedPath)
         }
 
@@ -202,7 +195,7 @@ class SharedSetupLinksTest {
             val breadcrumbs = RecordingCrashBreadcrumbs()
             val vm = viewModel(breadcrumbs = breadcrumbs)
             vm.inspect("""{"version":"3.4.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             scriptPendingQuickConnect()
 
             vm.connect()
@@ -218,7 +211,7 @@ class SharedSetupLinksTest {
             val saved = SavedStateHandle()
             val vm = viewModel(savedState = saved, cipher = ReversingCipher)
             vm.inspect("""{"version":"3.4.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             scriptPendingQuickConnect()
 
             vm.connect()
@@ -238,7 +231,7 @@ class SharedSetupLinksTest {
             val saved = SavedStateHandle()
             val vm = viewModel(savedState = saved, cipher = FailingCipher)
             vm.inspect("""{"version":"3.4.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             repeat(3) { seerr.takeRequest() }
             seerr.enqueue(json("""{"code":"123456","secret":"abcdef12"}"""))
             seerr.enqueue(json("""{"authenticated":true}"""))
@@ -247,7 +240,7 @@ class SharedSetupLinksTest {
 
             vm.connect()
 
-            vm.awaitConnected()
+            vm.awaitConnected(connection)
             assertNull(saved.get<String>("sharedPendingLink"))
         }
 
@@ -256,7 +249,7 @@ class SharedSetupLinksTest {
         runTest {
             val vm = viewModel()
             vm.inspect("""{"version":"3.4.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             repeat(3) { seerr.takeRequest() }
             seerr.enqueue(json("""{"code":"123456","secret":"abcdef12"}"""))
             seerr.enqueue(FakeResponse(code = 404))
@@ -273,7 +266,7 @@ class SharedSetupLinksTest {
         runTest {
             val vm = viewModel()
             vm.inspect("""{"version":"3.4.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             repeat(3) { seerr.takeRequest() }
             seerr.enqueue(json("""{"code":"123456","secret":"abcdef12"}"""))
             seerr.enqueue(FakeResponse(code = 500))
@@ -295,7 +288,7 @@ class SharedSetupLinksTest {
             plex.enqueue(json("""{"id":41,"code":"ABCD","authToken":"tok3n"}"""))
             seerr.enqueue(json("""{"id":9}""", headersOf("Set-Cookie", "connect.sid=plx; Path=/")))
             seerr.enqueueProfile(json("""{"version":"1.33.2"}"""), json("""{"localLogin":true}"""))
-            vm.editForm { copy(mode = SeerrSignInMode.Plex) }
+            vm.fill(mode = SeerrSignInMode.Plex)
 
             vm.connect()
 
@@ -304,7 +297,7 @@ class SharedSetupLinksTest {
             assertTrue(link.launchPending)
             assertTrue(requireNotNull(link.openUrl).startsWith("https://app.plex.tv/auth#?clientID=cid&code=ABCD"))
             vm.links.launched()
-            assertEquals(SeerrVariant.Overseerr, vm.awaitConnected().credentials.variant)
+            assertEquals(SeerrVariant.Overseerr, vm.awaitConnected(connection).variant)
             val login = seerr.takeRequest()
             assertEquals("/api/v1/auth/plex", login.url.encodedPath)
             assertTrue(login.body.contains("tok3n"))
@@ -320,7 +313,7 @@ class SharedSetupLinksTest {
             plex.enqueue(json("""{"id":41,"code":"JKLM","authToken":"tok3n"}"""))
             seerr.enqueue(json("""{"id":9}""", headersOf("Set-Cookie", "connect.sid=plx; Path=/")))
             seerr.enqueueProfile(json("""{"version":"1.33.2"}"""), json("""{"localLogin":true}"""))
-            vm.editForm { copy(mode = SeerrSignInMode.Plex) }
+            vm.fill(mode = SeerrSignInMode.Plex)
 
             vm.connect(forTelevision = true)
 
@@ -328,7 +321,7 @@ class SharedSetupLinksTest {
             assertEquals("JKLM", link.code)
             val mint = plex.takeRequest()
             assertEquals("/api/v2/pins?strong=false", mint.url.encodedPath + "?" + mint.url.encodedQuery)
-            assertEquals(SeerrVariant.Overseerr, vm.awaitConnected().credentials.variant)
+            assertEquals(SeerrVariant.Overseerr, vm.awaitConnected(connection).variant)
         }
 
     @Test
@@ -346,7 +339,7 @@ class SharedSetupLinksTest {
             val vm = viewModel(savedState = saved)
             vm.inspect("""{"version":"1.33.2"}""", """{"localLogin":true}""")
             repeat(3) { seerr.takeRequest() }
-            vm.editForm { copy(mode = SeerrSignInMode.Plex) }
+            vm.fill(mode = SeerrSignInMode.Plex)
             vm.connect()
             vm.awaitLink()
 
@@ -364,7 +357,7 @@ class SharedSetupLinksTest {
             assertFalse(link.launchPending)
 
             token.set("tok3n")
-            assertEquals(SeerrVariant.Overseerr, restored.awaitConnected().credentials.variant)
+            assertEquals(SeerrVariant.Overseerr, restored.awaitConnected(connection).variant)
         }
 
     @Test
@@ -374,11 +367,11 @@ class SharedSetupLinksTest {
             seerr.dispatcher = quickConnectServer(approved)
             val saved = SavedStateHandle()
             val vm = viewModel(savedState = saved)
-            uiState(vm)
+            vm.awaitAddress()
             vm.editAddress(seerr.url("/"))
             vm.inspect()
             vm.awaitSignIn()
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             vm.connect()
             assertEquals("123456", vm.awaitLink().link?.code)
 
@@ -387,7 +380,7 @@ class SharedSetupLinksTest {
 
             assertEquals("123456", restored.awaitLink().link?.code)
             approved.set(true)
-            assertEquals(SeerrVariant.Seerr, restored.awaitConnected().credentials.variant)
+            assertEquals(SeerrVariant.Seerr, restored.awaitConnected(connection).variant)
             assertEquals(1, initiates.get())
         }
 
@@ -397,7 +390,7 @@ class SharedSetupLinksTest {
             val saved = SavedStateHandle()
             val vm = viewModel(savedState = saved)
             vm.inspect("""{"version":"3.4.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.QuickConnect) }
+            vm.fill(mode = SeerrSignInMode.QuickConnect)
             scriptPendingQuickConnect()
             vm.connect()
             vm.awaitLink()
@@ -414,7 +407,7 @@ class SharedSetupLinksTest {
         runTest {
             val vm = viewModel()
             vm.inspect("""{"version":"3.4.0"}""", """{"mediaServerType":2,"localLogin":true}""")
-            vm.editForm { copy(mode = SeerrSignInMode.Local, email = "ana@example.com") }
+            vm.fill(mode = SeerrSignInMode.Local, email = "ana@example.com")
             repeat(3) { seerr.takeRequest() }
             seerr.enqueue(FakeResponse(code = 500))
 
@@ -427,10 +420,6 @@ class SharedSetupLinksTest {
         body: String,
         headers: okhttp3.Headers = headersOf(),
     ): FakeResponse = FakeResponse(code = 200, headers = headers.newBuilder().add("Content-Type", "application/json").build(), body = body)
-
-    private suspend fun uiState(vm: SharedSetupViewModel) {
-        vm.uiState.first { it is SetupUiState.Address }
-    }
 
     private object FailingCipher : SecretCipher {
         override fun encrypt(plaintext: String): String = throw GeneralSecurityException("keymaster")

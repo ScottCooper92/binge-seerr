@@ -22,6 +22,7 @@ import com.cooper.binge.companion.seerr.util.FakeResponse
 import com.cooper.binge.companion.seerr.util.FakeSeerrServer
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.PlainCipher
+import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.server.network.DataStoreCleartextConsent
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import com.cooper.homelab.core.testing.InMemoryDataStore
@@ -53,7 +54,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Setup on the shared connect machine: the address and sign-in steps, read through the screens' own [SetupUiState]; the flow's
+ * Setup on the shared connect machine: the address and sign-in steps, read through what the screens read, [SeerrConnectUi]; the flow's
  * remaining cases are in [SharedSetupFlowTest], [SharedSetupLinksTest], [SharedSetupHandOffTest] and [SharedSetupDemoTest]. The machine's own rules (the plain-HTTP opt-in, the port fallback, re-entrancy) are the shared
  * library's tests; what is here is what this app adds to them: its probe, its sign-ins, its errors and the television's hand-off.
  */
@@ -126,15 +127,9 @@ class SharedSetupViewModelTest {
                 analytics = analytics,
             )
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
+        backgroundScope.launch { vm.connectUi.collect {} }
         return vm
     }
-
-    private suspend fun SharedSetupViewModel.awaitAddress(match: (SetupUiState.Address) -> Boolean = { true }): SetupUiState.Address =
-        uiState.first { it is SetupUiState.Address && match(it) } as SetupUiState.Address
-
-    private suspend fun SharedSetupViewModel.awaitSignIn(match: (SetupUiState.SignIn) -> Boolean = { true }): SetupUiState.SignIn =
-        uiState.first { it is SetupUiState.SignIn && match(it) } as SetupUiState.SignIn
 
     /**
      * The sign-in progress the phone is told, once it has failed. The error reaches the screen's state and the session's progress
@@ -148,18 +143,12 @@ class SharedSetupViewModelTest {
             }
         }
 
-    private suspend fun SharedSetupViewModel.awaitConnected(): SetupUiState.Connected =
-        uiState.first { it is SetupUiState.Connected } as SetupUiState.Connected
-
-    private suspend fun SharedSetupViewModel.awaitNotSetUp(): SetupUiState.NotSetUp =
-        uiState.first { it is SetupUiState.NotSetUp } as SetupUiState.NotSetUp
-
     /** Scripts the three unauthenticated calls the address step makes, then reads the server. */
     private suspend fun SharedSetupViewModel.read(
         status: String,
         settings: String,
         backdrops: String = "[]",
-    ): SetupUiState.SignIn {
+    ): SignInRead {
         seerr.enqueueProfile(json(status), json(settings))
         seerr.enqueue(json(backdrops))
         awaitAddress()
@@ -289,13 +278,13 @@ class SharedSetupViewModelTest {
         runTest {
             val vm = viewModel()
             vm.read("""{"version":"3.0.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.ApiKey, apiKey = " k3y ") }
+            vm.fill(mode = SeerrSignInMode.ApiKey, apiKey = " k3y ")
             seerr.enqueue(json("""{"id":1,"permissions":2}"""))
             seerr.enqueueProfile(json("""{"version":"3.0.0"}"""), json("""{"mediaServerType":2}"""))
 
             vm.connect()
 
-            assertEquals(SeerrVariant.Seerr, vm.awaitConnected().credentials.variant)
+            assertEquals(SeerrVariant.Seerr, vm.awaitConnected(connection).variant)
             assertEquals(listOf("sign_in" to mapOf("method" to "ApiKey")), analytics.events)
 
             connection.disconnect()
@@ -309,7 +298,7 @@ class SharedSetupViewModelTest {
         runTest {
             val vm = viewModel()
             vm.read("""{"version":"3.0.0"}""", """{"mediaServerType":2}""")
-            vm.editForm { copy(mode = SeerrSignInMode.ApiKey, apiKey = "bad") }
+            vm.fill(mode = SeerrSignInMode.ApiKey, apiKey = "bad")
             seerr.enqueue(FakeResponse(code = 401))
 
             vm.connect()
@@ -318,7 +307,7 @@ class SharedSetupViewModelTest {
             assertEquals(SetupError.Rejected, rejected.error)
             assertEquals("bad", rejected.form.apiKey)
             assertEquals(listOf("sign_in_failed" to mapOf("method" to "ApiKey", "reason" to "failed")), analytics.events)
-            vm.editForm { copy(apiKey = "better") }
+            vm.fill(apiKey = "better")
             assertNull(vm.awaitSignIn { it.form.apiKey == "better" }.error)
         }
 
@@ -327,14 +316,14 @@ class SharedSetupViewModelTest {
         runTest {
             val vm = viewModel()
             vm.read("""{"version":"2.0.0"}""", """{"mediaServerType":2,"localLogin":true}""")
-            vm.editForm { copy(mode = SeerrSignInMode.Local, email = " s@example.com ", password = "pw") }
+            vm.fill(mode = SeerrSignInMode.Local, email = " s@example.com ", password = "pw")
             repeat(3) { seerr.takeRequest() }
             seerr.enqueue(json("""{"id":42}""", headersOf("Set-Cookie", "connect.sid=s; Path=/")))
             seerr.enqueueProfile(json("""{"version":"2.0.0"}"""), json("""{"mediaServerType":2}"""))
 
             vm.connect()
 
-            assertEquals(SeerrVariant.Jellyseerr, vm.awaitConnected().credentials.variant)
+            assertEquals(SeerrVariant.Jellyseerr, vm.awaitConnected(connection).variant)
             assertEquals("/api/v1/auth/local", seerr.takeRequest().url.encodedPath)
         }
 
@@ -345,9 +334,9 @@ class SharedSetupViewModelTest {
             vm.awaitAddress()
 
             vm.tryDemo()
-            val connected = vm.awaitConnected()
+            val connected = vm.awaitConnected(connection)
 
-            assertEquals(DEMO_ORIGIN, connected.credentials.baseUrl)
+            assertEquals(DEMO_ORIGIN, connected.baseUrl)
             val signIn = mapOf("method" to "demo")
             assertEquals(listOf("sign_in" to signIn), analytics.events.filter { it.first == "sign_in" })
         }
@@ -444,9 +433,9 @@ class SharedSetupViewModelTest {
 
             granted = true
             vm.localNetworkResult()
-            val connected = vm.awaitConnected()
+            val connected = vm.awaitConnected(connection)
 
-            assertEquals(SeerrAuth.Session(cookie = "ph0n3", userId = 9, shared = true), connected.credentials.auth)
+            assertEquals(SeerrAuth.Session(cookie = "ph0n3", userId = 9, shared = true), connected.auth)
             assertEquals(HandOffProgress.Connected, session.progress())
         }
 
@@ -574,14 +563,14 @@ class SharedSetupViewModelTest {
             seerr.enqueue(json("[]"))
             seerr.enqueue(json("""{"id":9,"permissions":2}"""))
             seerr.enqueueProfile(json("""{"version":"3.4.0"}"""), json("""{"mediaServerType":2,"localLogin":true}"""))
-            val states = mutableListOf<SetupUiState>()
-            backgroundScope.launch { vm.uiState.collect { states += it } }
+            val states = mutableListOf<SeerrConnectUi>()
+            backgroundScope.launch { vm.connectUi.collect { states += it } }
 
             session.address.complete(seerr.url("/"))
-            val connected = vm.awaitConnected()
+            val connected = vm.awaitConnected(connection)
 
-            assertEquals(SeerrAuth.Session(cookie = "ph0n3", userId = 9, shared = true), connected.credentials.auth)
-            assertTrue("the form never shows on the way", states.none { it is SetupUiState.SignIn })
+            assertEquals(SeerrAuth.Session(cookie = "ph0n3", userId = 9, shared = true), connected.auth)
+            assertTrue("the form never shows on the way", states.none { it.state is ConnectState.SignIn })
         }
 
     @Test
@@ -598,7 +587,7 @@ class SharedSetupViewModelTest {
             seerr.enqueue(json("""{"id":9,"permissions":2}"""))
             seerr.enqueueProfile(json("""{"version":"3.4.0"}"""), json("""{"mediaServerType":2,"localLogin":true}"""))
             session.address.complete(seerr.url("/"))
-            vm.awaitConnected()
+            vm.awaitConnected(connection)
 
             // The home replaces the setup the moment the session is saved, which clears this view model before the phone has polled.
             viewModels.clear()
@@ -643,7 +632,7 @@ class SharedSetupViewModelTest {
             assertEquals(SetupError.HandOffSessionRejected, refused.error)
             val progress = session.awaitFailedProgress()
             assertEquals(1, progress.attempt)
-            vm.editForm { copy(apiKey = "typed") }
+            vm.fill(apiKey = "typed")
             assertNull(vm.awaitSignIn { it.form.apiKey == "typed" }.error)
         }
 
