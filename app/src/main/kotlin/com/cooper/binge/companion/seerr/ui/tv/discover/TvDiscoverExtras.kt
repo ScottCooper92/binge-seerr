@@ -22,8 +22,8 @@ internal suspend fun LoadHubExtras.forTitle(
     kind: TitleKind,
     tmdbId: Int,
     listYear: String?,
-    onTagline: (String) -> Unit = {},
     onRating: (Float) -> Unit = {},
+    onTagline: (String) -> Unit = {},
 ): TvTitleExtras {
     val read = attempt { invoke(kind, tmdbId) }.getOrNull()
     read?.tagline?.let(onTagline)
