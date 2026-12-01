@@ -19,7 +19,7 @@ import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupServer
-import com.cooper.binge.companion.seerr.ui.SignInForm
+import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.isFocusableLeaf
 import com.cooper.binge.companion.seerr.util.string
@@ -136,7 +136,7 @@ class TvSetupCodePageTest {
         isConnecting: Boolean = false,
         notice: SetupNotice? = null,
     ) = setupSignIn(
-        form = SignInForm(mode = SeerrSignInMode.Jellyfin),
+        form = signInForm(mode = SeerrSignInMode.Jellyfin),
         server =
             SetupServer(
                 baseUrl = "http://seerr.lan:5055",

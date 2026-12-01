@@ -5,7 +5,6 @@ import com.cooper.binge.companion.seerr.telemetry.reportSignIn
 import com.cooper.homelab.core.presentation.connect.ConnectEvent
 import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.presentation.connect.LinkState
-import com.cooper.homelab.core.presentation.connect.SignInMode
 import com.cooper.homelab.core.telemetry.Analytics
 import kotlin.time.Duration.Companion.seconds
 
@@ -32,21 +31,6 @@ internal data class SharedSetupApp(
     val resetError: SetupError? = null,
     val resetCoolingDown: Boolean = false,
 )
-
-/** The ids of the sign-in form's fields, in the order the screens' form keeps them. */
-internal val SIGN_IN_FIELD_IDS = listOf(FIELD_API_KEY, FIELD_USERNAME, FIELD_EMAIL, FIELD_PASSWORD)
-
-/** [this] with field [id] set to [value]. */
-internal fun SignInForm.withField(
-    id: String,
-    value: String,
-): SignInForm =
-    when (id) {
-        FIELD_API_KEY -> copy(apiKey = value)
-        FIELD_USERNAME -> copy(username = value)
-        FIELD_EMAIL -> copy(email = value)
-        else -> copy(password = value)
-    }
 
 /** The machine's sign-in finished: counted under the mode's name, or as the demo. Never an address, a host or a user. */
 internal fun ConnectEvent.report(analytics: Analytics) {
@@ -135,14 +119,6 @@ internal fun ConnectState.Address.awaitingConfirm(received: Boolean): Boolean = 
 /** A phone sent an address on plain HTTP to a public host, and the TV waits for the user to agree to it on screen (#907). */
 internal fun ConnectState.Address.awaitingCleartextConsent(received: Boolean): Boolean =
     received && insecure && !cleartextAllowed && !isInspecting
-
-/** The code waiting to be approved, as the screens that still read [LinkFlow] show it: Plex's carries the page to open. */
-internal fun LinkState.toLinkFlow(mode: SignInMode?): LinkFlow =
-    if ((mode as? SeerrMode)?.mode == SeerrSignInMode.Plex && openUrl != null) {
-        LinkFlow.Plex(code, openUrl.orEmpty(), launchPending)
-    } else {
-        LinkFlow.QuickConnect(code)
-    }
 
 /** How long Forgot password? waits after a reset link went out before it will ask for another. */
 internal val RESET_COOLDOWN = 60.seconds

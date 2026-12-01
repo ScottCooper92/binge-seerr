@@ -85,12 +85,4 @@ class SetupSignInReadsTest {
         assertEquals(SetupError.HandOffSessionRejected, SeerrConnectUi(clean, handOffRejected = true).signInError(clean))
         assertEquals(null, SeerrConnectUi(clean).signInError(clean))
     }
-
-    @Test
-    fun `each field id sets its own field`() {
-        val form = SIGN_IN_FIELD_IDS.fold(SignInForm()) { acc, id -> acc.withField(id, "v-$id") }
-
-        val expected = SignInForm(SeerrSignInMode.ApiKey, "v-$FIELD_API_KEY", "v-$FIELD_USERNAME", "v-$FIELD_EMAIL", "v-$FIELD_PASSWORD")
-        assertEquals(expected, form)
-    }
 }

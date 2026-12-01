@@ -4,18 +4,13 @@ import androidx.compose.runtime.Composable
 import com.binge.designsystem.tv.preview.TvPreviewsOnBlack
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
-import com.cooper.binge.companion.seerr.ui.FIELD_API_KEY
-import com.cooper.binge.companion.seerr.ui.FIELD_EMAIL
-import com.cooper.binge.companion.seerr.ui.FIELD_PASSWORD
-import com.cooper.binge.companion.seerr.ui.FIELD_USERNAME
-import com.cooper.binge.companion.seerr.ui.LinkFlow
 import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupServer
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.binge.companion.seerr.ui.formMode
+import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.homelab.core.foundation.ServerFailure
 import com.cooper.homelab.core.presentation.connect.ConnectError
 import com.cooper.homelab.core.presentation.connect.ConnectState
@@ -67,37 +62,22 @@ internal fun setupAddress(
 )
 
 internal fun setupSignIn(
-    form: SignInForm = SignInForm(mode = SeerrSignInMode.Jellyfin),
+    form: ConnectForm = signInForm(mode = SeerrSignInMode.Jellyfin),
     server: SetupServer = SampleSetupServer,
     isConnecting: Boolean = false,
     error: SetupError? = null,
     notice: SetupNotice? = null,
-    link: LinkFlow? = null,
+    link: LinkState? = null,
 ) = SeerrConnectUi(
     state =
         ConnectState.SignIn(
             server = server.toProbed(),
-            form =
-                ConnectForm(
-                    mode = form.mode.formMode(),
-                    values =
-                        mapOf(
-                            FIELD_API_KEY to form.apiKey,
-                            FIELD_USERNAME to form.username,
-                            FIELD_EMAIL to form.email,
-                            FIELD_PASSWORD to form.password,
-                        ).filterValues { it.isNotEmpty() },
-                ),
+            form = form,
             isConnecting = isConnecting,
             error = error?.takeIf { it != SetupError.HandOffSessionRejected }?.toConnectError(),
         ),
     notice = notice,
-    link =
-        when (link) {
-            is LinkFlow.Plex -> LinkState(link.code, link.authUrl, link.launchPending)
-            is LinkFlow.QuickConnect -> LinkState(link.code, null, false)
-            null -> null
-        },
+    link = link,
     handOffRejected = error == SetupError.HandOffSessionRejected,
 )
 
@@ -151,7 +131,7 @@ internal fun TvSetupSignInJellyfinPreview() {
 @Composable
 internal fun TvSetupSignInApiKeyPreview() {
     TvSetupScreen(
-        ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = "MTc0NDE1NzQ0MjQyMzFhYzY0")),
+        ui = setupSignIn(form = signInForm(mode = SeerrSignInMode.ApiKey, apiKey = "MTc0NDE1NzQ0MjQyMzFhYzY0")),
         actions = NoSetupActions,
         initialFocus = TvSetupFocus.Connect,
     )
@@ -163,7 +143,7 @@ internal fun TvSetupSignInRejectedPreview() {
     TvSetupScreen(
         ui =
             setupSignIn(
-                form = SignInForm(mode = SeerrSignInMode.Local, email = "scott@example.com", password = "hunter2"),
+                form = signInForm(mode = SeerrSignInMode.Local, email = "scott@example.com", password = "hunter2"),
                 error = SetupError.Rejected,
             ),
         actions = NoSetupActions,
@@ -174,7 +154,7 @@ internal fun TvSetupSignInRejectedPreview() {
 @Composable
 internal fun TvSetupSignInConnectingPreview() {
     TvSetupScreen(
-        ui = setupSignIn(form = SignInForm(mode = SeerrSignInMode.ApiKey, apiKey = "MTc0NDE1NzQ0MjQyMzFhYzY0"), isConnecting = true),
+        ui = setupSignIn(form = signInForm(mode = SeerrSignInMode.ApiKey, apiKey = "MTc0NDE1NzQ0MjQyMzFhYzY0"), isConnecting = true),
         actions = NoSetupActions,
     )
 }
