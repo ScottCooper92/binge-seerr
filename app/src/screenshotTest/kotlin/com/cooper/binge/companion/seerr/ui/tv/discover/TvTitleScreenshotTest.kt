@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import com.android.tools.screenshot.PreviewTest
+import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.preview.BACKDROP_HEIGHT_PX
 import com.cooper.binge.companion.seerr.preview.BACKDROP_WIDTH_PX
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
@@ -70,6 +71,17 @@ class TvTitleScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun SeasonsReadFailed() = Page(previewTitleView(seasons = previewSeasons(SeerrError.Unreachable)), expandedOn = "seasons")
+
+    /** Related titles the server already holds say so under their names, since the poster has no mark. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun MoreLikeThisWithStates() = Page(previewTitleView(similarAvailability = TitleAvailability.Available), expandedOn = "more")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun MoreLikeThisWithStatesLargeText() = Page(previewTitleView(similarAvailability = TitleAvailability.Pending), expandedOn = "more")
 
     @PreviewTest
     @SeerrTvScreenPreviews

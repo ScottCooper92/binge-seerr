@@ -26,6 +26,7 @@ internal fun previewTitleView(
     seasons: TvSeasonsView? = null,
     withPeople: Boolean = true,
     collection: TvCollectionView? = null,
+    similarAvailability: TitleAvailability = TitleAvailability.None,
 ) = TvTitleView(
     detail =
         TvDetailTitle(
@@ -40,7 +41,7 @@ internal fun previewTitleView(
         ),
     info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")),
     cast = if (withPeople) List(PREVIEW_CAST) { TitlePerson(it, "Actor $it", "Role $it", null) } else emptyList(),
-    similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it) } else emptyList(),
+    similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it, similarAvailability) } else emptyList(),
     request = request,
     seasons = seasons,
     collection = collection,
@@ -64,8 +65,10 @@ internal fun previewCollectionView() =
         parts = List(PREVIEW_COLLECTION_FILMS) { previewSimilar(PREVIEW_COLLECTION_FIRST_ID + it) },
     )
 
-internal fun previewSimilar(id: Int) =
-    TitleResult(TitleKind.Movie, id, "Movie $id", "2023", null, null, null, 7.0, TitleAvailability.None, null)
+internal fun previewSimilar(
+    id: Int,
+    availability: TitleAvailability = TitleAvailability.None,
+) = TitleResult(TitleKind.Movie, id, "Movie $id", "2023", null, null, null, 7.0, availability, null)
 
 /** A show's seasons with the first one's episodes read. */
 internal fun previewSeasons(failed: SeerrError? = null) =
