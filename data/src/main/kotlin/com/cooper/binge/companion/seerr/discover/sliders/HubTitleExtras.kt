@@ -16,6 +16,8 @@ data class HubTitleExtras(
     val runtimeMinutes: Int?,
     val seasons: Int?,
     val certification: String?,
+    /** The line under a title's name, which a hub's hero draws; null where the server has none. */
+    val tagline: String? = null,
 )
 
 /** Reads a title's [HubTitleExtras]; null where the read failed, so the caller keeps what its list gave it. */
@@ -48,11 +50,11 @@ class SeerrHubTitleExtras(
                 when (kind) {
                     TitleKind.Series ->
                         series.series(tmdbId).let {
-                            HubTitleExtras(it.overview, it.firstAirYear, null, it.seasonCount, it.certification)
+                            HubTitleExtras(it.overview, it.firstAirYear, null, it.seasonCount, it.certification, it.tagline)
                         }
                     else ->
                         movies.movie(tmdbId).let {
-                            HubTitleExtras(it.overview, it.year, it.runtimeMinutes, null, it.certification)
+                            HubTitleExtras(it.overview, it.year, it.runtimeMinutes, null, it.certification, it.tagline)
                         }
                 }
             }.getOrNull()

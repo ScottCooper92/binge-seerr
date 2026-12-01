@@ -14,14 +14,17 @@ internal val NoHubExtras: LoadHubExtras = { _, _ -> null }
 /**
  * What the design system's hub draws for a title. The server has no logo, so the name is drawn as text. A read that failed, or threw, still answers
  * with the year the list gave, so the title stays usable and its name is drawn; the hub keeps the answer for the title, so a focus move
- * does not read again.
+ * does not read again. A tagline the read carried goes to [onTagline], for a hero to draw under its title: the design system's extras have
+ * no field for it, and a second read of the same details would double the hub's requests.
  */
 internal suspend fun LoadHubExtras.forTitle(
     kind: TitleKind,
     tmdbId: Int,
     listYear: String?,
+    onTagline: (String) -> Unit = {},
 ): TvTitleExtras {
     val read = attempt { invoke(kind, tmdbId) }.getOrNull()
+    read?.tagline?.let(onTagline)
     return TvTitleExtras(
         logoUrl = null,
         certification = read?.certification,
