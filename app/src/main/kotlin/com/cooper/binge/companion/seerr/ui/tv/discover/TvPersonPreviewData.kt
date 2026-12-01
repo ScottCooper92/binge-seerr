@@ -13,6 +13,9 @@ internal const val PREVIEW_PERSON_FIRST_MOVIE_ID = 101
 private const val PREVIEW_MOVIES = 5
 private const val PREVIEW_SHOWS = 3
 private const val PREVIEW_SHOW_FIRST_ID = 201
+private const val PREVIEW_BIOGRAPHY =
+    "A made-up person, with nothing real behind them. They have appeared in a handful of the demo's titles, and the page keeps " +
+        "as much of this as fits the band."
 
 /** A person as the page draws them, with every field or with the portrait and the biography each left out. */
 internal fun previewPersonProfile(
@@ -22,9 +25,7 @@ internal fun previewPersonProfile(
     name = PREVIEW_PERSON_NAME,
     portraitUrl = "https://preview.invalid/portrait.jpg".takeIf { withPortrait },
     knownFor = "Acting",
-    biography =
-        "A made-up person, with nothing real behind them. They have appeared in a handful of the demo's titles, and the page keeps " +
-            "as much of this as fits the band.".takeIf { withBiography },
+    biography = PREVIEW_BIOGRAPHY.takeIf { withBiography },
 )
 
 /** A person's credits as a row of films and a row of shows. */
