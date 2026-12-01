@@ -56,6 +56,7 @@ internal fun TvDiscoverGridEntry(
             TvDiscoverGridActions(
                 onApply = model::onApply,
                 onClearAll = model::onResetFilters,
+                onClearGroup = model::onClearGroup,
                 onRetry = model::onRetry,
                 onLoadMore = model::onLoadMore,
                 onOpenTitle = model::onOpenTitle,

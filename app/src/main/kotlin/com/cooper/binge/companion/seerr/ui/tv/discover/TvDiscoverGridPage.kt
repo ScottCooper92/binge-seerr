@@ -20,6 +20,7 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
+import com.cooper.binge.companion.seerr.discover.grid.FilterGroup
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverFilterSection
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
@@ -38,6 +39,7 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 internal class TvDiscoverGridActions(
     val onApply: (DiscoverSort, DiscoverFilters) -> Unit,
     val onClearAll: () -> Unit,
+    val onClearGroup: (FilterGroup) -> Unit,
     val onRetry: () -> Unit,
     val onLoadMore: () -> Unit,
     val onOpenTitle: (HubCard) -> Unit,
@@ -110,8 +112,11 @@ internal fun TvDiscoverGridPage(
                 actions.onApply(nextSort, nextFilters)
             },
             onClearCategory = { category ->
-                val (nextSort, nextFilters) = clearedCategory(category, sort, controls.filters, defaultSort, controls.added)
-                actions.onApply(nextSort, nextFilters)
+                if (category == CATEGORY_SORT) {
+                    actions.onApply(defaultSort, controls.filters)
+                } else {
+                    sectionOf(category)?.let { actions.onClearGroup(it.group) }
+                }
             },
             onRetry = actions.onRetry,
             ranges = gridRanges(controls.filters, controls.vocabulary, today, words) { actions.onApply(sort, it) },
