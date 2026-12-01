@@ -1,6 +1,5 @@
 package com.cooper.binge.companion.seerr.ui
 
-import com.cooper.binge.companion.seerr.seerr.SeerrCredentials
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.telemetry.reportSignIn
 import com.cooper.homelab.core.presentation.connect.ConnectEvent
@@ -9,11 +8,10 @@ import com.cooper.homelab.core.presentation.connect.LinkState
 import com.cooper.homelab.core.presentation.connect.SignInMode
 import com.cooper.homelab.core.telemetry.Analytics
 import kotlin.time.Duration.Companion.seconds
-import com.cooper.homelab.core.presentation.connect.SignInForm as ConnectForm
 
 /**
  * What the shared setup keeps beside the machine: the television's hand-off, which the machine knows nothing of, and the few things
- * the old view model held that are the app's own (a notice, a password reset). Each is one more input to [toSetupUiState].
+ * the old view model held that are the app's own (a notice, a password reset). Each is one more input to [SeerrConnectUi].
  */
 internal data class SharedSetupApp(
     val handOff: AddressHandOff? = null,
@@ -35,52 +33,6 @@ internal data class SharedSetupApp(
     val resetCoolingDown: Boolean = false,
 )
 
-/** The form the screens read, from the machine's: the same four fields, under the mode the machine chose. */
-internal fun ConnectForm.toSetupForm(): SignInForm =
-    SignInForm(
-        mode = (mode as? SeerrMode)?.mode ?: SeerrSignInMode.ApiKey,
-        apiKey = value(FIELD_API_KEY),
-        username = value(FIELD_USERNAME),
-        email = value(FIELD_EMAIL),
-        password = value(FIELD_PASSWORD),
-    )
-
-/** What the screen shows for [this] step, with [saved] the connection already stored and [app] what is the app's own. */
-internal fun ConnectState<SetupServer>.toSetupUiState(
-    saved: SeerrCredentials?,
-    app: SharedSetupApp,
-    link: LinkState? = null,
-): SetupUiState =
-    when (this) {
-        ConnectState.Loading -> SetupUiState.Loading
-        is ConnectState.Address ->
-            SetupUiState.Address(
-                serverUrl = address,
-                insecure = insecure,
-                isInspecting = isInspecting,
-                error = error.toSetupError()?.forAddress(address, app.received),
-                cleartextAllowed = cleartextAllowed,
-                handOff = app.handOff,
-                needsLocalNetwork = needsLocalNetwork,
-                code = app.code,
-                received = app.received,
-                canTryDemo = canTryDemo && !app.received,
-            )
-        is ConnectState.NotSetUp -> SetupUiState.NotSetUp(server = server.preview, isChecking = isChecking, error = error.toSetupError())
-        is ConnectState.SignIn ->
-            SetupUiState.SignIn(
-                server = server.preview,
-                form = form.toSetupForm(),
-                isConnecting = isConnecting || app.resetBusy,
-                link = link?.toLinkFlow(form.mode),
-                error = error.toSetupError() ?: app.resetError ?: SetupError.HandOffSessionRejected.takeIf { app.handOffRejected },
-                notice = app.notice,
-                code = app.code,
-                resetCoolingDown = app.resetCoolingDown,
-            )
-        ConnectState.Connected -> saved?.let { SetupUiState.Connected(it) } ?: SetupUiState.Loading
-    }
-
 /** The ids of the sign-in form's fields, in the order the screens' form keeps them. */
 internal val SIGN_IN_FIELD_IDS = listOf(FIELD_API_KEY, FIELD_USERNAME, FIELD_EMAIL, FIELD_PASSWORD)
 
@@ -94,15 +46,6 @@ internal fun SignInForm.withField(
         FIELD_USERNAME -> copy(username = value)
         FIELD_EMAIL -> copy(email = value)
         else -> copy(password = value)
-    }
-
-/** What field [id] holds, as the screens' form keeps it. */
-internal fun SignInForm.field(id: String): String =
-    when (id) {
-        FIELD_API_KEY -> apiKey
-        FIELD_USERNAME -> username
-        FIELD_EMAIL -> email
-        else -> password
     }
 
 /** The machine's sign-in finished: counted under the mode's name, or as the demo. Never an address, a host or a user. */

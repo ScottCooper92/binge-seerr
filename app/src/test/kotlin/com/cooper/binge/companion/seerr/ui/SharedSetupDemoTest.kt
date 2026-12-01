@@ -12,8 +12,10 @@ import com.cooper.binge.companion.seerr.handoff.HandOffOpening
 import com.cooper.binge.companion.seerr.seerr.PlexClientIdentity
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
+import com.cooper.binge.companion.seerr.ui.tv.setupAddress
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.PlainCipher
+import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.server.network.DataStoreCleartextConsent
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import com.cooper.homelab.core.telemetry.SharedAnalyticsEvents
@@ -83,14 +85,14 @@ class SharedSetupDemoTest {
                 analytics = analytics,
             )
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
+        backgroundScope.launch { vm.connectUi.collect {} }
         return vm
     }
 
     @Test
     fun `the address step offers the demo`() =
         runTest {
-            val state = viewModel().uiState.first { it is SetupUiState.Address } as SetupUiState.Address
+            val state = viewModel().awaitAddress()
 
             assertTrue(state.canTryDemo)
         }
@@ -99,12 +101,12 @@ class SharedSetupDemoTest {
     fun `trying the demo saves the demo connection and signs in`() =
         runTest {
             val vm = viewModel()
-            vm.uiState.first { it is SetupUiState.Address }
+            vm.awaitAddress()
 
             vm.tryDemo()
-            val connected = vm.uiState.first { it is SetupUiState.Connected } as SetupUiState.Connected
+            val connected = vm.awaitConnected(connection)
 
-            assertEquals(DEMO_ORIGIN, connected.credentials.baseUrl)
+            assertEquals(DEMO_ORIGIN, connected.baseUrl)
             assertEquals(DEMO_ORIGIN, connection.credentials.first()?.baseUrl)
             assertEquals(2, connection.authenticatedUser().permissions)
         }
@@ -114,11 +116,11 @@ class SharedSetupDemoTest {
     fun `the demo reports one sign_in as the demo, whatever tab was selected`() =
         runTest {
             val vm = viewModel()
-            vm.uiState.first { it is SetupUiState.Address }
-            vm.editForm { copy(mode = SeerrSignInMode.Local) }
+            vm.awaitAddress()
+            vm.fill(mode = SeerrSignInMode.Local)
 
             vm.tryDemo()
-            vm.uiState.first { it is SetupUiState.Connected }
+            vm.awaitConnected(connection)
 
             val signIn = mapOf(SharedAnalyticsEvents.PARAM_METHOD to SharedAnalyticsEvents.METHOD_DEMO)
             val signIns = analytics.events.filter { it.first == SharedAnalyticsEvents.SIGN_IN }
@@ -129,16 +131,16 @@ class SharedSetupDemoTest {
     fun `the television's actions run the demo`() =
         runTest {
             val vm = viewModel()
-            vm.uiState.first { it is SetupUiState.Address }
+            vm.awaitAddress()
 
             vm.actions(tv = true, onDisconnect = null).onTryDemo()
-            val connected = vm.uiState.first { it is SetupUiState.Connected } as SetupUiState.Connected
+            val connected = vm.awaitConnected(connection)
 
-            assertEquals(DEMO_ORIGIN, connected.credentials.baseUrl)
+            assertEquals(DEMO_ORIGIN, connected.baseUrl)
         }
 
     @Test
     fun `a state built without the offer does not show it`() {
-        assertFalse(SetupUiState.Address("a", insecure = false, isInspecting = false, error = null).canTryDemo)
+        assertFalse(setupAddress().state.let { (it as ConnectState.Address).canTryDemo })
     }
 }
