@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +27,8 @@ import com.cooper.binge.companion.seerr.ui.discover.title.detailEntries
 import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.discover.title.titleActionsModel
 import com.cooper.binge.companion.seerr.ui.discover.title.toAvailability
+import com.cooper.binge.companion.seerr.ui.discover.title.toExternalScores
+import java.util.Locale
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
@@ -71,6 +74,8 @@ internal class TvTitleView(
 @Composable
 internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
     val actions = titleActionsModel(movie.standard, movie.fourK, movie.requests, movie.mayReport, movie.mayBlock)
+    val resources = LocalContext.current.resources
+    val locale = LocalConfiguration.current.locales[0]
     val runtime =
         movie.runtimeMinutes?.let {
             stringResource(DiscoverR.string.title_page_runtime, it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
@@ -78,7 +83,7 @@ internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
     val status = actions.primary.state.statusLabel()
     return TvTitleView(
         detail = movie.toDetailTitle(facts = listOfNotNull(status, movie.year, runtime)),
-        info = movie.detailEntries(LocalContext.current.resources, LocalConfiguration.current.locales[0]).toInfoGroups(),
+        info = movie.detailEntries(resources, locale).toInfoGroups() + extras.ratingsGroup(resources, locale),
         cast = movie.cast,
         similar = extras.similarTitles(),
         request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false),
@@ -90,11 +95,13 @@ internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
 @Composable
 internal fun SeriesPageUiState.Ready.toTvView(): TvTitleView {
     val actions = titleActionsModel(series.standard, series.fourK, series.requests, series.mayReport, series.mayBlock)
+    val resources = LocalContext.current.resources
+    val locale = LocalConfiguration.current.locales[0]
     val count = series.seasonCount?.let { pluralStringResource(DiscoverR.plurals.series_stat_seasons, it, it) }
     val status = actions.primary.state.statusLabel()
     return TvTitleView(
         detail = series.toDetailTitle(facts = listOfNotNull(status, series.firstAirYear, count)),
-        info = series.detailEntries(LocalContext.current.resources, LocalConfiguration.current.locales[0]).toInfoGroups(),
+        info = series.detailEntries(resources, locale).toInfoGroups() + extras.ratingsGroup(resources, locale),
         cast = series.cast,
         similar = extras.similarTitles(),
         request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true),
@@ -155,6 +162,18 @@ private fun requestAction(
             else -> stringResource(DiscoverR.string.request_sheet_submit)
         }
     return TvRequestAction(label, asksFourK)
+}
+
+/** The server's other ratings as one Details row, in the phone's words: critics, audience, IMDb. No row where the server gave none. */
+private fun TitleExtras?.ratingsGroup(
+    resources: Resources,
+    locale: Locale,
+): List<TvInfoGroup> {
+    val scores = this?.ratings.toExternalScores(resources, locale)
+    if (scores.isEmpty()) return emptyList()
+    val separator = resources.getString(DiscoverR.string.series_season_separator)
+    val label = resources.getString(DiscoverR.string.title_page_stat_rating)
+    return listOf(TvInfoGroup(label, scores.joinToString(separator) { it.contentDescription }))
 }
 
 /** The server's facts as the Details tab draws them: one text for each, and none where the server gave nothing. */

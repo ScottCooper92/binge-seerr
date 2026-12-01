@@ -66,6 +66,22 @@ class TvTitleScreenshotTest {
     @Composable
     fun SeasonsReadFailed() = Page(previewTitleView(seasons = previewSeasons(SeerrError.Unreachable)), expandedOn = "seasons")
 
+    /** The Details tab with the server's other ratings, and without them where it gave none. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun DetailsTabWithRatings() = Page(previewTitleView(withRatings = true), expandedOn = "details")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun DetailsTabWithRatingsLargeText() = Page(previewTitleView(withRatings = true), expandedOn = "details")
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun DetailsTabWithoutRatings() = Page(previewTitleView(), expandedOn = "details")
+
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable

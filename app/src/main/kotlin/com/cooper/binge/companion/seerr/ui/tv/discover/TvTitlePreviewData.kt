@@ -26,6 +26,7 @@ internal fun previewTitleView(
     seasons: TvSeasonsView? = null,
     withPeople: Boolean = true,
     collection: TvCollectionView? = null,
+    withRatings: Boolean = false,
 ) = TvTitleView(
     detail =
         TvDetailTitle(
@@ -38,7 +39,7 @@ internal fun previewTitleView(
             rating = 8.1f,
             certification = "12A",
         ),
-    info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")),
+    info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")) + previewRatings(withRatings),
     cast = if (withPeople) List(PREVIEW_CAST) { TitlePerson(it, "Actor $it", "Role $it", null) } else emptyList(),
     similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it) } else emptyList(),
     request = request,
@@ -89,3 +90,6 @@ internal fun previewSeasons(failed: SeerrError? = null) =
             },
         failed = failed,
     )
+
+private fun previewRatings(present: Boolean) =
+    if (present) listOf(TvInfoGroup("Rating", "Critics 92 percent · Audience 88 percent · IMDb 7.9 out of 10")) else emptyList()
