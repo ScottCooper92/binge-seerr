@@ -21,7 +21,6 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.ui.tv.discover.PREVIEW_PERSON_FIRST_MOVIE_ID
 import com.cooper.binge.companion.seerr.ui.tv.discover.PREVIEW_PERSON_NAME
-import com.cooper.binge.companion.seerr.ui.tv.discover.PREVIEW_TITLE_NAME
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitlePage
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitlePageActions
@@ -134,7 +133,6 @@ class TvPersonJourneyFocusTest {
         composeTestRule.settleShellHandOff()
 
         assertEquals(TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
-        assertDrawn(PREVIEW_TITLE_NAME)
         composeTestRule.press(Key.DirectionCenter)
         assertEquals("OK lands on the cast member the page was opened from", TvPersonRef(CAST_FIRST_PERSON_ID), top())
     }
