@@ -46,6 +46,13 @@ internal class TvSeasonsView(
     val failed: SeerrError?,
 )
 
+/** The collection a film belongs to, with the films it holds as the phone's rail has them: its id for the page, its films for the tab. */
+internal class TvCollectionView(
+    val id: Int,
+    val name: String,
+    val parts: List<TitleResult>,
+)
+
 /**
  * A title's page as plain values, a film's or a show's alike: what the design system's page draws, the people and the titles for its
  * tabs, and the one request the primary makes. The two states map into it, so the page and its frames know no difference between them.
@@ -57,6 +64,7 @@ internal class TvTitleView(
     val similar: List<TitleResult>,
     val request: TvRequestAction?,
     val seasons: TvSeasonsView? = null,
+    val collection: TvCollectionView? = null,
 )
 
 /** The film as the page draws it. A status the server holds of the title leads the meta line, since the page has no mark for one. */
@@ -74,6 +82,7 @@ internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
         cast = movie.cast,
         similar = extras.similarTitles(),
         request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false),
+        collection = movie.collection?.takeIf { collectionParts.isNotEmpty() }?.let { TvCollectionView(it.id, it.name, collectionParts) },
     )
 }
 
