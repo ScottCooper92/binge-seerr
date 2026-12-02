@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,7 +94,9 @@ class TvRequestSheetFocusTest {
             BingeTvTheme {
                 // The surface the title page is drawn in: Back is sent on the key's release, and the surface's own handler sits under the sheet's.
                 BackHandler { surfaceBacks++ }
-                Box(Modifier.tvBackOnKeyUp()) {
+                val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+                // Forwarded here whatever the SDK is, as on a device where the platform does not dispatch the back itself.
+                Box(Modifier.tvBackOnKeyUp(forward = true) { dispatcher?.onBackPressed() }) {
                     var open by remember { mutableStateOf(false) }
                     val focus = remember { FocusRequester() }
                     val run = remember { TvActionRun() }
