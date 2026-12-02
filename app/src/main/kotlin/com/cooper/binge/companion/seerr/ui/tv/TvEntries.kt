@@ -89,14 +89,13 @@ internal fun TvConnectedShell(
     }
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val analytics = LocalAnalytics.current
-    LaunchedEffect(
-        tab,
-        sheet,
-    ) { analytics.screen((if (sheet) TvDestination.Settings else tab.destination ?: TvDestination.Hub).screenName()) }
+    val screen = (if (sheet) TvDestination.Settings else tab.destination ?: TvDestination.Hub).screenName()
+    LaunchedEffect(screen) { analytics.screen(screen) }
     var editingConnection by rememberSaveable { mutableStateOf(false) }
     val stack = viewModel<TvOverlayStack>()
+    val openTitle: (RequestItem) -> Unit = { item -> stack.open(item.titleRef()) }
     val openRequest: (RequestItem) -> Unit = { item ->
-        if (item.opensDecision()) pages[TvDestination.Hub].detailId = item.id else stack.open(item.titleRef())
+        if (item.opensDecision()) pages[TvDestination.Hub].detailId = item.id else openTitle(item)
     }
     val destination = tab.destination
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
@@ -126,35 +125,15 @@ internal fun TvConnectedShell(
                 ),
             contentRequester = content,
             topLayer =
-                when {
-                    editingConnection -> {
-                        { closer -> ScopedViewModels("edit-connection") { TvEditConnectionOverlay(onDone = closer::close) } }
-                    }
-                    linkedRequest != null -> {
-                        { closer ->
-                            val id = linkedRequest ?: 0
-                            ScopedViewModels("linked-request-$id") {
-                                TvLinkedRequestEntry(
-                                    requestId = id,
-                                    onResolved = { item ->
-                                        linkedRequest = null
-                                        stack.open(item.titleRef(openRequest = true))
-                                    },
-                                    onDone = closer::close,
-                                )
-                            }
-                        }
-                    }
-                    else ->
-                        destination?.let {
-                            detailPage(
-                                tab = it,
-                                pages = pages[it],
-                                onIssueChanged = issuesViewModel::refreshCounts,
-                                onOpenTitle = { item -> stack.open(item.titleRef()) },
-                            )
-                        }
-                },
+                topLayer(
+                    editingConnection = editingConnection,
+                    linkedRequest = linkedRequest,
+                    onLinkResolved = { item ->
+                        linkedRequest = null
+                        stack.open(item.titleRef(openRequest = true))
+                    },
+                    detail = destination?.let { detailPage(it, pages[it], issuesViewModel::refreshCounts, openTitle) },
+                ),
             onCloseTopLayer = {
                 when {
                     editingConnection -> editingConnection = false
@@ -171,6 +150,27 @@ internal fun TvConnectedShell(
         }
     }
 }
+
+/** The layer over the whole shell, if one is open: the connection form, a linked request on its way to its title, or the tab's open page. */
+private fun topLayer(
+    editingConnection: Boolean,
+    linkedRequest: Int?,
+    onLinkResolved: (RequestItem) -> Unit,
+    detail: (@Composable (TvOverlayCloser) -> Unit)?,
+): (@Composable (TvOverlayCloser) -> Unit)? =
+    when {
+        editingConnection -> {
+            { closer -> ScopedViewModels("edit-connection") { TvEditConnectionOverlay(onDone = closer::close) } }
+        }
+        linkedRequest != null -> {
+            { closer ->
+                ScopedViewModels("linked-request-$linkedRequest") {
+                    TvLinkedRequestEntry(requestId = linkedRequest, onResolved = onLinkResolved, onDone = closer::close)
+                }
+            }
+        }
+        else -> detail
+    }
 
 /** The page of one tab: the board each is, or for a discovery tab the hub, whose pages open over the shell through [stack]. */
 @Composable

@@ -53,7 +53,17 @@ class TvRequestSheetScreenshotTest {
     @Composable
     private fun Page(actions: RequestActions) {
         val pending = pendingDetail()
-        val detail = pending.copy(item = pending.item.copy(id = 2), actions = actions)
+        // Only the three plain facts, so the page is short enough for its action rows to be drawn: those are what tell the roles apart.
+        val detail =
+            pending.copy(
+                item = pending.item.copy(id = 2),
+                actions = actions,
+                modifiedBy = null,
+                destination = null,
+                seasons = emptyList(),
+                downloads = emptyList(),
+                media = null,
+            )
         SheetFrame {
             TvRequestPages(
                 page = TvRequestPageName(2),

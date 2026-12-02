@@ -11,12 +11,10 @@ import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetPanel
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
-import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.ui.requests.RequestActions
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
+import com.cooper.binge.companion.seerr.ui.requests.pendingDetail
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
-import com.cooper.binge.companion.seerr.util.requestDetail
-import com.cooper.binge.companion.seerr.util.requestItem
 
 /**
  * A pending request's decision sheet: for a moderator, for a requester who may not decide it, and with a decision's answer showing in
@@ -28,7 +26,7 @@ class TvRequestDecisionSheetScreenshotTest {
         actions: RequestActions,
         status: SaveStatus = SaveStatus.Idle,
     ) {
-        val detail = requestDetail(item = requestItem(status = SeerrRequestStatusCode.Pending), actions = actions)
+        val detail = pendingDetail().copy(actions = actions)
         val run = remember { TvActionRun(status) }
         Box(Modifier.fillMaxSize()) {
             TvSideSheetPanel(modifier = Modifier.align(Alignment.CenterEnd)) {
