@@ -80,7 +80,6 @@ private fun ConfirmFrame(cancelFocused: Boolean) =
             confirmLabel = "Remove",
             onConfirm = {},
             onCancel = {},
-            entryFocus = null,
             cancelInitiallyFocused = cancelFocused,
         )
     }

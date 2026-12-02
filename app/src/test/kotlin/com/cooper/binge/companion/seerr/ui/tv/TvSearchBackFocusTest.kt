@@ -76,7 +76,6 @@ class TvSearchBackFocusTest {
                 stack = owned
                 val content = remember { FocusRequester() }
                 TvOverlayHost(
-                    forwardBack = true,
                     stack = owned,
                     titleEntry = { ref -> TitleStandIn(ref) },
                     personEntry = { ref, _ -> PersonStandIn(ref) },
