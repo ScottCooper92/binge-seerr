@@ -12,6 +12,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.hub.HubUiState
 import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
+import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.tv.hub.tvAccountMenu
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvMyRequests
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsGridContent
@@ -105,7 +106,7 @@ private fun accountViewModel(accountId: Int): UserDetailViewModel =
 internal fun TvAccountRequestsGridOverlay(
     accountId: Int,
     detailOpen: Boolean,
-    onOpenRequest: (Int) -> Unit,
+    onOpenRequest: (RequestItem) -> Unit,
     onDone: () -> Unit,
     viewModel: UserDetailViewModel = accountViewModel(accountId),
 ) {
@@ -123,7 +124,7 @@ internal fun TvAccountRequestsGridOverlay(
         emptyBody = stringResource(R.string.tv_account_requests_empty),
         rows = requests.toRows(null) { it.id },
         detailOpen = detailOpen,
-        onOpenDetail = { onOpenRequest(it.id) },
+        onOpenDetail = onOpenRequest,
         onRetryLoad = { requests.retry() },
         onBack = onDone,
         now = (state as? UserDetailUiState.Ready)?.now ?: System.currentTimeMillis(),

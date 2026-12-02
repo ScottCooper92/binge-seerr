@@ -6,12 +6,14 @@ import kotlinx.serialization.Serializable
 
 /**
  * A title the television opens a page for, and the route of that page on the overlay stack. A movie and a series can share a TMDB id, so
- * the kind is part of what names it.
+ * the kind is part of what names it. [openRequestId] is not part of the name: the same title opened on another request is the same page.
  */
 @Serializable
 internal data class TvTitleRef(
     val kind: TitleKind,
     val tmdbId: Int,
+    /** The request whose page the title's request sheet opens on, for a link to one request; null opens the page as it is. */
+    val openRequestId: Int? = null,
 ) : NavKey {
     /** The scope and saved-state name of the page, one per title. */
     val key: String get() = "${kind.name}:$tmdbId"

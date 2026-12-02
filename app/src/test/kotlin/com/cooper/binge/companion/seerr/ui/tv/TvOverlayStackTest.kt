@@ -116,6 +116,17 @@ class TvOverlayStackTest {
     }
 
     @Test
+    fun aTitleOpenedOnARequestKeepsTheRequestAcrossAKill() {
+        val handle = SavedStateHandle()
+        val onRequest = TvTitleRef(TitleKind.Movie, 1, openRequestId = 12)
+        TvOverlayStack(handle).open(onRequest)
+
+        val restored = TvOverlayStack(survivingKill(handle))
+
+        assertEquals(listOf<Any>(TvShellRoute, onRequest), restored.backStack.toList())
+    }
+
+    @Test
     fun aPopIsSavedToo() {
         val handle = SavedStateHandle()
         val stack = TvOverlayStack(handle)

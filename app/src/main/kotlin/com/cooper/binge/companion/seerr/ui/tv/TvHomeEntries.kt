@@ -18,6 +18,7 @@ import com.cooper.binge.companion.seerr.ui.hub.isProblem
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailViewModel
 import com.cooper.binge.companion.seerr.ui.requests.RequestFilter
+import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.RequestsUiState
 import com.cooper.binge.companion.seerr.ui.requests.RequestsViewModel
 import com.cooper.binge.companion.seerr.ui.tv.hub.TvHubActions
@@ -37,7 +38,7 @@ import com.cooper.binge.companion.seerr.ui.tv.requests.rememberTvActions
 @Composable
 internal fun TvHomeEntry(
     onReconnect: () -> Unit,
-    onOpenRequest: (Int) -> Unit,
+    onOpenRequest: (RequestItem) -> Unit,
     onSeeAll: (RequestFilter) -> Unit,
     onSeeAllMine: () -> Unit,
     hubViewModel: HubViewModel = hiltViewModel(),
@@ -98,7 +99,7 @@ private fun TvHubEntry(
 
 @Composable
 private fun TvRequestsEntry(
-    onOpenRequest: (Int) -> Unit,
+    onOpenRequest: (RequestItem) -> Unit,
     onSeeAll: (RequestFilter) -> Unit,
     accountId: Int?,
     onSeeAllMine: () -> Unit,
@@ -129,7 +130,7 @@ private fun TvRequestsEntry(
         mine = mine,
         actions =
             TvRequestsActions(
-                onOpenDetail = { item -> onOpenRequest(item.id) },
+                onOpenDetail = onOpenRequest,
                 onSeeAll = onSeeAll,
                 onRetryLoad = { pagers.values.forEach { it.retry() } },
                 onRetryScope = viewModel::retry,
@@ -142,7 +143,7 @@ private fun TvRequestsEntry(
 internal fun TvRequestsGridOverlay(
     filter: RequestFilter,
     detailOpen: Boolean,
-    onOpenRequest: (Int) -> Unit,
+    onOpenRequest: (RequestItem) -> Unit,
     onDone: () -> Unit,
     viewModel: RequestsViewModel = hiltViewModel(),
 ) {
@@ -155,7 +156,7 @@ internal fun TvRequestsGridOverlay(
         rows = lazyItems.toRows(ready?.refreshes?.get(filter)) { it.id },
         detailOpen = detailOpen,
         now = ready?.now ?: System.currentTimeMillis(),
-        onOpenDetail = { onOpenRequest(it.id) },
+        onOpenDetail = onOpenRequest,
         onRetryLoad = { lazyItems.retry() },
         onBack = onDone,
     )
