@@ -113,6 +113,7 @@ private fun TvMovieSheets(
     openRequestId: Int?,
 ) {
     val movie = current.movie
+    val actionsModel = titleActionsModel(movie.standard, movie.fourK, movie.requests, movie.mayReport)
     if (current.blockConfirmOpen) {
         TvBlockConfirm(
             title = movie.title,
@@ -125,13 +126,14 @@ private fun TvMovieSheets(
             facts =
                 TvStatusFacts(
                     title = movie.title,
-                    state = titleActionsModel(movie.standard, movie.fourK, movie.requests, movie.mayReport).primary.state,
+                    state = actionsModel.primary.state,
                     canRequest = movie.canRequest,
                     requestCount = movie.requests.size,
                     requests = rememberStatusRequests(movie.requests),
                     fourKOpen = movie.fourK?.mayRequest == true,
                     remainingOpen = false,
                     mayUnblock = movie.mayUnblock,
+                    report = TvReportTarget("movie", movie.tmdbId).takeIf { actionsModel.canReport },
                 ),
             restoreTo = actionsFocus,
             onRow = { row -> viewModel.onStatusRow(row) },
@@ -231,6 +233,7 @@ private fun TvSeriesSheets(
     openRequestId: Int?,
 ) {
     val series = current.series
+    val actionsModel = titleActionsModel(series.standard, series.fourK, series.requests, series.mayReport)
     if (current.blockConfirmOpen) {
         TvBlockConfirm(
             title = series.name,
@@ -243,13 +246,14 @@ private fun TvSeriesSheets(
             facts =
                 TvStatusFacts(
                     title = series.name,
-                    state = titleActionsModel(series.standard, series.fourK, series.requests, series.mayReport).primary.state,
+                    state = actionsModel.primary.state,
                     canRequest = series.canRequest,
                     requestCount = series.requests.size,
                     requests = rememberStatusRequests(series.requests),
                     fourKOpen = series.fourK?.mayRequest == true,
                     remainingOpen = series.standard.mayRequest,
                     mayUnblock = series.mayUnblock,
+                    report = TvReportTarget("tv", series.tmdbId).takeIf { actionsModel.canReport },
                 ),
             restoreTo = actionsFocus,
             onRow = { row -> viewModel.onStatusRow(row) },
