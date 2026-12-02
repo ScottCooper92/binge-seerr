@@ -144,7 +144,11 @@ private fun ColumnScope.TvReportForm(
         if (report is IssueReport.Failed) TvSideSheetBody(stringResource(report.error.messageRes()))
         if (sent) {
             TvSideSheetBody(stringResource(UiR.string.issue_report_sent))
-            TvSideSheetRow(label = stringResource(DiscoverR.string.report_title_close), onClick = onClose, modifier = rows.modifier(CLOSE_ROW))
+            TvSideSheetRow(
+                label = stringResource(DiscoverR.string.report_title_close),
+                onClick = onClose,
+                modifier = rows.modifier(CLOSE_ROW),
+            )
         } else {
             // Kept focusable while it sends so focus is not dropped from under the press; the view model ignores a second send.
             TvSideSheetRow(
