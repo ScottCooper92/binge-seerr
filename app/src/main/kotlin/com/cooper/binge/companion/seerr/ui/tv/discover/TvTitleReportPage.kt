@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +63,9 @@ internal fun ColumnScope.TvTitleReportPage(
             },
         )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // The view model belongs to the title's entry and outlives this page, so leaving the page, by Close, Back or the sheet closing,
+    // is what comes back to an empty form for another report. A send still in flight is left alone.
+    DisposableEffect(viewModel) { onDispose(viewModel::dismiss) }
     TvReportPageContent(state = state, rows = rows, onSend = viewModel::send, onRetry = viewModel::dismiss, onClose = onClose)
 }
 
@@ -83,7 +87,7 @@ internal fun ColumnScope.TvReportPageContent(
             TvReportNote(stringResource(DiscoverR.string.report_title_not_tracked, state.title), rows, onClose)
         is ReportTitleUiState.Error ->
             TvReportNote(stringResource(state.error.messageRes()), rows, onClose, onRetry = onRetry)
-        // These come from a scanned code and cannot arise for the title's own server; the page names the sign-in and closes.
+        // A session the server rejects reads as signed out here too; DifferentServer is a scanned code's case and cannot arise. Both close.
         is ReportTitleUiState.DifferentServer, ReportTitleUiState.SignedOut ->
             TvReportNote(stringResource(SeerrError.NotConnected.messageRes()), rows, onClose)
     }
