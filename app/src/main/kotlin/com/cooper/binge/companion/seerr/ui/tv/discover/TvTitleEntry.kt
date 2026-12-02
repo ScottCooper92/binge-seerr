@@ -98,7 +98,7 @@ private fun TvMovieEntry(
                 actionsFocus = actionsFocus,
                 notice = notice,
             )
-            OpenRequestOnce(openRequestId) { viewModel.onPrimary() }
+            OpenRequestOnce(openRequestId) { viewModel.openStatusSheet() }
             TvMovieSheets(current, viewModel, actionsFocus, openRequestId)
         }
     }
@@ -216,7 +216,7 @@ private fun TvSeriesEntry(
                 actionsFocus = actionsFocus,
                 notice = notice,
             )
-            OpenRequestOnce(openRequestId) { viewModel.onPrimary() }
+            OpenRequestOnce(openRequestId) { viewModel.openStatusSheet() }
             TvSeriesSheets(current, viewModel, actionsFocus, openRequestId)
         }
     }
@@ -310,7 +310,7 @@ private fun TvRequestOverlay(
 
 /**
  * Opens the page's request sheet once when the page was opened for the request [id], and not again after a rotation. The sheet is the one
- * the primary opens, and it opens on that request's page where the title holds it.
+ * the status sheet, opened directly rather than through the primary, which can be the request form, and it opens on that request's page.
  */
 @Composable
 private fun OpenRequestOnce(

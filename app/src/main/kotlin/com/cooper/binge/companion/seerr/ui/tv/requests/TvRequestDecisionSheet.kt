@@ -10,11 +10,11 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.SaveStatus
@@ -78,6 +78,8 @@ internal fun TvRequestDecisionSheet(
 ) {
     val run = rememberTvActionRun(events, initialStatus) { settle(failed = it.isError()) }
     val ready = state as? RequestDetailUiState.Ready
+    // Held here, not in the decision page, which the Decline page replaces and returns to.
+    val refocus = remember { mutableStateOf(false) }
     val failed = state is RequestDetailUiState.Error || (state is RequestDetailUiState.Seeded && state.error != null)
     TvSideSheetStack(
         root = if (ready != null) PAGE_DECISION else PAGE_WAITING,
@@ -88,8 +90,8 @@ internal fun TvRequestDecisionSheet(
         val pages = TvRequestPageNav(nav.toSheetRows(), nav::push, nav::pop)
         when {
             ready == null -> TvDecisionWaiting(pages, failed, actions.onRetry)
-            nav.page == PAGE_DECLINE -> TvDecisionDeclineAsk(pages, run, actions)
-            else -> TvRequestDecisionPage(pages, ready, run, actions)
+            nav.page == PAGE_DECLINE -> TvDecisionDeclineAsk(pages, run, actions, refocus)
+            else -> TvRequestDecisionPage(pages, ready, run, actions, refocus)
         }
     }
 }
@@ -124,15 +126,15 @@ internal fun ColumnScope.TvRequestDecisionPage(
     state: RequestDetailUiState.Ready,
     run: TvActionRun,
     actions: TvDecisionActions,
+    refocus: MutableState<Boolean> = remember { mutableStateOf(false) },
 ) {
     val detail = state.detail
     val item = detail.item
     // A decision that lands takes its own row away with the request's permission to decide it, and the focus that row held with it (#801).
-    var refocus by remember { mutableStateOf(false) }
     val latestNav by rememberUpdatedState(nav)
     LaunchedEffect(detail.actions) {
-        if (refocus) {
-            refocus = false
+        if (refocus.value) {
+            refocus.value = false
             latestNav.rows.focusEntry()
         }
     }
@@ -154,7 +156,7 @@ internal fun ColumnScope.TvRequestDecisionPage(
                 icon = Icons.Filled.Check,
                 onClick = {
                     if (idle) {
-                        refocus = true
+                        refocus.value = true
                         run.run(actions.onApprove)
                     }
                 },
@@ -185,6 +187,7 @@ private fun ColumnScope.TvDecisionDeclineAsk(
     nav: TvRequestPageNav,
     run: TvActionRun,
     actions: TvDecisionActions,
+    refocus: MutableState<Boolean>,
 ) {
     TvSideSheetTitle(stringResource(AdminR.string.request_decline_confirm_title))
     TvSideSheetBody(stringResource(AdminR.string.request_decline_confirm_message))
@@ -199,6 +202,7 @@ private fun ColumnScope.TvDecisionDeclineAsk(
             label = stringResource(R.string.tv_detail_decline),
             icon = Icons.Filled.Check,
             onClick = {
+                refocus.value = true
                 run.run(actions.onDecline)
                 nav.pop()
             },

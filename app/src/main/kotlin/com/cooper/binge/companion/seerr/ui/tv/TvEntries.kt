@@ -90,7 +90,7 @@ internal fun TvConnectedShell(
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val analytics = LocalAnalytics.current
     val screen = (if (sheet) TvDestination.Settings else tab.destination ?: TvDestination.Hub).screenName()
-    LaunchedEffect(screen) { analytics.screen(screen) }
+    LaunchedEffect(tab, sheet) { analytics.screen(screen) }
     var editingConnection by rememberSaveable { mutableStateOf(false) }
     val stack = viewModel<TvOverlayStack>()
     val openTitle: (RequestItem) -> Unit = { item -> stack.open(item.titleRef()) }

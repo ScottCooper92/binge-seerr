@@ -118,6 +118,7 @@ sealed interface SeriesPageEvent {
 }
 
 /** The series page. Detail keyed on an id, so it shares [Lazily][kotlinx.coroutines.flow.SharingStarted.Lazily] with the other detail pages: it loads once. */
+@Suppress("TooManyFunctions") // One view model for the whole series page: each function is one thing the page can do.
 @HiltViewModel(assistedFactory = SeriesPageViewModel.Factory::class)
 class SeriesPageViewModel
     @AssistedInject
@@ -193,6 +194,9 @@ class SeriesPageViewModel
                     PrimaryTap.StatusSheet -> ready.copy(statusSheetOpen = true)
                 }
             }
+
+        /** Opens the status sheet whatever the primary would do, for a link to one request. */
+        fun openStatusSheet() = updateReady { it.copy(statusSheetOpen = true) }
 
         /** The request's sheet closed. The id stays, and a change made in it reloads the page through the sheet's own `onChanged`. */
         fun closeSheet(sheet: TitleSheet) =
