@@ -178,9 +178,11 @@ internal fun TvStatusOverlay(
 ) {
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
     val start =
-        startRequestId?.takeIf { id -> facts.requests.any { it.id == id } }?.let {
-            listOf(TvSideSheetStep(STATUS_PAGE_ROOT), TvSideSheetStep(requestRowKey(it), openedBy = requestRowKey(it)))
-        }.orEmpty()
+        startRequestId
+            ?.takeIf { id -> facts.requests.any { it.id == id } }
+            ?.let {
+                listOf(TvSideSheetStep(STATUS_PAGE_ROOT), TvSideSheetStep(requestRowKey(it), openedBy = requestRowKey(it)))
+            }.orEmpty()
     val stackState = rememberTvSideSheetStackState(STATUS_PAGE_ROOT, start)
     TvSideSheetStack(state = stackState, onDismissRequest = closer::close, closer = closer) { nav ->
         val request = TvRequestPageName.parse(nav.page)

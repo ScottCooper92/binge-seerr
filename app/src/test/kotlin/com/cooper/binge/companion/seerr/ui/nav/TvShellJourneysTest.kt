@@ -44,7 +44,7 @@ class TvShellJourneysTest {
         )
         host.seerr.serve(
             "GET /api/v1/tv/200",
-            """{"name":"Severance","overview":"$OVERVIEW","firstAirDate":"2022-02-18",
+            """{"id":200,"name":"Severance","overview":"$OVERVIEW","firstAirDate":"2022-02-18",
                "seasons":[{"seasonNumber":1,"name":"Season 1","episodeCount":9}]}""",
         )
     }

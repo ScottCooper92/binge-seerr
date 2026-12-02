@@ -103,6 +103,7 @@ private const val FADE_MILLIS = 220
 private const val SAVED_PAGES = "pages"
 private const val TITLE_PREFIX = "title:"
 private const val REQUEST_SEPARATOR = ":"
+private val TITLE_PARTS = 2..3
 private const val GRID_PREFIX = "grid:"
 private const val PERSON_PREFIX = "person:"
 private const val COLLECTION_PREFIX = "collection:"
@@ -120,7 +121,7 @@ private fun encodePage(key: NavKey): String? =
 private fun decodePage(saved: String): NavKey? =
     when {
         saved.startsWith(TITLE_PREFIX) ->
-            saved.removePrefix(TITLE_PREFIX).split(REQUEST_SEPARATOR).takeIf { it.size in 2..3 }?.let { parts ->
+            saved.removePrefix(TITLE_PREFIX).split(REQUEST_SEPARATOR).takeIf { it.size in TITLE_PARTS }?.let { parts ->
                 TitleKind.entries.firstOrNull { it.name == parts[0] }?.let {
                     TvTitleRef(it, parts[1].toIntOrNull() ?: return null, parts.getOrNull(2)?.toIntOrNull())
                 }
