@@ -1,6 +1,8 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
@@ -15,6 +17,7 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.ui.requests.ModerationEvent
 import com.cooper.binge.companion.seerr.ui.requests.RequestActions
+import com.cooper.binge.companion.seerr.ui.requests.RequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvDecisionActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDecisionSheet
@@ -45,13 +48,17 @@ class TvRequestDecisionSheetFocusTest {
     private var approves = 0
     private var declines = 0
     private var dismissed = 0
+    private lateinit var shown: MutableState<RequestDetail>
+
+    private fun detailWith(actions: RequestActions) =
+        requestDetail(item = requestItem(status = SeerrRequestStatusCode.Pending), actions = actions)
 
     private fun setSheet(actions: RequestActions = RequestActions(canApprove = true, canDecline = true)) {
-        val detail = requestDetail(item = requestItem(status = SeerrRequestStatusCode.Pending), actions = actions)
+        shown = mutableStateOf(detailWith(actions))
         composeTestRule.setContent {
             BingeTvTheme {
                 TvRequestDecisionSheet(
-                    state = RequestDetailUiState.Ready(detail),
+                    state = RequestDetailUiState.Ready(shown.value),
                     events = events,
                     actions =
                         TvDecisionActions(
@@ -122,6 +129,20 @@ class TvRequestDecisionSheetFocusTest {
 
         assertEquals(1, declines)
         composeTestRule.onNodeWithText(string(AdminR.string.request_decline_confirm_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aDeclineThatLandsLeavesFocusOnTheRowThatRemains() {
+        setSheet()
+        focus(composeTestRule.onNodeWithText(string(R.string.tv_detail_decline)))
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+
+        composeTestRule.runOnUiThread { shown.value = detailWith(RequestActions()) }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText(string(AdminR.string.request_open_title)).assertIsFocused()
     }
 
     @Test
