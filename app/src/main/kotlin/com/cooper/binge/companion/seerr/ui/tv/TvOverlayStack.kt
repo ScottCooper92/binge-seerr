@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.core.tween
@@ -20,6 +21,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -201,19 +203,49 @@ internal fun TvOverlaySurface(
 }
 
 /**
- * Back on a remote, fired on the key's release. On Android 14 and later the press opens predictive back at the key going down, and
- * the navigation display then seeks the shell in beneath the page, which takes focus and moves a row. So the press is consumed here and the release is sent
- * through the activity's dispatcher, which reaches the innermost handler: a sheet over the page closes before the page does.
+ * Back on a remote. On Android 14 and later the press opens predictive back at the key going down, and the navigation display then
+ * seeks the shell in beneath the page, which takes focus and moves a row. So the press is consumed here. Where the platform will not
+ * dispatch the back itself ([platformDispatchesBack]), the release is sent through the activity's dispatcher, which reaches the
+ * innermost handler: a sheet over the page closes before the page does. Where it will, forwarding as well pops twice.
  */
 @Composable
 internal fun Modifier.tvBackOnKeyUp(): Modifier {
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    return onPreviewKeyEvent { event ->
+    val targetSdk = LocalContext.current.applicationInfo.targetSdkVersion
+    val forward = !platformDispatchesBack(Build.VERSION.SDK_INT, onBackInvokedCallbackEnabled(Build.VERSION.SDK_INT, targetSdk))
+    return tvBackOnKeyUp(forward) { dispatcher?.onBackPressed() }
+}
+
+/** [tvBackOnKeyUp] with the decision and the dispatch given: consumes Back, and calls [dispatch] once on its release when [forward]. */
+internal fun Modifier.tvBackOnKeyUp(
+    forward: Boolean,
+    dispatch: () -> Unit,
+): Modifier =
+    onPreviewKeyEvent { event ->
         if (event.key != Key.Back) {
             false
         } else {
-            if (event.type == KeyEventType.KeyUp) dispatcher?.onBackPressed()
+            if (forward && event.type == KeyEventType.KeyUp) dispatch()
             true
         }
     }
-}
+
+/**
+ * Whether the platform dispatches a consumed Back release itself: from API 33, with the app's on-back-invoked callback enabled.
+ * Below that the key is consumed and nothing dispatches it.
+ */
+internal fun platformDispatchesBack(
+    sdkInt: Int,
+    callbackEnabled: Boolean,
+): Boolean = sdkInt >= Build.VERSION_CODES.TIRAMISU && callbackEnabled
+
+/**
+ * The manifest sets no `enableOnBackInvokedCallback`, so the platform's default applies: on only for an app targeting API 36 or
+ * later and running on API 36 or later. On an older device the callback is off whatever the target.
+ */
+internal fun onBackInvokedCallbackEnabled(
+    sdkInt: Int,
+    targetSdk: Int,
+): Boolean = sdkInt >= ON_BACK_INVOKED_DEFAULT_SDK && targetSdk >= ON_BACK_INVOKED_DEFAULT_SDK
+
+private const val ON_BACK_INVOKED_DEFAULT_SDK = 36

@@ -162,7 +162,7 @@ internal fun requestDetailActions(
 }
 
 @Composable
-private fun actionItem(
+internal fun actionItem(
     action: TvRequestAction,
     detail: RequestDetail,
     actions: TvRequestDetailActions,

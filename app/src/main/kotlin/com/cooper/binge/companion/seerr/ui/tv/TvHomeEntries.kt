@@ -7,12 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.cooper.binge.companion.seerr.ui.bingeTitleHandOff
 import com.cooper.binge.companion.seerr.ui.hub.ConnectionHealth
 import com.cooper.binge.companion.seerr.ui.hub.HubUiState
 import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
@@ -25,14 +23,11 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestsViewModel
 import com.cooper.binge.companion.seerr.ui.tv.hub.TvHubActions
 import com.cooper.binge.companion.seerr.ui.tv.hub.TvHubBoard
 import com.cooper.binge.companion.seerr.ui.tv.requests.RequestRowFilters
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailScreen
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestEditActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsGrid
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsRowsBoard
-import com.cooper.homelab.core.flags.bingePromotion
-import com.cooper.homelab.core.uiandroid.flags.LocalFlags
+import com.cooper.binge.companion.seerr.ui.tv.requests.rememberTvActions
 
 /**
  * Home: the server's problem when it cannot be reached or the session was rejected — the same panel, with the same
@@ -185,33 +180,10 @@ internal fun TvRequestDetailOverlay(
         viewModel.setScreenVisible(true)
         onDispose { viewModel.setScreenVisible(false) }
     }
-    val context = LocalContext.current
-    val promoted = LocalFlags.current.bingePromotion
     val detail = (state as? RequestDetailUiState.Ready)?.detail
-    val onOpenInBinge =
-        remember(context, detail, promoted) {
-            detail?.let { context.bingeTitleHandOff(promoted, it.item.mediaType, it.item.tmdbId) }
-        }
-    val onOpenInMediaServer = remember(context, detail) { context.mediaServerHandOff(detail?.mediaServerItem) }
     TvRequestDetailScreen(
         state = state,
         events = viewModel.events,
-        actions =
-            TvRequestDetailActions(
-                onBack = onDone,
-                onRetry = viewModel::reload,
-                onOpenInBinge = onOpenInBinge,
-                onOpenInMediaServer = onOpenInMediaServer,
-                onApprove = { viewModel.moderation.approve(requestId) },
-                onRetryRequest = { viewModel.moderation.retry(requestId) },
-                onDecline = { block -> detail?.let { viewModel.moderation.decline(it.item, block) } },
-                onRemove = { block -> detail?.let { viewModel.moderation.remove(it.item, block) } },
-                onBlock = { detail?.let { viewModel.moderation.blockTitle(it.item) } },
-                onSetMediaStatus = { mediaId, status, is4k ->
-                    viewModel.moderation.setMediaStatus(requestId, mediaId, status, is4k, detail?.seasons?.map { it.number }.orEmpty())
-                },
-                edit = TvRequestEditActions(onStart = viewModel::startEdit, controls = viewModel.editor),
-                onManageOpened = viewModel::onManageOpened,
-            ),
+        actions = viewModel.rememberTvActions(requestId = requestId, detail = detail, onBack = onDone),
     )
 }

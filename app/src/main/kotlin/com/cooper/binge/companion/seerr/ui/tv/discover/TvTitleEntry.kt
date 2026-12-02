@@ -124,12 +124,14 @@ private fun TvMovieSheets(
                     state = titleActionsModel(movie.standard, movie.fourK, movie.requests, movie.mayReport).primary.state,
                     canRequest = movie.canRequest,
                     requestCount = movie.requests.size,
+                    requests = rememberStatusRequests(movie.requests),
                     fourKOpen = movie.fourK?.mayRequest == true,
                     remainingOpen = false,
                     mayUnblock = movie.mayUnblock,
                 ),
             restoreTo = actionsFocus,
             onRow = { row -> viewModel.onStatusRow(row) },
+            onChanged = viewModel::reload,
             onClosed = {
                 viewModel.closeSheet(TitleSheet.Status)
                 viewModel.closeSheet(TitleSheet.Manage)
@@ -236,12 +238,14 @@ private fun TvSeriesSheets(
                     state = titleActionsModel(series.standard, series.fourK, series.requests, series.mayReport).primary.state,
                     canRequest = series.canRequest,
                     requestCount = series.requests.size,
+                    requests = rememberStatusRequests(series.requests),
                     fourKOpen = series.fourK?.mayRequest == true,
                     remainingOpen = series.standard.mayRequest,
                     mayUnblock = series.mayUnblock,
                 ),
             restoreTo = actionsFocus,
             onRow = { row -> viewModel.onStatusRow(row) },
+            onChanged = viewModel::reload,
             onClosed = {
                 viewModel.closeSheet(TitleSheet.Status)
                 viewModel.closeSheet(TitleSheet.Manage)
