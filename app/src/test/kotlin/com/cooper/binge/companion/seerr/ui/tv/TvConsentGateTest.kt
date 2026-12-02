@@ -5,11 +5,9 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.tv.material3.Text
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.ui.consent.ConsentViewModel
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
@@ -60,7 +58,7 @@ class TvConsentGateTest {
         composeTestRule.waitForIdle()
 
         answer(GlueR.string.consent_accept).assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(true), choices)
     }
@@ -71,9 +69,9 @@ class TvConsentGateTest {
         composeTestRule.setContent { BingeTvTheme { TvConsentScreen(onChoice = { choices += it }) } }
         composeTestRule.waitForIdle()
 
-        press(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
         answer(GlueR.string.consent_decline).assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(false), choices)
     }
@@ -91,8 +89,8 @@ class TvConsentGateTest {
 
         composeTestRule.waitUntil(WAIT_MILLIS) { answerExists(GlueR.string.consent_decline) }
         composeTestRule.onNodeWithText(CONTENT).assertDoesNotExist()
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         composeTestRule.waitUntil(WAIT_MILLIS) { composeTestRule.onAllNodes(hasText(CONTENT)).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(AnalyticsConsent.DENIED, runBlocking { prefs.analyticsConsent.first() })
@@ -103,8 +101,4 @@ class TvConsentGateTest {
 
     private fun answerExists(id: Int) = composeTestRule.onAllNodes(hasText(string(id)) and isFocusable()).fetchSemanticsNodes().isNotEmpty()
 
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 }

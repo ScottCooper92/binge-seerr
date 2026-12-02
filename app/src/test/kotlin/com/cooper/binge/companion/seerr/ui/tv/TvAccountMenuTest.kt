@@ -27,7 +27,6 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.binge.designsystem.tv.focus.tvShellArrivalTarget
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -172,10 +172,10 @@ class TvAccountMenuTest {
     fun aFailedReadOffersRetry() {
         setBar(detail = UserDetailUiState.Error(SeerrError.Unreachable))
         focusAvatar()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         retryRow().assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, retries)
     }
@@ -185,13 +185,13 @@ class TvAccountMenuTest {
     fun accountIsTheFirstRowAboveSignOut() {
         setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
         focusAvatar()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         accountRow().assertIsFocused()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         signOutRow().assertIsFocused()
-        press(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, accountOpens)
     }
@@ -209,10 +209,10 @@ class TvAccountMenuTest {
     fun signOutIsLastAndAsksFirst() {
         setBar(detail = UserDetailUiState.Ready(detail()))
         focusAvatar()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         signOutRow().assertIsFocused()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNodeWithText(string(R.string.tv_account_sign_out_title)).assertExists()
         assertEquals(0, signOuts)
 
@@ -232,12 +232,12 @@ class TvAccountMenuTest {
         setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
         focusAvatar()
         avatar().assertIsFocused()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         accountRow().assertIsFocused()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         signOutRow().assertIsFocused()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNodeWithText(string(R.string.tv_account_sign_out_title)).assertExists()
         assertEquals(0, signOuts)
 
@@ -264,7 +264,7 @@ class TvAccountMenuTest {
         pressBack()
         avatar().assertIsFocused()
 
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         composeTestRule.onNodeWithTag(PAGE).assertIsFocused()
     }
@@ -275,7 +275,7 @@ class TvAccountMenuTest {
         setBar(detail = UserDetailUiState.Ready(detail()), tabs = listOf(TvTab.Requests, TvTab.Issues))
         composeTestRule.onNode(hasContentDescription(string(AdminR.string.hub_section_requests)) and isFocusable()).requestFocus()
         composeTestRule.waitForIdle()
-        press(Key.DirectionLeft)
+        composeTestRule.pressOnRoot(Key.DirectionLeft)
 
         avatar().assertIsFocused()
         composeTestRule.onNodeWithText("Scott", useUnmergedTree = true).assertExists()
@@ -332,8 +332,8 @@ class TvAccountMenuTest {
 
     /** Reaches the avatar as the remote does, Up out of the page to the first tab and Left to the avatar: a request into the bar is routed to its entry tab. */
     private fun focusAvatar() {
-        press(Key.DirectionUp)
-        press(Key.DirectionLeft)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionLeft)
     }
 
     private fun accountRow() =
@@ -352,10 +352,6 @@ class TvAccountMenuTest {
         composeTestRule.waitForIdle()
     }
 
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 
     private fun user() =
         UserItem(

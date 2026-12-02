@@ -23,11 +23,9 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -146,8 +144,8 @@ class TvRequestSheetBehaviourTest {
             }
         }
         composeTestRule.waitForIdle()
-        press()
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
     }
 
     private fun given(
@@ -190,7 +188,7 @@ class TvRequestSheetBehaviourTest {
         open(AdminR.string.media_mark_as)
 
         composeTestRule.onNodeWithText(string(AdminR.string.media_mark_as_scope_caption), substring = true).assertIsDisplayed()
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(Triple(MEDIA_ID, MediaStatusChoice.Available, false)), marked)
     }
@@ -200,7 +198,7 @@ class TvRequestSheetBehaviourTest {
     fun aPickDroppedWhileActingIsNotTicked() {
         setSheet(detail(media = processing()), isActing = true)
         open(AdminR.string.media_mark_as)
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(emptyList<Triple<Int, MediaStatusChoice, Boolean>>(), marked)
         composeTestRule.onNode(isSelected() and hasText(string(MediaStatusChoice.Available.labelRes()))).assertDoesNotExist()
@@ -212,7 +210,7 @@ class TvRequestSheetBehaviourTest {
     fun aPickSpinsInItsRowThenTakesTheTickAndTheSheetStaysOpen() {
         setSheet(detail(media = processing()))
         open(AdminR.string.media_mark_as)
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         val saving = string(DesR.string.cd_list_item_loading)
         option(MediaStatusChoice.Available).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, saving))
@@ -233,7 +231,7 @@ class TvRequestSheetBehaviourTest {
     fun aRefusedPickMovesTheTickBackAndRetryAppliesItAgain() {
         setSheet(detail(media = processing()))
         open(AdminR.string.media_mark_as)
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         events.tryEmit(ModerationEvent.Failed(SeerrError.Unreachable))
         composeTestRule.waitForIdle()
 
@@ -242,7 +240,7 @@ class TvRequestSheetBehaviourTest {
         composeTestRule.onNode(isSelected() and hasText(string(MediaStatusChoice.Available.labelRes()))).assertDoesNotExist()
 
         composeTestRule.onNode(hasText(string(DesR.string.save_status_retry)) and isFocusableLeaf()).requestFocus()
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(2, marked.size)
         assertEquals(MediaStatusChoice.Available, marked.last().second)
@@ -255,7 +253,7 @@ class TvRequestSheetBehaviourTest {
     fun aRefusedPickIsNotCarriedToTheNextOpening() {
         setSheet(detail(media = processing()))
         open(AdminR.string.media_mark_as)
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         events.tryEmit(ModerationEvent.Failed(SeerrError.Unreachable))
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText(string(DesR.string.save_status_failed)).assertIsDisplayed()
@@ -282,7 +280,7 @@ class TvRequestSheetBehaviourTest {
         composeTestRule.onNodeWithText(string(DesR.string.save_status_failed)).assertDoesNotExist()
         assertEquals(listOf("approve"), calls)
 
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         events.tryEmit(ModerationEvent.Failed(SeerrError.Server))
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText(string(DesR.string.save_status_failed)).assertIsDisplayed()
@@ -305,8 +303,8 @@ class TvRequestSheetBehaviourTest {
         open(AdminR.string.media_mark_as)
         composeTestRule.onNode(hasText(string(UiR.string.settings_service_4k)) and isFocusableLeaf()).requestFocus()
         composeTestRule.waitForIdle()
-        press()
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(Triple(MEDIA_ID, MediaStatusChoice.Available, true)), marked)
     }
@@ -327,9 +325,9 @@ class TvRequestSheetBehaviourTest {
         // No seasons to tick: the sheet lands on the server row, and Edit is what opened the editor.
         assertEquals(1, editor.starts)
         row(UiR.string.advanced_server).assertIsFocused()
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNode(hasText("Spare") and isFocusableLeaf()).requestFocus()
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(SPARE), editor.servers)
         row(UiR.string.advanced_server).assertIsDisplayed()
@@ -357,7 +355,7 @@ class TvRequestSheetBehaviourTest {
 
         composeTestRule.onNodeWithText(string(DesR.string.save_status_failed), substring = true).assertIsDisplayed()
         composeTestRule.onNode(hasText(string(AdminR.string.request_edit_save)) and isFocusableLeaf()).requestFocus()
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertTrue(editor.saves > 0)
     }
 
@@ -435,7 +433,7 @@ class TvRequestSheetBehaviourTest {
         val button = row(openIn())
         button.requestFocus()
         button.assertIsFocused()
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, opened)
     }
@@ -478,7 +476,7 @@ class TvRequestSheetBehaviourTest {
     private fun open(label: Int) {
         row(label).requestFocus()
         composeTestRule.waitForIdle()
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
     }
 
     /** Takes the action behind [label], confirming it where it asks first. */
@@ -499,7 +497,7 @@ class TvRequestSheetBehaviourTest {
     private fun pressRetryOnTheLine() {
         composeTestRule.onAllNodes(hasText(string(DesR.string.save_status_retry)) and isFocusableLeaf()).onLast().requestFocus()
         composeTestRule.waitForIdle()
-        press()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
     }
 
     private fun assertSavesThenSaves(
@@ -541,10 +539,6 @@ class TvRequestSheetBehaviourTest {
         composeTestRule.onNodeWithText(string(DesR.string.save_status_saving)).assertExists()
     }
 
-    private fun press(key: Key = Key.DirectionCenter) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }

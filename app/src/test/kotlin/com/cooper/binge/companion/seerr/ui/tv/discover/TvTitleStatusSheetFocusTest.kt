@@ -9,9 +9,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.discover.title.TitleState
@@ -83,7 +81,7 @@ class TvTitleStatusSheetFocusTest {
         setPage()
         composeTestRule.onNode(hasText(STATE_LABEL)).assertIsFocused()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         composeTestRule.onNode(hasText(string(DiscoverR.string.request_sheet_submit_4k))).assertIsFocused()
         pressBack()
@@ -95,8 +93,8 @@ class TvTitleStatusSheetFocusTest {
     fun aRowReportsItselfAndLeavesTheSheetToThePage() {
         setPage()
 
-        press(Key.DirectionCenter)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(TvStatusRow.RequestFourK), rows)
     }
@@ -115,8 +113,8 @@ class TvTitleStatusSheetFocusTest {
             )
         setPage()
 
-        press(Key.DirectionCenter)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(TvStatusRow.Unblock), rows)
         assertEquals("the sheet closed through its closer", 1, closed)
@@ -128,18 +126,14 @@ class TvTitleStatusSheetFocusTest {
         facts = factsWith(fourKOpen = false)
         setPage()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNode(hasText(string(R.string.tv_sheet_close))).assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, closed)
         composeTestRule.onNode(hasText(STATE_LABEL)).assertIsFocused()
     }
 
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
