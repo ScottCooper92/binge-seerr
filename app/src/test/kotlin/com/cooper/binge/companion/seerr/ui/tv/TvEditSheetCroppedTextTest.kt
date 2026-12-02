@@ -13,10 +13,10 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestEditorControls
 import com.cooper.binge.companion.seerr.ui.requests.SeasonChoice
 import com.cooper.binge.companion.seerr.ui.tv.requests.DetailSheet
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestEditActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageName
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageNav
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPages
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestEditActions
 import com.cooper.binge.companion.seerr.util.assertNoCroppedText
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.requestDetail

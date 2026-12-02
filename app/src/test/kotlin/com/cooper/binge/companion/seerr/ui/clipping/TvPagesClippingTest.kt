@@ -35,9 +35,9 @@ import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.binge.companion.seerr.ui.tv.NoSetupActions
+import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.cooper.binge.companion.seerr.ui.tv.TvSetupScreen
-import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.ui.tv.issues.ISSUE_PAGE_PHONE
 import com.cooper.binge.companion.seerr.ui.tv.issues.ISSUE_PAGE_THREAD
