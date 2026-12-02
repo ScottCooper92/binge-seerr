@@ -1,5 +1,18 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
@@ -8,15 +21,24 @@ import com.cooper.binge.companion.seerr.ui.tv.discover.TvCollectionRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.tvPage
+import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class TvOverlayStackTest {
+    @get:Rule
+    val composeTestRule = createSeerrComposeRule()
+
     private companion object {
         const val COLLECTION_ID = 900
         const val PERSON_ID = 42
+        const val SIZE_DP = 10
     }
 
     private val movie = TvTitleRef(TitleKind.Movie, 1)
@@ -196,6 +218,37 @@ class TvOverlayStackTest {
         assertEquals(TvTitleRef(TitleKind.Series, 5), TitleKind.Series.tvPage(5))
         assertEquals(TvPersonRef(5), TitleKind.Person.tvPage(5))
         assertEquals(TvCollectionRef(5), TitleKind.Collection.tvPage(5))
+    }
+
+    @Test
+    fun theBackReleaseIsForwardedOnlyWhereThePlatformWillNotDispatchIt() {
+        assertFalse("API 30 has no platform dispatch", platformDispatchesBack(30, callbackEnabled = true))
+        assertTrue(platformDispatchesBack(33, callbackEnabled = true))
+        assertTrue(platformDispatchesBack(36, callbackEnabled = true))
+        assertFalse("the callback is off", platformDispatchesBack(36, callbackEnabled = false))
+        assertTrue("no opt-out in the manifest: on at target 36", onBackInvokedCallbackEnabled(36))
+        assertFalse(onBackInvokedCallbackEnabled(35))
+    }
+
+    @Test
+    fun aPressIsDispatchedOnceOnReleaseWhenForwarding() {
+        assertEquals(1, dispatchesForOnePress(forward = true))
+    }
+
+    @Test
+    fun aPressIsNotDispatchedWhenThePlatformWillDoIt() {
+        assertEquals(0, dispatchesForOnePress(forward = false))
+    }
+
+    private fun dispatchesForOnePress(forward: Boolean): Int {
+        var dispatches = 0
+        composeTestRule.setContent {
+            val focus = remember { FocusRequester() }
+            Box(Modifier.tvBackOnKeyUp(forward) { dispatches++ }) { Box(Modifier.size(SIZE_DP.dp).focusRequester(focus).focusable()) }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+        }
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Back) }
+        return dispatches
     }
 
     private fun survivingKill(handle: SavedStateHandle) = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
