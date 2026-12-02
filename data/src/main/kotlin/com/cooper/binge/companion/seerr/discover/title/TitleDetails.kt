@@ -66,6 +66,9 @@ data class TitleRequest(
     val is4k: Boolean,
     val status: SeerrRequestStatusCode?,
     val requesterId: Int?,
+    /** Who made it by name, and when, as the title's own answer says them: what a list of requests shows where the request's page has not loaded. */
+    val requestedBy: String? = null,
+    val requestedAtMillis: Long? = null,
 )
 
 /** One version of a title, standard or 4K: what the server holds of it and whether this user may ask for it. */

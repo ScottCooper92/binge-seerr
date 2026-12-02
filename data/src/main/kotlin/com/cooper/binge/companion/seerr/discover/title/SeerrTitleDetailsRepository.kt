@@ -26,6 +26,8 @@ import com.cooper.binge.companion.seerr.seerr.SeerrVideoDto
 import com.cooper.binge.companion.seerr.seerr.SeerrWatchRegionDto
 import com.cooper.binge.companion.seerr.seerr.addToBlocklistOnce
 import com.cooper.binge.companion.seerr.seerr.certificationIn
+import com.cooper.binge.companion.seerr.seerr.displayString
+import com.cooper.binge.companion.seerr.seerr.toEpochMillisOrNull
 import com.cooper.binge.companion.seerr.seerr.toPermissions
 import com.cooper.binge.companion.seerr.seerr.toTmdbBackdropUrl
 import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
@@ -275,6 +277,8 @@ internal fun com.cooper.binge.companion.seerr.seerr.SeerrRequestSummaryDto.toTit
         is4k = is4k,
         status = status,
         requesterId = requestedBy?.id,
+        requestedBy = requestedBy?.displayString(),
+        requestedAtMillis = createdAt?.toEpochMillisOrNull(),
     )
 
 /** Shows the title on or off the watchlist at once, and puts it back if the server refuses. */

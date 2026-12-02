@@ -126,7 +126,7 @@ internal fun rememberStatusRequests(requests: List<TitleRequest>): List<RequestS
             ?.summaries()
             .orEmpty()
             .associateBy { it.id }
-    return requests.map { known[it.id] ?: RequestSummary(it.id, it.status, null, null, it.is4k, emptyList()) }
+    return requests.map { known[it.id] ?: RequestSummary(it.id, it.status, it.requestedBy, it.requestedAtMillis, it.is4k, emptyList()) }
 }
 
 /** The key of a request's row, which is also the name of the page it opens. */
