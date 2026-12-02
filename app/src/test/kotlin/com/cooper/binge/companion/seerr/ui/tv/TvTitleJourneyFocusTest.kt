@@ -43,6 +43,7 @@ class TvTitleJourneyFocusTest {
                 val owned = viewModel<TvOverlayStack>()
                 stack = owned
                 TvOverlayHost(
+                    forwardBack = true,
                     stack = owned,
                     titleEntry = { ref -> TitleStandIn(ref, owned) },
                     personEntry = { _, _ -> },

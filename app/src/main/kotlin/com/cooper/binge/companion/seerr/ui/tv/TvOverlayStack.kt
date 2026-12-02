@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -142,6 +143,8 @@ private fun decodePage(saved: String): NavKey? =
 internal fun TvOverlayHost(
     stack: TvOverlayStack,
     modifier: Modifier = Modifier,
+    /** Whether a page forwards the Back release itself ([tvBackOnKeyUp]); null decides from the platform. A Robolectric test has no platform dispatch, so it says true. */
+    forwardBack: Boolean? = null,
     titleEntry: @Composable (TvTitleRef) -> Unit = { ref ->
         TvTitleEntry(ref = ref, onOpenTitle = stack::open, onOpenPerson = stack::open, onOpenCollection = stack::open)
     },
@@ -159,30 +162,32 @@ internal fun TvOverlayHost(
     val currentShell by rememberUpdatedState(shell)
     val shellOwner = checkNotNull(LocalViewModelStoreOwner.current) { "No ViewModelStoreOwner for the shell" }
     val fade = fadeIn(tween(FADE_MILLIS)) togetherWith fadeOut(tween(FADE_MILLIS))
-    NavDisplay(
-        backStack = stack.backStack,
-        modifier = modifier,
-        onBack = { stack.pop() },
-        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-        transitionSpec = { fade },
-        popTransitionSpec = { fade },
-        predictivePopTransitionSpec = { fade },
-        entryProvider =
-            entryProvider {
-                entry<TvShellRoute> {
-                    // The shell's view models stay in the store they had before it became an entry: the entry decorator would give it a
-                    // new one, and the board would then read a different instance from the one the shell's own callbacks refresh.
-                    CompositionLocalProvider(
-                        LocalViewModelStoreOwner provides shellOwner,
-                        LocalTvHeroPaused provides stack.covered,
-                    ) { currentShell() }
-                }
-                entry<TvTitleRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { titleEntry(ref) } }
-                entry<TvPersonRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> personEntry(ref, closer) } }
-                entry<TvCollectionRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> collectionEntry(ref, closer) } }
-                entry<DiscoverGridRoute> { route -> TvOverlaySurface(onClose = { stack.pop() }) { gridEntry(route) } }
-            },
-    )
+    CompositionLocalProvider(LocalTvForwardBack provides forwardBack) {
+        NavDisplay(
+            backStack = stack.backStack,
+            modifier = modifier,
+            onBack = { stack.pop() },
+            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+            transitionSpec = { fade },
+            popTransitionSpec = { fade },
+            predictivePopTransitionSpec = { fade },
+            entryProvider =
+                entryProvider {
+                    entry<TvShellRoute> {
+                        // The shell's view models stay in the store they had before it became an entry: the entry decorator would give it a
+                        // new one, and the board would then read a different instance from the one the shell's own callbacks refresh.
+                        CompositionLocalProvider(
+                            LocalViewModelStoreOwner provides shellOwner,
+                            LocalTvHeroPaused provides stack.covered,
+                        ) { currentShell() }
+                    }
+                    entry<TvTitleRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { titleEntry(ref) } }
+                    entry<TvPersonRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> personEntry(ref, closer) } }
+                    entry<TvCollectionRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> collectionEntry(ref, closer) } }
+                    entry<DiscoverGridRoute> { route -> TvOverlaySurface(onClose = { stack.pop() }) { gridEntry(route) } }
+                },
+        )
+    }
 }
 
 /**
@@ -212,9 +217,13 @@ internal fun TvOverlaySurface(
 internal fun Modifier.tvBackOnKeyUp(): Modifier {
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val targetSdk = LocalContext.current.applicationInfo.targetSdkVersion
-    val forward = !platformDispatchesBack(Build.VERSION.SDK_INT, onBackInvokedCallbackEnabled(targetSdk))
+    val forward =
+        LocalTvForwardBack.current ?: !platformDispatchesBack(Build.VERSION.SDK_INT, onBackInvokedCallbackEnabled(targetSdk))
     return tvBackOnKeyUp(forward) { dispatcher?.onBackPressed() }
 }
+
+/** Overrides whether [tvBackOnKeyUp] forwards the release: null leaves it to the platform check. */
+internal val LocalTvForwardBack = compositionLocalOf<Boolean?> { null }
 
 /** [tvBackOnKeyUp] with the decision and the dispatch given: consumes Back, and calls [dispatch] once on its release when [forward]. */
 internal fun Modifier.tvBackOnKeyUp(
