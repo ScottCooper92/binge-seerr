@@ -44,7 +44,7 @@ internal fun card(
     id,
     "${tab.noun()} $id",
     "2024",
-    "${PREVIEW_ARTWORK_HOST}poster-$id.jpg",
+    null,
     availability,
     "https://server.example/${tab.path()}/$id",
     7.4f,

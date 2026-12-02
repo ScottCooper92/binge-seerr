@@ -2,7 +2,6 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import android.content.res.Resources
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Movie
@@ -15,10 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import coil3.compose.AsyncImage
 import com.binge.designsystem.tv.component.TvImageKind
 import com.binge.designsystem.tv.template.TvExpandingRowsHub
 import com.binge.designsystem.tv.template.TvHubItem
@@ -170,35 +167,11 @@ internal fun tvHubRows(
             val title = row.row.title(tab)
             // A poster row that has a grid ends in See all; a tile row's tiles are its grids, and the server's own lists have none.
             val seeAll = (row as? HubRowUi.Cards)?.takeIf { row.row.seeAll() != null }?.let { { onSeeAll(row.row, title) } }
-            val peek = if (seeAll == null) emptyList() else (row as HubRowUi.Cards).cards.seeAllPeek()
-            TvHubRow(
-                key = SLIDER_KEY + row.row.sliderId,
-                title = title,
-                items = items,
-                onSeeAll = seeAll,
-                seeAllPeek = peek,
-                tiles = row is HubRowUi.Tiles,
-            )
+            TvHubRow(key = SLIDER_KEY + row.row.sliderId, title = title, items = items, onSeeAll = seeAll, tiles = row is HubRowUi.Tiles)
         }
     val pending = List(ready.pending) { TvHubRow<TvHubTitle>(key = PENDING_KEY + it, title = "", items = emptyList(), isLoading = true) }
     return loaded + pending
 }
-
-/** The See all card's fan: the row's first three posters, loaded as the cards load theirs, so the end of the row shows what its grid holds. */
-internal fun List<HubCard>.seeAllPeek(): List<@Composable BoxScope.() -> Unit> =
-    mapNotNull { it.artworkUrl }.take(SEE_ALL_PEEK).map { url ->
-        {
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-
-/** Most posters the See all card fans, which is all the design system has slots for. */
-private const val SEE_ALL_PEEK = 3
 
 /** What a hub row holds: a poster, or a category tile whose OK opens its grid. */
 internal sealed interface TvHubTitle {

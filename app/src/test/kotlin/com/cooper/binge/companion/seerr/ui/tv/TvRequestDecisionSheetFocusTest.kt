@@ -8,10 +8,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
@@ -96,7 +94,7 @@ class TvRequestDecisionSheetFocusTest {
     fun approveRunsAndItsAnswerStaysInThePage() {
         setSheet()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         events.tryEmit(ModerationEvent.Approved)
         composeTestRule.waitForIdle()
 
@@ -109,7 +107,7 @@ class TvRequestDecisionSheetFocusTest {
         setSheet()
         focus(composeTestRule.onNodeWithText(string(R.string.tv_detail_decline)))
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNodeWithText(string(AdminR.string.request_decline_confirm_title)).assertExists()
         assertEquals("asking sent nothing", 0, declines)
 
@@ -122,10 +120,10 @@ class TvRequestDecisionSheetFocusTest {
     fun confirmingTheDeclineSendsItAndReturnsToThePage() {
         setSheet()
         focus(composeTestRule.onNodeWithText(string(R.string.tv_detail_decline)))
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, declines)
         composeTestRule.onNodeWithText(string(AdminR.string.request_decline_confirm_title)).assertDoesNotExist()
@@ -135,9 +133,9 @@ class TvRequestDecisionSheetFocusTest {
     fun aDeclineThatLandsLeavesFocusOnTheRowThatRemains() {
         setSheet()
         focus(composeTestRule.onNodeWithText(string(R.string.tv_detail_decline)))
-        press(Key.DirectionCenter)
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         composeTestRule.runOnUiThread { shown.value = detailWith(RequestActions()) }
         composeTestRule.waitForIdle()
@@ -156,11 +154,6 @@ class TvRequestDecisionSheetFocusTest {
 
     private fun focus(node: SemanticsNodeInteraction) {
         node.requestFocus()
-        composeTestRule.waitForIdle()
-    }
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
         composeTestRule.waitForIdle()
     }
 
