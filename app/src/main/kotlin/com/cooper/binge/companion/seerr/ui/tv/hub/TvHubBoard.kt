@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.ErrorKind
 import com.binge.designsystem.tv.component.TvCompactButton
 import com.binge.designsystem.tv.component.TvErrorPlate
+import com.binge.designsystem.tv.focus.TvArrivalFocus
 import com.binge.designsystem.tv.focus.TvArrivalFocusEffect
 import com.binge.designsystem.tv.focus.rememberTvArrivalFocus
 import com.binge.designsystem.tv.focus.tvArrivalObserver
@@ -50,14 +51,21 @@ internal fun TvHubBoard(
     val rechecking = (state as? HubUiState.Error)?.rechecking ?: ready?.rechecking ?: false
     // Held here, above the problem: the permission's answer is read again whichever problem the page is showing.
     val allow = rememberAllowLocalNetwork { if (problem == ConnectionHealth.LocalNetworkDenied) actions.onRetry() }
+    val arrival = rememberTvArrivalFocus()
     if (problem == null) {
         // Loading is the same page as the rows' own, so Home's wait is one page and not a board's plate and then another.
         // A rejected session is never a problem here: the app answers it by going to sign-in (#810).
         TvHubLoading(modifier)
         return
     }
-    TvBoard(title = ready?.server?.title ?: stringResource(R.string.companion_name), modifier = modifier) {
-        TvHubProblem(problem, rechecking, actions, allow, modifier = Modifier.weight(1f))
+    // The problem names what the page shows: when it changes in place the plate's target is a different node, so focus is placed again.
+    TvBoard(
+        title = ready?.server?.title ?: stringResource(R.string.companion_name),
+        modifier = modifier,
+        entry = arrival.requester,
+        arrivalKey = problem,
+    ) {
+        TvHubProblem(problem, rechecking, actions, allow, arrival, modifier = Modifier.weight(1f))
     }
 }
 
@@ -71,10 +79,10 @@ private fun TvHubProblem(
     rechecking: Boolean,
     actions: TvHubActions,
     allow: AllowLocalNetwork,
+    arrival: TvArrivalFocus,
     modifier: Modifier = Modifier,
 ) {
-    val arrival = rememberTvArrivalFocus()
-    TvArrivalFocusEffect(arrival)
+    TvArrivalFocusEffect(arrival, arrivalKey = health)
     val denied = health == ConnectionHealth.LocalNetworkDenied
     // A refused certificate is refused again on a retry, so the plate offers none and focus starts on Edit connection.
     val refused = health == ConnectionHealth.CertificateRefused
