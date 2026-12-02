@@ -247,8 +247,8 @@ internal fun ColumnScope.TvMarkAsSteps(
 
 /**
  * Reporting an issue needs a keyboard, so the sheet hands it to the phone: the title's page on the server, as a code, where
- * the report is written. It names [title], held to two lines with an ellipsis, and says so on a line of its own when the
- * request is for the [is4k] version, so a long title never pushes that out of view.
+ * the report is written. It names [title] and, when the request is for the [is4k] version, says so on the first line of the
+ * body under it. The shared component draws the title, so its length is not capped here.
  */
 @Composable
 internal fun ColumnScope.TvReportOnPhoneStep(
