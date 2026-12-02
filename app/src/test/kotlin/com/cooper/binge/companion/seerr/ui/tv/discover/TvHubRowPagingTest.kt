@@ -24,12 +24,12 @@ class TvHubRowPagingTest {
 
     @Test
     fun aRowWithAGridDoesNotPageBecauseItEndsInSeeAll() {
-        assertNull(row(of = HubRow.Popular(1, null, HubTab.Movies)).toRowPages { asked += it })
+        assertNull(row(of = HubRow.Popular(1, null, HubTab.Movies)).toRowPages(loadMore = { asked += it }))
     }
 
     @Test
     fun aRowWithNoGridPagesAndCountsWhatHasLoaded() {
-        val pages = checkNotNull(row(count = 10).toRowPages { asked += it })
+        val pages = checkNotNull(row(count = 10).toRowPages(loadMore = { asked += it }))
 
         assertEquals(10, pages.count)
         assertFalse(pages.endReached)
@@ -39,7 +39,7 @@ class TvHubRowPagingTest {
 
     @Test
     fun readingNearTheEndAsksForMoreAndReadingNearTheStartDoesNot() {
-        val pages = checkNotNull(row(count = 10).toRowPages { asked += it })
+        val pages = checkNotNull(row(count = 10).toRowPages(loadMore = { asked += it }))
 
         pages.at(0)
         pages.at(5)
@@ -51,7 +51,7 @@ class TvHubRowPagingTest {
 
     @Test
     fun aListThatHasEndedIsReachedAndAsksForNothing() {
-        val pages = checkNotNull(row(hasMore = false).toRowPages { asked += it })
+        val pages = checkNotNull(row(hasMore = false).toRowPages(loadMore = { asked += it }))
 
         pages.at(9)
 
@@ -60,11 +60,48 @@ class TvHubRowPagingTest {
     }
 
     @Test
-    fun aPageThatFailedIsNotAskedForAgain() {
-        val pages = checkNotNull(row(failed = true).toRowPages { asked += it })
+    fun aPageThatFailedIsNotAskedForAgainByReadingTheRow() {
+        val pages = checkNotNull(row(failed = true).toRowPages(loadMore = { asked += it }))
 
         pages.at(9)
 
         assertEquals(emptyList<HubRow>(), asked)
+    }
+
+    /** A failed page is not the end of the list: the row says so and offers Try again, instead of reading as a list that has ended. */
+    @Test
+    fun aPageThatFailedIsAFailureAndNotTheEnd() {
+        val pages = checkNotNull(row(failed = true).toRowPages(loadMore = { asked += it }))
+
+        assertFalse(pages.endReached)
+        assertNotNull(pages.failure)
+        assertEquals(10, pages.count)
+    }
+
+    @Test
+    fun tryAgainAsksForThatRowsPageThroughRetry() {
+        val retried = mutableListOf<HubRow>()
+        val pages = checkNotNull(row(failed = true).toRowPages(loadMore = { asked += it }, retry = { retried += it }))
+
+        checkNotNull(pages.failure).onRetry()
+
+        assertEquals(listOf<HubRow>(search), retried)
+        assertEquals("the retry is not a read of the row", emptyList<HubRow>(), asked)
+    }
+
+    @Test
+    fun aRowThatHasNotFailedHasNoFailure() {
+        assertNull(checkNotNull(row().toRowPages(loadMore = { asked += it })).failure)
+        assertNull(checkNotNull(row(hasMore = false).toRowPages(loadMore = { asked += it })).failure)
+    }
+
+    @Test
+    fun onceTheRetryLandsTheRowPagesAgainFromWhereItWas() {
+        val pages = checkNotNull(row(count = 14, failed = false).toRowPages(loadMore = { asked += it }))
+
+        pages.at(12)
+
+        assertNull(pages.failure)
+        assertEquals(listOf<HubRow>(search), asked)
     }
 }

@@ -558,6 +558,10 @@ class SharedSetupHandOffTest {
         @Volatile
         var closed = false
 
+        /** Whether [address] has been delivered to the view model: a later [serve] is a fresh code, which has no address. */
+        @Volatile
+        private var delivered = false
+
         override suspend fun serve(
             progress: () -> HandOffProgress,
             onAddress: (address: String, session: String?) -> Unit,
@@ -565,11 +569,20 @@ class SharedSetupHandOffTest {
         ) {
             this.progress = progress
             sendCredentials = onCredentials
+            // The hand-off replaces a code nobody used with a fresh one, and a fresh code has had no address sent to it. This session is
+            // handed back for each, so without this the address would be delivered again, which resets the step the TV had reached.
+            // The sign-in step's code lapses after minutes of the test scheduler's virtual time, which passes in a blink while a test
+            // waits in real time for a call to answer (#2957).
+            if (delivered) {
+                lock.await()
+                return
+            }
             val sent =
                 select<String?> {
                     address.onAwait { it }
                     lock.onAwait { null }
                 } ?: return
+            delivered = true
             onAddress(sent, handedSession)
             lock.await()
         }

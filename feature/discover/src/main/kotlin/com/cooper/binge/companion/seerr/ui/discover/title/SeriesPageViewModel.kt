@@ -19,7 +19,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,7 +117,6 @@ sealed interface SeriesPageEvent {
 }
 
 /** The series page. Detail keyed on an id, so it shares [Lazily][kotlinx.coroutines.flow.SharingStarted.Lazily] with the other detail pages: it loads once. */
-@Suppress("TooManyFunctions") // One view model for the whole series page: each function is one thing the page can do.
 @HiltViewModel(assistedFactory = SeriesPageViewModel.Factory::class)
 class SeriesPageViewModel
     @AssistedInject
@@ -151,7 +149,10 @@ class SeriesPageViewModel
                         val extrasLoad = async { attempt { repository.extras(tmdbId) }.getOrNull() }
                         val extras = withTimeoutOrNull(HERO_SETTLE_MS) { extrasLoad.await() }
                         state.value = SeriesPageUiState.Ready(series, selectedSeason = first, extras = extras)
-                        if (extras == null) loadLateExtras(extrasLoad)
+                        if (extras == null) {
+                            // Extras that missed the wait fill the rails but not the hero's scores, which would move the copy the page already shows.
+                            launch { extrasLoad.await()?.let { late -> updateReady { it.copy(extras = late.copy(ratings = null)) } } }
+                        }
                         first?.let(::loadEpisodes)
                     },
                     onFailure = { state.value = SeriesPageUiState.Error(it.toSeerrError()) },
@@ -317,14 +318,6 @@ class SeriesPageViewModel
         }
 
         private val ready: SeriesPageUiState.Ready? get() = state.value as? SeriesPageUiState.Ready
-
-        /** Extras that missed the wait fill the rails but not the hero's scores, which would move the copy the page already shows. */
-        private fun loadLateExtras(load: Deferred<TitleExtras?>) {
-            viewModelScope.launch {
-                val late = load.await() ?: return@launch
-                updateReady { it.copy(extras = late.copy(ratings = null)) }
-            }
-        }
 
         fun updateReady(transform: (SeriesPageUiState.Ready) -> SeriesPageUiState.Ready) =
             state.update { (it as? SeriesPageUiState.Ready)?.let(transform) ?: it }

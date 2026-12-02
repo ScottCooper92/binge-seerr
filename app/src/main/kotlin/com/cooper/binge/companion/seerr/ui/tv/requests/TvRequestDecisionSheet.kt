@@ -29,6 +29,7 @@ import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.requests.ModerationEvent
+import com.cooper.binge.companion.seerr.ui.requests.RequestActions
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
 import com.cooper.binge.companion.seerr.ui.requests.isError
 import com.cooper.binge.companion.seerr.ui.requests.labelRes
@@ -78,8 +79,8 @@ internal fun TvRequestDecisionSheet(
 ) {
     val run = rememberTvActionRun(events, initialStatus) { settle(failed = it.isError()) }
     val ready = state as? RequestDetailUiState.Ready
-    // Held here, not in the decision page, which the Decline page replaces and returns to.
-    val refocus = remember { mutableStateOf(false) }
+    // Held here, not in the decision page, which the Decline page replaces and returns to. It is the actions a decision was made against.
+    val refocus = remember { mutableStateOf<RequestActions?>(null) }
     val failed = state is RequestDetailUiState.Error || (state is RequestDetailUiState.Seeded && state.error != null)
     TvSideSheetStack(
         root = if (ready != null) PAGE_DECISION else PAGE_WAITING,
@@ -90,7 +91,7 @@ internal fun TvRequestDecisionSheet(
         val pages = TvRequestPageNav(nav.toSheetRows(), nav::push, nav::pop)
         when {
             ready == null -> TvDecisionWaiting(pages, failed, actions.onRetry)
-            nav.page == PAGE_DECLINE -> TvDecisionDeclineAsk(pages, run, actions, refocus)
+            nav.page == PAGE_DECLINE -> TvDecisionDeclineAsk(pages, ready.detail.actions, run, actions, refocus)
             else -> TvRequestDecisionPage(pages, ready, run, actions, refocus)
         }
     }
@@ -126,15 +127,16 @@ internal fun ColumnScope.TvRequestDecisionPage(
     state: RequestDetailUiState.Ready,
     run: TvActionRun,
     actions: TvDecisionActions,
-    refocus: MutableState<Boolean> = remember { mutableStateOf(false) },
+    refocus: MutableState<RequestActions?> = remember { mutableStateOf(null) },
 ) {
     val detail = state.detail
     val item = detail.item
     // A decision that lands takes its own row away with the request's permission to decide it, and the focus that row held with it (#801).
     val latestNav by rememberUpdatedState(nav)
     LaunchedEffect(detail.actions) {
-        if (refocus.value) {
-            refocus.value = false
+        val decidedAgainst = refocus.value
+        if (decidedAgainst != null && decidedAgainst != detail.actions) {
+            refocus.value = null
             latestNav.rows.focusEntry()
         }
     }
@@ -156,7 +158,7 @@ internal fun ColumnScope.TvRequestDecisionPage(
                 icon = Icons.Filled.Check,
                 onClick = {
                     if (idle) {
-                        refocus.value = true
+                        refocus.value = detail.actions
                         run.run(actions.onApprove)
                     }
                 },
@@ -185,9 +187,10 @@ internal fun ColumnScope.TvRequestDecisionPage(
 @Composable
 private fun ColumnScope.TvDecisionDeclineAsk(
     nav: TvRequestPageNav,
+    current: RequestActions,
     run: TvActionRun,
     actions: TvDecisionActions,
-    refocus: MutableState<Boolean>,
+    refocus: MutableState<RequestActions?>,
 ) {
     TvSideSheetTitle(stringResource(AdminR.string.request_decline_confirm_title))
     TvSideSheetBody(stringResource(AdminR.string.request_decline_confirm_message))
@@ -202,7 +205,7 @@ private fun ColumnScope.TvDecisionDeclineAsk(
             label = stringResource(R.string.tv_detail_decline),
             icon = Icons.Filled.Check,
             onClick = {
-                refocus.value = true
+                refocus.value = current
                 run.run(actions.onDecline)
                 nav.pop()
             },

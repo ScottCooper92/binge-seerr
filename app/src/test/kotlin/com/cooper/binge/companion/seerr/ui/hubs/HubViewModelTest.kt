@@ -327,6 +327,44 @@ class HubViewModelTest {
         }
 
     @Test
+    fun `retrying a page that failed asks for it again and the row carries on from there`() =
+        runTest {
+            val titles = PagedTitles(pages = 3, failPage = 2)
+            val model = vm(searchRow(), titles)
+            val row = model.searchRowUi().row
+            model.loadMore(row)
+            model.uiState.first { ((it as? DiscoverHubUiState.Ready)?.rows?.firstOrNull() as? HubRowUi.Cards)?.appendFailed == true }
+
+            titles.failPage = null
+            model.retryMore(row)
+            model.uiState.first { state ->
+                val cards = (state as? DiscoverHubUiState.Ready)?.rows?.firstOrNull() as? HubRowUi.Cards
+                cards != null && cards.cards.size == 8 && !cards.appendFailed
+            }
+
+            assertEquals("page 2 failed once and was asked for again", listOf(2, 2), titles.asked.filter { it > 1 })
+            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), model.titlesOf())
+        }
+
+    @Test
+    fun `retrying a page that fails again says so again and is not asked for by the row on its own`() =
+        runTest {
+            val titles = PagedTitles(pages = 3, failPage = 2)
+            val model = vm(searchRow(), titles)
+            val row = model.searchRowUi().row
+            model.loadMore(row)
+            model.uiState.first { ((it as? DiscoverHubUiState.Ready)?.rows?.firstOrNull() as? HubRowUi.Cards)?.appendFailed == true }
+
+            model.retryMore(row)
+            advanceUntilIdle()
+            model.loadMore(row)
+            advanceUntilIdle()
+
+            assertEquals(listOf(2, 2), titles.asked.filter { it > 1 })
+            assertTrue((model.searchRowUi()).appendFailed)
+        }
+
+    @Test
     fun `a page asked for before a refresh does not land on the rows read after it`() =
         runTest {
             val titles = PagedTitles(pages = 3)

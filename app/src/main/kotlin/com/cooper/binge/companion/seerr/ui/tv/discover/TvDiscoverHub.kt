@@ -50,7 +50,7 @@ private const val SLIDER_KEY = "slider-"
  *
  * A tile row (genres, studios, networks) is the design system's tile row, each tile a name over a backdrop or a logo on a plate, and a tile opens its
  * filtered grid through [onOpenTile]. A poster row whose list has a grid ends in the design system's See all card, which opens that grid through
- * [onSeeAll]. A row with no grid pages in place instead, asking [onLoadMore] as the row is read toward its end. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
+ * [onSeeAll]. A row with no grid pages in place instead, asking [onLoadMore] as the row is read toward its end, and [onRetryMore] when a page failed and the row's Try again card is chosen. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
  * [onOpenTitle] opens a card's title page. [initialExtras] seeds the hub's extras by item key, for a frame, which runs no effect that loads them.
  */
 @Composable
@@ -63,6 +63,7 @@ internal fun TvDiscoverHub(
     onOpenTile: (HubRow, HubTile) -> Unit = { _, _ -> },
     onSeeAll: (HubRow, String) -> Unit = { _, _ -> },
     onLoadMore: (HubRow) -> Unit = {},
+    onRetryMore: (HubRow) -> Unit = {},
     loadExtras: LoadHubExtras = NoHubExtras,
     initialFocusedKey: String? = null,
     initialTaglines: Map<Int, String> = emptyMap(),
@@ -122,7 +123,7 @@ internal fun TvDiscoverHub(
                             loadExtras.forTitle(card.kind, card.tmdbId, card.year, onRating = { ratings[key] = it })
                         }
                     },
-                    rowPages = { key -> pagedRows[key]?.toRowPages(onLoadMore) },
+                    rowPages = { key -> pagedRows[key]?.toRowPages(onLoadMore, onRetryMore) },
                     heroExtras = { hero ->
                         val key = hubKey(heroKind, hero.id)
                         loadExtras.forTitle(
