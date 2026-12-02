@@ -5,9 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import com.cooper.binge.companion.seerr.util.string
@@ -44,17 +42,12 @@ class TvConsentFocusTest {
             GlueR.string.consent_point_never_title,
             GlueR.string.consent_point_shared_title,
         ).forEach { title ->
-            press(Key.DirectionUp)
+            composeTestRule.pressOnRoot(Key.DirectionUp)
             focusable(title).assertIsFocused().assertIsDisplayed()
         }
     }
 
     private fun focusable(id: Int) = composeTestRule.onNode(hasText(string(id), substring = true) and isFocusable())
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 
     private companion object {
         const val LARGE_FONT = 1.5f

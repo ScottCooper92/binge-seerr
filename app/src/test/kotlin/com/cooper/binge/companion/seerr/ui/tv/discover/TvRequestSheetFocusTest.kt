@@ -18,11 +18,9 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
@@ -155,7 +153,7 @@ class TvRequestSheetFocusTest {
             }
         }
         composeTestRule.waitForIdle()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
     }
 
     @Test
@@ -171,7 +169,7 @@ class TvRequestSheetFocusTest {
         setPage()
         row("ana").requestFocus()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNodeWithText(string(R.string.tv_detail_approve)).assertIsFocused()
 
         pressBack()
@@ -183,10 +181,10 @@ class TvRequestSheetFocusTest {
     fun backKeyFromARequestsPageReturnsToItsRowAndClosesNothing() {
         setPage()
         row("ana").requestFocus()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNodeWithText(string(R.string.tv_detail_approve)).assertIsFocused()
 
-        press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
 
         row("ana").assertIsFocused()
         assertEquals(0, closed)
@@ -196,11 +194,11 @@ class TvRequestSheetFocusTest {
     @Test
     fun backKeyFromMarkAsReturnsToTheRequestsPageOnItsRow() {
         setPage()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNodeWithText(string(AdminR.string.media_mark_as)).requestFocus()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
-        press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
 
         composeTestRule.onNodeWithText(string(AdminR.string.media_mark_as)).assertIsFocused()
         assertEquals(0, closed)
@@ -210,9 +208,9 @@ class TvRequestSheetFocusTest {
     @Test
     fun backFromAConfirmReturnsToTheActionThatOpenedIt() {
         setPage()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNodeWithText(string(R.string.tv_detail_remove)).requestFocus()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         composeTestRule.onNodeWithText(string(DesR.string.action_cancel)).performClick()
         composeTestRule.waitForIdle()
@@ -224,9 +222,9 @@ class TvRequestSheetFocusTest {
     @Test
     fun aConfirmedBlockRunsAndTheSheetStaysOnTheRequestsPage() {
         setPage()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNodeWithText(string(R.string.tv_detail_block)).requestFocus()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         composeTestRule
             .onAllNodes(hasText(string(R.string.tv_detail_block)) and isFocusableLeaf())
@@ -251,7 +249,7 @@ class TvRequestSheetFocusTest {
     @Test
     fun aRequestThatGoesTakesItsPageWithItAndFocusLandsOnTheList() {
         setPage()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         requests = requests.filterNot { it.id == 2 }
         events.tryEmit(ModerationEvent.Removed)
@@ -264,11 +262,6 @@ class TvRequestSheetFocusTest {
     }
 
     private fun row(who: String): SemanticsNodeInteraction = composeTestRule.onNode(hasText(who) and isFocusableLeaf())
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
