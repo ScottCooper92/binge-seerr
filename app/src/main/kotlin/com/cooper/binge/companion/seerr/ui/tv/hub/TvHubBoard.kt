@@ -51,14 +51,16 @@ internal fun TvHubBoard(
     val rechecking = (state as? HubUiState.Error)?.rechecking ?: ready?.rechecking ?: false
     // Held here, above the problem: the permission's answer is read again whichever problem the page is showing.
     val allow = rememberAllowLocalNetwork { if (problem == ConnectionHealth.LocalNetworkDenied) actions.onRetry() }
-    val arrival = rememberTvArrivalFocus()
     if (problem == null) {
         // Loading is the same page as the rows' own, so Home's wait is one page and not a board's plate and then another.
         // A rejected session is never a problem here: the app answers it by going to sign-in (#810).
         TvHubLoading(modifier)
         return
     }
-    // The problem names what the page shows: when it changes in place the plate's target is a different node, so focus is placed again.
+    // Held below the loading branch, so each time the plate appears it gets a fresh holder and one fresh request.
+    val arrival = rememberTvArrivalFocus()
+    // The board's key only acts when the page is hosted as an overlay. Home is a tab, so there it is the entry that routes focus
+    // in, and the plate's own effect, keyed on the problem, places it again when the problem changes in place.
     TvBoard(
         title = ready?.server?.title ?: stringResource(R.string.companion_name),
         modifier = modifier,
