@@ -37,7 +37,7 @@ import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 /** What a title's status sheet offers beyond saying where the title stands, in the order the rows are drawn. */
-internal enum class TvStatusRow { RequestRemaining, RequestFourK, Unblock }
+internal enum class TvStatusRow { RequestRemaining, RequestFourK, Unblock, Report }
 
 /** Everything the status sheet says: the title, where it stands, and what its account may still ask of it. */
 internal class TvStatusFacts(
@@ -50,6 +50,8 @@ internal class TvStatusFacts(
     val mayUnblock: Boolean,
     /** The title's requests, as the sheet lists them: newest first, each opening its own page. Empty draws no rows. */
     val requests: List<RequestSummary> = emptyList(),
+    /** The title as a report names it, where the account may report on it; null draws no Report row. */
+    val report: TvReportTarget? = null,
 )
 
 /**
@@ -67,6 +69,7 @@ internal fun TvStatusFacts.rows(): List<TvStatusRow> =
         TvStatusRow.RequestRemaining.takeIf { remainingOpen && state.isInLibrary() },
         TvStatusRow.RequestFourK.takeIf { fourKOpen && state.isInLibrary() },
         TvStatusRow.Unblock.takeIf { mayUnblock && state == TitleState.Blocklisted },
+        TvStatusRow.Report.takeIf { report != null },
     )
 
 /**
@@ -149,13 +152,15 @@ private fun TvStatusRow.labelRes() =
         TvStatusRow.RequestRemaining -> DiscoverR.string.title_sheet_request_remaining
         TvStatusRow.RequestFourK -> DiscoverR.string.request_sheet_submit_4k
         TvStatusRow.Unblock -> UiR.string.blocklist_unblock
+        TvStatusRow.Report -> UiR.string.issue_report_title
     }
 
 /** The Close row's key: the page's last row, and the only one when there is nothing to do. */
 private const val CLOSE_ROW = "close"
 
-/** The status sheet's one page. */
+/** The status sheet's root page, and the report page that Report opens over it. */
 private const val STATUS_PAGE_ROOT = "status"
+private const val REPORT_PAGE = "report"
 
 /**
  * The status sheet over the page, and the pages of its requests. It closes through its closer, so focus goes back to the page's primary,
@@ -187,17 +192,23 @@ internal fun TvStatusOverlay(
     val stackState = rememberTvSideSheetStackState(STATUS_PAGE_ROOT, start)
     TvSideSheetStack(state = stackState, onDismissRequest = closer::close, closer = closer) { nav ->
         val request = TvRequestPageName.parse(nav.page)
-        if (request != null) {
+        if (nav.page == REPORT_PAGE && facts.report != null) {
+            TvTitleReportPage(facts.report, nav.toSheetRows(), onClose = closer::close)
+        } else if (request != null) {
             requestPage(request, TvRequestPageNav(nav.toSheetRows(), nav::push, nav::pop))
         } else {
             TvTitleStatusSheet(
                 facts = facts,
                 rows = nav.toSheetRows(),
                 onRow = { row ->
-                    // Unblock changes the page through the view model, which drops this sheet by state; closing through the closer first is
-                    // what hands focus back to the primary.
-                    if (row == TvStatusRow.Unblock) closer.close()
-                    onRow(row)
+                    if (row == TvStatusRow.Report) {
+                        nav.push(REPORT_PAGE, openedBy = TvStatusRow.Report.name)
+                    } else {
+                        // Unblock changes the page through the view model, which drops this sheet by state; closing through the closer first
+                        // is what hands focus back to the primary.
+                        if (row == TvStatusRow.Unblock) closer.close()
+                        onRow(row)
+                    }
                 },
                 onClose = closer::close,
                 onOpenRequest = { nav.push(requestRowKey(it.id), openedBy = requestRowKey(it.id)) },

@@ -40,6 +40,15 @@ class TvStatusRowsTest {
     }
 
     @Test
+    fun reportIsTheLastRowAndOnlyWhereTheTitleCanBeReported() {
+        val target = TvReportTarget("movie", 603)
+        val reportable = TvStatusFacts("Title", TitleState.Available, canRequest = true, requestCount = 1, true, false, false, report = target)
+
+        assertEquals(listOf(TvStatusRow.RequestFourK, TvStatusRow.Report), reportable.rows())
+        assertTrue(TvStatusFacts("Title", TitleState.Available, canRequest = true, requestCount = 1, false, false, false).rows().isEmpty())
+    }
+
+    @Test
     fun aPendingTitleWithARequestOnFileSaysNothingOfAnotherUser() {
         assertNull(facts(TitleState.Requested).note())
     }

@@ -70,6 +70,8 @@ internal fun TitlePageViewModel.onStatusRow(row: TvStatusRow) =
         TvStatusRow.RequestRemaining -> requestFromSheet(false)
         TvStatusRow.RequestFourK -> requestFromSheet(true)
         TvStatusRow.Unblock -> blocklist(BlocklistStep.Unblock)
+        // The sheet opens its own report page; nothing reaches the view model.
+        TvStatusRow.Report -> Unit
     }
 
 internal fun SeriesPageViewModel.onStatusRow(row: TvStatusRow) =
@@ -77,6 +79,8 @@ internal fun SeriesPageViewModel.onStatusRow(row: TvStatusRow) =
         TvStatusRow.RequestRemaining -> requestFromSheet(false)
         TvStatusRow.RequestFourK -> requestFromSheet(true)
         TvStatusRow.Unblock -> blocklist(BlocklistStep.Unblock)
+        // The sheet opens its own report page; nothing reaches the view model.
+        TvStatusRow.Report -> Unit
     }
 
 /** The confirm Block waits behind, for the title named [title]: Cancel is focused, and nothing reaches the server until Block is chosen. */
