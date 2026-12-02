@@ -125,6 +125,7 @@ class HubViewModelTest {
         private val perPage: Int = 4,
         var failPage: Int? = null,
         private val repeatLast: Boolean = false,
+        private val repeatPage: Int? = null,
     ) : TitleListRepository {
         val asked = mutableListOf<Int>()
         var gate: CompletableDeferred<Unit>? = null
@@ -138,7 +139,7 @@ class HubViewModelTest {
             asked += page
             gate?.await()
             if (page == failPage) error("down")
-            val first = (page - 1) * perPage + 1 - if (repeatLast && page > 1) 1 else 0
+            val first = if (page == repeatPage) 1 else (page - 1) * perPage + 1 - if (repeatLast && page > 1) 1 else 0
             val movies =
                 List(
                     perPage,
@@ -290,6 +291,19 @@ class HubViewModelTest {
             model.loadMoreAndWait(row, expected = 7)
 
             assertEquals((1..7).toList(), model.titlesOf())
+        }
+
+    @Test
+    fun `a page that adds no title asks for the page after it`() =
+        runTest {
+            val titles = PagedTitles(pages = 3, repeatPage = 2)
+            val model = vm(searchRow(), titles)
+            val row = model.searchRowUi().row
+
+            model.loadMoreAndWait(row, expected = 8)
+
+            assertEquals(listOf(1, 2, 3, 4, 9, 10, 11, 12), model.titlesOf())
+            assertEquals(listOf(1, 2, 3), titles.asked.distinct())
         }
 
     @Test

@@ -184,6 +184,7 @@ class HubViewModel
             if (!current.hasMore || current.loading || current.failed) return
             more.update { it + (row to current.copy(loading = true)) }
             val asked = epoch
+            val shown = shownTitles(row)
             viewModelScope.launch {
                 val page = attempt { cards.loadPage(row, current.nextPage) }.getOrNull()
                 if (asked != epoch) return@launch
@@ -191,8 +192,17 @@ class HubViewModel
                     val now = held[row] ?: current
                     held + (row to if (page == null) now.copy(loading = false, failed = true) else now.after(page))
                 }
+                // A page that adds no title (all of another media type, or ones the row shows) leaves the row as long as it was, so nothing
+                // reads toward its end again: ask for the page after it, until one adds a title or the list ends.
+                if (page != null && page.hasMore && page.cards.none { (it.kind to it.tmdbId) !in shown }) loadMore(row)
             }
         }
+
+        private fun shownTitles(row: HubRow): Set<Pair<TitleKind, Int>> =
+            ((uiState.value as? DiscoverHubUiState.Ready)?.rows.orEmpty().firstOrNull { it.row == row } as? HubRowUi.Cards)
+                ?.cards
+                .orEmpty()
+                .mapTo(HashSet()) { it.kind to it.tmdbId }
 
         /**
          * Asks again for the page of a row that failed, as the television row's Try again does: the failure is cleared and the page asked

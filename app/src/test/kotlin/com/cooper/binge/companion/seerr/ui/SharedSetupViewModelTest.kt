@@ -27,16 +27,13 @@ import com.cooper.homelab.core.server.network.DataStoreCleartextConsent
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import com.cooper.homelab.core.testing.InMemoryDataStore
 import com.cooper.homelab.core.testing.RecordingAnalytics
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import okhttp3.Headers.Companion.headersOf
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
@@ -50,8 +47,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Setup on the shared connect machine: the address and sign-in steps, read through what the screens read, [SeerrConnectUi]; the flow's
@@ -133,15 +128,17 @@ class SharedSetupViewModelTest {
 
     /**
      * The sign-in progress the phone is told, once it has failed. The error reaches the screen's state and the session's progress
-     * through different reads, so a test that has seen the one waits here for the other rather than reading it at once (#2873).
+     * through different reads, so a test that has seen the one lets the scheduler settle before it reads the other (#2873). It never
+     * waits in real time: that parks the test body, and the scheduler then runs the hand-off's timers in virtual time, so the code
+     * lapses and the step this reads from is gone by the time the wait ends (#2957, #2994). [runCurrent] runs what is due now and
+     * moves no clock.
      */
-    private suspend fun FakeSession.awaitFailedProgress(): HandOffProgress.SignIn =
-        withContext(Dispatchers.Default) {
-            withTimeout(PROGRESS_TIMEOUT) {
-                while ((progress() as? HandOffProgress.SignIn)?.failed != true) delay(PROGRESS_POLL)
-                progress() as HandOffProgress.SignIn
-            }
-        }
+    private fun TestScope.failedProgress(session: FakeSession): HandOffProgress.SignIn {
+        runCurrent()
+        val progress = session.progress()
+        assertTrue("the phone is told the sign-in failed, was $progress", (progress as? HandOffProgress.SignIn)?.failed == true)
+        return progress as HandOffProgress.SignIn
+    }
 
     /** Scripts the three unauthenticated calls the address step makes, then reads the server. */
     private suspend fun SharedSetupViewModel.read(
@@ -407,7 +404,7 @@ class SharedSetupViewModelTest {
             val refused = vm.awaitSignIn { it.error != null }
             assertEquals("ana@example.com", refused.form.email)
             assertEquals(SetupError.Rejected, refused.error)
-            val progress = session.awaitFailedProgress()
+            val progress = failedProgress(session)
             assertEquals(1, progress.attempt)
         }
 
@@ -491,7 +488,7 @@ class SharedSetupViewModelTest {
             session.sendCredentials(HandOffCredentials(mode = "Local", email = "ana@example.com", password = "wrong"))
             vm.awaitSignIn { it.error != null }
 
-            session.awaitFailedProgress()
+            failedProgress(session)
         }
 
     @Test
@@ -630,7 +627,7 @@ class SharedSetupViewModelTest {
             val refused = vm.awaitSignIn { it.error != null }
 
             assertEquals(SetupError.HandOffSessionRejected, refused.error)
-            val progress = session.awaitFailedProgress()
+            val progress = failedProgress(session)
             assertEquals(1, progress.attempt)
             vm.fill(apiKey = "typed")
             assertNull(vm.awaitSignIn { it.form.apiKey == "typed" }.error)
@@ -672,9 +669,4 @@ class SharedSetupViewModelTest {
         body: String,
         headers: okhttp3.Headers = headersOf(),
     ): FakeResponse = FakeResponse(code = 200, headers = headers.newBuilder().add("Content-Type", "application/json").build(), body = body)
-
-    private companion object {
-        val PROGRESS_TIMEOUT = 10.seconds
-        val PROGRESS_POLL = 10.milliseconds
-    }
 }
