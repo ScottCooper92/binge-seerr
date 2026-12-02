@@ -309,11 +309,9 @@ app:tv_collection_parts  e34a2d8ff2b6
 app:tv_detail_approve  6007acbe30b2
 app:tv_detail_block  211d0bb8cf4f
 app:tv_detail_decline  a2d285b35287
-app:tv_detail_details  45989de49fb7
 app:tv_detail_edit  464c4ffd019e
 app:tv_detail_info_requested  2d9e28289fac
 app:tv_detail_info_status  920e413c7d41
-app:tv_detail_manage  5a23444828db
 app:tv_detail_remove  c3812fc4acb8
 app:tv_detail_report_on_phone  35e2a5389e5b
 app:tv_detail_report_scan_hint  a1e64b82f599

@@ -241,3 +241,19 @@ private fun DetailDownload.line(): String =
         totalBytes?.let { formatFileSize(it) },
         etaMinutes?.let { downloadEtaLabel(it) },
     ).joinToString(stringResource(UiR.string.hub_meta_separator))
+
+/**
+ * What a page reads, readied as it opens: the editor started, and another action's status cleared, keeping one still saving
+ * so its answer lands (#1519).
+ */
+internal fun readyPage(
+    step: DetailSheet,
+    actions: TvRequestDetailActions,
+    run: TvActionRun,
+) {
+    when (step) {
+        DetailSheet.Edit -> actions.edit?.onStart?.invoke()
+        DetailSheet.MarkAs -> run.clearUnlessSaving()
+        else -> Unit
+    }
+}

@@ -35,6 +35,7 @@ import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.binge.companion.seerr.ui.tv.NoSetupActions
+import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.cooper.binge.companion.seerr.ui.tv.TvSetupScreen
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
@@ -47,7 +48,9 @@ import com.cooper.binge.companion.seerr.ui.tv.issues.issueCardPage
 import com.cooper.binge.companion.seerr.ui.tv.requests.DetailSheet
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvMarkAsSteps
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailScreen
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageName
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageNav
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPages
 import com.cooper.binge.companion.seerr.ui.tv.settings.PAGE_BUG_REPORT
 import com.cooper.binge.companion.seerr.ui.tv.settings.PAGE_SETTINGS
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsActions
@@ -87,11 +90,9 @@ class TvPagesClippingTest {
     @get:Rule
     val rule = createSeerrKeyboardComposeRule()
 
-    @Test fun `a request detail page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { RequestDetail() }
+    @Test fun `a request's page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Sheet { RequestPage() } }
 
-    @Test fun `a pending request page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { RequestDetail(pending = true) }
-
-    @Test fun `a request's manage sheet at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { RequestDetail(manageOpen = true) }
+    @Test fun `a pending request's page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Sheet { RequestPage(pending = true) } }
 
     @Test fun `an issue sheet's thread at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { IssueSheet(ISSUE_PAGE_THREAD) }
 
@@ -132,7 +133,7 @@ class TvPagesClippingTest {
 
     @Test fun `the mark as sheet at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Sheet { MarkAs() } }
 
-    @Test fun `the report sheet at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { RequestDetail(sheet = DetailSheet.Report) }
+    @Test fun `the report sheet at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Sheet { RequestPage(step = DetailSheet.Report) } }
 
     @Test fun `the settings media server page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Settings(mediaPage = true) }
 
@@ -167,7 +168,6 @@ class TvPagesClippingTest {
 
     private fun detailActions() =
         TvRequestDetailActions(
-            onBack = {},
             onRetry = {},
             onOpenInBinge = {},
             onApprove = {},
@@ -179,11 +179,14 @@ class TvPagesClippingTest {
         )
 
     @Composable
-    private fun RequestDetail(
+    private fun ColumnScope.RequestPage(
         pending: Boolean = false,
-        manageOpen: Boolean = false,
-        sheet: DetailSheet? = null,
-    ) = TvRequestDetailScreen(
+        step: DetailSheet? = null,
+    ) = TvRequestPages(
+        page = TvRequestPageName(1, step),
+        nav = TvRequestPageNav.None,
+        run = TvActionRun(),
+        onChanged = {},
         state =
             RequestDetailUiState.Ready(
                 requestDetail(
@@ -223,9 +226,7 @@ class TvPagesClippingTest {
                 ),
             ),
         events = emptyFlow(),
-        actions = detailActions(),
-        initialSheet = sheet,
-        initialManageOpen = manageOpen,
+        given = detailActions(),
     )
 
     @Composable

@@ -136,7 +136,6 @@ class TvRequestSheetFocusTest {
                                     events = events,
                                     given =
                                         TvRequestDetailActions(
-                                            onBack = nav.pop,
                                             onRetry = {},
                                             onOpenInBinge = null,
                                             onApprove = {},

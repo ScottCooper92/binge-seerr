@@ -85,7 +85,7 @@ How each gate is applied is in [`server-compatibility.md`](server-compatibility.
 | `GET /request` | Get all requests | v1.0.0 | v1.0.0 | yes |  |
 | `POST /request` | Create new request | v1.0.0 | v1.0.0 | yes | The host's `SubmitRequest` and `SubmitAdvancedRequest`, and the in-app request sheet (the discovery title pages). Both read the status code through one function: 202 is nothing left to request, 409 is already requested. The sheet also reads the created request off the answer and puts it at the top of the opened Requests lists it belongs in. |
 | `DELETE /request/{requestId}` | Delete request | v1.0.0 | v1.0.0 | yes |  |
-| `GET /request/{requestId}` | Get MediaRequest | v1.0.0 | v1.0.0 | yes | The request page, including its destination and tags, on phone and TV. |
+| `GET /request/{requestId}` | Get MediaRequest | v1.0.0 | v1.0.0 | yes | The request page, including its destination and tags, on the phone; on TV, a request's page in its title's request sheet (the TV has no page of its own for a request). |
 | `PUT /request/{requestId}` | Update MediaRequest | v1.17.0 | v1.0.0 | yes | Edit request: the season set and, with `REQUEST_ADVANCED`, the destination; also the host's `EditRequest`. |
 | `POST /request/{requestId}/retry` | Retry failed request | v1.14.0 | v1.0.0 | yes |  |
 | `POST /request/{requestId}/{status}` | Update a request's status | v1.20.0 | v1.0.0 | yes |  |

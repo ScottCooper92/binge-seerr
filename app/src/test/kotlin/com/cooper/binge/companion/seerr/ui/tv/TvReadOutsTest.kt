@@ -9,17 +9,10 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.AddressHandOff
 import com.cooper.binge.companion.seerr.ui.SetupActions
-import com.cooper.binge.companion.seerr.ui.requests.ModerationEvent
-import com.cooper.binge.companion.seerr.ui.requests.RequestActions
-import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailScreen
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsSheet
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
-import com.cooper.binge.companion.seerr.util.requestDetail
 import com.cooper.binge.companion.seerr.util.string
-import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -84,27 +77,6 @@ class TvReadOutsTest {
         composeTestRule.onNode(hasContentDescription(string(R.string.tv_handoff_pin_description, "4 8 2 1"))).assertExists()
     }
 
-    /** A removal leaves the page nothing to show, so it closes; an approval keeps it. */
-    @Test
-    fun theRequestPageClosesOnceItsRequestIsRemovedAndOnlyThen() {
-        val events = MutableSharedFlow<ModerationEvent>(extraBufferCapacity = 1)
-        var backs = 0
-        composeTestRule.setContent {
-            BingeTvTheme {
-                TvRequestDetailScreen(state = RequestDetailUiState.Ready(detail()), events = events, actions = detailActions { backs++ })
-            }
-        }
-        composeTestRule.waitForIdle()
-
-        events.tryEmit(ModerationEvent.Approved)
-        composeTestRule.waitForIdle()
-        assertEquals(0, backs)
-
-        events.tryEmit(ModerationEvent.Removed)
-        composeTestRule.waitForIdle()
-        assertEquals(1, backs)
-    }
-
     private fun setSettings(
         commitsBehind: Int,
         updateAvailable: Boolean,
@@ -132,21 +104,6 @@ class TvReadOutsTest {
     private fun assertTextAbsent(text: String) {
         assertEquals(true, composeTestRule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isEmpty())
     }
-
-    private fun detailActions(onBack: () -> Unit) =
-        TvRequestDetailActions(
-            onBack = onBack,
-            onRetry = {},
-            onOpenInBinge = null,
-            onApprove = {},
-            onRetryRequest = {},
-            onDecline = {},
-            onRemove = {},
-            onBlock = {},
-            onSetMediaStatus = { _, _, _ -> },
-        )
-
-    private fun detail() = requestDetail(actions = RequestActions(canRemove = true), mediaId = null)
 
     private companion object {
         val NoActions =

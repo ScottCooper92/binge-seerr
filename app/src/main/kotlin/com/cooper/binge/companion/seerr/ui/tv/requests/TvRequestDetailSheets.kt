@@ -22,9 +22,7 @@ import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
-import com.binge.designsystem.tv.component.TvSideSheetStack
 import com.binge.designsystem.tv.component.TvSideSheetTitle
-import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.handoff.TitleReportLinks
 import com.cooper.binge.companion.seerr.ui.requests.EditState
@@ -41,14 +39,12 @@ import com.cooper.binge.companion.seerr.ui.tv.ScopedTo
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvPhoneCode
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
-import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 /**
- * What the page opens over itself: the two confirm dialogs, and the pages for editing the request, marking the title's
- * state and reporting an issue on the phone. A page opens as a sheet of its own from the action row, and inside the Manage
- * stack from Manage, where Back returns to the row that opened it.
+ * What a request's page opens over itself: the two confirm dialogs, and the pages for editing the request, marking the title's
+ * state and reporting an issue on the phone. A page opens in the request sheet's stack, where Back returns to the row that opened it.
  */
 internal enum class DetailSheet(
     val isPage: Boolean,
@@ -78,13 +74,7 @@ internal class TvDetailSheetContent(
 internal fun RequestDetail.toSheetContent(edit: EditState?) =
     TvDetailSheetContent(item, media, edit, phoneUrl, serverName, serverInstanceId, tvUrl = webUrl)
 
-/** The open sheet, and the requester its closer hands focus back to. */
-internal class TvDetailSheetHost(
-    val step: DetailSheet,
-    val closer: TvOverlayCloser,
-)
-
-/** What a page needs from the screen, wherever it opens: the actions, what it shows, the page's run and whether it acts. */
+/** What a page needs from its request's page: the actions, what it shows, the page's run and whether it acts. */
 internal class TvDetailPageHost(
     val actions: TvRequestDetailActions,
     val content: TvDetailSheetContent,
@@ -98,25 +88,6 @@ internal class TvDetailPageHost(
 private const val INSTANCE_ROW_PREFIX = "instance-"
 private const val CHOICE_ROW_PREFIX = "choice-"
 private const val PHONE_CODE_ROW = "phone-code"
-
-/** The sheet [host] names, opened from the action row. Each closes through its own closer, so focus returns to its button. */
-@Composable
-internal fun TvRequestDetailSheet(
-    host: TvDetailSheetHost,
-    page: TvDetailPageHost,
-) {
-    val closer = host.closer
-    // The two confirms are a question and nothing else, so each is a dialog; the rest carry a list, a form or a code, so
-    // they are pages of a sheet.
-    if (host.step.isPage) {
-        TvSideSheetStack(root = host.step.name, onDismissRequest = closer::close, closer = closer) { nav ->
-            TvRequestDetailPage(host.step, page, nav.toSheetRows(), onEditClosed = closer::close)
-        }
-    } else {
-        closer.ReportDisposal()
-        TvRequestConfirm(host.step, page.content.item, page.actions, onDone = { closer.close() })
-    }
-}
 
 /**
  * Remove's or Block's confirm, for [item]. [onDone] closes it, and says whether it was answered: the action has run if so.

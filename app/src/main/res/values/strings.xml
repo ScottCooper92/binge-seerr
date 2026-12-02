@@ -340,11 +340,9 @@
     <string name="request_block_confirm_message">The title is blocked from being requested again. This request is left as it is.</string>
     <string name="tv_detail_info_requested">Requested</string>
     <string name="tv_detail_info_status">Status</string>
-    <string name="tv_detail_manage">Manage</string>
     <string name="tv_detail_report_version_4k">4K version</string>
     <string name="tv_detail_report_scan_hint">In the Seerr app on your phone, open Settings, then Scan a TV code.</string>
     <string name="tv_detail_report_on_phone">Scan with your phone to open this title in %1$s, and report the issue there.</string>
-    <string name="tv_detail_details">Details</string>
     <string name="settings_group_server_settings">Server settings</string>
     <string name="settings_section_general_detail">Title, address and discovery</string>
     <string name="settings_section_services">Services</string>
