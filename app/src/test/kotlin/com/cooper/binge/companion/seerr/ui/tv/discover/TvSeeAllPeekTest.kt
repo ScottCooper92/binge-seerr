@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -22,6 +23,6 @@ class TvSeeAllPeekTest {
 
     @Test
     fun aRowWithNoCardsLeavesThePlainFill() {
-        assertEquals(0, emptyList<com.cooper.binge.companion.seerr.discover.sliders.HubCard>().seeAllPeek().size)
+        assertEquals(0, emptyList<HubCard>().seeAllPeek().size)
     }
 }
