@@ -259,8 +259,13 @@ internal fun ColumnScope.TvReportOnPhoneStep(
     rows: TvSheetRows,
 ) {
     TvSideSheetTitle(stringResource(UiR.string.issue_report_title))
-    if (is4k) TvSideSheetBody(stringResource(R.string.tv_detail_report_version_4k))
-    val body = stringResource(R.string.tv_detail_report_on_phone, serverName) + "\n" + stringResource(R.string.tv_detail_report_scan_hint)
+    // The 4K line follows the title it qualifies, so it opens the body that the shared component draws under the title.
+    val body =
+        listOfNotNull(
+            stringResource(R.string.tv_detail_report_version_4k).takeIf { is4k },
+            stringResource(R.string.tv_detail_report_on_phone, serverName),
+            stringResource(R.string.tv_detail_report_scan_hint),
+        ).joinToString("\n")
     TvPhoneCode(
         title = title,
         body = body,
