@@ -352,7 +352,6 @@ class TvAccountMenuTest {
         composeTestRule.waitForIdle()
     }
 
-
     private fun user() =
         UserItem(
             id = 7,

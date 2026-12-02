@@ -263,7 +263,6 @@ class TvRequestSheetFocusTest {
 
     private fun row(who: String): SemanticsNodeInteraction = composeTestRule.onNode(hasText(who) and isFocusableLeaf())
 
-
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()

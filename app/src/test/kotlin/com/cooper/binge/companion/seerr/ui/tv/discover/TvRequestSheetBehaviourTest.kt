@@ -539,7 +539,6 @@ class TvRequestSheetBehaviourTest {
         composeTestRule.onNodeWithText(string(DesR.string.save_status_saving)).assertExists()
     }
 
-
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()

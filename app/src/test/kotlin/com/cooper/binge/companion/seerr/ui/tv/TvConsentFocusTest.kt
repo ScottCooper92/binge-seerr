@@ -49,7 +49,6 @@ class TvConsentFocusTest {
 
     private fun focusable(id: Int) = composeTestRule.onNode(hasText(string(id), substring = true) and isFocusable())
 
-
     private companion object {
         const val LARGE_FONT = 1.5f
     }

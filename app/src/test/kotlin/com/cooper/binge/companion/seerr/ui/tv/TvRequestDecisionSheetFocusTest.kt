@@ -157,7 +157,6 @@ class TvRequestDecisionSheetFocusTest {
         composeTestRule.waitForIdle()
     }
 
-
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()

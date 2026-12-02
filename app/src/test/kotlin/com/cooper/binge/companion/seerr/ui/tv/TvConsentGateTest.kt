@@ -100,5 +100,4 @@ class TvConsentGateTest {
     private fun answer(id: Int) = composeTestRule.onNode(hasText(string(id)) and isFocusable())
 
     private fun answerExists(id: Int) = composeTestRule.onAllNodes(hasText(string(id)) and isFocusable()).fetchSemanticsNodes().isNotEmpty()
-
 }

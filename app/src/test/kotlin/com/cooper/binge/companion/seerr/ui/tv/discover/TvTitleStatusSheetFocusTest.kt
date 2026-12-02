@@ -134,7 +134,6 @@ class TvTitleStatusSheetFocusTest {
         composeTestRule.onNode(hasText(STATE_LABEL)).assertIsFocused()
     }
 
-
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
