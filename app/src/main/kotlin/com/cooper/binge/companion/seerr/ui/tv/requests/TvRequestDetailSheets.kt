@@ -11,10 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.tv.component.TvConfirmDialog
 import com.binge.designsystem.tv.component.TvOptionRow
@@ -37,7 +35,7 @@ import com.cooper.binge.companion.seerr.ui.requests.removeConfirmMessage
 import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
 import com.cooper.binge.companion.seerr.ui.tv.ScopedTo
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
-import com.cooper.binge.companion.seerr.ui.tv.TvPhoneCode
+import com.binge.designsystem.tv.component.TvPhoneCode
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -56,7 +54,6 @@ internal enum class DetailSheet(
     Report(isPage = true),
 }
 
-private const val REPORT_TITLE_MAX_LINES = 2
 
 /** What the sheets read from the page: the request, its title's record, the open editor, and the title's page on the server. */
 internal class TvDetailSheetContent(
@@ -263,18 +260,15 @@ internal fun ColumnScope.TvReportOnPhoneStep(
     rows: TvSheetRows,
 ) {
     TvSideSheetTitle(stringResource(UiR.string.issue_report_title))
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = REPORT_TITLE_MAX_LINES,
-        overflow = TextOverflow.Ellipsis,
-    )
     if (is4k) TvSideSheetBody(stringResource(R.string.tv_detail_report_version_4k))
+    val body = stringResource(R.string.tv_detail_report_on_phone, serverName) + "\n" + stringResource(R.string.tv_detail_report_scan_hint)
     TvPhoneCode(
-        url = webUrl,
-        body = stringResource(R.string.tv_detail_report_on_phone, serverName) + "\n" + stringResource(R.string.tv_detail_report_scan_hint),
+        title = title,
+        body = body,
+        payload = webUrl,
+        qrDescription = body,
         modifier = rows.modifier(PHONE_CODE_ROW),
+        qrSize = dimensionResource(R.dimen.tv_bug_report_code_size),
     )
     ArriveOnRows(rows, PHONE_CODE_ROW)
 }
