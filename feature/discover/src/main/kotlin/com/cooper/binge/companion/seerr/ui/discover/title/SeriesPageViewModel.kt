@@ -118,6 +118,7 @@ sealed interface SeriesPageEvent {
 }
 
 /** The series page. Detail keyed on an id, so it shares [Lazily][kotlinx.coroutines.flow.SharingStarted.Lazily] with the other detail pages: it loads once. */
+@Suppress("TooManyFunctions") // One view model for the whole series page: each function is one thing the page can do.
 @HiltViewModel(assistedFactory = SeriesPageViewModel.Factory::class)
 class SeriesPageViewModel
     @AssistedInject
