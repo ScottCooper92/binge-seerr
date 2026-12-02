@@ -31,6 +31,7 @@ internal fun TvHubEntry(
         onOpenTile = { row, tile -> row.tileGrid(tile)?.let { onOpenGrid(DiscoverGridRoute(it.kind, it.preset, tile.name)) } },
         onSeeAll = { row, title -> row.seeAll()?.let { onOpenGrid(DiscoverGridRoute(it.kind, it.preset, title)) } },
         onLoadMore = model::loadMore,
+        onRetryMore = model::retryMore,
         loadExtras = model::titleExtras,
     )
 }

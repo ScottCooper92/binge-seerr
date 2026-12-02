@@ -194,6 +194,15 @@ class HubViewModel
             }
         }
 
+        /**
+         * Asks again for the page of a row that failed, as the television row's Try again does: the failure is cleared and the page asked
+         * for as [loadMore] does, so a page that fails again says so again. A row that has not failed is [loadMore]'s.
+         */
+        fun retryMore(row: HubRow) {
+            more.update { held -> held[row]?.takeIf { it.failed }?.let { held + (row to it.copy(failed = false)) } ?: held }
+            loadMore(row)
+        }
+
         /** Reads the slider list, the hero and every row again, as a pull to refresh does. */
         fun refresh() {
             epoch++
