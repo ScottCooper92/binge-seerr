@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.tv.component.TvConfirmDialog
 import com.binge.designsystem.tv.component.TvOptionRow
+import com.binge.designsystem.tv.component.TvPhoneCode
 import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
@@ -35,7 +36,6 @@ import com.cooper.binge.companion.seerr.ui.requests.removeConfirmMessage
 import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
 import com.cooper.binge.companion.seerr.ui.tv.ScopedTo
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
-import com.binge.designsystem.tv.component.TvPhoneCode
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -53,7 +53,6 @@ internal enum class DetailSheet(
     MarkAs(isPage = true),
     Report(isPage = true),
 }
-
 
 /** What the sheets read from the page: the request, its title's record, the open editor, and the title's page on the server. */
 internal class TvDetailSheetContent(
