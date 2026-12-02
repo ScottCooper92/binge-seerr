@@ -70,7 +70,6 @@ class TvOverlayHostFocusTest {
                 stack = owned
                 val content = remember { FocusRequester() }
                 TvOverlayHost(
-                    forwardBack = true,
                     stack = owned,
                     titleEntry = { ref ->
                         titleProbe = viewModel<StoreProbe>()

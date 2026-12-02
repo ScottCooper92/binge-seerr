@@ -215,8 +215,11 @@ class TvOverlayStackTest {
         assertTrue(platformDispatchesBack(33, callbackEnabled = true))
         assertTrue(platformDispatchesBack(36, callbackEnabled = true))
         assertFalse("the callback is off", platformDispatchesBack(36, callbackEnabled = false))
-        assertTrue("no opt-out in the manifest: on at target 36", onBackInvokedCallbackEnabled(36))
-        assertFalse(onBackInvokedCallbackEnabled(35))
+        assertTrue("no opt-out in the manifest: on at API 36, target 36", onBackInvokedCallbackEnabled(36, 36))
+        assertFalse("Android 13 to 15 leave it off whatever the target", onBackInvokedCallbackEnabled(34, 36))
+        assertFalse(onBackInvokedCallbackEnabled(36, 35))
+        assertFalse("API 34, target 36 forwards", platformDispatchesBack(34, onBackInvokedCallbackEnabled(34, 36)))
+        assertTrue("API 36, target 36 does not forward", platformDispatchesBack(36, onBackInvokedCallbackEnabled(36, 36)))
     }
 
     @Test
