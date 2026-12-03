@@ -46,7 +46,7 @@ private const val SEND_ROW = "report-send"
 
 /**
  * Report an issue on a title, as a page of the status sheet, over the phone's report view model: the kind, a message typed with the remote,
- * and Send. A send that fails stays on the page with the cause and Try again, and a sent one says so in place with Close, so the page is never
+ * and Send. A send that fails stays on the page with the cause, and the Send row is the retry, and a sent one says so in place with Close, so the page is never
  * left without a button to press. Where the server or the account does not take reports, the page says so.
  */
 @Composable
@@ -141,9 +141,12 @@ private fun ColumnScope.TvReportForm(
             fillWidth = true,
             modifier = rows.modifier(MESSAGE_ROW),
         )
+        // A send, not a change saved as it is made: the heading says so, and the Send row below is the retry.
         TvSaveStatus(
             status = if (report is IssueReport.Failed) SaveStatus.Failed else SaveStatus.Idle,
-            onRetry = { onSend(type, message) },
+            onRetry = {},
+            failedText = stringResource(UiR.string.issue_report_send_failed),
+            showRetry = false,
         )
         if (report is IssueReport.Failed) TvSideSheetBody(stringResource(report.error.messageRes()))
         if (sent) {
@@ -155,8 +158,9 @@ private fun ColumnScope.TvReportForm(
             )
         } else {
             // Kept focusable while it sends so focus is not dropped from under the press; the view model ignores a second send.
+            // It says "Sending…" meanwhile, so a slow server does not look like a press that did nothing.
             TvSideSheetRow(
-                label = stringResource(UiR.string.issue_report_send),
+                label = stringResource(if (sending) UiR.string.issue_report_sending else UiR.string.issue_report_send),
                 onClick = { onSend(type, message) },
                 enabled = message.isNotBlank() || sending,
                 modifier = rows.modifier(SEND_ROW),

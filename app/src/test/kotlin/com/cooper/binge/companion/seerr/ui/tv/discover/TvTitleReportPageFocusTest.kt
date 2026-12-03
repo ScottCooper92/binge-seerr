@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
@@ -131,18 +132,28 @@ class TvTitleReportPageFocusTest {
     }
 
     @Test
-    fun aFailedSendShowsItsCauseAndATryAgainThatSendsAgainOnOk() {
+    fun aFailedSendSaysSoWithNoSecondRetryAndSendIsTheRetry() {
         openReport()
         composeTestRule.onNode(hasSetTextAction()).performTextInput("No sound")
         state = ReportTitleUiState.Ready("Hero Movie", is4k = false, mediaId = 5, report = IssueReport.Failed(SeerrError.Unreachable))
         composeTestRule.waitForIdle()
+
+        composeTestRule.onNode(hasText(string(UiR.string.issue_report_send_failed))).assertExists()
         composeTestRule.onNode(hasText(string(SeerrError.Unreachable.messageRes()))).assertExists()
-
-        composeTestRule.pressOnRoot(Key.DirectionDown)
-
-        tryAgain().assertIsFocused()
-        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        tryAgain().assertDoesNotExist()
+        composeTestRule.onNode(hasText(string(UiR.string.issue_report_send)) and isFocusable()).performClick()
         assertEquals(listOf("No sound"), sends)
+    }
+
+    @Test
+    fun aSendInFlightSaysSendingAndStaysFocusable() {
+        openReport()
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("No sound")
+        state = ReportTitleUiState.Ready("Hero Movie", is4k = false, mediaId = 5, report = IssueReport.Sending)
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNode(hasText(string(UiR.string.issue_report_send))).assertDoesNotExist()
+        composeTestRule.onNode(hasText(string(UiR.string.issue_report_sending)) and isFocusable()).assertIsEnabled()
     }
 
     @Test

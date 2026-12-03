@@ -58,6 +58,8 @@
     <string name="issue_report_title">Informar de una incidencia</string>
     <string name="issue_report_message">¿Qué falla?</string>
     <string name="issue_report_send">Enviar el aviso</string>
+    <string name="issue_report_send_failed">No se pudo enviar el aviso</string>
+    <string name="issue_report_sending">Enviando…</string>
     <string name="issue_report_sent">Enviado</string>
     <string name="issue_report_failed">No se pudo enviar el aviso. Inténtalo de nuevo.</string>
     <string name="issue_message_placeholder">Describe con el mayor detalle posible qué ocurre con este título.</string>
