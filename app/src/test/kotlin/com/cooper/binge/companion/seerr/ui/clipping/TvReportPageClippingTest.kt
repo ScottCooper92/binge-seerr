@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
@@ -18,6 +19,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.theme.SeerrTvTheme
 import com.cooper.binge.companion.seerr.ui.handoff.ReportTitleUiState
 import com.cooper.binge.companion.seerr.ui.requests.IssueReport
+import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvReportPageContent
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
@@ -43,9 +45,9 @@ class TvReportPageClippingTest {
     @get:Rule
     val rule = createSeerrKeyboardComposeRule()
 
-    @Test fun `a failed send at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13, settle = { sendIsOnScreen() }) { Page(failed) }
+    @Test fun `a failed send at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13, settle = { failureIsOnScreen() }) { Page(failed) }
 
-    @Test fun `a failed send at 2_0`() = rule.assertNoClippingAtLargest(settle = { sendIsOnScreen() }) { Page(failed) }
+    @Test fun `a failed send at 2_0`() = rule.assertNoClippingAtLargest(settle = { failureIsOnScreen() }) { Page(failed) }
 
     @Test fun `the send row of a form is on screen at 2_0`() =
         rule.assertNoClippingAtLargest(settle = { sendIsOnScreen() }) { Page(ready(IssueReport.Idle)) }
@@ -72,10 +74,20 @@ class TvReportPageClippingTest {
 
     /** The Send row (its label is Send report or Sending…) lies wholly inside the screen: it is pinned under the scrolling rows. */
     private fun ComposeContentTestRule.sendIsOnScreen() {
-        val send = hasText(string(UiR.string.issue_report_send)) or hasText(string(UiR.string.issue_report_sending))
-        val bounds = onNode(send).fetchSemanticsNode().boundsInRoot
+        assertOnScreen(hasText(string(UiR.string.issue_report_send)) or hasText(string(UiR.string.issue_report_sending)))
+    }
+
+    /** A failed send's heading and its cause lie wholly inside the screen with Send: they are pinned, not scrolled out of sight. */
+    private fun ComposeContentTestRule.failureIsOnScreen() {
+        assertOnScreen(hasText(string(UiR.string.issue_report_send_failed)))
+        assertOnScreen(hasText(string(SeerrError.Unreachable.messageRes())))
+        sendIsOnScreen()
+    }
+
+    private fun ComposeContentTestRule.assertOnScreen(matcher: SemanticsMatcher) {
+        val bounds = onNode(matcher).fetchSemanticsNode().boundsInRoot
         val screen = onRoot().fetchSemanticsNode().boundsInRoot
-        assertTrue("Send $bounds is not inside the screen $screen", bounds.top >= screen.top && bounds.bottom <= screen.bottom)
+        assertTrue("$bounds is not inside the screen $screen", bounds.top >= screen.top && bounds.bottom <= screen.bottom)
     }
 
     /** [assertNoTvClippingAt] stops at 1.3, so the check at 2.0 sets the same TV theme and viewport itself. */

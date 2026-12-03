@@ -141,18 +141,19 @@ private fun ColumnScope.TvReportForm(
             fillWidth = true,
             modifier = rows.modifier(MESSAGE_ROW),
         )
-        // A send, not a change saved as it is made: the heading says so, and the Send row below is the retry.
-        TvSaveStatus(
-            status = if (report is IssueReport.Failed) SaveStatus.Failed else SaveStatus.Idle,
-            onRetry = {},
-            failedText = stringResource(UiR.string.issue_report_send_failed),
-            showRetry = false,
-        )
-        if (report is IssueReport.Failed) TvSideSheetBody(stringResource(report.error.messageRes()))
-        if (sent) TvSideSheetBody(stringResource(UiR.string.issue_report_sent))
     }
-    // The Send row (Close once sent) is pinned below the scrolling rows, so it is on screen at any font size and the kind, message,
-    // status and cause scroll above it.
+    // A send, not a change saved as it is made: the heading says so, and the Send row below is the retry. The failure and its cause
+    // are pinned with the Send row, outside the scrolling rows, so a failed send always shows why at any font size.
+    TvSaveStatus(
+        status = if (report is IssueReport.Failed) SaveStatus.Failed else SaveStatus.Idle,
+        onRetry = {},
+        failedText = stringResource(UiR.string.issue_report_send_failed),
+        showRetry = false,
+    )
+    if (report is IssueReport.Failed) TvSideSheetBody(stringResource(report.error.messageRes()))
+    if (sent) TvSideSheetBody(stringResource(UiR.string.issue_report_sent))
+    // The Send row (Close once sent) is pinned below the scrolling rows, so it is on screen at any font size and the kind and message
+    // scroll above it.
     if (sent) {
         TvSideSheetRow(
             label = stringResource(DiscoverR.string.report_title_close),
