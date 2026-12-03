@@ -16,7 +16,6 @@ import com.cooper.binge.companion.seerr.auth.DeviceIdentityStore
 import com.cooper.binge.companion.seerr.auth.ForegroundUserRefresh
 import com.cooper.binge.companion.seerr.auth.LegacyCredentialImport
 import com.cooper.binge.companion.seerr.auth.LegacyCredentialStore
-import com.cooper.binge.companion.seerr.auth.SwitchingCredentialStore
 import com.cooper.binge.companion.seerr.auth.PlexPinFlow
 import com.cooper.binge.companion.seerr.auth.RegistryCredentialStore
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
@@ -24,6 +23,7 @@ import com.cooper.binge.companion.seerr.auth.SeerrHealth
 import com.cooper.binge.companion.seerr.auth.SeerrLogin
 import com.cooper.binge.companion.seerr.auth.SeerrLoginCodec
 import com.cooper.binge.companion.seerr.auth.ServerIdentity
+import com.cooper.binge.companion.seerr.auth.SwitchingCredentialStore
 import com.cooper.binge.companion.seerr.auth.seerrHealthMonitor
 import com.cooper.binge.companion.seerr.data.MediaStatusStore
 import com.cooper.binge.companion.seerr.flags.ServerRegistryFlag
