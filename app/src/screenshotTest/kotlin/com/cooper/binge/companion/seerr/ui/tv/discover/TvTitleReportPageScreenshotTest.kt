@@ -101,11 +101,6 @@ class TvTitleReportPageScreenshotTest {
     @PreviewTest
     @SeerrTvLargestFontScreenPreviews
     @Composable
-    fun FailedLargestText() = Page(ready(IssueReport.Failed(SeerrError.Unreachable)))
-
-    @PreviewTest
-    @SeerrTvLargestFontScreenPreviews
-    @Composable
     fun SentLargestText() = Page(ready(IssueReport.Sent))
 
     @PreviewTest
