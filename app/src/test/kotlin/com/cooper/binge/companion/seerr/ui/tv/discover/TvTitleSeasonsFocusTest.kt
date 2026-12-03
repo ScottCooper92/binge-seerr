@@ -123,17 +123,17 @@ class TvTitleSeasonsFocusTest {
     @Test
     fun closingTheSheetAnEpisodeOpenedReturnsFocusToThatEpisode() {
         setPage()
-        composeTestRule.onAllNodes(hasText("4") and hasClickAction()).onFirst().requestFocus()
+        composeTestRule.onAllNodes(hasText("3") and hasClickAction()).onFirst().requestFocus()
         composeTestRule.waitForIdle()
 
-        composeTestRule.onAllNodes(hasText("4") and hasClickAction()).onFirst().performClick()
+        composeTestRule.onAllNodes(hasText("3") and hasClickAction()).onFirst().performClick()
         composeTestRule.waitForIdle()
         assertTrue(sheetOpen)
         composeTestRule.runOnIdle { closeSheet() }
         composeTestRule.waitForIdle()
 
         assertTrue(!sheetOpen)
-        composeTestRule.onAllNodes(hasText("4") and hasClickAction()).onFirst().assertIsFocused()
+        composeTestRule.onAllNodes(hasText("3") and hasClickAction()).onFirst().assertIsFocused()
     }
 
     /** A stand-in for the request sheet: it takes focus when it opens and closes through the design system's closer, as the sheet does. */
