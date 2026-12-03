@@ -129,6 +129,19 @@ class TvRequestsScreenshotTest {
         )
     }
 
+    /** An account with no requests at all: every filter and its own row have answered with nothing, so the page says so (#3028). */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun EmptyWithYourRequestsSettled() {
+        TvRequestsRowsBoard(
+            state = requestsReady(),
+            rowsFor = { rows(emptyList()) },
+            mine = TvMyRequests(rows = rows(emptyList()), count = 0, onSeeAll = {}),
+            actions = NoRequestsActions,
+        )
+    }
+
     /** The signed-in user's own requests are a row of their own on Home: here the only one, as for a server that lists nothing else. */
     @PreviewTest
     @SeerrTvScreenPreviews
