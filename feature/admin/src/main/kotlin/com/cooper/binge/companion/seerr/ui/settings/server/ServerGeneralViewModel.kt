@@ -72,11 +72,7 @@ class ServerGeneralViewModel
 
         override fun canSave(draft: ServerGeneralSettings): Boolean = draft.valid
 
-        override fun refused(error: SeerrError) = editExtras { it.copy(refusal = error) }
-
-        override fun edited() {
-            if (currentExtras().refusal != null) clearRefusal()
-        }
+        override fun refusal(error: SeerrError?) = editExtras { it.copy(refusal = error) }
 
         /** Drops the refusal a page was showing, as it is left. */
         fun clearRefusal() = editExtras { it.copy(refusal = null) }

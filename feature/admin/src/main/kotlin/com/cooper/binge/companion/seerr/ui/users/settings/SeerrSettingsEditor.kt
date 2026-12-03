@@ -73,6 +73,9 @@ abstract class SettingsEditorViewModel<T, X>(
     /** The throwable the last write ended in, for the refusal an event that follows it reports: the library's failure keeps no exception. */
     @Volatile private var lastWriteFailure: Throwable? = null
 
+    /** Whether a refusal is held, so the next change tells the page it has moved past it. */
+    @Volatile private var refused = false
+
     private val editor =
         seerrSettingsEditor(
             initialExtras,
@@ -93,20 +96,22 @@ abstract class SettingsEditorViewModel<T, X>(
     init {
         viewModelScope.launch(dispatcher) {
             editor.events.collect { event ->
-                if (event is LibraryEditorEvent.Refused) lastWriteFailure?.let { refused(it.toSeerrError()) }
+                if (event is LibraryEditorEvent.Refused) {
+                    lastWriteFailure?.let {
+                        refused = true
+                        refusal(it.toSeerrError())
+                    }
+                }
                 page.send(event.toPageEvent())
             }
         }
     }
 
     /**
-     * The server refused the last change, which was put back: [error] says how. A page that shows the refusal in place beside the
-     * form, where it has no snackbar (the TV), keeps it in its extras from here, and drops it in [edited].
+     * Whether the server refused the last change, which was put back: [error] says how, or is null once a change moves past it. A page
+     * that shows the refusal in place beside the form, where it has no snackbar (the TV), keeps it in its extras from here.
      */
-    protected open fun refused(error: SeerrError) {}
-
-    /** The draft was changed; a page that kept a refusal drops it here. */
-    protected open fun edited() {}
+    protected open fun refusal(error: SeerrError?) {}
 
     protected abstract suspend fun load(): T
 
@@ -121,7 +126,10 @@ abstract class SettingsEditorViewModel<T, X>(
 
     fun edit(transform: (T) -> T) {
         editor.change(transform)
-        edited()
+        if (refused) {
+            refused = false
+            refusal(null)
+        }
     }
 
     /** The retry after a write that failed to reach the server. */
