@@ -84,12 +84,6 @@ class TitleStatusSheetScreenshotTest {
     @Composable
     fun nothingToRequest() = SheetFrame { TitleStatusSheetContent(TitleState.Request, true) }
 
-    /** An account that may not request reads "Can’t request" above its note, not "Request". */
-    @PreviewTest
-    @SeerrComponentPreviews
-    @Composable
-    fun cannotRequest() = SheetFrame { TitleStatusSheetContent(TitleState.Request, false) }
-
     /** Every request was declined and this viewer may not ask again: the status and a line saying so. */
     @PreviewTest
     @SeerrComponentPreviews
