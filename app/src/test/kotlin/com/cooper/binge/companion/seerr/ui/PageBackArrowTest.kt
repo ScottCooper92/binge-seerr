@@ -8,11 +8,11 @@ import com.binge.designsystem.LocalIsSinglePaneNav
 import com.binge.designsystem.LocalPaneDepth
 import com.cooper.binge.companion.seerr.theme.SeerrTheme
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorPage
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
+import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorPage
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import com.cooper.binge.companion.seerr.util.string
 import com.cooper.homelab.core.presentation.appsettings.LicencesState
+import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.uiandroid.appsettings.LicencesScreen
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
@@ -47,9 +47,9 @@ class PageBackArrowTest {
     }
 
     private val editor: @Composable () -> Unit = {
-        EditorPage(
+        SettingsEditorPage(
             title = "Page",
-            state = EditorUiState.Loading,
+            state = EditorState.Loading,
             events = emptyFlow(),
             actions = EditorActions<Unit>(onBack = {}, onRetry = {}, onEdit = {}, onSave = {}),
         ) { _, _ -> }

@@ -16,9 +16,9 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import com.binge.designsystem.theme.BingeExpressiveTheme
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -35,7 +35,7 @@ private fun Agent(
     onTest: () -> Unit = {},
 ) = BingeExpressiveTheme(dynamicColor = false) {
     NotificationAgentScreen(
-        state = ExtrasEditorUiState.Ready(draft = draft, saved = DISCORD_OFF, extras = AgentExtras()),
+        state = EditorState.Ready(draft = draft, saved = DISCORD_OFF, extras = AgentExtras()),
         events = emptyFlow(),
         actions = EditorActions(onBack = {}, onRetry = {}, onEdit = {}, onSave = {}),
         agentActions = AgentActions(onSetEnabled = {}, onSetOption = { _, _ -> }, onSetEncryption = {}, onToggleType = {}, onTest = onTest),

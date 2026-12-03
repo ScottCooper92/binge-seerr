@@ -12,7 +12,7 @@ import com.cooper.homelab.core.uiandroid.editor.rememberRefusalNoticeState
 import kotlinx.coroutines.flow.Flow
 
 /**
- * [EditorPage] for a page that saves as it changes on the shared library's [com.cooper.homelab.core.presentation.editor.SettingsEditor]:
+ * An editor page for a page that saves as it changes on the shared library's [com.cooper.homelab.core.presentation.editor.SettingsEditor]:
  * it reads the editor's own [EditorState], and its events reach the page as [PageEvent]s, in one stream with everything else the page says. A refusal is the library's
  * [com.cooper.homelab.core.presentation.editor.RefusalNotice] (a dialog with the server's reason, a snackbar with none), and a write
  * that could not reach the server is the inline save status. The editor's extras are the page's own and are read from [state] by the page.

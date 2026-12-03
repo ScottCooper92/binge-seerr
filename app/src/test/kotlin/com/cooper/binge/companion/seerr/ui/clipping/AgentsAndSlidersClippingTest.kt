@@ -25,7 +25,6 @@ import com.cooper.binge.companion.seerr.ui.settings.server.SliderNames
 import com.cooper.binge.companion.seerr.ui.settings.server.SliderType
 import com.cooper.binge.companion.seerr.ui.settings.server.SlidersActions
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationType
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import com.cooper.homelab.core.presentation.editor.EditorState
@@ -139,7 +138,7 @@ class AgentsAndSlidersClippingTest {
         form: AgentForm,
         agent: ServerAgent,
     ) = NotificationAgentScreen(
-        state = ExtrasEditorUiState.Ready(draft = form, saved = form, extras = AgentExtras()),
+        state = EditorState.Ready(draft = form, saved = form, extras = AgentExtras()),
         events = emptyFlow(),
         actions = actions(),
         agentActions = agentActions(),

@@ -354,8 +354,6 @@ class UserLinkedAccountsScreenshotTest {
     fun failed() = LinkedFrame(LinkedAccountsUiState.Error(SeerrError.Unreachable))
 }
 
-private fun <T> settled(form: T) = EditorUiState.Ready(draft = form, saved = form)
-
 private fun <T> settledEditor(form: T) = EditorState.Ready(draft = form, saved = form, extras = Unit)
 
 private fun <T> settledCommit(form: T) = CommitState.Ready(draft = form, saved = form, extras = Unit)

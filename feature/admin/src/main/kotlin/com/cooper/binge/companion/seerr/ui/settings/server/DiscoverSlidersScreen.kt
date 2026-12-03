@@ -65,7 +65,7 @@ class SlidersActions(
 
 /**
  * The slider list in Discover's order: each with its switch and a drag handle to reorder, a custom
- * one opening its own page. The list scrolls itself, not inside [EditorPage]'s scroll, so
+ * one opening its own page. The list scrolls itself, not inside an editor page's scroll, so
  * [rememberReorderableLazyListState] can track item positions; hence `scrolling = false`.
  *
  * Add and Reset stay reachable however far the list scrolls. Add is the persistent [EditorPage.bottomBar],

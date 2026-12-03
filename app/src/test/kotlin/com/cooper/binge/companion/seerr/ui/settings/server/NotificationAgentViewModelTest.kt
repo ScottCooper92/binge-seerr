@@ -1,16 +1,16 @@
 package com.cooper.binge.companion.seerr.ui.settings.server
 
 import androidx.lifecycle.ViewModelStore
-import com.binge.designsystem.SaveStatus
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationType
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
+import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import com.cooper.homelab.core.testing.RecordingAnalytics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -105,21 +105,21 @@ class NotificationAgentViewModelTest {
             )
         vm.soundsDebounceMillis = 10
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
+        backgroundScope.launch { vm.state.collect {} }
         return vm
     }
 
     private suspend fun NotificationAgentViewModel.awaitReady(
-        where: (ExtrasEditorUiState.Ready<AgentForm, AgentExtras>) -> Boolean = { true },
-    ): ExtrasEditorUiState.Ready<AgentForm, AgentExtras> =
-        uiState.first {
-            it is ExtrasEditorUiState.Ready && !it.saving && where(it)
-        } as ExtrasEditorUiState.Ready<AgentForm, AgentExtras>
+        where: (EditorState.Ready<AgentForm, AgentExtras>) -> Boolean = { true },
+    ): EditorState.Ready<AgentForm, AgentExtras> =
+        state.first {
+            it is EditorState.Ready && where(it)
+        } as EditorState.Ready<AgentForm, AgentExtras>
 
     /** The page saves as it changes: the change goes out once the delay has passed, and the answer is adopted. */
     private suspend fun TestScope.awaitWritten(vm: NotificationAgentViewModel) {
         advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
-        vm.awaitReady { !it.dirty && it.saveStatus == SaveStatus.Saved }
+        vm.awaitReady { !it.dirty && it.saveStatus == WriteStatus.Saved }
     }
 
     /** Lets the delay pass, so a change that may be sent would have been. */
@@ -420,7 +420,7 @@ class NotificationAgentViewModelTest {
             assertEquals(1, seerr.count("POST", "/api/v1/settings/notifications/email"))
             val notice = awaitEvent(vm.events)
             vm.test()
-            assertEquals(EditorEvent.Notice(AdminR.string.server_settings_agent_tested), notice.await())
+            assertEquals(PageEvent.Notice(AdminR.string.server_settings_agent_tested), notice.await())
             val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/settings/notifications/email/test")).jsonObject
             assertEquals(
                 "Test sender",
@@ -442,7 +442,7 @@ class NotificationAgentViewModelTest {
             seerr.serve("POST /api/v1/settings/notifications/email/test", """{"message":"boom"}""", code = 500)
             val failed = awaitEvent(vm.events)
             vm.test()
-            assertEquals("the server's reason, not a generic failure", EditorEvent.TestFailed("boom"), failed.await())
+            assertEquals("the server's reason, not a generic failure", PageEvent.TestFailed("boom"), failed.await())
             // `test()` reports the outcome before it clears `testing`, so await the flag rather
             // than sampling it the moment the event lands.
             assertFalse(vm.awaitReady { !it.extras.testing }.extras.testing)
@@ -458,7 +458,7 @@ class NotificationAgentViewModelTest {
             seerr.serve("POST /api/v1/settings/notifications/email/test", "", code = 500)
             val failed = awaitEvent(vm.events)
             vm.test()
-            assertEquals(EditorEvent.Failed(SeerrError.Server), failed.await())
+            assertEquals(PageEvent.Failed(SeerrError.Server), failed.await())
         }
 
     @Test
@@ -493,7 +493,7 @@ class NotificationAgentViewModelTest {
             vm.awaitReady { it.extras.sounds.isNotEmpty() }
             val seen = mutableListOf<Int>()
             backgroundScope.launch {
-                vm.uiState.collect { state -> (state as? ExtrasEditorUiState.Ready)?.let { seen += it.extras.sounds.size } }
+                vm.state.collect { state -> (state as? EditorState.Ready)?.let { seen += it.extras.sounds.size } }
             }
             seerr.serveFrom("GET /api/v1/settings/notifications/pushover/sounds", delayMillis = SLOW_SOUNDS_MILLIS) { SOUNDS }
 

@@ -17,7 +17,6 @@ import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTallComponentPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationType
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -92,7 +91,7 @@ class NotificationAgentScreenshotTest {
     @Composable
     fun savingChange() =
         AgentFrame(
-            ExtrasEditorUiState.Ready(
+            PageFrameState.Ready(
                 draft = emailForm().copy(enabled = false),
                 saved = emailForm(),
                 extras = AgentExtras(),
@@ -109,12 +108,12 @@ class NotificationAgentScreenshotTest {
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun loading() = AgentFrame(ExtrasEditorUiState.Loading, ServerAgent.Slack)
+    fun loading() = AgentFrame(PageFrameState.Loading, ServerAgent.Slack)
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun failed() = AgentFrame(ExtrasEditorUiState.Error(SeerrError.Unauthorized), ServerAgent.Slack)
+    fun failed() = AgentFrame(PageFrameState.Error(SeerrError.Unauthorized), ServerAgent.Slack)
 }
 
 private fun agents() =
@@ -230,7 +229,7 @@ private fun MoreSettingsFrame(
 private fun agentReady(
     form: AgentForm,
     extras: AgentExtras = AgentExtras(),
-) = ExtrasEditorUiState.Ready(draft = form, saved = form, extras = extras)
+) = PageFrameState.Ready(draft = form, saved = form, extras = extras)
 
 private fun <T> noActions() = EditorActions<T>(onBack = {}, onRetry = {}, onEdit = {}, onSave = {})
 
@@ -240,10 +239,10 @@ private fun AgentsFrame(state: AgentsUiState) =
 
 @Composable
 private fun AgentFrame(
-    state: ExtrasEditorUiState<AgentForm, AgentExtras>,
+    state: PageFrameState<AgentForm, AgentExtras>,
     agent: ServerAgent,
 ) = NotificationAgentScreen(
-    state = state,
+    state = state.toEditorState(),
     events = emptyFlow(),
     actions = noActions(),
     agentActions = AgentActions(onSetEnabled = {}, onSetOption = { _, _ -> }, onSetEncryption = {}, onToggleType = {}, onTest = {}),

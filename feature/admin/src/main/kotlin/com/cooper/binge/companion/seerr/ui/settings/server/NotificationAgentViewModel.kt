@@ -10,10 +10,10 @@ import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.serverMessage
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
-import com.cooper.binge.companion.seerr.ui.users.settings.SaveAsMadeEditorWithExtrasViewModel
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
+import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.CrashBreadcrumbs
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
@@ -50,7 +50,7 @@ class NotificationAgentViewModel
         @ApplicationScope appScope: CoroutineScope,
         private val crashBreadcrumbs: CrashBreadcrumbs = NoOpCrashBreadcrumbs,
         private val agentChanges: NotificationAgentChanges = NotificationAgentChanges(),
-    ) : SaveAsMadeEditorWithExtrasViewModel<AgentForm, AgentExtras>(
+    ) : SettingsEditorViewModel<AgentForm, AgentExtras>(
             AgentExtras(),
             dispatcher,
             appScope,
@@ -86,6 +86,8 @@ class NotificationAgentViewModel
         }
 
         override fun canSave(draft: AgentForm): Boolean = draft.valid
+
+        override fun refusal(error: SeerrError?) = editExtras { it.copy(refusal = error) }
 
         /**
          * Turning on an option that excludes another turns that one off, so the two can never be
@@ -128,11 +130,11 @@ class NotificationAgentViewModel
                             AnalyticsEvents.NOTIFICATION_AGENT_CHANGED,
                             mapOf(AnalyticsEvents.PARAM_AGENT to agent.segment, AnalyticsEvents.PARAM_ACTION to "tested"),
                         )
-                        notify(EditorEvent.Notice(R.string.server_settings_agent_tested))
+                        notify(PageEvent.Notice(R.string.server_settings_agent_tested))
                     }.onFailure { failure ->
                         notify(
-                            failure.takeIf { it.toSeerrError() == SeerrError.Server }?.serverMessage()?.let(EditorEvent::TestFailed)
-                                ?: EditorEvent.Failed.from(failure),
+                            failure.takeIf { it.toSeerrError() == SeerrError.Server }?.serverMessage()?.let(PageEvent::TestFailed)
+                                ?: PageEvent.Failed.from(failure),
                         )
                     }
             }
@@ -140,8 +142,8 @@ class NotificationAgentViewModel
 
         private suspend fun followPushoverToken() {
             if (!connection.profile().hasPushoverSounds) return
-            uiState
-                .map { (it as? ExtrasEditorUiState.Ready<AgentForm, AgentExtras>)?.draft?.option(AgentOption.PushoverAccessToken)?.trim() }
+            state
+                .map { (it as? EditorState.Ready<AgentForm, AgentExtras>)?.draft?.option(AgentOption.PushoverAccessToken)?.trim() }
                 .distinctUntilChanged()
                 .collectLatest { token ->
                     if (token.isNullOrEmpty()) {

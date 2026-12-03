@@ -22,7 +22,6 @@ import com.cooper.binge.companion.seerr.ui.Choice
 import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.state.RestingPull
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.homelab.core.foundation.ServerFailure
 import com.cooper.homelab.core.presentation.editor.CommitState
 import kotlinx.coroutines.flow.emptyFlow
@@ -173,7 +172,7 @@ class OverrideRuleScreenshotTest {
     @Composable
     fun existingRuleSaving() =
         RuleFrame(
-            ExtrasEditorUiState.Ready(
+            PageFrameState.Ready(
                 draft = savedRule().copy(userIds = emptySet()),
                 saved = savedRule(),
                 extras = OverrideRuleExtras(instances = instances(), users = users(), choices = choices(languages = false)).named(),
@@ -247,12 +246,12 @@ class OverrideRuleScreenshotTest {
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun loading() = RuleFrame(ExtrasEditorUiState.Loading)
+    fun loading() = RuleFrame(PageFrameState.Loading)
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun failed() = RuleFrame(ExtrasEditorUiState.Error(SeerrError.Unauthorized))
+    fun failed() = RuleFrame(PageFrameState.Error(SeerrError.Unauthorized))
 }
 
 /** The rule form's groups that a static frame of the whole page never reaches. */
@@ -367,7 +366,7 @@ private fun dvrReady(
 private fun ruleReady(
     form: OverrideRuleForm,
     extras: OverrideRuleExtras,
-) = ExtrasEditorUiState.Ready(draft = form, saved = form, extras = extras)
+) = PageFrameState.Ready(draft = form, saved = form, extras = extras)
 
 private fun <T> noActions() = EditorActions<T>(onBack = {}, onRetry = {}, onEdit = {}, onSave = {})
 
@@ -393,8 +392,8 @@ private fun DvrFrame(state: CommitState<DvrForm, DvrExtras>) =
     DvrInstanceScreen(state = state, events = emptyFlow(), actions = noActions(), onTest = {}, onDelete = {})
 
 @Composable
-private fun RuleFrame(state: ExtrasEditorUiState<OverrideRuleForm, OverrideRuleExtras>) {
-    if ((state as? ExtrasEditorUiState.Ready)?.draft?.id != null) {
+private fun RuleFrame(state: PageFrameState<OverrideRuleForm, OverrideRuleExtras>) {
+    if ((state as? PageFrameState.Ready)?.draft?.id != null) {
         EditOverrideRuleScreen(state.toEditorState(), emptyFlow(), noActions(), noRuleActions())
     } else {
         NewOverrideRuleScreen(state.toCommitState(), emptyFlow(), noActions(), noRuleActions())

@@ -23,27 +23,6 @@ private class Recorder {
     val reporting = WriteReporting { failures += it }
 }
 
-private class SaveAsMade(
-    dispatcher: CoroutineDispatcher,
-    scope: CoroutineScope,
-    reporting: WriteReporting,
-    private val failing: Boolean = true,
-) : SaveAsMadeEditorViewModel<Int>(dispatcher, scope, reporting) {
-    override suspend fun load() = 1
-
-    override suspend fun write(draft: Int): Int = if (failing) throw FAILURE else draft
-}
-
-private class WithExtras(
-    dispatcher: CoroutineDispatcher,
-    scope: CoroutineScope,
-    reporting: WriteReporting,
-) : SaveAsMadeEditorWithExtrasViewModel<Int, Unit>(Unit, dispatcher, scope, reporting) {
-    override suspend fun load() = 1
-
-    override suspend fun write(draft: Int): Int = throw FAILURE
-}
-
 private class Settings(
     dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
@@ -53,15 +32,6 @@ private class Settings(
     override suspend fun load() = 1
 
     override suspend fun write(draft: Int): Int = if (failing) throw FAILURE else draft
-}
-
-private class Commit(
-    dispatcher: CoroutineDispatcher,
-    reporting: WriteReporting,
-) : CommitEditorViewModel<String>(dispatcher, reporting) {
-    override suspend fun load() = "a"
-
-    override suspend fun write(draft: String): String = throw FAILURE
 }
 
 private class CommitForm(
@@ -89,48 +59,6 @@ class WriteReportingTest {
     }
 
     @Test
-    fun `a failed save-as-made write is reported once`() =
-        runTest {
-            val recorder = Recorder()
-            val page = SaveAsMade(mainDispatcherRule.dispatcher, backgroundScope, recorder.reporting)
-            viewModels.put("a", page)
-            page.reload()
-            advanceUntilIdle()
-            page.edit { 2 }
-            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
-            advanceUntilIdle()
-            recorder.assertReportedOnce()
-        }
-
-    @Test
-    fun `a write that succeeds is not reported`() =
-        runTest {
-            val recorder = Recorder()
-            val page = SaveAsMade(mainDispatcherRule.dispatcher, backgroundScope, recorder.reporting, failing = false)
-            viewModels.put("a", page)
-            page.reload()
-            advanceUntilIdle()
-            page.edit { 2 }
-            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
-            advanceUntilIdle()
-            assertEquals(emptyList<Throwable>(), recorder.failures)
-        }
-
-    @Test
-    fun `a failed save-as-made write with extras is reported once`() =
-        runTest {
-            val recorder = Recorder()
-            val page = WithExtras(mainDispatcherRule.dispatcher, backgroundScope, recorder.reporting)
-            viewModels.put("a", page)
-            page.reload()
-            advanceUntilIdle()
-            page.edit { 2 }
-            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
-            advanceUntilIdle()
-            recorder.assertReportedOnce()
-        }
-
-    @Test
     fun `a failed settings editor write is reported once`() =
         runTest {
             val recorder = Recorder()
@@ -156,19 +84,6 @@ class WriteReportingTest {
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
             advanceUntilIdle()
             assertEquals(emptyList<Throwable>(), recorder.failures)
-        }
-
-    @Test
-    fun `a failed commit is reported once`() =
-        runTest {
-            val recorder = Recorder()
-            val page = Commit(mainDispatcherRule.dispatcher, recorder.reporting)
-            viewModels.put("a", page)
-            page.reload()
-            page.edit { "b" }
-            page.save()
-            advanceUntilIdle()
-            recorder.assertReportedOnce()
         }
 
     @Test

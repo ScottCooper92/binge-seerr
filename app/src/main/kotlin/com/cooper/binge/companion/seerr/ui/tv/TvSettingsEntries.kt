@@ -39,7 +39,6 @@ import com.cooper.binge.companion.seerr.ui.tv.settings.TvHousehold
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvJobActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsSheet
-import com.cooper.binge.companion.seerr.ui.users.settings.toEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.toUi
 import com.cooper.homelab.core.presentation.editor.EditorState
 
@@ -149,13 +148,13 @@ private fun ColumnScope.TvAgentPageEntry(
     ScopedViewModels("tv-agent-${agent.segment}") {
         val viewModel =
             hiltViewModel<NotificationAgentViewModel, NotificationAgentViewModel.Factory>(creationCallback = { it.create(agent) })
-        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val state by viewModel.state.collectAsStateWithLifecycle()
         // The list behind this page reads the agent's state when it was opened; it is read again as the page is left.
         DisposableEffect(viewModel) { onDispose(onChanged) }
         column.TvAgentPage(
             nav = nav,
             agent = agent,
-            state = state.toEditorUiState(),
+            state = state,
             onSetEnabled = viewModel::setEnabled,
             onRetry = viewModel::save,
             onReload = viewModel::reload,
