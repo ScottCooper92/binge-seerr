@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tv
@@ -20,6 +21,7 @@ import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.binge.designsystem.tv.component.TvSideSheetTitle
+import com.cooper.binge.companion.seerr.discover.request.RequestQuota
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.request.SeasonChoice
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetEvent
@@ -116,6 +118,7 @@ private fun ColumnScope.TvRequestForm(
             }?.let { TvSideSheetBody(it) }
         }
         if (state.quotaSpent) TvSideSheetBody(stringResource(DiscoverR.string.request_sheet_quota_spent))
+        state.knownQuota?.let { quota -> TvQuotaDetail(quota) }
         state.problem?.let { problem -> TvSideSheetBody(problem.toDialogMessage(resources::getString).body) }
         TvSaveStatus(
             status = if (state.failure != null) SaveStatus.Failed else SaveStatus.Idle,
@@ -129,6 +132,25 @@ private fun ColumnScope.TvRequestForm(
             modifier = rows.modifier(SUBMIT_ROW),
         )
     }
+}
+
+/** What the account's quota has left, and the window it counts over where the server names one. A bucket with no limit says nothing. */
+@Composable
+private fun TvQuotaDetail(quota: RequestQuota) {
+    quotaDetail(quota, LocalContext.current.resources)?.let { TvSideSheetBody(it) }
+}
+
+internal fun quotaDetail(
+    quota: RequestQuota,
+    resources: Resources,
+): String? {
+    if (quota.limit <= 0) return null
+    val left = quota.remaining.coerceAtLeast(0)
+    val days = quota.days?.takeIf { it > 0 }
+    val remaining = resources.getQuantityString(UiR.plurals.hub_quota_remaining, left, left, quota.limit)
+    if (days == null) return remaining
+    val period = resources.getQuantityString(UiR.plurals.hub_quota_period, days, days)
+    return remaining + resources.getString(UiR.string.hub_meta_separator) + period
 }
 
 /** One season: ticked when it is in the request, and locked, with the server's word for it, where the server already holds it. */
