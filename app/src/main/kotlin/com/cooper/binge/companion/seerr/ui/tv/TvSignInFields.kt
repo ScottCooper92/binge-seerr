@@ -54,8 +54,8 @@ internal fun TvModeFields(
             )
             // TvTextField has no supporting slot, and this has to stay readable while the user
             // fetches the key — so it is the note the page already uses for what it wants said.
-            TvFormNote(stringResource(R.string.setup_api_key_hint), Modifier.fillMaxWidth())
-            TvFormNote(stringResource(R.string.setup_api_key_admin_note), Modifier.fillMaxWidth())
+            TvFormNote(stringResource(R.string.setup_api_key_hint), Modifier.fillMaxWidth(), maxLines = NOTE_MAX_LINES)
+            TvFormNote(stringResource(R.string.setup_api_key_admin_note), Modifier.fillMaxWidth(), maxLines = NOTE_MAX_LINES)
         }
         SeerrSignInMode.Local -> {
             TvTextField(

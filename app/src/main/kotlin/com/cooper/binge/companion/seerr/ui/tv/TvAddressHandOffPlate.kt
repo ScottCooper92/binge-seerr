@@ -36,7 +36,13 @@ internal fun ColumnScope.TvHandOffContent(
     status: @Composable ColumnScope.() -> Unit,
 ) {
     if (handOff is AddressHandOff.Unavailable) {
-        TvFormNote(stringResource(handOff.reason.messageRes()), Modifier.fillMaxWidth(), tone = TvFormNoteTone.Error, centered = true)
+        TvFormNote(
+            stringResource(handOff.reason.messageRes()),
+            Modifier.fillMaxWidth(),
+            tone = TvFormNoteTone.Error,
+            centered = true,
+            maxLines = NOTE_MAX_LINES,
+        )
         return
     }
     val listening = handOff as? AddressHandOff.Listening
