@@ -25,7 +25,6 @@ import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
-import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.binge.companion.seerr.ui.hub.BingeStatus
 import com.cooper.binge.companion.seerr.ui.settings.AppSettings
@@ -37,6 +36,7 @@ import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.settings.SystemInfo
+import com.cooper.binge.companion.seerr.ui.settings.server.AgentExtras
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentForm
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentOption
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentSummary
@@ -48,9 +48,10 @@ import com.cooper.binge.companion.seerr.ui.settings.server.PLEX_FULL_SCAN_JOB_ID
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerAgent
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerGeneralSettings
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerJob
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.string
+import com.cooper.homelab.core.foundation.ServerFailure
+import com.cooper.homelab.core.presentation.editor.EditorState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -564,9 +565,9 @@ class TvSettingsSheetFocusTest {
                                                 agent = agent,
                                                 state =
                                                     if (agentUnreadable) {
-                                                        EditorUiState.Error(SeerrError.Unreachable)
+                                                        EditorState.Failed(ServerFailure.Unreachable())
                                                     } else {
-                                                        EditorUiState.Ready(draft = agentForm, saved = agentForm)
+                                                        EditorState.Ready(draft = agentForm, saved = agentForm, extras = AgentExtras())
                                                     },
                                                 onSetEnabled = { agentEnabled += it },
                                                 onRetry = {},

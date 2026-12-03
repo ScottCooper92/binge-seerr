@@ -122,7 +122,7 @@ internal fun NotificationAgentEntry(
         hiltViewModel<NotificationAgentViewModel, NotificationAgentViewModel.Factory>(creationCallback = { factory ->
             factory.create(agent)
         })
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     NotificationAgentScreen(
         state = state,
         events = viewModel.events,

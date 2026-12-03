@@ -10,7 +10,6 @@ import com.cooper.binge.companion.seerr.preview.SheetFrame
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.Choice
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.homelab.core.foundation.ServerFailure
 import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.presentation.editor.WriteStatus
@@ -154,7 +153,7 @@ class DiscoverSliderFormScreenshotTest {
     @Composable
     fun savingChange() =
         SliderFormFrame(
-            ExtrasEditorUiState.Ready(
+            PageFrameState.Ready(
                 draft = savedSlider().copy(title = "Kaiju"),
                 saved = savedSlider(),
                 extras = keywordNames,
@@ -165,12 +164,12 @@ class DiscoverSliderFormScreenshotTest {
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun loading() = SliderFormFrame(ExtrasEditorUiState.Loading)
+    fun loading() = SliderFormFrame(PageFrameState.Loading)
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun failed() = SliderFormFrame(ExtrasEditorUiState.Error(SeerrError.Server))
+    fun failed() = SliderFormFrame(PageFrameState.Error(SeerrError.Server))
 }
 
 private val keywordNames = SliderExtras(keywords = KeywordSearch(names = mapOf(210024 to "kaiju", 4344 to "monster")))
@@ -182,7 +181,7 @@ private fun readyForm(
     form: SliderForm,
     extras: SliderExtras = SliderExtras(),
     genres: GenreChoices = extras.genres,
-) = ExtrasEditorUiState.Ready(draft = form, saved = form, extras = extras.copy(genres = genres))
+) = PageFrameState.Ready(draft = form, saved = form, extras = extras.copy(genres = genres))
 
 private fun settledSliders(list: List<DiscoverSlider>) = EditorState.Ready(draft = list, saved = list, extras = sliderNames)
 
@@ -224,7 +223,7 @@ private fun SlidersFrame(state: EditorState<List<DiscoverSlider>, SliderNames>) 
     )
 
 @Composable
-private fun SliderFormFrame(state: ExtrasEditorUiState<SliderForm, SliderExtras>) {
+private fun SliderFormFrame(state: PageFrameState<SliderForm, SliderExtras>) {
     val sliderActions =
         SliderEditorActions(
             onSelectType = {},
@@ -238,7 +237,7 @@ private fun SliderFormFrame(state: ExtrasEditorUiState<SliderForm, SliderExtras>
             onToggleProvider = {},
             onDelete = {},
         )
-    if ((state as? ExtrasEditorUiState.Ready)?.draft?.id != null) {
+    if ((state as? PageFrameState.Ready)?.draft?.id != null) {
         EditSliderScreen(state.toEditorState(), emptyFlow(), noActions(), sliderActions)
     } else {
         NewSliderScreen(state.toCommitState(), emptyFlow(), noActions(), sliderActions)
