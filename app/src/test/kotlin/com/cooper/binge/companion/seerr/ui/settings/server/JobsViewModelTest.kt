@@ -5,7 +5,7 @@ import com.binge.designsystem.SaveStatus
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
@@ -138,7 +138,7 @@ class JobsViewModelTest {
             vm.awaitReady()
             val failed = awaitEvent(vm.events)
             vm.run(PLEX_FULL_SCAN_JOB_ID)
-            assertTrue(failed.await() is EditorEvent.Failed)
+            assertTrue(failed.await() is PageEvent.Failed)
             val kept = vm.uiState.first { it is JobsUiState.Ready && PLEX_FULL_SCAN_JOB_ID in it.failedIds } as JobsUiState.Ready
             assertFalse(PLEX_FULL_SCAN_JOB_ID in kept.busyIds)
 
@@ -203,7 +203,7 @@ class JobsViewModelTest {
             vm.uiState.first { it is JobsUiState.Error }
             val failed = awaitEvent(vm.events)
             vm.runWhenReady(PLEX_FULL_SCAN_JOB_ID)
-            assertTrue(failed.await() is EditorEvent.Failed)
+            assertTrue(failed.await() is PageEvent.Failed)
             assertTrue(vm.uiState.value is JobsUiState.Error)
         }
 
@@ -543,7 +543,7 @@ class JobsViewModelTest {
             seerr.serve("POST /api/v1/settings/jobs/download-sync/cancel", """{"message":"not running"}""", code = 400)
             val failed = awaitEvent(vm.events)
             vm.cancel("download-sync")
-            assertTrue(failed.await() is EditorEvent.Failed)
+            assertTrue(failed.await() is PageEvent.Failed)
             // Awaited, not sampled: reading `uiState.value` here asserts on whatever the state
             // happens to be at this line, which passes or fails on scheduling rather than on the
             // behaviour. The ViewModel releases the job before emitting, so this settles.
@@ -583,7 +583,7 @@ class JobsViewModelTest {
 
             vm.schedule("download-sync", "0 */15 * *")
 
-            assertEquals(EditorEvent.Failed(SeerrError.Rejected, "Invalid job schedule."), event.await())
+            assertEquals(PageEvent.Failed(SeerrError.Rejected, "Invalid job schedule."), event.await())
             val settled = vm.uiState.first { it is JobsUiState.Ready && it.busyIds.isEmpty() } as JobsUiState.Ready
             assertEquals(null, settled.unsentSchedule)
             assertEquals(SaveStatus.Idle, settled.scheduleStatus)
@@ -602,7 +602,7 @@ class JobsViewModelTest {
             assertFalse(fresh.isRefreshing)
 
             seerr.serve("GET /api/v1/settings/jobs", code = 503)
-            val failed = awaitEvent(vm.events) { it is EditorEvent.Failed }
+            val failed = awaitEvent(vm.events) { it is PageEvent.Failed }
             vm.refresh()
 
             failed.await()

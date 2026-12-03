@@ -2,7 +2,7 @@ package com.cooper.binge.companion.seerr.ui.settings.server
 
 import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
@@ -87,14 +87,14 @@ class CacheViewModelTest {
 
             val flushed = awaitEvent(vm.events)
             vm.flush("tmdb")
-            assertEquals(EditorEvent.Notice(AdminR.string.server_settings_cache_flushed), flushed.await())
+            assertEquals(PageEvent.Notice(AdminR.string.server_settings_cache_flushed), flushed.await())
             assertEquals(1, seerr.count("POST", "/api/v1/settings/cache/tmdb/flush"))
             assertEquals(2, seerr.count("GET", "/api/v1/settings/cache"))
             assertTrue(vm.awaitReady().busyIds.isEmpty())
 
             val dnsFlushed = awaitEvent(vm.events)
             vm.flushDnsEntry("image.tmdb.org")
-            assertEquals(EditorEvent.Notice(AdminR.string.server_settings_cache_flushed), dnsFlushed.await())
+            assertEquals(PageEvent.Notice(AdminR.string.server_settings_cache_flushed), dnsFlushed.await())
             assertEquals(1, seerr.count("POST", "/api/v1/settings/cache/dns/image.tmdb.org/flush"))
         }
 
@@ -111,7 +111,7 @@ class CacheViewModelTest {
 
             val failed = awaitEvent(vm.events)
             vm.flush("tmdb")
-            assertTrue(failed.await() is EditorEvent.Failed)
+            assertTrue(failed.await() is PageEvent.Failed)
             assertTrue(vm.awaitReady().busyIds.isEmpty())
         }
 
@@ -128,7 +128,7 @@ class CacheViewModelTest {
             assertFalse(vm.uiState.first { it is CacheUiState.Ready && !it.isRefreshing }.let { (it as CacheUiState.Ready).isRefreshing })
 
             seerr.serve("GET /api/v1/settings/cache", code = 503)
-            val failed = awaitEvent(vm.events) { it is EditorEvent.Failed }
+            val failed = awaitEvent(vm.events) { it is PageEvent.Failed }
             vm.refresh()
 
             failed.await()
