@@ -2,17 +2,19 @@ package com.cooper.binge.companion.seerr.ui.settings.server
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
-import com.binge.designsystem.SaveStatus
 import com.cooper.binge.companion.seerr.discover.sliders.SeerrDiscoverSliderRepository
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.afterProcessDeath
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.presentation.editor.WriteStatus
+import com.cooper.homelab.core.telemetry.NoOpAnalytics
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -40,6 +42,42 @@ private fun sliderAsSaved(sent: String): String {
 }
 
 private const val SLIDERS = """[{"id":3,"type":13,"title":"Heist films","isBuiltIn":false,"enabled":true,"data":"10051,9882"}]"""
+
+/** Either slider view model, a new slider's or an existing one's, as the tests drive them. */
+private class SliderPage(
+    private val editing: SliderEditing,
+    val events: Flow<PageEvent>,
+    val uiState: Flow<PageState<SliderForm, SliderExtras>>,
+    private val onEdit: ((SliderForm) -> SliderForm) -> Unit,
+    private val onSave: () -> Unit,
+    private val onDelete: () -> Unit = {},
+) {
+    fun edit(transform: (SliderForm) -> SliderForm) = onEdit(transform)
+
+    fun save() = onSave()
+
+    fun delete() = onDelete()
+
+    fun selectType(type: SliderType) = editing.selectType(type)
+
+    fun selectRegion(code: String) = editing.selectRegion(code)
+
+    fun toggleProvider(id: Int) = editing.toggleProvider(id)
+
+    fun toggleKeyword(id: Int) = editing.toggleKeyword(id)
+
+    fun selectStudio(company: Company) = editing.selectStudio(company)
+
+    fun selectGenre(id: Int) = editing.selectGenre(id)
+
+    fun searchStudios(query: String) = editing.searchStudios(query)
+
+    fun nameNetwork(id: Int) = editing.nameNetwork(id)
+
+    fun loadRegions() = editing.loadRegions()
+
+    fun loadKeywordNames(ids: List<Int>) = editing.loadKeywordNames(ids)
+}
 
 class DiscoverSliderViewModelTest {
     @get:Rule
@@ -89,33 +127,43 @@ class DiscoverSliderViewModelTest {
     private suspend fun TestScope.viewModel(
         id: Int?,
         savedState: SavedStateHandle = SavedStateHandle(),
-    ): DiscoverSliderViewModel {
+    ): SliderPage {
         val connection = seerr.connection(this)
-        val vm =
-            DiscoverSliderViewModel(
-                connection,
-                SeerrDiscoverSliderRepository(
-                    connection::api,
-                    connection::profile,
-                    connection.credentials,
-                    backgroundScope,
-                    mainDispatcherRule.dispatcher,
-                ),
-                ServerListCatalog(connection),
-                mainDispatcherRule.dispatcher,
-                id,
+        val sliders =
+            SeerrDiscoverSliderRepository(
+                connection::api,
+                connection::profile,
+                connection.credentials,
                 backgroundScope,
-                savedState,
+                mainDispatcherRule.dispatcher,
             )
-        viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
-        return vm
+        val catalog = ServerListCatalog(connection)
+        val page =
+            if (id == null) {
+                NewSliderViewModel(connection, sliders, catalog, mainDispatcherRule.dispatcher, savedState, NoOpAnalytics).let { vm ->
+                    viewModels.put(vm.hashCode().toString(), vm)
+                    SliderPage(
+                        vm.editing,
+                        vm.events,
+                        vm.state.map { it.toPage() },
+                        vm::edit,
+                        vm::save,
+                    ) { error("a new slider has no delete") }
+                }
+            } else {
+                EditSliderViewModel(connection, sliders, catalog, mainDispatcherRule.dispatcher, id, backgroundScope).let { vm ->
+                    viewModels.put(vm.hashCode().toString(), vm)
+                    SliderPage(vm.editing, vm.events, vm.state.map { it.toPage() }, vm::edit, vm::save, vm::delete)
+                }
+            }
+        backgroundScope.launch { page.uiState.collect {} }
+        return page
     }
 
-    private suspend fun DiscoverSliderViewModel.awaitReady(
-        where: (ExtrasEditorUiState.Ready<SliderForm, SliderExtras>) -> Boolean = { true },
-    ): ExtrasEditorUiState.Ready<SliderForm, SliderExtras> =
-        uiState.first { it is ExtrasEditorUiState.Ready && !it.saving && where(it) } as ExtrasEditorUiState.Ready<SliderForm, SliderExtras>
+    private suspend fun SliderPage.awaitReady(
+        where: (PageState.Ready<SliderForm, SliderExtras>) -> Boolean = { true },
+    ): PageState.Ready<SliderForm, SliderExtras> =
+        uiState.first { it is PageState.Ready && !it.saving && where(it) } as PageState.Ready<SliderForm, SliderExtras>
 
     @Test
     fun `a new slider needs a title and data, and posts its kind's number with them`() =
@@ -125,7 +173,7 @@ class DiscoverSliderViewModelTest {
             vm.edit { it.copy(type = SliderType.Network, title = " HBO ", data = "49") }
             val saved = awaitEvent(vm.events)
             vm.save()
-            assertEquals(EditorEvent.Saved, saved.await())
+            assertEquals(PageEvent.Committed, saved.await())
 
             val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/settings/discover/add")).jsonObject
             assertEquals("18", sent.getValue("type").jsonPrimitive.content)
@@ -150,7 +198,7 @@ class DiscoverSliderViewModelTest {
             runCurrent()
             assertEquals("nothing is written before the delay", 0, seerr.count("PUT", "/api/v1/settings/discover/3"))
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
-            vm.awaitReady { !it.dirty && it.saveStatus == SaveStatus.Saved }
+            vm.awaitReady { !it.dirty && it.saveStatus == WriteStatus.Saved }
             assertEquals(
                 "10051",
                 Json
@@ -205,8 +253,8 @@ class DiscoverSliderViewModelTest {
                 """[{"id":6,"type":99,"title":"Newer kind","isBuiltIn":false,"enabled":true,"data":"1"}]""",
             )
             val vm = viewModel(id = 6)
-            val state = vm.uiState.first { it !is ExtrasEditorUiState.Loading }
-            assertTrue(state is ExtrasEditorUiState.Error)
+            val state = vm.uiState.first { it !is PageState.Loading }
+            assertTrue(state is PageState.Failed)
         }
 
     @Test
@@ -216,7 +264,7 @@ class DiscoverSliderViewModelTest {
             vm.awaitReady()
             val deleted = awaitEvent(vm.events)
             vm.delete()
-            assertEquals(EditorEvent.Deleted, deleted.await())
+            assertEquals(PageEvent.Deleted, deleted.await())
             assertEquals(1, seerr.count("DELETE", "/api/v1/settings/discover/3"))
         }
 
@@ -235,7 +283,7 @@ class DiscoverSliderViewModelTest {
             vm.delete()
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
 
-            assertEquals("Heists", vm.awaitReady { !it.dirty && it.saveStatus == SaveStatus.Saved }.saved.title)
+            assertEquals("Heists", vm.awaitReady { !it.dirty && it.saveStatus == WriteStatus.Saved }.saved.title)
             assertEquals(1, seerr.count("PUT", "/api/v1/settings/discover/3"))
         }
 
@@ -253,7 +301,7 @@ class DiscoverSliderViewModelTest {
             vm.edit { it.copy(title = "Heists 2") }
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
 
-            assertEquals("Heists 2", vm.awaitReady { !it.dirty && it.saveStatus == SaveStatus.Saved }.saved.title)
+            assertEquals("Heists 2", vm.awaitReady { !it.dirty && it.saveStatus == WriteStatus.Saved }.saved.title)
             assertTrue(seerr.count("PUT", "/api/v1/settings/discover/3") >= 1)
             assertTrue(seerr.body("PUT", "/api/v1/settings/discover/3").contains("Heists 2"))
         }
@@ -430,7 +478,7 @@ class DiscoverSliderViewModelTest {
 
             val saved = awaitEvent(vm.events)
             vm.save()
-            assertEquals(EditorEvent.Saved, saved.await())
+            assertEquals(PageEvent.Committed, saved.await())
             val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/settings/discover/add")).jsonObject
             assertEquals("20", sent.getValue("type").jsonPrimitive.content)
             assertEquals("GB,337|8", sent.getValue("data").jsonPrimitive.content)

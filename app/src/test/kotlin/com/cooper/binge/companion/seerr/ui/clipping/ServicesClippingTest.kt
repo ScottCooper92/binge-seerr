@@ -8,20 +8,20 @@ import com.cooper.binge.companion.seerr.ui.settings.server.DvrExtras
 import com.cooper.binge.companion.seerr.ui.settings.server.DvrForm
 import com.cooper.binge.companion.seerr.ui.settings.server.DvrInstanceScreen
 import com.cooper.binge.companion.seerr.ui.settings.server.DvrSummary
+import com.cooper.binge.companion.seerr.ui.settings.server.EditOverrideRuleScreen
 import com.cooper.binge.companion.seerr.ui.settings.server.GenreChoices
 import com.cooper.binge.companion.seerr.ui.settings.server.KeywordSearch
 import com.cooper.binge.companion.seerr.ui.settings.server.OverrideRuleActions
 import com.cooper.binge.companion.seerr.ui.settings.server.OverrideRuleExtras
 import com.cooper.binge.companion.seerr.ui.settings.server.OverrideRuleForm
-import com.cooper.binge.companion.seerr.ui.settings.server.OverrideRuleScreen
 import com.cooper.binge.companion.seerr.ui.settings.server.OverrideRuleSummary
 import com.cooper.binge.companion.seerr.ui.settings.server.ServicesActions
 import com.cooper.binge.companion.seerr.ui.settings.server.ServicesScreen
 import com.cooper.binge.companion.seerr.ui.settings.server.ServicesUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import com.cooper.homelab.core.presentation.editor.CommitState
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
@@ -166,9 +166,9 @@ class ServicesClippingTest {
                 rootFolder = LONG_FOLDER,
                 tagIds = setOf(1, 2),
             )
-        OverrideRuleScreen(
+        EditOverrideRuleScreen(
             state =
-                ExtrasEditorUiState.Ready(
+                EditorState.Ready(
                     draft = form,
                     saved = form,
                     extras =
@@ -208,7 +208,6 @@ class ServicesClippingTest {
                     onOpenKeywordPicker = {},
                     onDelete = {},
                 ),
-            saveAsMade = true,
         )
     }
 }

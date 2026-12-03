@@ -16,16 +16,17 @@ import com.binge.designsystem.component.BingeChoice
 import com.binge.designsystem.component.ItemGroup
 import com.binge.designsystem.component.ListItem
 import com.cooper.binge.companion.seerr.feature.admin.R
+import com.cooper.binge.companion.seerr.ui.users.settings.CommitEditorPage
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorPage
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.NumberKeyboard
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorPage
 import com.cooper.binge.companion.seerr.ui.users.settings.VerbatimKeyboard
 import com.cooper.binge.companion.seerr.ui.users.settings.choiceSettingItem
 import com.cooper.binge.companion.seerr.ui.users.settings.multiChoiceSettingItem
 import com.cooper.binge.companion.seerr.ui.users.settings.textSettingItem
-import com.cooper.binge.companion.seerr.ui.users.settings.toEditorUiState
+import com.cooper.homelab.core.presentation.editor.CommitState
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -46,60 +47,82 @@ class SliderEditorActions(
 )
 
 /**
- * A custom slider's page as a group of list rows, as every other server editor is: its kind, its title, and the data the
+ * A new custom slider's page as a group of list rows, as every other server editor is: its kind, its title, and the data the
  * kind queries. Keywords are picked by search and a genre by name, each saved as the ids the web client stores; the other
- * kinds are typed, with the kind's own hint.
+ * kinds are typed, with the kind's own hint. It waits for Create.
  */
 @Composable
-fun DiscoverSliderScreen(
-    state: ExtrasEditorUiState<SliderForm, SliderExtras>,
-    events: Flow<EditorEvent>,
+fun NewSliderScreen(
+    state: CommitState<SliderForm, SliderExtras>,
+    events: Flow<PageEvent>,
     actions: EditorActions<SliderForm>,
     sliderActions: SliderEditorActions,
 ) {
-    val ready = state as? ExtrasEditorUiState.Ready<SliderForm, SliderExtras>
-    val extras = ready?.extras ?: SliderExtras()
-    val existing = ready?.draft?.id != null
-    EditorPage(
-        title =
-            stringResource(
-                if (ready?.draft?.id == null) R.string.server_settings_slider_add else R.string.server_settings_slider_edit,
-            ),
-        state = state.toEditorUiState(),
+    val extras = (state as? CommitState.Ready<SliderForm, SliderExtras>)?.extras ?: SliderExtras()
+    CommitEditorPage(
+        title = stringResource(R.string.server_settings_slider_add),
+        state = state,
         events = events,
         actions = actions,
         canSave = { it.valid },
-        // An existing slider saves as it changes (#930); a new one waits for Create.
-        saveAsMade = existing,
-        footerCommit = !existing,
-        commitLabel = stringResource(R.string.editor_create).takeIf { !existing },
+        footerCommit = true,
+        commitLabel = stringResource(R.string.editor_create),
+    ) { draft, enabled -> SliderRows(draft, extras, enabled, actions, sliderActions) }
+}
+
+/** An existing slider's page: the same rows, saving as they change, with Delete after them. */
+@Composable
+fun EditSliderScreen(
+    state: EditorState<SliderForm, SliderExtras>,
+    events: Flow<PageEvent>,
+    actions: EditorActions<SliderForm>,
+    sliderActions: SliderEditorActions,
+) {
+    val extras = (state as? EditorState.Ready<SliderForm, SliderExtras>)?.extras ?: SliderExtras()
+    SettingsEditorPage(
+        title = stringResource(R.string.server_settings_slider_edit),
+        state = state,
+        events = events,
+        actions = actions,
+        canSave = { it.valid },
     ) { draft, enabled ->
-        ItemGroup(
-            title = null,
-            rows =
-                listOf(
-                    choiceSettingItem(
-                        icon = draft.type.icon(),
-                        title = stringResource(R.string.server_settings_slider_type),
-                        choices = SliderType.customTypes.map { it to stringResource(it.labelRes()) },
-                        selected = draft.type,
-                        enabled = enabled,
-                        choiceIcon = { it.icon() },
-                        onSelect = sliderActions.onSelectType,
-                    ),
-                    textSettingItem(
-                        icon = Icons.Filled.Title,
-                        label = stringResource(R.string.server_settings_slider_title),
-                        value = draft.title,
-                        enabled = enabled,
-                        onChange = { value -> actions.onEdit { it.copy(title = value) } },
-                        hint = stringResource(R.string.server_settings_slider_title_hint),
-                        required = true,
-                    ),
-                ) + dataItems(draft, extras, enabled, actions, sliderActions),
-        )
-        if (draft.id != null) DeleteGroup(sliderActions.onDelete)
+        SliderRows(draft, extras, enabled, actions, sliderActions)
+        DeleteGroup(sliderActions.onDelete)
     }
+}
+
+@Composable
+private fun SliderRows(
+    draft: SliderForm,
+    extras: SliderExtras,
+    enabled: Boolean,
+    actions: EditorActions<SliderForm>,
+    sliderActions: SliderEditorActions,
+) {
+    ItemGroup(
+        title = null,
+        rows =
+            listOf(
+                choiceSettingItem(
+                    icon = draft.type.icon(),
+                    title = stringResource(R.string.server_settings_slider_type),
+                    choices = SliderType.customTypes.map { it to stringResource(it.labelRes()) },
+                    selected = draft.type,
+                    enabled = enabled,
+                    choiceIcon = { it.icon() },
+                    onSelect = sliderActions.onSelectType,
+                ),
+                textSettingItem(
+                    icon = Icons.Filled.Title,
+                    label = stringResource(R.string.server_settings_slider_title),
+                    value = draft.title,
+                    enabled = enabled,
+                    onChange = { value -> actions.onEdit { it.copy(title = value) } },
+                    hint = stringResource(R.string.server_settings_slider_title_hint),
+                    required = true,
+                ),
+            ) + dataItems(draft, extras, enabled, actions, sliderActions),
+    )
 }
 
 /** The rows for what the kind queries: a keyword search, a genre list, a studio search, a network id, a region and its providers, or the typed value. */

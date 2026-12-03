@@ -117,9 +117,21 @@ fun <T, X> CommitFormViewModel<T, X>.editorActions(
         onCommitted = if (leaveOnCommit) onBack else ({}),
     )
 
-/** Same as above, for a page that saves as it changes and reads the shared library's editor directly. */
-fun <T, X> SettingsEditorViewModel<T, X>.editorActions(onBack: () -> Unit): EditorActions<T> =
-    EditorActions(onBack = onBack, onRetry = ::reload, onEdit = ::edit, onSave = ::save)
+/**
+ * Same as above, for a page that saves as it changes and reads the shared library's editor directly. [leaveOnDeleted] says the page
+ * leaves, through [onBack], once its record is deleted.
+ */
+fun <T, X> SettingsEditorViewModel<T, X>.editorActions(
+    onBack: () -> Unit,
+    leaveOnDeleted: Boolean = false,
+): EditorActions<T> =
+    EditorActions(
+        onBack = onBack,
+        onRetry = ::reload,
+        onEdit = ::edit,
+        onSave = ::save,
+        onDeleted = if (leaveOnDeleted) onBack else ({}),
+    )
 
 /** Same as above, for a page that saves as it changes on the shared library's engine. */
 fun <T> SaveAsMadeEditorViewModel<T>.editorActions(onBack: () -> Unit): EditorActions<T> =
@@ -131,10 +143,6 @@ fun <T, X> SaveAsMadeEditorWithExtrasViewModel<T, X>.editorActions(onBack: () ->
 
 /** Same as above, for a page with an explicit commit that renders extras beside its draft. */
 fun <T, X> CommitEditorWithExtrasViewModel<T, X>.editorActions(onBack: () -> Unit): EditorActions<T> =
-    EditorActions(onBack = onBack, onRetry = ::reload, onEdit = ::edit, onSave = ::save)
-
-/** Same as above, for a record that is new (committed) or existing (saved as it changes), with extras beside its draft. */
-fun <T, X> DualModeEditorViewModel<T, X>.editorActions(onBack: () -> Unit): EditorActions<T> =
     EditorActions(onBack = onBack, onRetry = ::reload, onEdit = ::edit, onSave = ::save)
 
 /**

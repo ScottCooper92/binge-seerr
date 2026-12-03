@@ -1,11 +1,11 @@
 package com.cooper.binge.companion.seerr.ui.users.settings
 
 import androidx.lifecycle.ViewModelStore
-import com.binge.designsystem.SaveStatus
-import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
+import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -21,11 +21,11 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 
-/** A save-as-made dual-mode editor over one number on a fake server, whose writes the test answers one at a time. */
+/** A save-as-made editor over one number on a fake server, whose writes the test answers one at a time. */
 private class NumberEditorViewModel(
     dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
-) : DualModeEditorViewModel<Int, Unit>(Unit, dispatcher, appScope, WriteReporting {}) {
+) : SettingsEditorViewModel<Int, Unit>(Unit, dispatcher, appScope, WriteReporting {}) {
     var server = 0
     val writes = mutableListOf<CompletableDeferred<Unit>>()
 
@@ -54,7 +54,7 @@ class EditorReloadTest {
             it.reload()
         }
 
-    private fun NumberEditorViewModel.ready() = uiState.value as ExtrasEditorUiState.Ready<Int, Unit>
+    private fun NumberEditorViewModel.ready() = state.value as EditorState.Ready<Int, Unit>
 
     @Test
     fun `a reload during the write's delay sends the change first, then reads it back`() =
@@ -67,7 +67,7 @@ class EditorReloadTest {
             vm.writes.single().complete(Unit)
             runCurrent()
 
-            assertEquals(ExtrasEditorUiState.Ready(draft = 5, saved = 5, extras = Unit), vm.uiState.value)
+            assertEquals(EditorState.Ready(draft = 5, saved = 5, extras = Unit), vm.state.value)
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS * 3)
             assertEquals("the cancelled delay sends nothing more", 1, vm.writes.size)
         }
@@ -81,11 +81,11 @@ class EditorReloadTest {
             assertEquals(1, vm.writes.size)
 
             vm.reload()
-            assertEquals(ExtrasEditorUiState.Loading, vm.uiState.value)
+            assertEquals(EditorState.Loading, vm.state.value)
             vm.writes.single().complete(Unit)
             runCurrent()
 
-            assertEquals(ExtrasEditorUiState.Ready(draft = 5, saved = 5, extras = Unit), vm.uiState.value)
+            assertEquals(EditorState.Ready(draft = 5, saved = 5, extras = Unit), vm.state.value)
         }
 
     @Test
@@ -103,31 +103,30 @@ class EditorReloadTest {
             vm.writes[1].completeExceptionally(IllegalStateException("still offline"))
             runCurrent()
 
-            assertEquals(ExtrasEditorUiState.Ready(draft = 5, saved = 0, extras = Unit, saveFailed = true), vm.uiState.value)
+            assertEquals(EditorState.Ready(draft = 5, saved = 0, extras = Unit, saveFailed = true), vm.state.value)
             // Retry still sends the kept change.
             vm.save()
             runCurrent()
             vm.writes[2].complete(Unit)
             runCurrent()
-            assertEquals(ExtrasEditorUiState.Ready(draft = 5, saved = 5, extras = Unit, saveStatus = SaveStatus.Saved), vm.uiState.value)
+            assertEquals(EditorState.Ready(draft = 5, saved = 5, extras = Unit, saveStatus = WriteStatus.Saved), vm.state.value)
         }
 
     @Test
-    fun `a write the server refuses while the page reloads shows its reason on the loaded page`() =
+    fun `a write the server refuses while the page reloads is told once, and the change is not kept`() =
         runTest(mainDispatcherRule.dispatcher) {
             val vm = editor()
             vm.edit { 5 }
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
-            val failed = awaitEvent(vm.events)
+            val refused = awaitEvent(vm.events)
 
             vm.reload()
             vm.writes.single().completeExceptionally(HttpException(Response.error<Unit>(400, "".toResponseBody())))
             runCurrent()
 
             val ready = vm.ready()
-            assertEquals(SeerrError.Rejected, ready.saveRefusal)
             assertEquals("the refused change is not kept", 0, ready.draft)
             assertEquals(false, ready.saveFailed)
-            assertTrue(failed.await() is EditorEvent.Failed)
+            assertTrue(refused.await() is PageEvent.Refused)
         }
 }

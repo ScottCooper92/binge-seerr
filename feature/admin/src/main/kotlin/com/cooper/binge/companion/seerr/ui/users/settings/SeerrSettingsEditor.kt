@@ -103,6 +103,12 @@ abstract class SettingsEditorViewModel<T, X>(
     /** Drops a change not yet on the server instead of sending it: the page is about to replace the record from elsewhere. */
     protected fun discardUnsent() = editor.discardUnsent()
 
+    /**
+     * Puts back a change [discardUnsent] dropped: the editor's draft stays dirty after a discard but nothing will send it, so the
+     * change is sent again, at once.
+     */
+    protected fun resendDiscarded(change: T) = editor.send { change }
+
     /** Tells the screen something once, beside the form. */
     protected fun notify(event: PageEvent) = page.send(event)
 
