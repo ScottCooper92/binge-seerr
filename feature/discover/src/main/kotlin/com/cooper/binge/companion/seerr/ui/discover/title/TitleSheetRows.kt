@@ -23,6 +23,8 @@ class TitleSheetFacts(
     val state: TitleState,
     val fourKOpen: Boolean,
     val remainingOpen: Boolean = false,
+    /** Whether the account may request this title; where it may not, the Request state reads "Can't request". */
+    val canRequest: Boolean = true,
 )
 
 /**
@@ -77,7 +79,7 @@ fun TitleManageSheet(
             titleBack = actions.onBackToRequests.takeIf { fromList },
             scope = scope,
             cards = RequestCardsHost(actions.onPickRequest, actions.onReload, snackbar).takeIf { scope == SheetScope.Title },
-            titleState = SheetStateChip(stringResource(facts.state.labelRes()), facts.state.sentiment()),
+            titleState = SheetStateChip(stringResource(facts.state.labelRes(facts.canRequest)), facts.state.sentiment()),
             titleRows =
                 rememberTitleSheetRows(
                     facts,
@@ -93,10 +95,12 @@ fun SeriesDetails.sheetFacts() =
         titleActionsModel(standard, fourK, requests, mayReport).primary.state,
         fourKOpen = fourK?.mayRequest == true,
         remainingOpen = standard.mayRequest,
+        canRequest = canRequest,
     )
 
 fun MovieDetails.sheetFacts() =
     TitleSheetFacts(
         titleActionsModel(standard, fourK, requests, mayReport).primary.state,
         fourKOpen = fourK?.mayRequest == true,
+        canRequest = canRequest,
     )

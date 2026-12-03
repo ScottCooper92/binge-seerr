@@ -32,6 +32,8 @@ class TitleChromeFacts(
     /** 4K, or the remaining seasons, may still be requested: Manage has a row even with no request of the viewer's. */
     val moreToRequest: Boolean,
     val requestCount: Int,
+    /** Whether the account may request this title; where it may not, the primary reads "Can't request" and is not the filled Request button. */
+    val canRequest: Boolean = true,
 )
 
 /** The page's primary, round buttons, bar actions and the sheets they open, for the film and series templates alike. */
@@ -93,7 +95,7 @@ fun rememberTitlePageSlots(
                     modifier,
                 )
             } else {
-                PrimaryAction(actionsModel.primary, actions.onRequest, modifier)
+                PrimaryAction(actionsModel.primary, facts.canRequest, actions.onRequest, modifier)
             }
         },
         roundActions = titleRoundActions(watchlist, onManage, onServices, spillRoundActions(spill, placement)),

@@ -182,6 +182,7 @@ private fun ReadyPage(
                 mayBlock = movie.mayBlock,
                 moreToRequest = movie.fourK?.mayRequest == true,
                 requestCount = movie.requests.size,
+                canRequest = movie.canRequest,
             ),
             actionsModel,
             servicesContent,
