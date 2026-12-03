@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.ui.issues.IssueCounts
@@ -62,7 +63,7 @@ class TvIssuesHubBackTest {
     fun backFromAnIssueBelowTheFirstRowLandsOnItsCardAndASecondBackOnTheIssuesTab() {
         setBoard()
         enterAt(LOWER_ROW, OPENED_COLUMN)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals(listOf(idOf(LOWER_ROW, OPENED_COLUMN)), opened)
         composeTestRule.onNodeWithTag(TOP_LAYER_TAG).assertIsFocused()
 
@@ -79,9 +80,9 @@ class TvIssuesHubBackTest {
     fun backFromASeeAllGridBelowTheFirstRowLandsOnItsTileAndASecondBackOnTheIssuesTab() {
         setBoard(longRow = IssueRowFilters[LOWER_ROW])
         enterAt(LOWER_ROW, CARDS_PER_ROW - 1)
-        composeTestRule.press(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
         seeAllTile().assertIsFocused()
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals(listOf(IssueRowFilters[LOWER_ROW]), seeAll)
         composeTestRule.onNodeWithTag(OVERLAY_TAG).assertIsFocused()
 
@@ -145,8 +146,8 @@ class TvIssuesHubBackTest {
     ) {
         card(0, 0).requestFocus()
         composeTestRule.waitForIdle()
-        repeat(row) { composeTestRule.press(Key.DirectionDown) }
-        repeat(column) { composeTestRule.press(Key.DirectionRight) }
+        repeat(row) { composeTestRule.pressOnRoot(Key.DirectionDown) }
+        repeat(column) { composeTestRule.pressOnRoot(Key.DirectionRight) }
         card(row, column).assertIsFocused()
     }
 

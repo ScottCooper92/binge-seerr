@@ -17,6 +17,7 @@ import com.binge.designsystem.tv.template.TvHubRow
 import com.binge.designsystem.tv.template.TvHubRowFailure
 import com.binge.designsystem.tv.template.TvPersonPage
 import com.binge.designsystem.tv.template.TvPersonPageState
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.ui.tv.discover.PREVIEW_PERSON_FIRST_MOVIE_ID
@@ -106,10 +107,10 @@ class TvPersonJourneyFocusTest {
     }
 
     private fun openFirstCastMember() {
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionRight)
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
     }
 
     @Test
@@ -129,11 +130,11 @@ class TvPersonJourneyFocusTest {
         openTitle()
         openFirstCastMember()
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
 
         assertEquals(TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK lands on the cast member the page was opened from", TvPersonRef(CAST_FIRST_PERSON_ID), top())
     }
 
@@ -143,28 +144,28 @@ class TvPersonJourneyFocusTest {
         openTitle()
         openFirstCastMember()
 
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         val credit = top()
         assertEquals(TvTitleRef(TitleKind.Movie, PREVIEW_PERSON_FIRST_MOVIE_ID), credit)
         assertEquals("title, person, title over the shell", 4, composeTestRule.runOnUiThread { stack.backStack.size })
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertEquals("Back closes the credit's title onto the person", TvPersonRef(CAST_FIRST_PERSON_ID), top())
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK lands on the credit it was opened from", credit, top())
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertEquals("Back closes the person onto the first title", TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
 
         // The title page closes a strip it was left in before it closes itself, so Back is pressed until it has.
         repeat(2) {
             if (top() != TvShellRoute) {
-                composeTestRule.press(Key.Back)
+                composeTestRule.pressOnRoot(Key.Back)
                 composeTestRule.settleShellHandOff()
             }
         }
@@ -178,7 +179,7 @@ class TvPersonJourneyFocusTest {
         composeTestRule.runOnUiThread { stack.openPerson(CAST_FIRST_PERSON_ID) }
         composeTestRule.waitForIdle()
 
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(
             "OK opens the first credit, which is where first focus rests",
@@ -195,7 +196,7 @@ class TvPersonJourneyFocusTest {
         composeTestRule.runOnUiThread { stack.openPerson(CAST_FIRST_PERSON_ID) }
         composeTestRule.waitForIdle()
 
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, retries)
     }
@@ -211,8 +212,8 @@ class TvPersonJourneyFocusTest {
         composeTestRule.waitForIdle()
         assertDrawn(PREVIEW_PERSON_NAME)
 
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, retries)
     }
@@ -228,7 +229,7 @@ class TvPersonJourneyFocusTest {
 
         assertEquals(TvPersonRef(CAST_FIRST_PERSON_ID), top())
         assertDrawn(PREVIEW_PERSON_NAME)
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertTrue("and the title is under it", top() is TvTitleRef)
     }

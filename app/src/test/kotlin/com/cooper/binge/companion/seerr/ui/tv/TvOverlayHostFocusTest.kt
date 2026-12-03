@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
@@ -134,8 +135,8 @@ class TvOverlayHostFocusTest {
     private fun top(): NavKey = composeTestRule.runOnUiThread { stack.backStack.last() }
 
     private fun openFirstTile() {
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
     }
 
     @Test
@@ -146,10 +147,10 @@ class TvOverlayHostFocusTest {
         val opened = top()
         assertTrue("OK on a tile opens its grid", opened is DiscoverGridRoute)
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertEquals("Back closes the grid", TvShellRoute, top())
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK lands on the tile again, which opens the same grid", opened, top())
     }
 
@@ -157,16 +158,16 @@ class TvOverlayHostFocusTest {
     fun seeAllOpensTheRowsGridAndBackReturnsToTheSameCard() {
         setHost()
 
-        composeTestRule.press(Key.DirectionDown)
-        repeat(CARDS_IN_A_ROW) { composeTestRule.press(Key.DirectionRight) }
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        repeat(CARDS_IN_A_ROW) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         val opened = top()
         assertTrue("OK on See all opens the row's grid", opened is DiscoverGridRoute)
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertEquals("Back closes the grid", TvShellRoute, top())
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK lands on See all again, which opens the same grid", opened, top())
     }
 
@@ -185,20 +186,20 @@ class TvOverlayHostFocusTest {
     fun aTitleOpenedFromTheGridClosesBackOntoTheGridAndTheSameCell() {
         setHost()
         openFirstTile()
-        composeTestRule.press(Key.DirectionRight)
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         val title = top() as TvTitleRef
         composeTestRule.onNodeWithText("$TITLE_TAG ${title.tmdbId}").assertIsDisplayed()
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertTrue("Back closes the title onto the grid", top() is DiscoverGridRoute)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK lands on the cell the title was opened from", title, top())
 
-        composeTestRule.press(Key.Back)
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertEquals("Back closes the grid", TvShellRoute, top())
     }
@@ -207,8 +208,8 @@ class TvOverlayHostFocusTest {
     fun theGridAndTheTitleOverItSurviveTheActivityBeingRecreated() {
         setHost()
         openFirstTile()
-        composeTestRule.press(Key.DirectionRight)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         val title = top() as TvTitleRef
 
         composeTestRule.scenario.recreate()
@@ -216,7 +217,7 @@ class TvOverlayHostFocusTest {
 
         assertEquals("the title is still on top", title, top())
         composeTestRule.onNodeWithText("$TITLE_TAG ${title.tmdbId}").assertIsDisplayed()
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertTrue("and the grid is under it", top() is DiscoverGridRoute)
     }
@@ -225,8 +226,8 @@ class TvOverlayHostFocusTest {
     fun theShellResolvesItsViewModelsFromTheStoreItsCallbacksUseAndAPageFromItsOwn() {
         setHost()
         openFirstTile()
-        composeTestRule.press(Key.DirectionRight)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertTrue("the shell shares the caller's store", shellProbe === outerProbe)
         assertTrue("a page has a store of its own", titleProbe !== outerProbe)

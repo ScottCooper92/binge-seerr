@@ -14,6 +14,7 @@ import com.binge.designsystem.tv.component.TvFailure
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.binge.designsystem.tv.template.TvCollectionPage
 import com.binge.designsystem.tv.template.TvCollectionPageState
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.ui.tv.discover.PREVIEW_COLLECTION_FIRST_ID
@@ -105,12 +106,12 @@ class TvCollectionJourneyFocusTest {
 
     /** Down to the tabs, along to Collection (Details, Cast, Collection), into its strip and past its three films to the See all card. */
     private fun openTheCollectionFromTheTitle() {
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionRight)
-        composeTestRule.press(Key.DirectionRight)
-        composeTestRule.press(Key.DirectionDown)
-        repeat(previewCollectionView().parts.size) { composeTestRule.press(Key.DirectionRight) }
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        repeat(previewCollectionView().parts.size) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
     }
 
     @Test
@@ -130,11 +131,11 @@ class TvCollectionJourneyFocusTest {
         openTitle()
         openTheCollectionFromTheTitle()
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
 
         assertEquals(TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK lands on the card the page was opened from", TvCollectionRef(PREVIEW_COLLECTION_ID), top())
     }
 
@@ -144,28 +145,28 @@ class TvCollectionJourneyFocusTest {
         openTitle()
         openTheCollectionFromTheTitle()
 
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         val film = top()
         assertEquals(TvTitleRef(TitleKind.Movie, PREVIEW_COLLECTION_FIRST_ID), film)
         assertEquals("title, collection, title over the shell", 4, composeTestRule.runOnUiThread { stack.backStack.size })
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertEquals("Back closes the film onto the collection", TvCollectionRef(PREVIEW_COLLECTION_ID), top())
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK lands on the film it was opened from", film, top())
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertEquals("Back closes the collection onto the first title", TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
 
         // The title page closes a strip it was left in before it closes itself, so Back is pressed until it has.
         repeat(2) {
             if (top() != TvShellRoute) {
-                composeTestRule.press(Key.Back)
+                composeTestRule.pressOnRoot(Key.Back)
                 composeTestRule.settleShellHandOff()
             }
         }
@@ -180,7 +181,7 @@ class TvCollectionJourneyFocusTest {
         composeTestRule.waitForIdle()
 
         assertDrawn(PREVIEW_COLLECTION_NAME)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals("OK on the row's first film opens it", TvTitleRef(TitleKind.Movie, PREVIEW_COLLECTION_FIRST_ID), top())
     }
@@ -193,7 +194,7 @@ class TvCollectionJourneyFocusTest {
         composeTestRule.runOnUiThread { stack.openCollection(PREVIEW_COLLECTION_ID) }
         composeTestRule.waitForIdle()
 
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, retries)
     }
@@ -209,7 +210,7 @@ class TvCollectionJourneyFocusTest {
 
         assertEquals(TvCollectionRef(PREVIEW_COLLECTION_ID), top())
         assertDrawn(PREVIEW_COLLECTION_NAME)
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertTrue("and the title is under it", top() is TvTitleRef)
     }
