@@ -68,7 +68,7 @@ class SlidersActions(
  * one opening its own page. The list scrolls itself, not inside an editor page's scroll, so
  * [rememberReorderableLazyListState] can track item positions; hence `scrolling = false`.
  *
- * Add and Reset stay reachable however far the list scrolls. Add is the persistent bottom bar of the editor page,
+ * Add and Reset stay reachable however far the list scrolls. Add is the persistent `bottomBar` of an editor page,
  * not a floating button that would drift over a row's switch. Reset, the one action a mis-tap can't easily
  * undo, sits in the overflow menu.
  */
