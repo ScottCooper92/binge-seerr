@@ -15,17 +15,22 @@ class TvQuotaDetailTest {
 
     @Test
     fun aQuotaWithAWindowSaysWhatIsLeftAndOverHowManyDays() {
-        assertEquals("2 of 5 requests left in a 7-day window", quotaDetail(RequestQuota(limit = 5, remaining = 2, days = 7), resources))
+        assertEquals("2 of 5 left · Every 7 days", quotaDetail(RequestQuota(limit = 5, remaining = 2, days = 7), resources))
     }
 
     @Test
     fun aQuotaWithNoWindowSaysOnlyWhatIsLeft() {
-        assertEquals("3 of 10 requests left", quotaDetail(RequestQuota(limit = 10, remaining = 3, days = null), resources))
+        assertEquals("3 of 10 left", quotaDetail(RequestQuota(limit = 10, remaining = 3, days = null), resources))
     }
 
     @Test
     fun aSpentQuotaSaysNoneAreLeftAndNeverGoesBelowZero() {
-        assertEquals("0 of 5 requests left in a 30-day window", quotaDetail(RequestQuota(limit = 5, remaining = -1, days = 30), resources))
+        assertEquals("0 of 5 left · Every 30 days", quotaDetail(RequestQuota(limit = 5, remaining = -1, days = 30), resources))
+    }
+
+    @Test
+    fun oneLeftUsesTheSingularForms() {
+        assertEquals("1 of 5 left · Every day", quotaDetail(RequestQuota(limit = 5, remaining = 1, days = 1), resources))
     }
 
     @Test

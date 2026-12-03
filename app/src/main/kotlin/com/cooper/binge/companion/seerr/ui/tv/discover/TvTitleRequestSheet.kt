@@ -21,7 +21,6 @@ import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.binge.designsystem.tv.component.TvSideSheetTitle
-import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.request.RequestQuota
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.request.SeasonChoice
@@ -148,11 +147,10 @@ internal fun quotaDetail(
     if (quota.limit <= 0) return null
     val left = quota.remaining.coerceAtLeast(0)
     val days = quota.days?.takeIf { it > 0 }
-    return if (days == null) {
-        resources.getString(R.string.tv_request_quota_left, left, quota.limit)
-    } else {
-        resources.getString(R.string.tv_request_quota_left_days, left, quota.limit, days)
-    }
+    val remaining = resources.getQuantityString(UiR.plurals.hub_quota_remaining, left, left, quota.limit)
+    if (days == null) return remaining
+    val period = resources.getQuantityString(UiR.plurals.hub_quota_period, days, days)
+    return remaining + resources.getString(UiR.string.hub_meta_separator) + period
 }
 
 /** One season: ticked when it is in the request, and locked, with the server's word for it, where the server already holds it. */
