@@ -11,6 +11,8 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
 import com.binge.companion.sdk.attempt
+import com.binge.companion.sdk.paging.ListRefresh
+import com.binge.companion.sdk.paging.ListRefreshes
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.data.RequestListQuery
 import com.cooper.binge.companion.seerr.data.RequestStore
@@ -115,6 +117,8 @@ class UserDetailViewModel
         /** A buffered channel, so a result sent while the activity is being recreated waits for the next collector. */
         val events: Flow<UserDetailEvent> = eventChannel.receiveAsFlow()
 
+        private val refreshes = ListRefreshes<Unit>()
+
         private val cachedRequests: Flow<PagingData<RequestItem>> =
             flow { emit(mayReadRequests()) }
                 .flatMapLatest { allowed ->
@@ -128,6 +132,7 @@ class UserDetailViewModel
                                     api = connection::api,
                                     store = requestStore,
                                     statuses = statuses,
+                                    onRefresh = { rows -> refreshes.record(Unit, rows) },
                                 ) { dto, api, key, index ->
                                     dto.toRequestEntity(api, titles::get, key, index, System.currentTimeMillis())
                                 },
@@ -165,6 +170,9 @@ class UserDetailViewModel
 
         init {
             reload()
+            viewModelScope.launch(dispatcher) {
+                refreshes.latest.collect { latest -> state.update { it.withRequestsRefresh(latest[Unit]) } }
+            }
             viewModelScope.launch(dispatcher) {
                 settingsChanges.changes.filter { it == userId }.collect {
                     coroutineScope {
@@ -226,8 +234,10 @@ class UserDetailViewModel
             viewModelScope.launch(dispatcher) {
                 seedFromCache()
                 attempt { load() }
-                    .onSuccess { detail -> state.value = UserDetailUiState.Ready(detail, now = now.value) }
-                    .onFailure { failure ->
+                    .onSuccess { detail ->
+                        state.value =
+                            UserDetailUiState.Ready(detail, now = now.value, requestsRefresh = refreshes.latest.value[Unit])
+                    }.onFailure { failure ->
                         state.update { current ->
                             when (current) {
                                 is UserDetailUiState.Ready -> current
@@ -239,11 +249,27 @@ class UserDetailViewModel
             }
         }
 
+        private fun UserDetailUiState.withRequestsRefresh(refresh: ListRefresh?): UserDetailUiState =
+            when (this) {
+                is UserDetailUiState.Ready -> copy(requestsRefresh = refresh)
+                is UserDetailUiState.Seeded -> copy(requestsRefresh = refresh)
+                else -> this
+            }
+
         /** Shows the cached row's profile in place of the skeleton, if a list has the user and nothing has landed yet. */
         private suspend fun seedFromCache() {
             if (state.value !is UserDetailUiState.Loading) return
             val item = attempt { store.byId(userId)?.toUserItem() }.getOrNull() ?: return
-            state.update { current -> if (current is UserDetailUiState.Loading) UserDetailUiState.Seeded(item) else current }
+            state.update { current ->
+                if (current is UserDetailUiState.Loading) {
+                    UserDetailUiState.Seeded(
+                        item,
+                        requestsRefresh = refreshes.latest.value[Unit],
+                    )
+                } else {
+                    current
+                }
+            }
         }
 
         /** Removes the user; the cached row goes too, and the page pops. */

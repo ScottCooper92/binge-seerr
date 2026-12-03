@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.users
 
+import com.binge.companion.sdk.paging.ListRefresh
 import com.cooper.binge.companion.seerr.seerr.ManageablePermission
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.hub.HubQuota
@@ -63,6 +64,8 @@ sealed interface UserDetailUiState {
     data class Seeded(
         val item: UserItem,
         val error: SeerrError? = null,
+        /** The latest finished refresh of the user's request list, which tells an empty list from one whose rows are on the way. */
+        val requestsRefresh: ListRefresh? = null,
     ) : UserDetailUiState
 
     data class Ready(
@@ -70,6 +73,8 @@ sealed interface UserDetailUiState {
         val deleting: Boolean = false,
         /** What the page's relative times are worded against: moved on each minute while the page shows (#1239). */
         val now: Long = System.currentTimeMillis(),
+        /** The latest finished refresh of the user's request list, as on [Seeded]. */
+        val requestsRefresh: ListRefresh? = null,
     ) : UserDetailUiState
 
     data class Error(

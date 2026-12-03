@@ -90,11 +90,15 @@ internal fun rememberMyRequests(
             is UserDetailUiState.Seeded -> ready.item.requestCount
             else -> null
         }
+    val refresh =
+        when (val ready = state) {
+            is UserDetailUiState.Ready -> ready.requestsRefresh
+            is UserDetailUiState.Seeded -> ready.requestsRefresh
+            else -> null
+        }
     return TvMyRequests(
         rows =
-            requests.toRows(requests.settledRefresh()) {
-                it.id
-            },
+            requests.toRows(refresh) { it.id },
         count = count,
         onSeeAll = onSeeAll,
         onRetry = requests::retry,
@@ -126,11 +130,17 @@ internal fun TvAccountRequestsGridOverlay(
             is UserDetailUiState.Seeded -> ready.item.requestCount
             else -> null
         }
+    val refresh =
+        when (val ready = state) {
+            is UserDetailUiState.Ready -> ready.requestsRefresh
+            is UserDetailUiState.Seeded -> ready.requestsRefresh
+            else -> null
+        }
     val heading = stringResource(R.string.tv_account_your_requests)
     TvRequestsGridContent(
         heading = if (count != null) stringResource(R.string.tv_filter_with_count, heading, count) else heading,
         emptyBody = stringResource(R.string.tv_account_requests_empty),
-        rows = requests.toRows(requests.settledRefresh()) { it.id },
+        rows = requests.toRows(refresh) { it.id },
         detailOpen = detailOpen,
         onOpenDetail = onOpenRequest,
         onRetryLoad = { requests.retry() },

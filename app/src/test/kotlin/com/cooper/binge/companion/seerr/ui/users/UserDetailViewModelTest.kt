@@ -154,6 +154,32 @@ class UserDetailViewModelTest {
     private suspend fun UserDetailViewModel.awaitReady(): UserDetailUiState.Ready =
         uiState.first { it is UserDetailUiState.Ready } as UserDetailUiState.Ready
 
+    /** The record is what tells an empty list from one whose rows are still on their way (#3028). */
+    @Test
+    fun `an empty request list records a refresh that wrote no rows`() =
+        runTest {
+            server(viewerId = 1, permissions = ADMIN)
+            serve("GET /api/v1/request", """{"pageInfo":{"pages":1,"results":0},"results":[]}""")
+            val vm = viewModel()
+
+            assertTrue(vm.requests.asSnapshot().isEmpty())
+
+            val refresh = vm.uiState.first { it is UserDetailUiState.Ready && it.requestsRefresh != null }
+            assertEquals(0, (refresh as UserDetailUiState.Ready).requestsRefresh?.rowsWritten)
+        }
+
+    @Test
+    fun `a request list with rows records a refresh that wrote them`() =
+        runTest {
+            server(viewerId = 1, permissions = ADMIN)
+            val vm = viewModel()
+
+            assertEquals(1, vm.requests.asSnapshot().size)
+
+            val refresh = vm.uiState.first { it is UserDetailUiState.Ready && it.requestsRefresh != null }
+            assertEquals(1, (refresh as UserDetailUiState.Ready).requestsRefresh?.rowsWritten)
+        }
+
     @Test
     fun `the page reads as the profile, the quota, the permissions, and the sections the server returned, titled`() =
         runTest {

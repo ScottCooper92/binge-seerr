@@ -69,13 +69,3 @@ private fun LoadState.toPhase(): TvLoadPhase =
         is LoadState.Error -> error.toFailurePhase()
         is LoadState.NotLoading -> TvLoadPhase.Idle
     }
-
-/**
- * The refresh of a list whose view model keeps no record of its own: once the mediator's refresh has finished and nothing is in the list,
- * the server answered with no rows. Without it a mediator list with no rows reads as still behind its cache, and an account with no
- * requests never leaves the loading page (#3028). A list with rows, or one still refreshing or failed, has no such answer.
- */
-internal fun LazyPagingItems<*>.settledRefresh(): ListRefresh? =
-    ListRefresh(rowsWritten = 0, sequence = 0).takeIf {
-        itemCount == 0 && loadState.mediator?.refresh is LoadState.NotLoading && loadState.refresh is LoadState.NotLoading
-    }
