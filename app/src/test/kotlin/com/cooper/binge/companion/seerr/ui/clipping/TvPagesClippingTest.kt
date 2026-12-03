@@ -35,6 +35,7 @@ import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.binge.companion.seerr.ui.tv.NoSetupActions
+import com.cooper.binge.companion.seerr.ui.tv.SampleSetupServer
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.cooper.binge.companion.seerr.ui.tv.TvSetupScreen
@@ -130,6 +131,10 @@ class TvPagesClippingTest {
                 actions = NoSetupActions,
             )
         }
+
+    @Test fun `the expired quick connect page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { QuickConnectExpired() }
+
+    @Test fun `the expired quick connect page at 2_0`() = rule.assertNoTvClippingAt(FONT_SCALE_20) { QuickConnectExpired() }
 
     @Test fun `the mark as sheet at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Sheet { MarkAs() } }
 
@@ -289,6 +294,18 @@ class TvPagesClippingTest {
                 else -> PAGE_SETTINGS
             },
     )
+
+    @Composable
+    private fun QuickConnectExpired() =
+        TvSetupScreen(
+            ui =
+                setupSignIn(
+                    form = signInForm(mode = SeerrSignInMode.QuickConnect),
+                    server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.QuickConnect, SeerrSignInMode.ApiKey)),
+                    error = SetupError.LinkExpired,
+                ),
+            actions = NoSetupActions,
+        )
 
     @Composable
     private fun SetupAddress() =

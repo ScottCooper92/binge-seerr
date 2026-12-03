@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
+import com.cooper.binge.companion.seerr.preview.SeerrTvLargestFontScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvSpanishScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
@@ -249,6 +250,22 @@ class TvSetupScreenshotTest {
     @Composable
     fun reconnectTyped() = TvSetupScreen(ui = setupSignIn(notice = SetupNotice.SessionRejected), actions = ReconnectActions)
 
+    /** A Quick Connect code that expired (#3032): the message and Try again are one group, centred in the card, the text above the button. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun quickConnectExpired() = TvSetupScreen(ui = quickConnectExpiredUi(), actions = NoSetupActions)
+
+    @PreviewTest
+    @SeerrTvSpanishScreenPreviews
+    @Composable
+    fun quickConnectExpiredSpanish() = TvSetupScreen(ui = quickConnectExpiredUi(), actions = NoSetupActions)
+
+    @PreviewTest
+    @SeerrTvLargestFontScreenPreviews
+    @Composable
+    fun quickConnectExpiredLargestFont() = TvSetupScreen(ui = quickConnectExpiredUi(), actions = NoSetupActions)
+
     /** An Emby server's sign-in (#1053): the same username and password as Jellyfin, under Emby's own name. */
     @PreviewTest
     @SeerrTvScreenPreviews
@@ -292,3 +309,10 @@ class TvSetupScreenshotTest {
 private val ForgotForm = signInForm(mode = SeerrSignInMode.Local, email = "scott@example.com", password = "hunter22")
 
 private val ReconnectActions = SetupActions({}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, onDisconnect = {})
+
+private fun quickConnectExpiredUi() =
+    setupSignIn(
+        form = signInForm(mode = SeerrSignInMode.QuickConnect),
+        server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.QuickConnect, SeerrSignInMode.ApiKey)),
+        error = SetupError.LinkExpired,
+    )
