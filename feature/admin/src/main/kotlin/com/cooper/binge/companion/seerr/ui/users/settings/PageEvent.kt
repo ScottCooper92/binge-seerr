@@ -24,7 +24,9 @@ import com.cooper.binge.companion.seerr.ui.state.dialogMessage
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.state.needsDialog
 import com.cooper.homelab.core.presentation.editor.RefusalNotice
+import com.cooper.homelab.core.uiandroid.editor.RefusalNoticeHost
 import com.cooper.homelab.core.uiandroid.editor.RefusalNoticeState
+import com.cooper.homelab.core.uiandroid.editor.rememberRefusalNoticeState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -171,4 +173,18 @@ internal fun PageEventEffect(
             }
         }
     }
+}
+
+/**
+ * [PageEventEffect] for a screen that hosts a page's events without the page: it shows each as the page would, a refusal included, with
+ * its own collector. The page's own view model holds the events, so a screen that reads them takes the one collector.
+ */
+@Composable
+fun PageEventSnackbarEffect(
+    events: Flow<PageEvent>,
+    snackbarHostState: SnackbarHostState,
+) {
+    val notices = rememberRefusalNoticeState(snackbarHostState)
+    RefusalNoticeHost(notices)
+    PageEventEffect(events, snackbarHostState, notices)
 }

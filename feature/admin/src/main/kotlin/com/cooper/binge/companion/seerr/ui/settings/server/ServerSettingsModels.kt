@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.settings.server
 
+import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrMainSettingsDto
 import com.cooper.binge.companion.seerr.seerr.SeerrMainSettingsUpdateBody
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
@@ -111,6 +112,8 @@ data class ServerGeneralExtras(
     val lists: Map<ServerList, ListChoices> = emptyMap(),
     /** The blocklisted tags' names, read for the row that opens the tags page. */
     val keywords: KeywordSearch = KeywordSearch(),
+    /** Why the server refused the last change, which was put back; the TV shows it in place until the next change, or the page is left. */
+    val refusal: SeerrError? = null,
 )
 
 /** One TMDB keyword, as the blocklisted tags page lists it. */

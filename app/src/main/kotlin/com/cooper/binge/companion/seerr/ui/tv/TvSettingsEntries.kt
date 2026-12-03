@@ -39,8 +39,9 @@ import com.cooper.binge.companion.seerr.ui.tv.settings.TvHousehold
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvJobActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsSheet
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.toEditorUiState
+import com.cooper.binge.companion.seerr.ui.users.settings.toUi
+import com.cooper.homelab.core.presentation.editor.EditorState
 
 /** The settings sheet over Home, on the same view models as the phone's Settings. */
 @Composable
@@ -94,7 +95,7 @@ private fun TvAdminSettingsSheet(
     agentsViewModel: NotificationAgentsViewModel = hiltViewModel(),
 ) {
     val jobs by jobsViewModel.uiState.collectAsStateWithLifecycle()
-    val general by generalViewModel.uiState.collectAsStateWithLifecycle()
+    val general by generalViewModel.state.collectAsStateWithLifecycle()
     val agents by agentsViewModel.uiState.collectAsStateWithLifecycle()
     // Read on every arrival, as the phone's pages do: both view models outlive the sheet.
     LaunchedEffect(generalViewModel, agentsViewModel) {
@@ -115,10 +116,10 @@ private fun TvAdminSettingsSheet(
                 onConnectBinge = actions.onConnectBinge,
                 onOpenBingeListing = actions.onOpenBingeListing,
                 household =
-                    (general as? ExtrasEditorUiState.Ready)?.let {
+                    (general as? EditorState.Ready)?.let {
                         TvHousehold(
                             settings = it.draft,
-                            status = tvSaveStatus(it.saveStatus, it.saveRefusal),
+                            status = tvSaveStatus(it.saveStatus.toUi(), it.extras.refusal),
                             onChange = generalViewModel::edit,
                             onRetry = generalViewModel::save,
                             onLeave = generalViewModel::clearRefusal,

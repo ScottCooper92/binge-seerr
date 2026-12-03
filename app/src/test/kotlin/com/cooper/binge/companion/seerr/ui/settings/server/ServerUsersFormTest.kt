@@ -18,8 +18,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import com.binge.designsystem.theme.BingeExpressiveTheme
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -38,7 +38,7 @@ private fun Users(
     var draft by remember { mutableStateOf(initial) }
     ServerUsersScreen(
         state =
-            ExtrasEditorUiState.Ready(
+            EditorState.Ready(
                 draft = draft,
                 saved = SAVED,
                 extras = ServerUsersExtras(mediaServer = SeerrMediaServer.Jellyfin),
