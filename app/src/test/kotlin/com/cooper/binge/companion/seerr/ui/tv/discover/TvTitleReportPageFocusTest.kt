@@ -110,6 +110,8 @@ class TvTitleReportPageFocusTest {
             hasContentDescription(string(UiR.string.issue_report_message)) and isFocusable() and !hasSetTextAction(),
         )
 
+    private fun tryAgain() = composeTestRule.onNode(hasText(string(UiR.string.action_try_again)) and isFocusable())
+
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
@@ -129,14 +131,29 @@ class TvTitleReportPageFocusTest {
     }
 
     @Test
-    fun aFailedSendShowsItsCauseAndATryAgainThatCallsBack() {
+    fun aFailedSendShowsItsCauseAndATryAgainThatSendsAgainOnOk() {
         openReport()
         composeTestRule.onNode(hasSetTextAction()).performTextInput("No sound")
         state = ReportTitleUiState.Ready("Hero Movie", is4k = false, mediaId = 5, report = IssueReport.Failed(SeerrError.Unreachable))
         composeTestRule.waitForIdle()
-
         composeTestRule.onNode(hasText(string(SeerrError.Unreachable.messageRes()))).assertExists()
-        composeTestRule.onNode(hasText(string(UiR.string.action_try_again))).assertExists()
+
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+
+        tryAgain().assertIsFocused()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        assertEquals(listOf("No sound"), sends)
+    }
+
+    @Test
+    fun aFailedCheckRestsOnTryAgainAndOkRunsTheCheckAgain() {
+        state = ReportTitleUiState.Error(SeerrError.Unreachable)
+        openReport()
+
+        tryAgain().assertIsFocused()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        assertEquals(1, retries)
     }
 
     @Test
