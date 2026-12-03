@@ -32,6 +32,8 @@ import com.binge.companion.sdk.attempt
 import com.binge.designsystem.tv.component.TvButton
 import com.binge.designsystem.tv.component.TvButtonShape
 import com.binge.designsystem.tv.component.TvCheckboxRow
+import com.binge.designsystem.tv.component.TvFormNote
+import com.binge.designsystem.tv.component.TvFormNoteTone
 import com.binge.designsystem.tv.component.TvMethodList
 import com.binge.designsystem.tv.component.TvMethodUi
 import com.binge.designsystem.tv.component.TvPreviewFrame

@@ -16,6 +16,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.binge.designsystem.tv.component.TvFormNote
+import com.binge.designsystem.tv.component.TvFormNoteTone
 import com.binge.designsystem.tv.component.TvQrCode
 import com.binge.designsystem.tv.theme.BingeTvCorners
 import com.cooper.binge.companion.seerr.R

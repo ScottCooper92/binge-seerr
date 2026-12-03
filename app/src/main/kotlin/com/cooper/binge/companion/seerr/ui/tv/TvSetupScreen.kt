@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvCompactButton
+import com.binge.designsystem.tv.component.TvFormNote
+import com.binge.designsystem.tv.component.TvFormNoteTone
 import com.binge.designsystem.tv.component.TvMethodList
 import com.binge.designsystem.tv.component.TvMethodUi
 import com.binge.designsystem.tv.focus.TvArrivalFocus
