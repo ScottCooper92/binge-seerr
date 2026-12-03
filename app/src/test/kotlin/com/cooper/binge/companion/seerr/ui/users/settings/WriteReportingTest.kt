@@ -44,6 +44,17 @@ private class WithExtras(
     override suspend fun write(draft: Int): Int = throw FAILURE
 }
 
+private class Settings(
+    dispatcher: CoroutineDispatcher,
+    appScope: CoroutineScope,
+    reporting: WriteReporting,
+    private val failing: Boolean = true,
+) : SettingsEditorViewModel<Int, Unit>(Unit, dispatcher, appScope, reporting) {
+    override suspend fun load() = 1
+
+    override suspend fun write(draft: Int): Int = if (failing) throw FAILURE else draft
+}
+
 private class Commit(
     dispatcher: CoroutineDispatcher,
     reporting: WriteReporting,
@@ -127,6 +138,34 @@ class WriteReportingTest {
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
             advanceUntilIdle()
             recorder.assertReportedOnce()
+        }
+
+    @Test
+    fun `a failed settings editor write is reported once`() =
+        runTest {
+            val recorder = Recorder()
+            val page = Settings(mainDispatcherRule.dispatcher, backgroundScope, recorder.reporting)
+            viewModels.put("a", page)
+            page.reload()
+            advanceUntilIdle()
+            page.edit { 2 }
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+            advanceUntilIdle()
+            recorder.assertReportedOnce()
+        }
+
+    @Test
+    fun `a settings editor write that succeeds is not reported`() =
+        runTest {
+            val recorder = Recorder()
+            val page = Settings(mainDispatcherRule.dispatcher, backgroundScope, recorder.reporting, failing = false)
+            viewModels.put("a", page)
+            page.reload()
+            advanceUntilIdle()
+            page.edit { 2 }
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+            advanceUntilIdle()
+            assertEquals(emptyList<Throwable>(), recorder.failures)
         }
 
     @Test
