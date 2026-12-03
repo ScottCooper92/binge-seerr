@@ -4,15 +4,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.unit.Density
+import com.binge.designsystem.testing.assertNoTextClipped
 import com.binge.designsystem.tv.component.TvSideSheetPanel
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
+import com.cooper.binge.companion.seerr.theme.SeerrTvTheme
 import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupServer
@@ -64,6 +70,7 @@ import com.cooper.binge.companion.seerr.util.requestDetail
 import com.cooper.homelab.core.presentation.connect.LinkState
 import com.cooper.homelab.core.uitv.consent.TvConsentScreen
 import kotlinx.coroutines.flow.emptyFlow
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,6 +85,7 @@ private const val OVERVIEW =
         "It keeps going past what any one screen shows at once, which is the case a clip is most likely to hide in."
 
 private const val PHONE_PAGE_TEXTS = 2
+private const val LARGEST_MIN_TEXT_NODES = 2
 
 /**
  * The television's pages with long text and every optional part present, at font scales 1.3 and 2.0, through the design
@@ -134,7 +142,7 @@ class TvPagesClippingTest {
 
     @Test fun `the expired quick connect page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { QuickConnectExpired() }
 
-    @Test fun `the expired quick connect page at 2_0`() = rule.assertNoTvClippingAt(FONT_SCALE_20) { QuickConnectExpired() }
+    @Test fun `the expired quick connect page at 2_0`() = rule.assertNoClippingAtLargest { QuickConnectExpired() }
 
     @Test fun `the mark as sheet at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Sheet { MarkAs() } }
 
@@ -294,6 +302,18 @@ class TvPagesClippingTest {
                 else -> PAGE_SETTINGS
             },
     )
+
+    /** [assertNoTvClippingAt] stops at 1.3, so the check at 2.0 sets the same TV theme itself. */
+    private fun ComposeContentTestRule.assertNoClippingAtLargest(content: @Composable () -> Unit) {
+        setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = FONT_SCALE_20)) {
+                SeerrTvTheme { Box(Modifier.fillMaxSize()) { content() } }
+            }
+        }
+        waitForIdle()
+        assertTrue("only a few text nodes were checked", assertNoTextClipped() >= LARGEST_MIN_TEXT_NODES)
+    }
 
     @Composable
     private fun QuickConnectExpired() =
