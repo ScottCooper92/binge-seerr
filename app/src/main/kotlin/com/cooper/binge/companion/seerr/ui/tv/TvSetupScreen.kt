@@ -244,8 +244,8 @@ private fun TvSignInMessages(
     rejected: Boolean,
 ) {
     val note = Modifier.fillMaxWidth()
-    if (showsForm) error?.let { error -> TvFormNote(stringResource(error.messageRes()), note, TvFormNoteTone.Error) }
-    ui.notice?.takeUnless { rejected }?.let { notice -> TvFormNote(stringResource(notice.messageRes()), note, notice.tone) }
+    if (showsForm) error?.let { error -> TvFormNote(stringResource(error.messageRes()), note, TvFormNoteTone.Error, maxLines = NOTE_MAX_LINES) }
+    ui.notice?.takeUnless { rejected }?.let { notice -> TvFormNote(stringResource(notice.messageRes()), note, notice.tone, maxLines = NOTE_MAX_LINES) }
 }
 
 /**

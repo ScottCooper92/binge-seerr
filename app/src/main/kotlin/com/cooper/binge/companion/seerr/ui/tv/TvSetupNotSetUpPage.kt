@@ -66,7 +66,7 @@ private fun ColumnScope.NotSetUpBody(
     }
     TvFormNote(stringResource(R.string.setup_not_set_up_message), centered = true)
     state.error.toSetupError()?.let { error ->
-        TvFormNote(stringResource(error.messageRes()), tone = TvFormNoteTone.Error, centered = true)
+        TvFormNote(stringResource(error.messageRes()), tone = TvFormNoteTone.Error, centered = true, maxLines = NOTE_MAX_LINES)
     }
     TvCompactButton(
         label = stringResource(R.string.setup_check_again),
