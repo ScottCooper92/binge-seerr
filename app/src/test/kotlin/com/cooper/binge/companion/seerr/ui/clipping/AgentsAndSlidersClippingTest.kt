@@ -10,8 +10,8 @@ import com.cooper.binge.companion.seerr.ui.settings.server.AgentSummary
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentsActions
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentsUiState
 import com.cooper.binge.companion.seerr.ui.settings.server.DiscoverSlider
-import com.cooper.binge.companion.seerr.ui.settings.server.DiscoverSliderScreen
 import com.cooper.binge.companion.seerr.ui.settings.server.DiscoverSlidersScreen
+import com.cooper.binge.companion.seerr.ui.settings.server.EditSliderScreen
 import com.cooper.binge.companion.seerr.ui.settings.server.GenreChoices
 import com.cooper.binge.companion.seerr.ui.settings.server.KeywordSearch
 import com.cooper.binge.companion.seerr.ui.settings.server.NotificationAgentScreen
@@ -178,9 +178,9 @@ class AgentsAndSlidersClippingTest {
     private fun Slider(
         form: SliderForm,
         extras: SliderExtras,
-    ) = DiscoverSliderScreen(
+    ) = EditSliderScreen(
         state =
-            ExtrasEditorUiState.Ready(
+            EditorState.Ready(
                 draft = form,
                 saved = form,
                 extras = extras.copy(genres = GenreChoices.Ready(listOf(Choice(28, "Action")))),

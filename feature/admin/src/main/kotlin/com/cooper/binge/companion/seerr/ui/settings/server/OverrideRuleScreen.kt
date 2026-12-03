@@ -19,16 +19,17 @@ import com.binge.designsystem.component.ListItem
 import com.binge.designsystem.toInitials
 import com.cooper.binge.companion.seerr.feature.admin.R
 import com.cooper.binge.companion.seerr.ui.settings.ServiceType
+import com.cooper.binge.companion.seerr.ui.users.settings.CommitEditorPage
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorPage
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.GroupMessage
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorPage
 import com.cooper.binge.companion.seerr.ui.users.settings.VerbatimKeyboard
 import com.cooper.binge.companion.seerr.ui.users.settings.choiceSettingItem
 import com.cooper.binge.companion.seerr.ui.users.settings.multiChoiceSettingItem
 import com.cooper.binge.companion.seerr.ui.users.settings.textSettingItem
-import com.cooper.binge.companion.seerr.ui.users.settings.toEditorUiState
+import com.cooper.homelab.core.presentation.editor.CommitState
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.Flow
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
@@ -45,37 +46,53 @@ class OverrideRuleActions(
 )
 
 /**
- * One override rule as the web client lays it out, in groups of list rows: the instance it applies to, the conditions
+ * A new override rule as the web client lays it out, in groups of list rows: the instance it applies to, the conditions
  * a request must meet, and what it gets instead. All three are required, as in Seerr's web client (#733), so a group
- * that is still short says what it needs. An existing rule saves as it changes (#930), holding a change until none is
- * short; a new rule waits for Create. [saveAsMade] is fixed by the id the page was opened with, as the ViewModel's is,
- * so a rule that has just been created keeps its footer rather than switching to a mode nothing would save in.
+ * that is still short says what it needs. It waits for Create.
  */
 @Composable
-fun OverrideRuleScreen(
-    state: ExtrasEditorUiState<OverrideRuleForm, OverrideRuleExtras>,
-    events: Flow<EditorEvent>,
+fun NewOverrideRuleScreen(
+    state: CommitState<OverrideRuleForm, OverrideRuleExtras>,
+    events: Flow<PageEvent>,
     actions: EditorActions<OverrideRuleForm>,
     ruleActions: OverrideRuleActions,
-    saveAsMade: Boolean,
 ) {
-    val ready = state as? ExtrasEditorUiState.Ready<OverrideRuleForm, OverrideRuleExtras>
-    val extras = ready?.extras ?: OverrideRuleExtras()
-    val created = ready?.draft?.id == null
-    EditorPage(
+    val extras = (state as? CommitState.Ready<OverrideRuleForm, OverrideRuleExtras>)?.extras ?: OverrideRuleExtras()
+    CommitEditorPage(
         title = stringResource(R.string.server_settings_rule_title),
-        state = state.toEditorUiState(),
+        state = state,
         events = events,
         actions = actions,
         canSave = { it.valid },
-        saveAsMade = saveAsMade,
-        footerCommit = !saveAsMade,
-        commitLabel = stringResource(R.string.editor_create).takeIf { created },
+        footerCommit = true,
+        commitLabel = stringResource(R.string.editor_create),
     ) { draft, enabled ->
         RuleInstance(extras, draft, enabled, ruleActions.onSelectInstance)
         RuleConditions(extras, draft, enabled, actions, ruleActions)
         RuleOverrides(extras, draft, enabled, actions, ruleActions.onToggleTag)
-        if (draft.id != null) DeleteGroup(ruleActions.onDelete)
+    }
+}
+
+/** An existing rule's page: the same groups, saving as they change (#930), holding a change until none is short, with Delete after them. */
+@Composable
+fun EditOverrideRuleScreen(
+    state: EditorState<OverrideRuleForm, OverrideRuleExtras>,
+    events: Flow<PageEvent>,
+    actions: EditorActions<OverrideRuleForm>,
+    ruleActions: OverrideRuleActions,
+) {
+    val extras = (state as? EditorState.Ready<OverrideRuleForm, OverrideRuleExtras>)?.extras ?: OverrideRuleExtras()
+    SettingsEditorPage(
+        title = stringResource(R.string.server_settings_rule_title),
+        state = state,
+        events = events,
+        actions = actions,
+        canSave = { it.valid },
+    ) { draft, enabled ->
+        RuleInstance(extras, draft, enabled, ruleActions.onSelectInstance)
+        RuleConditions(extras, draft, enabled, actions, ruleActions)
+        RuleOverrides(extras, draft, enabled, actions, ruleActions.onToggleTag)
+        DeleteGroup(ruleActions.onDelete)
     }
 }
 

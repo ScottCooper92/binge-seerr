@@ -73,16 +73,6 @@ private class CommitForm(
     override suspend fun write(draft: String): String = throw FAILURE
 }
 
-private class DualMode(
-    dispatcher: CoroutineDispatcher,
-    scope: CoroutineScope?,
-    reporting: WriteReporting,
-) : DualModeEditorViewModel<String, Unit>(Unit, dispatcher, scope, reporting) {
-    override suspend fun load() = "a"
-
-    override suspend fun write(draft: String): String = throw FAILURE
-}
-
 /** Each editor base counts a failed write once, with the failure itself, and a page that succeeds counts nothing. */
 class WriteReportingTest {
     @get:Rule
@@ -192,29 +182,6 @@ class WriteReportingTest {
             page.save()
             advanceUntilIdle()
             recorder.assertReportedOnce()
-        }
-
-    @Test
-    fun `a failed dual mode write is reported once, committing or saving as made`() =
-        runTest {
-            val committing = Recorder()
-            val commit = DualMode(mainDispatcherRule.dispatcher, null, committing.reporting)
-            viewModels.put("c", commit)
-            commit.reload()
-            commit.edit { "b" }
-            commit.save()
-            advanceUntilIdle()
-            committing.assertReportedOnce()
-
-            val saving = Recorder()
-            val saveAsMade = DualMode(mainDispatcherRule.dispatcher, backgroundScope, saving.reporting)
-            viewModels.put("s", saveAsMade)
-            saveAsMade.reload()
-            advanceUntilIdle()
-            saveAsMade.edit { "b" }
-            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
-            advanceUntilIdle()
-            saving.assertReportedOnce()
         }
 
     @Test

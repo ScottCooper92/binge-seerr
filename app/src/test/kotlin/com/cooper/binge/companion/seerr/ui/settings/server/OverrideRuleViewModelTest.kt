@@ -5,17 +5,19 @@ import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.ui.Choice
 import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.afterProcessDeath
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.telemetry.NoOpCrashBreadcrumbs
 import com.cooper.homelab.core.testing.RecordingAnalytics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -61,6 +63,36 @@ private const val SLOW_TEST_MILLIS = 400L
 
 private const val USERS = """{"results":[{"id":3,"displayName":"Ann"},{"id":5,"username":"bob"}]}"""
 
+/** Either rule view model, a new rule's or an existing one's, as the tests drive them. */
+private class RulePage(
+    private val editing: OverrideRuleEditing,
+    val events: Flow<PageEvent>,
+    val uiState: Flow<PageState<OverrideRuleForm, OverrideRuleExtras>>,
+    private val onEdit: ((OverrideRuleForm) -> OverrideRuleForm) -> Unit,
+    private val onSave: () -> Unit,
+    private val onDelete: () -> Unit = {},
+) {
+    fun edit(transform: (OverrideRuleForm) -> OverrideRuleForm) = onEdit(transform)
+
+    fun save() = onSave()
+
+    fun delete() = onDelete()
+
+    fun selectInstance(instance: DvrSummary) = editing.selectInstance(instance)
+
+    fun toggleUser(id: Int) = editing.toggleUser(id)
+
+    fun toggleTag(id: Int) = editing.toggleTag(id)
+
+    fun toggleGenre(id: Int) = editing.toggleGenre(id)
+
+    fun toggleKeyword(id: Int) = editing.toggleKeyword(id)
+
+    fun selectLanguages(codes: String) = editing.selectLanguages(codes)
+
+    fun loadKeywordNames(ids: List<Int>) = editing.loadKeywordNames(ids)
+}
+
 class OverrideRuleViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -102,29 +134,36 @@ class OverrideRuleViewModelTest {
     private suspend fun TestScope.viewModel(
         id: Int?,
         savedState: SavedStateHandle = SavedStateHandle(),
-    ): OverrideRuleViewModel {
-        val vm =
-            seerr.connection(this).let { connection ->
-                OverrideRuleViewModel(
+    ): RulePage {
+        val connection = seerr.connection(this)
+        val catalog = ServerListCatalog(connection)
+        val page =
+            if (id == null) {
+                NewOverrideRuleViewModel(
                     connection,
-                    ServerListCatalog(connection),
+                    catalog,
                     mainDispatcherRule.dispatcher,
-                    id,
-                    backgroundScope,
+                    savedState,
                     analytics,
-                    savedState = savedState,
-                )
+                    NoOpCrashBreadcrumbs,
+                ).let { vm ->
+                    viewModels.put(vm.hashCode().toString(), vm)
+                    RulePage(vm.editing, vm.events, vm.state.map { it.toPage() }, vm::edit, vm::save) { error("a new rule has no delete") }
+                }
+            } else {
+                EditOverrideRuleViewModel(connection, catalog, mainDispatcherRule.dispatcher, id, backgroundScope, analytics).let { vm ->
+                    viewModels.put(vm.hashCode().toString(), vm)
+                    RulePage(vm.editing, vm.events, vm.state.map { it.toPage() }, vm::edit, vm::save, vm::delete)
+                }
             }
-        viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
-        return vm
+        backgroundScope.launch { page.uiState.collect {} }
+        return page
     }
 
-    private suspend fun OverrideRuleViewModel.awaitReady(
-        where: (ExtrasEditorUiState.Ready<OverrideRuleForm, OverrideRuleExtras>) -> Boolean = { true },
-    ): ExtrasEditorUiState.Ready<OverrideRuleForm, OverrideRuleExtras> =
-        uiState.first { it is ExtrasEditorUiState.Ready && !it.saving && where(it) }
-            as ExtrasEditorUiState.Ready<OverrideRuleForm, OverrideRuleExtras>
+    private suspend fun RulePage.awaitReady(
+        where: (PageState.Ready<OverrideRuleForm, OverrideRuleExtras>) -> Boolean = { true },
+    ): PageState.Ready<OverrideRuleForm, OverrideRuleExtras> =
+        uiState.first { it is PageState.Ready && !it.saving && where(it) } as PageState.Ready<OverrideRuleForm, OverrideRuleExtras>
 
     @Test
     fun `an existing rule decodes its conditions and loads its instance's choices with the stored key`() =
@@ -301,7 +340,7 @@ class OverrideRuleViewModelTest {
             vm.edit { it.copy(languages = "en, de", genres = " ", keywords = "abc") }
             val saved = awaitEvent(vm.events)
             vm.save()
-            assertEquals(EditorEvent.Saved, saved.await())
+            assertEquals(PageEvent.Committed, saved.await())
 
             val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/overrideRule")).jsonObject
             assertEquals("1", sent.getValue("radarrServiceId").jsonPrimitive.content)
@@ -345,7 +384,7 @@ class OverrideRuleViewModelTest {
             vm.awaitReady()
             val deleted = awaitEvent(vm.events)
             vm.delete()
-            assertEquals(EditorEvent.Deleted, deleted.await())
+            assertEquals(PageEvent.Deleted, deleted.await())
             assertEquals(listOf("override_rule_changed" to mapOf("action" to "deleted")), analytics.events)
         }
 
@@ -362,12 +401,12 @@ class OverrideRuleViewModelTest {
             vm.toggleTag(2)
             val saved = awaitEvent(vm.events)
             vm.save()
-            assertEquals(EditorEvent.Saved, saved.await())
+            assertEquals(PageEvent.Committed, saved.await())
             assertEquals(12, vm.awaitReady().saved.id)
 
             val deleted = awaitEvent(vm.events)
             vm.delete()
-            assertEquals(EditorEvent.Deleted, deleted.await())
+            assertEquals(PageEvent.Deleted, deleted.await())
             assertEquals(1, seerr.count("DELETE", "/api/v1/overrideRule/12"))
         }
 
@@ -385,12 +424,12 @@ class OverrideRuleViewModelTest {
             vm.toggleTag(2)
             val saved = awaitEvent(vm.events)
             vm.save()
-            assertEquals(EditorEvent.Saved, saved.await())
+            assertEquals(PageEvent.Committed, saved.await())
             val created = vm.awaitReady { it.saved.id == 12 }
 
             val failed = awaitEvent(vm.events)
             vm.delete()
-            assertTrue(failed.await() is EditorEvent.Failed)
+            assertTrue(failed.await() is PageEvent.Failed)
             val after = vm.awaitReady()
             assertEquals(created.draft, after.draft)
             assertEquals(12, after.draft.id)
@@ -443,7 +482,7 @@ class OverrideRuleViewModelTest {
 
             val failed = awaitEvent(vm.events)
             vm.delete()
-            assertTrue(failed.await() is EditorEvent.Failed)
+            assertTrue(failed.await() is PageEvent.Failed)
             val reread = vm.awaitReady { !it.saveFailed && !it.dirty }
             assertEquals(reread.saved.userIds, reread.draft.userIds)
             assertEquals(setOf(3, 5), reread.draft.userIds)

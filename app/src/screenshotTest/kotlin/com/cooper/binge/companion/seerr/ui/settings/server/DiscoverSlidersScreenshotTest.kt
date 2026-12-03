@@ -224,22 +224,23 @@ private fun SlidersFrame(state: EditorState<List<DiscoverSlider>, SliderNames>) 
     )
 
 @Composable
-private fun SliderFormFrame(state: ExtrasEditorUiState<SliderForm, SliderExtras>) =
-    DiscoverSliderScreen(
-        state = state,
-        events = emptyFlow(),
-        actions = noActions(),
-        sliderActions =
-            SliderEditorActions(
-                onSelectType = {},
-                onSelectGenre = {},
-                onLoadKeywordNames = {},
-                onOpenKeywordPicker = {},
-                onOpenStudioPicker = {},
-                onNameNetwork = {},
-                onLoadRegions = {},
-                onSelectRegion = {},
-                onToggleProvider = {},
-                onDelete = {},
-            ),
-    )
+private fun SliderFormFrame(state: ExtrasEditorUiState<SliderForm, SliderExtras>) {
+    val sliderActions =
+        SliderEditorActions(
+            onSelectType = {},
+            onSelectGenre = {},
+            onLoadKeywordNames = {},
+            onOpenKeywordPicker = {},
+            onOpenStudioPicker = {},
+            onNameNetwork = {},
+            onLoadRegions = {},
+            onSelectRegion = {},
+            onToggleProvider = {},
+            onDelete = {},
+        )
+    if ((state as? ExtrasEditorUiState.Ready)?.draft?.id != null) {
+        EditSliderScreen(state.toEditorState(), emptyFlow(), noActions(), sliderActions)
+    } else {
+        NewSliderScreen(state.toCommitState(), emptyFlow(), noActions(), sliderActions)
+    }
+}

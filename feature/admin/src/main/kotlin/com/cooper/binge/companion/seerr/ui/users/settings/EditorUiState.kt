@@ -19,7 +19,7 @@ sealed interface EditorUiState<out T> {
         /** A page that saves as it changes could not write its last change, which is kept, unsent. */
         val saveFailed: Boolean = false,
         val saveStatus: SaveStatus = SaveStatus.Idle,
-        /** Why the server refused the last change, which was put back. It stays until the next change, or [DualModeEditorViewModel.clearRefusal]. */
+        /** Why the server refused the last change, which was put back. It stays until the next change. */
         val saveRefusal: SeerrError? = null,
     ) : EditorUiState<T> {
         val dirty: Boolean get() = draft != saved

@@ -393,14 +393,13 @@ private fun DvrFrame(state: CommitState<DvrForm, DvrExtras>) =
     DvrInstanceScreen(state = state, events = emptyFlow(), actions = noActions(), onTest = {}, onDelete = {})
 
 @Composable
-private fun RuleFrame(state: ExtrasEditorUiState<OverrideRuleForm, OverrideRuleExtras>) =
-    OverrideRuleScreen(
-        state = state,
-        events = emptyFlow(),
-        actions = noActions(),
-        ruleActions = noRuleActions(),
-        saveAsMade = (state as? ExtrasEditorUiState.Ready)?.draft?.id != null,
-    )
+private fun RuleFrame(state: ExtrasEditorUiState<OverrideRuleForm, OverrideRuleExtras>) {
+    if ((state as? ExtrasEditorUiState.Ready)?.draft?.id != null) {
+        EditOverrideRuleScreen(state.toEditorState(), emptyFlow(), noActions(), noRuleActions())
+    } else {
+        NewOverrideRuleScreen(state.toCommitState(), emptyFlow(), noActions(), noRuleActions())
+    }
+}
 
 private fun noRuleActions() =
     OverrideRuleActions(
