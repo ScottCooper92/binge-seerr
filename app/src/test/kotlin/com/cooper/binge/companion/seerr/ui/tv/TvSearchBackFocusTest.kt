@@ -131,7 +131,7 @@ class TvSearchBackFocusTest {
     private fun openResultAfter(moves: List<Key>): TvTitleRef {
         composeTestRule.pressOnRoot(Key.DirectionDown)
         composeTestRule.pressOnRoot(Key.DirectionRight)
-        moves.forEach { composeTestRule.press(it) }
+        moves.forEach { composeTestRule.pressOnRoot(it) }
         composeTestRule.pressOnRoot(Key.DirectionCenter)
         val opened = top() as TvTitleRef
         composeTestRule.onNodeWithText("title ${opened.tmdbId}").assertIsDisplayed()
