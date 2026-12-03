@@ -31,6 +31,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -150,6 +151,26 @@ class NotificationAgentViewModelTest {
             val saved = vm.awaitReady { !it.saveFailed && !it.dirty }
             assertEquals(6 xor NotificationType.MediaAvailable.bit, saved.saved.types)
             assertEquals(2, seerr.count("POST", "/api/v1/settings/notifications/email"))
+        }
+
+    /** A refusal is kept in the state, as well as sent as an event, so a television page that was not collecting still shows why. */
+    @Test
+    fun `a write the server refuses puts the change back and keeps the reason until the next change`() =
+        runTest {
+            seerr.serve("POST /api/v1/settings/notifications/email", """{"message":"bad value"}""", code = 400)
+            val vm = viewModel(ServerAgent.Email)
+            vm.awaitReady()
+
+            vm.toggleType(NotificationType.MediaAvailable.bit)
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+
+            val refused = vm.awaitReady { it.extras.refusal != null }
+            assertEquals(SeerrError.Rejected, refused.extras.refusal)
+            assertFalse("a refusal is not kept for retry", refused.saveFailed)
+            assertFalse("back to the saved record", refused.dirty)
+
+            vm.toggleType(NotificationType.MediaAvailable.bit)
+            assertNull("the next change moves past it", vm.awaitReady().extras.refusal)
         }
 
     /** #1556: the agents list reads again only once the server has taken a write, never on a refused one. */

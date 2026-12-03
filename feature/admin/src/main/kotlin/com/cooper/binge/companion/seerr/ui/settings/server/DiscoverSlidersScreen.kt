@@ -68,7 +68,7 @@ class SlidersActions(
  * one opening its own page. The list scrolls itself, not inside an editor page's scroll, so
  * [rememberReorderableLazyListState] can track item positions; hence `scrolling = false`.
  *
- * Add and Reset stay reachable however far the list scrolls. Add is the persistent [EditorPage.bottomBar],
+ * Add and Reset stay reachable however far the list scrolls. Add is the persistent bottom bar of the editor page,
  * not a floating button that would drift over a row's switch. Reset, the one action a mis-tap can't easily
  * undo, sits in the overflow menu.
  */
@@ -119,7 +119,7 @@ fun DiscoverSlidersScreen(
                 // reach a viewmodel that indexes straight into `sliders`.
                 sliderActions.onMove(from.index - 1, to.index - 1)
             }
-        // EditorPage leaves the bar insets unapplied for a scrolling = false page (see LocalEditorPageInsets).
+        // The editor page leaves the bar insets unapplied for a scrolling = false page (see LocalEditorPageInsets).
         // They go in as contentPadding rather than a Modifier.padding around the list, so a row can still
         // scroll fully under both transparent bars.
         val insets = LocalEditorPageInsets.current
