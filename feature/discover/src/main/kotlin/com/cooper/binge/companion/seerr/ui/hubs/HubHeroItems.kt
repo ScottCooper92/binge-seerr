@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.binge.designsystem.component.HeroItem
 import com.cooper.binge.companion.seerr.discover.sliders.HubHero
+import com.cooper.binge.companion.seerr.ui.discover.title.cardStatus
 import com.cooper.binge.companion.seerr.ui.discover.title.toExternalScores
 
 /** The pages of a hub's hero: the title and its genres, then its review scores and its status, which join the meta line as they come. */
@@ -21,7 +22,7 @@ fun List<HubHero>.toHeroItems(): List<HeroItem> {
             genres = hero.genres,
             rank = hero.rank,
             externalScores = hero.ratings.toExternalScores(resources, locale),
-            status = hero.availability.toStatus(),
+            status = hero.availability.cardStatus(resources),
         )
     }
 }
