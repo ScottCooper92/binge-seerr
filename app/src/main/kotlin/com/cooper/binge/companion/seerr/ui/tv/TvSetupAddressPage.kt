@@ -357,10 +357,17 @@ private fun TvSetupAddressNotes(
     if (state.awaitingConfirm(ui.received) && !state.insecure) {
         TvFormNote(stringResource(R.string.tv_setup_confirm_sent_address), modifier = note)
     }
-    if (state.insecure) TvFormNote(stringResource(R.string.setup_insecure_warning), modifier = note, tone = TvFormNoteTone.Error)
+    if (state.insecure) {
+        TvFormNote(stringResource(R.string.setup_insecure_warning), modifier = note, tone = TvFormNoteTone.Error, maxLines = NOTE_MAX_LINES)
+    }
     state.setupError(ui.received)?.let { error ->
         TvFormNote(stringResource(error.messageRes()), modifier = note, tone = TvFormNoteTone.Error)
     }
     // Said before the system prompt, so a permission dialog is never the first the user hears of it.
-    if (state.needsLocalNetwork) TvFormNote(stringResource(R.string.setup_local_network_explanation), modifier = note)
+    if (state.needsLocalNetwork) {
+        TvFormNote(stringResource(R.string.setup_local_network_explanation), modifier = note, maxLines = NOTE_MAX_LINES)
+    }
 }
+
+/** The warning and the permission's reason run to three lines in the card; the shared note stops at two. */
+private const val NOTE_MAX_LINES = 3

@@ -7,7 +7,6 @@
     <dimen name="hub_download_card_poster_width">52dp</dimen>
     <dimen name="hub_download_card_text_spacing">5dp</dimen>
     <dimen name="hub_download_strip_spacing">10dp</dimen>
-    <!-- The television surface: the two-pane form page, its text fields and option rows. -->
     <!-- The QR code in the TV setup card: as large as the card allows with a line above it and the PIN, status and address under it -->
     <dimen name="tv_setup_qr_size">224dp</dimen>
     <!-- TvCheckboxRow: the box, and its outline -->
