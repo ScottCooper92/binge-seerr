@@ -439,6 +439,8 @@
     <string name="tv_collection_loading">Cargando esta colección</string>
     <string name="tv_collection_parts">En esta colección</string>
     <string name="tv_collection_no_parts">No hay películas en esta colección.</string>
+    <string name="tv_request_quota_left">Quedan %1$d de %2$d peticiones</string>
+    <string name="tv_request_quota_left_days">Quedan %1$d de %2$d peticiones en una ventana de %3$d días</string>
     <string name="tv_title_collection">Colección</string>
     <string name="tv_person_loading">Cargando a esta persona</string>
     <string name="tv_person_no_credits">No hay títulos de esta persona.</string>
