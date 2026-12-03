@@ -70,6 +70,10 @@ fun EditRequestSheet(
 /** Which destination field's sheet is currently swapped in for the form; see [DestinationPickerPanel]. */
 private enum class DestinationField { Server, Profile, RootFolder }
 
+/**
+ * The edit form for one request. It keeps a pinned "Save changes" button because the seasons and the destination apply together
+ * as one server call, so no single tap is a complete change.
+ */
 @Composable
 fun EditRequestContent(
     item: RequestItem,
