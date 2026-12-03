@@ -1,23 +1,17 @@
 package com.cooper.binge.companion.seerr.ui.settings.server
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,14 +23,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import com.binge.designsystem.component.BingeAdaptiveSheet
 import com.binge.designsystem.component.BingeConfirmDialog
-import com.binge.designsystem.component.BingeIconPlate
 import com.binge.designsystem.component.BingeSheetKind
 import com.binge.designsystem.component.HintCard
-import com.binge.designsystem.component.ReorderableHandleRow
-import com.binge.designsystem.component.bingeSwitchColors
+import com.binge.designsystem.component.ReorderableSwitchRow
 import com.cooper.binge.companion.seerr.feature.admin.R
 import com.cooper.binge.companion.seerr.ui.settings.Regions
 import com.cooper.binge.companion.seerr.ui.state.ActionSheetGroup
@@ -201,41 +192,20 @@ private fun SliderRow(
     handleModifier: Modifier,
 ) {
     val editable = !slider.builtIn && slider.type != null
-    ReorderableHandleRow(
+    // An editable row's own tap opens its editor, and the switch alone toggles it. A built-in row has no editor,
+    // so the whole row toggles it.
+    ReorderableSwitchRow(
+        label = slider.label(),
+        checked = slider.enabled,
+        onCheckedChange = { actions.onToggle(slider.id) },
         handleModifier = handleModifier,
         onMoveUp = { actions.onMove(index, index - 1) }.takeIf { index > 0 },
         onMoveDown = { actions.onMove(index, index + 1) }.takeIf { index < lastIndex },
-        // An editable row's own tap opens its editor - the more valuable action, and still
-        // there via the switch itself. A built-in row has no editor to open, so the whole
-        // row toggles it instead of leaving that to the small switch alone.
-        modifier =
-            if (editable) {
-                Modifier.clickable(enabled = enabled) { actions.onOpenSlider(slider.id) }
-            } else {
-                Modifier.toggleable(value = slider.enabled, enabled = enabled, role = Role.Switch) { actions.onToggle(slider.id) }
-            },
-    ) {
-        BingeIconPlate(slider.type?.icon() ?: Icons.Filled.ViewCarousel)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(slider.label(), style = MaterialTheme.typography.bodyLarge)
-            slider.caption(names)?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        // null for a built-in row: the row's own toggleable above owns the tap and the semantics
-        // for it, and a still-interactive switch nested inside would double both up for TalkBack.
-        Switch(
-            checked = slider.enabled,
-            onCheckedChange =
-                if (editable) {
-                    { actions.onToggle(slider.id) }
-                } else {
-                    null
-                },
-            enabled = enabled,
-            colors = bingeSwitchColors(),
-        )
-    }
+        caption = slider.caption(names),
+        icon = slider.type?.icon() ?: Icons.Filled.ViewCarousel,
+        enabled = enabled,
+        onClick = { actions.onOpenSlider(slider.id) }.takeIf { editable },
+    )
 }
 
 /** A built-in slider is named by its kind; a custom one by its title, with the kind beneath. */
