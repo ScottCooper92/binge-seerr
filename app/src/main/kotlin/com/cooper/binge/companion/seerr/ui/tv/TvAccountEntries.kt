@@ -90,7 +90,15 @@ internal fun rememberMyRequests(
             is UserDetailUiState.Seeded -> ready.item.requestCount
             else -> null
         }
-    return TvMyRequests(rows = requests.toRows(requests.settledRefresh()) { it.id }, count = count, onSeeAll = onSeeAll, onRetry = requests::retry)
+    return TvMyRequests(
+        rows =
+            requests.toRows(requests.settledRefresh()) {
+                it.id
+            },
+        count = count,
+        onSeeAll = onSeeAll,
+        onRetry = requests::retry,
+    )
 }
 
 /** The signed-in user's [UserDetailViewModel], under one key so the page and its see-all grid share the one paged list. */

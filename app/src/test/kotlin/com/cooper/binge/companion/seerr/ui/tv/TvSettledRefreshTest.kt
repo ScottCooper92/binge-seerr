@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
+import androidx.compose.runtime.remember
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -27,7 +28,8 @@ class TvSettledRefreshTest {
     ): TvLoadPhase {
         var phase: TvLoadPhase? = null
         rule.setContent {
-            val items = flowOf(PagingData.empty<Int>(sourceLoadStates = source, mediatorLoadStates = mediator)).collectAsLazyPagingItems()
+            val flow = remember { flowOf(PagingData.empty<Int>(sourceLoadStates = source, mediatorLoadStates = mediator)) }
+            val items = flow.collectAsLazyPagingItems()
             phase = items.toRows(items.settledRefresh()) { it }.refresh
         }
         rule.waitForIdle()
