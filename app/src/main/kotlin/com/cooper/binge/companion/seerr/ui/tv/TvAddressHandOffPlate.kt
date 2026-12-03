@@ -16,6 +16,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.binge.designsystem.tv.component.TvFormNote
+import com.binge.designsystem.tv.component.TvFormNoteTone
 import com.binge.designsystem.tv.component.TvQrCode
 import com.binge.designsystem.tv.theme.BingeTvCorners
 import com.cooper.binge.companion.seerr.R
@@ -34,7 +36,13 @@ internal fun ColumnScope.TvHandOffContent(
     status: @Composable ColumnScope.() -> Unit,
 ) {
     if (handOff is AddressHandOff.Unavailable) {
-        TvFormNote(stringResource(handOff.reason.messageRes()), Modifier.fillMaxWidth(), tone = TvFormNoteTone.Error, centered = true)
+        TvFormNote(
+            stringResource(handOff.reason.messageRes()),
+            Modifier.fillMaxWidth(),
+            tone = TvFormNoteTone.Error,
+            centered = true,
+            maxLines = NOTE_MAX_LINES,
+        )
         return
     }
     val listening = handOff as? AddressHandOff.Listening

@@ -8,6 +8,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import com.binge.designsystem.tv.component.TvFormNote
 import com.binge.designsystem.tv.component.TvTextField
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
@@ -53,8 +54,8 @@ internal fun TvModeFields(
             )
             // TvTextField has no supporting slot, and this has to stay readable while the user
             // fetches the key — so it is the note the page already uses for what it wants said.
-            TvFormNote(stringResource(R.string.setup_api_key_hint), Modifier.fillMaxWidth())
-            TvFormNote(stringResource(R.string.setup_api_key_admin_note), Modifier.fillMaxWidth())
+            TvFormNote(stringResource(R.string.setup_api_key_hint), Modifier.fillMaxWidth(), maxLines = NOTE_MAX_LINES)
+            TvFormNote(stringResource(R.string.setup_api_key_admin_note), Modifier.fillMaxWidth(), maxLines = NOTE_MAX_LINES)
         }
         SeerrSignInMode.Local -> {
             TvTextField(
