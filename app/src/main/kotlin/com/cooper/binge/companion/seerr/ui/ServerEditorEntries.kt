@@ -139,7 +139,7 @@ internal fun NotificationAgentEntry(
     )
 }
 
-/** The rule editor for a new rule; it leaves on its own once the rule is created. */
+/** The rule editor for a new rule; a rule created here stays on the page, which then offers to delete it, and leaves once it is deleted. */
 @Composable
 internal fun NewOverrideRuleEntry(
     onBack: () -> Unit,
@@ -151,8 +151,8 @@ internal fun NewOverrideRuleEntry(
     NewOverrideRuleScreen(
         state = state,
         events = viewModel.events,
-        actions = viewModel.editorActions(onBack, leaveOnCommit = true),
-        ruleActions = ruleActions(viewModel.editing, onOpenKeywordPicker, onDelete = {}),
+        actions = viewModel.editorActions(onBack, leaveOnDeleted = true),
+        ruleActions = ruleActions(viewModel.editing, onOpenKeywordPicker, onDelete = viewModel::delete),
     )
 }
 

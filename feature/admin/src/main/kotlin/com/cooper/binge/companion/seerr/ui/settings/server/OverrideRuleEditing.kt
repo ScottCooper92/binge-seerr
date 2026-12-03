@@ -15,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Matches `UserAdmission`'s `ALL_USERS_TAKE`: the "requested by" picker needs every user, not one page of them. */
 private const val USERS_PAGE = 1000
@@ -110,6 +111,16 @@ class OverrideRuleEditing(
             mapOf(AnalyticsEvents.PARAM_ACTION to if (creating) "created" else "updated"),
         )
         return answered.toForm()
+    }
+
+    /** Deletes rule [id]; the failure it ended in, or null once the server has deleted it. */
+    suspend fun delete(id: Int): Throwable? {
+        crashBreadcrumbs.key("override_rule_id", id.toString())
+        crashBreadcrumbs.log("deleting override rule")
+        return attempt { withContext(dispatcher) { connection.api().deleteOverrideRule(id) } }
+            .onSuccess {
+                analytics.event(AnalyticsEvents.OVERRIDE_RULE_CHANGED, mapOf(AnalyticsEvents.PARAM_ACTION to "deleted"))
+            }.exceptionOrNull()
     }
 
     fun selectInstance(instance: DvrSummary) {

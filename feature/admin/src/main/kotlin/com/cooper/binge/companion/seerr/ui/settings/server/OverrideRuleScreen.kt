@@ -48,7 +48,8 @@ class OverrideRuleActions(
 /**
  * A new override rule as the web client lays it out, in groups of list rows: the instance it applies to, the conditions
  * a request must meet, and what it gets instead. All three are required, as in Seerr's web client (#733), so a group
- * that is still short says what it needs. It waits for Create.
+ * that is still short says what it needs. It waits for Create. A rule that has just been created stays on the page with its
+ * footer, now saying Save, and gains Delete: nothing would save it as it changes here.
  */
 @Composable
 fun NewOverrideRuleScreen(
@@ -57,7 +58,9 @@ fun NewOverrideRuleScreen(
     actions: EditorActions<OverrideRuleForm>,
     ruleActions: OverrideRuleActions,
 ) {
-    val extras = (state as? CommitState.Ready<OverrideRuleForm, OverrideRuleExtras>)?.extras ?: OverrideRuleExtras()
+    val ready = state as? CommitState.Ready<OverrideRuleForm, OverrideRuleExtras>
+    val extras = ready?.extras ?: OverrideRuleExtras()
+    val created = ready?.draft?.id == null
     CommitEditorPage(
         title = stringResource(R.string.server_settings_rule_title),
         state = state,
@@ -65,11 +68,12 @@ fun NewOverrideRuleScreen(
         actions = actions,
         canSave = { it.valid },
         footerCommit = true,
-        commitLabel = stringResource(R.string.editor_create),
+        commitLabel = stringResource(R.string.editor_create).takeIf { created },
     ) { draft, enabled ->
         RuleInstance(extras, draft, enabled, ruleActions.onSelectInstance)
         RuleConditions(extras, draft, enabled, actions, ruleActions)
         RuleOverrides(extras, draft, enabled, actions, ruleActions.onToggleTag)
+        if (draft.id != null) DeleteGroup(ruleActions.onDelete)
     }
 }
 

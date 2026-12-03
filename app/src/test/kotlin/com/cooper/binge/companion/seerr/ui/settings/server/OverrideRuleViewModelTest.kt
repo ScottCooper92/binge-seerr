@@ -148,7 +148,7 @@ class OverrideRuleViewModelTest {
                     NoOpCrashBreadcrumbs,
                 ).let { vm ->
                     viewModels.put(vm.hashCode().toString(), vm)
-                    RulePage(vm.editing, vm.events, vm.state.map { it.toPage() }, vm::edit, vm::save) { error("a new rule has no delete") }
+                    RulePage(vm.editing, vm.events, vm.state.map { it.toPage() }, vm::edit, vm::save, vm::delete)
                 }
             } else {
                 EditOverrideRuleViewModel(connection, catalog, mainDispatcherRule.dispatcher, id, backgroundScope, analytics).let { vm ->
@@ -480,7 +480,8 @@ class OverrideRuleViewModelTest {
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
             vm.awaitReady { it.saveFailed }
 
-            val failed = awaitEvent(vm.events)
+            // The failed write above left its own event waiting, so the one wanted is the delete's.
+            val failed = awaitEvent(vm.events) { it is PageEvent.Failed }
             vm.delete()
             assertTrue(failed.await() is PageEvent.Failed)
             val reread = vm.awaitReady { !it.saveFailed && !it.dirty }

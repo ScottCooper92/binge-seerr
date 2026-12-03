@@ -2,11 +2,9 @@ package com.cooper.binge.companion.seerr.ui.settings.server
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
-import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.ui.users.settings.CommitFormViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SavedDraft
@@ -29,7 +27,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.serializer
 import javax.inject.Inject
 
@@ -94,6 +91,14 @@ class NewOverrideRuleViewModel
         override suspend fun write(draft: OverrideRuleForm): OverrideRuleForm = editing.write(draft)
 
         override fun canSave(draft: OverrideRuleForm): Boolean = draft.valid
+
+        /** Deletes the rule this page has just created, which has an id from then on; nothing was discarded, so a failure leaves the page as it is. */
+        fun delete() {
+            val created = ready()?.draft?.id ?: return
+            viewModelScope.launch {
+                editing.delete(created)?.let { notify(PageEvent.Failed.from(it)) } ?: notify(PageEvent.Deleted)
+            }
+        }
     }
 
 /**
@@ -147,19 +152,12 @@ class EditOverrideRuleViewModel
         fun delete() {
             // A change still waiting would otherwise be written to the rule as it goes.
             discardUnsent()
-            crashBreadcrumbs.key("override_rule_id", id.toString())
-            crashBreadcrumbs.log("deleting override rule")
-            // Only the request runs on the IO dispatcher: reload() settles save-as-made, which is main-thread state.
             viewModelScope.launch {
-                attempt { withContext(dispatcher) { connection.api().deleteOverrideRule(id) } }
-                    .onSuccess {
-                        analytics.event(AnalyticsEvents.OVERRIDE_RULE_CHANGED, mapOf(AnalyticsEvents.PARAM_ACTION to "deleted"))
-                        notify(PageEvent.Deleted)
-                    }.onFailure { failure ->
-                        // The change discarded above is gone: read the rule again rather than show a draft that looks unsent.
-                        reload()
-                        notify(PageEvent.Failed.from(failure))
-                    }
+                editing.delete(id)?.let { failure ->
+                    // The change discarded above is gone: read the rule again rather than show a draft that looks unsent.
+                    reload()
+                    notify(PageEvent.Failed.from(failure))
+                } ?: notify(PageEvent.Deleted)
             }
         }
 
