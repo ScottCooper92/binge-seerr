@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.ErrorKind
 import com.binge.designsystem.tv.component.TvCompactButton
 import com.binge.designsystem.tv.component.TvErrorPlate
+import com.binge.designsystem.tv.focus.TvArrivalFocus
 import com.binge.designsystem.tv.focus.TvArrivalFocusEffect
 import com.binge.designsystem.tv.focus.rememberTvArrivalFocus
 import com.binge.designsystem.tv.focus.tvArrivalObserver
@@ -56,8 +57,17 @@ internal fun TvHubBoard(
         TvHubLoading(modifier)
         return
     }
-    TvBoard(title = ready?.server?.title ?: stringResource(R.string.companion_name), modifier = modifier) {
-        TvHubProblem(problem, rechecking, actions, allow, modifier = Modifier.weight(1f))
+    // Held below the loading branch, so each time the plate appears it gets a fresh holder and one fresh request.
+    val arrival = rememberTvArrivalFocus()
+    // The board's key only acts when the page is hosted as an overlay. Home is a tab, so there it is the entry that routes focus
+    // in, and the plate's own effect, keyed on the problem, places it again when the problem changes in place.
+    TvBoard(
+        title = ready?.server?.title ?: stringResource(R.string.companion_name),
+        modifier = modifier,
+        entry = arrival.requester,
+        arrivalKey = problem,
+    ) {
+        TvHubProblem(problem, rechecking, actions, allow, arrival, modifier = Modifier.weight(1f))
     }
 }
 
@@ -71,10 +81,10 @@ private fun TvHubProblem(
     rechecking: Boolean,
     actions: TvHubActions,
     allow: AllowLocalNetwork,
+    arrival: TvArrivalFocus,
     modifier: Modifier = Modifier,
 ) {
-    val arrival = rememberTvArrivalFocus()
-    TvArrivalFocusEffect(arrival)
+    TvArrivalFocusEffect(arrival, arrivalKey = health)
     val denied = health == ConnectionHealth.LocalNetworkDenied
     // A refused certificate is refused again on a retry, so the plate offers none and focus starts on Edit connection.
     val refused = health == ConnectionHealth.CertificateRefused
