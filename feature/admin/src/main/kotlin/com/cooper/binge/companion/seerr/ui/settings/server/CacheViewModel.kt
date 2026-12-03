@@ -10,16 +10,15 @@ import com.cooper.binge.companion.seerr.seerr.SeerrApi
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.telemetry.operationFailed
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvents
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,8 +38,8 @@ class CacheViewModel
         private val state = MutableStateFlow<CacheUiState>(CacheUiState.Loading)
         val uiState: StateFlow<CacheUiState> = state.asStateFlow()
 
-        private val eventFlow = MutableSharedFlow<EditorEvent>(extraBufferCapacity = 1)
-        val events: SharedFlow<EditorEvent> = eventFlow.asSharedFlow()
+        private val page = PageEvents()
+        val events: Flow<PageEvent> = page.flow
 
         init {
             reload()
@@ -61,7 +60,7 @@ class CacheViewModel
                     .onSuccess { fresh -> state.value = fresh.copy(busyIds = busy()) }
                     .onFailure { failure ->
                         state.update { current -> (current as? CacheUiState.Ready)?.copy(isRefreshing = false) ?: current }
-                        eventFlow.emit(EditorEvent.Failed.from(failure))
+                        page.send(PageEvent.Failed.from(failure))
                     }
             }
         }
@@ -85,11 +84,11 @@ class CacheViewModel
                     analytics.event(AnalyticsEvents.CACHE_FLUSHED, mapOf(AnalyticsEvents.PARAM_TYPE to key.substringBefore(':')))
                     val reread = read()
                     state.value = if (reread is CacheUiState.Ready) reread.copy(busyIds = busy() - key) else reread
-                    eventFlow.emit(EditorEvent.Notice(R.string.server_settings_cache_flushed))
+                    page.send(PageEvent.Notice(R.string.server_settings_cache_flushed))
                 }.onFailure { failure ->
                     analytics.operationFailed("cache_flush", failure, connection)
                     state.update { current -> (current as? CacheUiState.Ready)?.copy(busyIds = current.busyIds - key) ?: current }
-                    eventFlow.emit(EditorEvent.Failed.from(failure))
+                    page.send(PageEvent.Failed.from(failure))
                 }
             }
         }

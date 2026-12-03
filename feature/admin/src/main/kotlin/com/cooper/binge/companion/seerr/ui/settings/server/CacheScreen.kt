@@ -44,7 +44,7 @@ import com.cooper.binge.companion.seerr.feature.admin.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.state.titleRes
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import kotlinx.coroutines.flow.Flow
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
@@ -67,7 +67,7 @@ class CacheActions(
 @Composable
 fun CacheScreen(
     state: CacheUiState,
-    events: Flow<EditorEvent>,
+    events: Flow<PageEvent>,
     actions: CacheActions,
     jobs: JobsUiState,
     jobActions: JobsActions,
