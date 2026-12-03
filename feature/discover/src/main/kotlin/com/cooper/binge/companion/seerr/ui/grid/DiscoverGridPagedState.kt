@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.FilterAltOff
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.QuickClearTone
@@ -17,7 +18,7 @@ import com.binge.designsystem.template.ScreenAction
 import com.cooper.binge.companion.seerr.discover.grid.FilterGroup
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.feature.discover.R
-import com.cooper.binge.companion.seerr.ui.hubs.toStatus
+import com.cooper.binge.companion.seerr.ui.discover.title.cardStatus
 import com.cooper.binge.companion.seerr.ui.state.toErrorKind
 import java.time.LocalDate
 
@@ -45,7 +46,13 @@ fun DiscoverGridUiState.toPagedGridState(onResetFilters: () -> Unit): PagedGridS
 
 @Composable
 private fun HubCard.toGridItem(): GridItem =
-    GridItem(key = gridKey(), posterUrl = artworkUrl, title = name, rating = rating, status = availability.toStatus())
+    GridItem(
+        key = gridKey(),
+        posterUrl = artworkUrl,
+        title = name,
+        rating = rating,
+        status = availability.cardStatus(LocalResources.current),
+    )
 
 /**
  * What a grid with nothing in it says: an empty watchlist says what fills it, filters that match nothing offer to clear the

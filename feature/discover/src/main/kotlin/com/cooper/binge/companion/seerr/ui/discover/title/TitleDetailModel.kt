@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.ui.discover.title
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.DetailInfoEntry
 import com.binge.designsystem.component.DetailPerson
@@ -62,7 +63,13 @@ private fun TitlePerson.toItem() = PersonItem(personId.toString(), DetailPerson(
 private fun TitleResult.toItem() =
     PosterItem(
         key = railKey(),
-        poster = DetailPoster(artworkPath?.toTmdbPosterUrl(), name, rating?.toFloat(), status = availability.cardStatus()),
+        poster =
+            DetailPoster(
+                artworkPath?.toTmdbPosterUrl(),
+                name,
+                rating?.toFloat(),
+                status = availability.cardStatus(LocalResources.current),
+            ),
     )
 
 /** What a title page's sections are drawn from, the same for a film and a series: the facts, the people, the rails and the tags. */
