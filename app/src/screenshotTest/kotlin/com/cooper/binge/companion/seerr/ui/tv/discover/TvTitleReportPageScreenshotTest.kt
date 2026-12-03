@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
 import com.binge.designsystem.tv.component.TvSideSheetPanel
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
+import com.cooper.binge.companion.seerr.preview.SeerrTvLargestFontScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.handoff.ReportTitleUiState
@@ -91,4 +92,19 @@ class TvTitleReportPageScreenshotTest {
     @SeerrTvFontScaleScreenPreviews
     @Composable
     fun ErrorLargeText() = Page(ReportTitleUiState.Error(SeerrError.Unreachable))
+
+    @PreviewTest
+    @SeerrTvLargestFontScreenPreviews
+    @Composable
+    fun FormLargestText() = Page(ready())
+
+    @PreviewTest
+    @SeerrTvLargestFontScreenPreviews
+    @Composable
+    fun SentLargestText() = Page(ready(IssueReport.Sent))
+
+    @PreviewTest
+    @SeerrTvLargestFontScreenPreviews
+    @Composable
+    fun ErrorLargestText() = Page(ReportTitleUiState.Error(SeerrError.Unreachable))
 }

@@ -166,3 +166,8 @@ annotation class SeerrTvSpanishScreenPreviews
 @PreviewWrapper(SeerrTvScreenshotThemeOnBlackWrapper::class)
 @Preview(name = "tv-font15", device = TV_PREVIEW_SPEC, fontScale = 1.5f, uiMode = UI_MODE_NIGHT_YES, locale = SOURCE_LOCALE)
 annotation class SeerrTvFontScaleScreenPreviews
+
+/** [SeerrTvFontScaleScreenPreviews] at the largest font scale a user can set, 2.0, for a screen whose copy has to survive it without being cut. */
+@PreviewWrapper(SeerrTvScreenshotThemeOnBlackWrapper::class)
+@Preview(name = "tv-font20", device = TV_PREVIEW_SPEC, fontScale = 2f, uiMode = UI_MODE_NIGHT_YES, locale = SOURCE_LOCALE)
+annotation class SeerrTvLargestFontScreenPreviews
