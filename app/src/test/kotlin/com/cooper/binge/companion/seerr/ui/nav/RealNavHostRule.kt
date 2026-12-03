@@ -229,6 +229,12 @@ internal class RealNavHostRule(
      */
     private fun forgetSearchRecents() = runBlocking { graph().recentSearches().clear() }
 
+    /** Settles the application's restore of the saved connection, as its start does, so leaving the server reads as signed out. */
+    fun settleRestore() = runBlocking { graph().restore().run() }
+
+    /** The connection the app has saved now, or null once it is cleared. */
+    fun savedCredentials(): SeerrCredentials? = runBlocking { graph().credentials().credentials.first() }
+
     /** Disconnects as the Disconnect button does, so everything keyed to the server is cleared. */
     fun disconnect() = runBlocking { graph().connection().disconnect() }
 
