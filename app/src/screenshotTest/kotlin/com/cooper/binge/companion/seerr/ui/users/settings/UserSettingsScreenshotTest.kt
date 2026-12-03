@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * The pages under a user's settings. Each page takes its layout across the device matrix once, then
- * the states its draft can be in on the phone cell alone. Every page is an [EditorPage] but the
+ * the states its draft can be in on the phone cell alone. Every page is a `SettingsEditorPage` or a `CommitEditorPage`, except the
  * index and the linked accounts, so the loading and failed arms are framed on the pages with a
  * layout of their own rather than once for the shared frame.
  */
