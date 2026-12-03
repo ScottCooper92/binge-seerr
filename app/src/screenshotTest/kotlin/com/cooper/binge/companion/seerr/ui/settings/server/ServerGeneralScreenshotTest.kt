@@ -16,11 +16,12 @@ import com.cooper.binge.companion.seerr.preview.SeerrFontScalePreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
 import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
-import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.binge.companion.seerr.ui.search.SettingRows
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
+import com.cooper.homelab.core.foundation.ServerFailure
+import com.cooper.homelab.core.presentation.editor.EditorState
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
@@ -67,17 +68,17 @@ class ServerGeneralScreenshotTest {
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun saving() = GeneralFrame(generalReady(jellyseerrSettings()).copy(saving = true))
+    fun saving() = GeneralFrame(generalReady(jellyseerrSettings()).copy(saveStatus = WriteStatus.Saving))
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun loading() = GeneralFrame(ExtrasEditorUiState.Loading)
+    fun loading() = GeneralFrame(EditorState.Loading)
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun failed() = GeneralFrame(ExtrasEditorUiState.Error(SeerrError.Unreachable))
+    fun failed() = GeneralFrame(EditorState.Failed(ServerFailure.Unreachable()))
 }
 
 /** The general page's groups below the fold, and what its sheets hold. */
@@ -174,7 +175,7 @@ private fun generalReady(
     saved: ServerGeneralSettings,
     variant: SeerrVariant = SeerrVariant.Seerr,
     draft: ServerGeneralSettings = saved,
-) = ExtrasEditorUiState.Ready(
+) = EditorState.Ready(
     draft = draft,
     saved = saved,
     extras = ServerGeneralExtras(apiKey = ApiKeyState(key = API_KEY), variant = variant),
@@ -194,7 +195,7 @@ private fun PartFrame(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun GeneralFrame(state: ExtrasEditorUiState<ServerGeneralSettings, ServerGeneralExtras>) =
+private fun GeneralFrame(state: EditorState<ServerGeneralSettings, ServerGeneralExtras>) =
     ServerGeneralScreen(
         state = state,
         events = emptyFlow(),

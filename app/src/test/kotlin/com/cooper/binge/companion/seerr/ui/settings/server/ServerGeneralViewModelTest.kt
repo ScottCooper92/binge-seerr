@@ -1,18 +1,18 @@
 package com.cooper.binge.companion.seerr.ui.settings.server
 
 import androidx.lifecycle.ViewModelStore
-import com.binge.designsystem.SaveStatus
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
+import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -77,16 +77,16 @@ class ServerGeneralViewModelTest {
         connection = seerr.connection(this)
         val vm = ServerGeneralViewModel(connection, ServerListCatalog(connection), mainDispatcherRule.dispatcher, backgroundScope)
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
+        backgroundScope.launch { vm.state.collect {} }
         return vm
     }
 
     private suspend fun ServerGeneralViewModel.awaitReady(
-        where: (ExtrasEditorUiState.Ready<ServerGeneralSettings, ServerGeneralExtras>) -> Boolean = { true },
-    ): ExtrasEditorUiState.Ready<ServerGeneralSettings, ServerGeneralExtras> =
-        uiState.first {
-            it is ExtrasEditorUiState.Ready && !it.saving && where(it)
-        } as ExtrasEditorUiState.Ready<ServerGeneralSettings, ServerGeneralExtras>
+        where: (EditorState.Ready<ServerGeneralSettings, ServerGeneralExtras>) -> Boolean = { true },
+    ): EditorState.Ready<ServerGeneralSettings, ServerGeneralExtras> =
+        state.first {
+            it is EditorState.Ready && where(it)
+        } as EditorState.Ready<ServerGeneralSettings, ServerGeneralExtras>
 
     /** General saves as it changes: the change goes out once the delay has passed, and the answer is adopted. */
     private suspend fun TestScope.awaitWritten(vm: ServerGeneralViewModel) {
@@ -275,14 +275,14 @@ class ServerGeneralViewModelTest {
             vm.edit { it.copy(applicationTitle = "Cinema") }
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
 
-            val refused = vm.awaitReady { it.saveRefusal != null }
-            assertEquals(SeerrError.Rejected, refused.saveRefusal)
+            val refused = vm.awaitReady { it.extras.refusal != null }
+            assertEquals(SeerrError.Rejected, refused.extras.refusal)
             assertFalse("a refusal is not kept for retry", refused.saveFailed)
             assertFalse("back to the saved record", refused.dirty)
-            assertEquals(SaveStatus.Idle, refused.saveStatus)
+            assertEquals(WriteStatus.Idle, refused.saveStatus)
 
             vm.edit { it.copy(applicationTitle = "Cinema") }
-            assertNull("the next change moves past it", vm.awaitReady().saveRefusal)
+            assertNull("the next change moves past it", vm.awaitReady().extras.refusal)
         }
 
     @Test
@@ -294,11 +294,11 @@ class ServerGeneralViewModelTest {
             vm.awaitReady()
             vm.edit { it.copy(applicationTitle = "Cinema") }
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
-            vm.awaitReady { it.saveRefusal != null }
+            vm.awaitReady { it.extras.refusal != null }
 
             vm.clearRefusal()
 
-            assertNull(vm.awaitReady().saveRefusal)
+            assertNull(vm.awaitReady().extras.refusal)
         }
 
     /** Leaving the page straight after a change: the change still goes out, on the application's scope. */
@@ -344,7 +344,7 @@ class ServerGeneralViewModelTest {
 
             val notice = awaitEvent(vm.events)
             vm.regenerateApiKey()
-            assertTrue(notice.await() is EditorEvent.Notice)
+            assertTrue(notice.await() is PageEvent.Notice)
 
             assertEquals(
                 "new-key",

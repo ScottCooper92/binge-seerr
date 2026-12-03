@@ -1,20 +1,21 @@
 package com.cooper.binge.companion.seerr.ui.search
 
 import androidx.lifecycle.ViewModelStore
-import com.binge.designsystem.SaveStatus
-import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.settings.server.NetworkForm
 import com.cooper.binge.companion.seerr.ui.settings.server.NetworkViewModel
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerGeneralSettings
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerSettingsPage
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerUsersSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
+import com.cooper.homelab.core.foundation.UiText
+import com.cooper.homelab.core.presentation.editor.EditorState
+import com.cooper.homelab.core.presentation.editor.RefusalNotice
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -64,17 +65,17 @@ class SearchSwitchTest {
     private suspend fun TestScope.network(): NetworkViewModel {
         val vm = NetworkViewModel(seerr.connection(this), mainDispatcherRule.dispatcher, backgroundScope)
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
+        backgroundScope.launch { vm.state.collect {} }
         return vm
     }
 
-    private suspend fun NetworkViewModel.ready(where: (EditorUiState.Ready<NetworkForm>) -> Boolean = { true }) =
-        uiState.first { it is EditorUiState.Ready && where(it) } as EditorUiState.Ready<NetworkForm>
+    private suspend fun NetworkViewModel.ready(where: (EditorState.Ready<NetworkForm, Unit>) -> Boolean = { true }) =
+        state.first { it is EditorState.Ready && where(it) } as EditorState.Ready<NetworkForm, Unit>
 
     private fun NetworkViewModel.csrf(
-        ready: EditorUiState.Ready<NetworkForm>,
+        ready: EditorState.Ready<NetworkForm, Unit>,
         mayChange: Boolean = true,
-    ) = networkSwitches.getValue(SettingRows.NETWORK_CSRF).toggle(ready.draft, ready.saveStatus == SaveStatus.Saving, mayChange, ::edit)
+    ) = networkSwitches.getValue(SettingRows.NETWORK_CSRF).toggle(ready.draft, ready.saveStatus == WriteStatus.Saving, mayChange, ::edit)
 
     @Test
     fun `a switch shows the draft's value and writes through the page's editor`() =
@@ -89,7 +90,7 @@ class SearchSwitchTest {
             toggle.onCheckedChange(true)
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
 
-            val written = vm.ready { !it.dirty && it.saveStatus == SaveStatus.Saved }
+            val written = vm.ready { !it.dirty && it.saveStatus == WriteStatus.Saved }
             assertTrue("the page agrees", written.draft.csrfProtection)
             assertTrue(nonNull(vm.csrf(written)).checked)
             assertEquals(1, seerr.count("POST", "/api/v1/settings/network"))
@@ -103,13 +104,14 @@ class SearchSwitchTest {
             seerr.serve("POST /api/v1/settings/network", """{"message":"bad value"}""", code = 400)
             val vm = network()
             val toggle = nonNull(vm.csrf(vm.ready()))
-            val refused = awaitEvent(vm.events)
+            val refused = awaitEvent(vm.events) { it is PageEvent.Refused }
 
             toggle.onCheckedChange(true)
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
 
-            assertEquals(EditorEvent.Failed(SeerrError.Rejected, "bad value"), refused.await())
-            val back = vm.ready { !it.dirty && it.saveStatus == SaveStatus.Idle }
+            val notice = (refused.await() as PageEvent.Refused).notice
+            assertEquals(UiText.Verbatim("bad value"), (notice as RefusalNotice.Dialog).body)
+            val back = vm.ready { !it.dirty && it.saveStatus == WriteStatus.Idle }
             assertFalse("back to the stored value", nonNull(vm.csrf(back)).checked)
         }
 

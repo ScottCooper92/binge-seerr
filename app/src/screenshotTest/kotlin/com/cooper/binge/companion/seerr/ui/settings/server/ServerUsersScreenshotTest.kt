@@ -7,10 +7,10 @@ import com.cooper.binge.companion.seerr.preview.SeerrScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
 import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
 import com.cooper.binge.companion.seerr.seerr.ManageablePermission
-import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
+import com.cooper.homelab.core.foundation.ServerFailure
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.emptyFlow
 
 /** Settings › Users: how people sign in, everyone's request limits, and the default permissions. */
@@ -46,12 +46,12 @@ class ServerUsersScreenshotTest {
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun loading() = UsersFrame(ExtrasEditorUiState.Loading)
+    fun loading() = UsersFrame(EditorState.Loading)
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun failed() = UsersFrame(ExtrasEditorUiState.Error(SeerrError.Unreachable))
+    fun failed() = UsersFrame(EditorState.Failed(ServerFailure.Unreachable()))
 }
 
 private fun lineageUsers() =
@@ -61,7 +61,7 @@ private fun ready(
     saved: ServerUsersSettings,
     mediaServer: SeerrMediaServer = SeerrMediaServer.Jellyfin,
     draft: ServerUsersSettings = saved,
-) = ExtrasEditorUiState.Ready(
+) = EditorState.Ready(
     draft = draft,
     saved = saved,
     extras =
@@ -72,7 +72,7 @@ private fun ready(
 )
 
 @Composable
-private fun UsersFrame(state: ExtrasEditorUiState<ServerUsersSettings, ServerUsersExtras>) =
+private fun UsersFrame(state: EditorState<ServerUsersSettings, ServerUsersExtras>) =
     ServerUsersScreen(
         state = state,
         events = emptyFlow(),

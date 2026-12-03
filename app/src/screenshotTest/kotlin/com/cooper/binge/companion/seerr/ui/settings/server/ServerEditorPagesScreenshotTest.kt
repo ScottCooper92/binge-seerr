@@ -2,17 +2,15 @@ package com.cooper.binge.companion.seerr.ui.settings.server
 
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
-import com.binge.designsystem.SaveStatus
 import com.cooper.binge.companion.seerr.preview.SeerrFontScalePreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
 import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
-import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
 import com.cooper.homelab.core.foundation.ServerFailure
 import com.cooper.homelab.core.presentation.editor.CommitState
 import com.cooper.homelab.core.presentation.editor.EditorState
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
@@ -40,10 +38,11 @@ class NetworkScreenshotTest {
     @Composable
     fun savingChange() =
         NetworkFrame(
-            EditorUiState.Ready(
+            EditorState.Ready(
                 draft = seerrNetwork().copy(trustProxy = true),
                 saved = seerrNetwork(),
-                saveStatus = SaveStatus.Saving,
+                extras = Unit,
+                saveStatus = WriteStatus.Saving,
             ),
         )
 
@@ -51,7 +50,8 @@ class NetworkScreenshotTest {
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun savedChange() = NetworkFrame(EditorUiState.Ready(draft = seerrNetwork(), saved = seerrNetwork(), saveStatus = SaveStatus.Saved))
+    fun savedChange() =
+        NetworkFrame(EditorState.Ready(draft = seerrNetwork(), saved = seerrNetwork(), extras = Unit, saveStatus = WriteStatus.Saved))
 
     /** A proxy given a username and no password: the group says what it still needs, and the change is held, not sent. */
     @PreviewTest
@@ -59,9 +59,10 @@ class NetworkScreenshotTest {
     @Composable
     fun proxyCredentialsHalf() =
         NetworkFrame(
-            EditorUiState.Ready(
+            EditorState.Ready(
                 draft = seerrNetwork().copy(dnsCache = DnsCacheForm(), proxy = seerrNetwork().proxy?.copy(user = "seerr")),
                 saved = seerrNetwork(),
+                extras = Unit,
             ),
         )
 
@@ -86,12 +87,12 @@ class NetworkScreenshotTest {
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun loading() = NetworkFrame(EditorUiState.Loading)
+    fun loading() = NetworkFrame(EditorState.Loading)
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun failed() = NetworkFrame(EditorUiState.Error(SeerrError.Unreachable))
+    fun failed() = NetworkFrame(EditorState.Failed(ServerFailure.Unreachable()))
 }
 
 class MetadataScreenshotTest {
@@ -163,7 +164,7 @@ class TautulliScreenshotTest {
     fun failed() = TautulliFrame(CommitState.Failed(ServerFailure.SessionRejected))
 }
 
-private fun <T> settled(form: T) = EditorUiState.Ready(draft = form, saved = form)
+private fun <T> settled(form: T) = EditorState.Ready(draft = form, saved = form, extras = Unit)
 
 private fun <T> settledCommit(form: T) = CommitState.Ready(draft = form, saved = form, extras = Unit)
 
@@ -189,7 +190,7 @@ private fun tautulliForm() =
 private fun <T> noActions() = EditorActions<T>(onBack = {}, onRetry = {}, onEdit = {}, onSave = {})
 
 @Composable
-private fun NetworkFrame(state: EditorUiState<NetworkForm>) = NetworkScreen(state = state, events = emptyFlow(), actions = noActions())
+private fun NetworkFrame(state: EditorState<NetworkForm, Unit>) = NetworkScreen(state = state, events = emptyFlow(), actions = noActions())
 
 @Composable
 private fun MetadataFrame(state: EditorState<MetadataForm, MetadataExtras>) =
