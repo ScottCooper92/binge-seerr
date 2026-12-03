@@ -13,14 +13,18 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import com.binge.designsystem.tv.theme.BingeTvTheme
+import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.ui.tv.LocalTvHeroPaused
 import com.cooper.binge.companion.seerr.ui.tv.TvTab
 import com.cooper.binge.companion.seerr.ui.tv.TvTabShell
 import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
+import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -81,7 +85,7 @@ class TvHeroPausedTest {
         assertTrue("the second hero comes once nothing is over the hub", shows(SECOND_HERO))
     }
 
-    private fun setShell(menuOpen: Boolean = false) {
+    private fun setShell() {
         composeTestRule.setContent {
             BingeTvTheme {
                 TvTabShell(
@@ -92,7 +96,7 @@ class TvHeroPausedTest {
                     sheetOpen = sheetOpen,
                     onOpenSheet = {},
                     onCloseSheet = {},
-                    account = TvTopBarAccount(name = "Ada Lovelace", avatarUrl = null, initiallyOpen = menuOpen),
+                    account = TvTopBarAccount(name = "Ada Lovelace", avatarUrl = null),
                     contentRequester = remember { FocusRequester() },
                     overlayOpen = overlayOpen,
                 ) {
@@ -127,7 +131,14 @@ class TvHeroPausedTest {
 
     @Test
     fun theShellPausesTheHeroWhileTheAccountMenuIsOpen() {
-        setShell(menuOpen = true)
+        setShell()
+        assertFalse("the menu is closed", seen)
+
+        // Focus starts on a tab, as the design system's own test does, so the avatar's focus is a change the menu reports.
+        composeTestRule.onNodeWithContentDescription(string(R.string.shell_tab_movies)).requestFocus()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Account").requestFocus()
+        composeTestRule.waitForIdle()
 
         assertTrue("the account menu is open over the page", seen)
     }
