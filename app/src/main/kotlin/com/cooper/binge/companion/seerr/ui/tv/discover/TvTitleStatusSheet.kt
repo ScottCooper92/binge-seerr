@@ -181,6 +181,14 @@ internal fun TvStatusOverlay(
     requestPage: @Composable ColumnScope.(page: TvRequestPageName, nav: TvRequestPageNav) -> Unit = { page, nav ->
         TvRequestPagesBound(page, nav, runs, onChanged)
     },
+    /** The report page over its [target], which a test draws over a state of its own where the real one needs the view model. */
+    reportPage: @Composable ColumnScope.(
+        target: TvReportTarget,
+        rows: TvSheetRows,
+        onClose: () -> Unit,
+    ) -> Unit = { target, rows, onClose ->
+        TvTitleReportPage(target, rows, onClose)
+    },
 ) {
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
     val start =
@@ -193,7 +201,7 @@ internal fun TvStatusOverlay(
     TvSideSheetStack(state = stackState, onDismissRequest = closer::close, closer = closer) { nav ->
         val request = TvRequestPageName.parse(nav.page)
         if (nav.page == REPORT_PAGE && facts.report != null) {
-            TvTitleReportPage(facts.report, nav.toSheetRows(), onClose = closer::close)
+            reportPage(facts.report, nav.toSheetRows(), closer::close)
         } else if (request != null) {
             requestPage(request, TvRequestPageNav(nav.toSheetRows(), nav::push, nav::pop))
         } else {
