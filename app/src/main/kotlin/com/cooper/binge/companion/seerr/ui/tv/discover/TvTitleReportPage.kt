@@ -149,23 +149,25 @@ private fun ColumnScope.TvReportForm(
             showRetry = false,
         )
         if (report is IssueReport.Failed) TvSideSheetBody(stringResource(report.error.messageRes()))
-        if (sent) {
-            TvSideSheetBody(stringResource(UiR.string.issue_report_sent))
-            TvSideSheetRow(
-                label = stringResource(DiscoverR.string.report_title_close),
-                onClick = onClose,
-                modifier = rows.modifier(CLOSE_ROW),
-            )
-        } else {
-            // Kept focusable while it sends so focus is not dropped from under the press; the view model ignores a second send.
-            // It says "Sending…" meanwhile, so a slow server does not look like a press that did nothing.
-            TvSideSheetRow(
-                label = stringResource(if (sending) UiR.string.issue_report_sending else UiR.string.issue_report_send),
-                onClick = { onSend(type, message) },
-                enabled = message.isNotBlank() || sending,
-                modifier = rows.modifier(SEND_ROW),
-            )
-        }
+        if (sent) TvSideSheetBody(stringResource(UiR.string.issue_report_sent))
+    }
+    // The Send row (Close once sent) is pinned below the scrolling rows, so it is on screen at any font size and the kind, message,
+    // status and cause scroll above it.
+    if (sent) {
+        TvSideSheetRow(
+            label = stringResource(DiscoverR.string.report_title_close),
+            onClick = onClose,
+            modifier = rows.modifier(CLOSE_ROW),
+        )
+    } else {
+        // Kept focusable while it sends so focus is not dropped from under the press; the view model ignores a second send.
+        // It says "Sending…" meanwhile, so a slow server does not look like a press that did nothing.
+        TvSideSheetRow(
+            label = stringResource(if (sending) UiR.string.issue_report_sending else UiR.string.issue_report_send),
+            onClick = { onSend(type, message) },
+            enabled = message.isNotBlank() || sending,
+            modifier = rows.modifier(SEND_ROW),
+        )
     }
     ArriveOnRows(rows, if (sent) CLOSE_ROW else MESSAGE_ROW)
 }
