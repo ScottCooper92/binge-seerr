@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -22,8 +24,8 @@ import org.robolectric.annotation.Config
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /**
- * A show's Seasons tab, open: the selected season's pill says where the server holds it beside its episode count, and a read that failed stands in
- * the tab with a Try again that asks for the season again.
+ * A show's Seasons tab, open: the selected season's pill says where the server holds it beside its episode count, a read that failed stands in
+ * the tab with a Try again that asks for the season again, and OK on an episode asks to request what is still open.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w960dp-h540dp-television-xhdpi")
@@ -32,6 +34,7 @@ class TvTitleSeasonsFocusTest {
     val composeTestRule = createSeerrKeyboardAndroidComposeRule<ComponentActivity>()
 
     private var retries = 0
+    private var requested = 0
     private var view by mutableStateOf(previewTitleView(seasons = previewSeasons(withStates = true)))
 
     private fun setPage() {
@@ -39,7 +42,7 @@ class TvTitleSeasonsFocusTest {
             BingeTvTheme {
                 TvTitlePage(
                     view = view,
-                    actions = TvTitlePageActions(onRequest = {}, onOpenTitle = {}, onRetryEpisodes = { retries++ }),
+                    actions = TvTitlePageActions(onRequest = { requested++ }, onOpenTitle = {}, onRetryEpisodes = { retries++ }),
                     actionsFocus = remember { FocusRequester() },
                     initialExpanded = true,
                     initialTabKey = "seasons",
@@ -65,5 +68,26 @@ class TvTitleSeasonsFocusTest {
         composeTestRule.waitForIdle()
 
         assertEquals(1, retries)
+    }
+
+    @Test
+    fun okOnAnEpisodeOfAShowWithSeasonsOpenAsksToRequestThem() {
+        setPage()
+
+        composeTestRule.onAllNodes(hasText("1") and hasClickAction()).onFirst().performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals(1, requested)
+    }
+
+    @Test
+    fun okOnAnEpisodeOfAShowWithNothingOpenAsksForNothing() {
+        view = previewTitleView(request = null, seasons = previewSeasons(withStates = true))
+        setPage()
+
+        composeTestRule.onAllNodes(hasText("1") and hasClickAction()).onFirst().performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals(0, requested)
     }
 }

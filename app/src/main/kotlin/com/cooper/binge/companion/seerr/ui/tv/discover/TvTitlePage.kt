@@ -232,7 +232,8 @@ private fun TvSeasonsTab(
         currentSeason = seasons.current,
         onSeasonChange = { key -> key.toIntOrNull()?.let(actions.onSelectSeason) },
         episodes = seasons.episodes,
-        onEpisodeClick = {},
+        // OK on an episode asks for what is still open, as the primary does: the sheet it opens holds the seasons to tick.
+        onEpisodeClick = { view.request?.let(actions.onRequest) },
     )
 }
 
