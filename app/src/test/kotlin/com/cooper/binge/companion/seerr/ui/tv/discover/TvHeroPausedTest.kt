@@ -17,12 +17,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import com.binge.designsystem.tv.theme.BingeTvTheme
+import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.ui.tv.LocalTvHeroPaused
 import com.cooper.binge.companion.seerr.ui.tv.TvTab
 import com.cooper.binge.companion.seerr.ui.tv.TvTabShell
 import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
+import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -132,6 +134,9 @@ class TvHeroPausedTest {
         setShell()
         assertFalse("the menu is closed", seen)
 
+        // Focus starts on a tab, as the design system's own test does, so the avatar's focus is a change the menu reports.
+        composeTestRule.onNodeWithContentDescription(string(R.string.shell_tab_movies)).requestFocus()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription("Account").requestFocus()
         composeTestRule.waitForIdle()
 
