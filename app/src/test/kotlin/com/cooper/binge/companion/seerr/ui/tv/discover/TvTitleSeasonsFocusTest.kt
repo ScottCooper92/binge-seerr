@@ -3,13 +3,14 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.requestFocus
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
@@ -35,6 +36,9 @@ class TvTitleSeasonsFocusTest {
 
     private var retries = 0
     private var requested = 0
+    private var fromEpisode = 0
+    private val episodesFocus = FocusRequester()
+    private val primaryFocus = FocusRequester()
     private var view by mutableStateOf(previewTitleView(seasons = previewSeasons(withStates = true)))
 
     private fun setPage() {
@@ -42,8 +46,15 @@ class TvTitleSeasonsFocusTest {
             BingeTvTheme {
                 TvTitlePage(
                     view = view,
-                    actions = TvTitlePageActions(onRequest = { requested++ }, onOpenTitle = {}, onRetryEpisodes = { retries++ }),
-                    actionsFocus = remember { FocusRequester() },
+                    actions =
+                        TvTitlePageActions(
+                            onRequest = { requested++ },
+                            onRequestFromEpisode = { fromEpisode++ },
+                            onOpenTitle = {},
+                            onRetryEpisodes = { retries++ },
+                        ),
+                    actionsFocus = primaryFocus,
+                    episodesFocus = episodesFocus,
                     initialExpanded = true,
                     initialTabKey = "seasons",
                 )
@@ -77,7 +88,8 @@ class TvTitleSeasonsFocusTest {
         composeTestRule.onAllNodes(hasText("1") and hasClickAction()).onFirst().performClick()
         composeTestRule.waitForIdle()
 
-        assertEquals(1, requested)
+        assertEquals(1, fromEpisode)
+        assertEquals(0, requested)
     }
 
     @Test
@@ -89,5 +101,19 @@ class TvTitleSeasonsFocusTest {
         composeTestRule.waitForIdle()
 
         assertEquals(0, requested)
+    }
+
+    @Test
+    fun handingFocusBackToTheEpisodesLandsOnTheEpisodeThatOpenedTheSheet() {
+        setPage()
+        composeTestRule.onAllNodes(hasText("2") and hasClickAction()).onFirst().requestFocus()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.runOnIdle { primaryFocus.requestFocus() }
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle { episodesFocus.requestFocus() }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onAllNodes(hasText("2") and hasClickAction()).onFirst().assertIsFocused()
     }
 }

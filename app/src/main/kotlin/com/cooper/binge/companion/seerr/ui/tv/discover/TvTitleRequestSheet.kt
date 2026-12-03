@@ -6,7 +6,9 @@ import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -38,6 +40,18 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 /** The rows focus lands on: Try again where the sheet failed to open, and Request once its form is there. */
 private const val RETRY_ROW = "retry"
 private const val SUBMIT_ROW = "submit"
+
+private fun seasonRowKey(number: Int) = "season-$number"
+
+/**
+ * The row the form opens on: Request where it can be pressed, else the first season still open, since Request is disabled until one is
+ * ticked and focus on a disabled button helps nobody.
+ */
+private fun RequestSheetUiState.Ready.arrivalRow(): String {
+    val seasons = seasons
+    val firstOpen = seasons?.takeIf { it.partialAllowed }?.seasons?.firstOrNull { it.isOpen }
+    return if (canSubmit || submitting || firstOpen == null) SUBMIT_ROW else seasonRowKey(firstOpen.number)
+}
 
 /**
  * A title's request as a side sheet, over the phone's request view model: the version where both are open, a show's seasons where the
@@ -77,7 +91,9 @@ internal fun ColumnScope.TvTitleRequestSheet(
             }
         is RequestSheetUiState.Ready -> {
             TvRequestForm(current, viewModel, rows)
-            ArriveOnRows(rows, SUBMIT_ROW)
+            // Fixed when the form first draws: a tick that enables Request must not move focus off the row being ticked.
+            val arrival = remember { current.arrivalRow() }
+            ArriveOnRows(rows, arrival)
         }
     }
 }
@@ -105,7 +121,12 @@ private fun ColumnScope.TvRequestForm(
         }
         if (seasons != null && seasons.partialAllowed) {
             seasons.seasons.forEach { season ->
-                TvSeasonRow(season, checked = season.number in seasons.picked, onToggle = { viewModel.toggleSeasons(season.number) })
+                TvSeasonRow(
+                    season,
+                    checked = season.number in seasons.picked,
+                    onToggle = { viewModel.toggleSeasons(season.number) },
+                    modifier = rows.modifier(seasonRowKey(season.number)),
+                )
             }
         }
         seasons?.limit?.takeIf { it > 0 }?.let { limit ->
@@ -137,6 +158,7 @@ private fun TvSeasonRow(
     season: SeasonChoice,
     checked: Boolean,
     onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val episodes = pluralStringResource(AdminR.plurals.request_episodes, season.episodeCount, season.episodeCount)
     val state = season.availability.statusStyle()?.let { stringResource(it.label) }
@@ -144,6 +166,7 @@ private fun TvSeasonRow(
         label = season.name,
         checked = checked || !season.isOpen,
         onCheckedChange = { onToggle() },
+        modifier = modifier,
         enabled = season.isOpen,
         icon = Icons.Filled.Tv,
         supportingText = listOfNotNull(episodes, state).joinToString(stringResource(DiscoverR.string.series_season_separator)),

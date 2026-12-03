@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
@@ -76,6 +77,8 @@ internal class TvTitlePageActions(
     val onRetryEpisodes: () -> Unit = {},
     val onToggleWatchlist: () -> Unit = {},
     val onBlock: () -> Unit = {},
+    /** A request asked for from an episode: the sheet it opens hands focus back to that episode, not to the primary. */
+    val onRequestFromEpisode: (TvRequestAction) -> Unit = onRequest,
 )
 
 /**
@@ -93,6 +96,7 @@ internal fun TvTitlePage(
     initialExpanded: Boolean = false,
     initialTabKey: String? = null,
     notice: TvPageNotice? = null,
+    episodesFocus: FocusRequester = remember { FocusRequester() },
 ) {
     val seasonsLabel = stringResource(DiscoverR.string.request_sheet_seasons)
     val detailsLabel = stringResource(DiscoverR.string.title_page_details)
@@ -101,7 +105,7 @@ internal fun TvTitlePage(
     val collectionLabel = stringResource(R.string.tv_title_collection)
     val tabs =
         listOfNotNull(
-            view.seasons?.let { seasons -> TvDetailTab(SEASONS, seasonsLabel) { TvSeasonsTab(view, seasons, actions) } },
+            view.seasons?.let { seasons -> TvDetailTab(SEASONS, seasonsLabel) { TvSeasonsTab(view, seasons, actions, episodesFocus) } },
             TvDetailTab(DETAILS, detailsLabel) { TvDetailOverview(view.detail, view.info) },
             view.cast.takeIf { it.isNotEmpty() }?.let { cast ->
                 TvDetailTab(CAST, castLabel) {
@@ -219,6 +223,7 @@ private fun TvSeasonsTab(
     view: TvTitleView,
     seasons: TvSeasonsView,
     actions: TvTitlePageActions,
+    episodesFocus: FocusRequester,
 ) {
     // A failed season read stands in the tab with its own Retry, so the strip is never an empty, unexplained row.
     val failed = seasons.failed
@@ -233,7 +238,9 @@ private fun TvSeasonsTab(
         onSeasonChange = { key -> key.toIntOrNull()?.let(actions.onSelectSeason) },
         episodes = seasons.episodes,
         // OK on an episode asks for what is still open, as the primary does: the sheet it opens holds the seasons to tick.
-        onEpisodeClick = { view.request?.let(actions.onRequest) },
+        onEpisodeClick = { view.request?.let(actions.onRequestFromEpisode) },
+        // The strip's own entry routing lands on the episode focus last rested on.
+        modifier = Modifier.focusRequester(episodesFocus),
     )
 }
 
