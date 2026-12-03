@@ -60,6 +60,8 @@
     <string name="issue_report_title">Report an issue</string>
     <string name="issue_report_message">What is wrong?</string>
     <string name="issue_report_send">Send report</string>
+    <string name="issue_report_send_failed">Couldn\'t send the report</string>
+    <string name="issue_report_sending">Sending…</string>
     <string name="issue_report_sent">Reported</string>
     <string name="issue_report_failed">The report could not be sent. Try again.</string>
     <string name="issue_message_placeholder">Describe what is wrong with this title in as much detail as you can.</string>

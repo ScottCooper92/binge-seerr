@@ -423,6 +423,8 @@ core/ui:issue_message_placeholder  4bb122772b63
 core/ui:issue_report_failed  53861d4d35c1
 core/ui:issue_report_message  d23f3cbd2d83
 core/ui:issue_report_send  a44d35311325
+core/ui:issue_report_send_failed  8291bb84b513
+core/ui:issue_report_sending  b8ed5279e897
 core/ui:issue_report_sent  34540bb7b089
 core/ui:issue_report_title  635ae219ad13
 core/ui:issue_type_audio  bc1b88907d3b
