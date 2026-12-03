@@ -49,10 +49,12 @@ class AppFlagsTest {
         assertEquals("discovery_enabled", DiscoveryEnabled.key)
         assertEquals("search_toggles_enabled", SearchToggles.key)
         assertEquals(
-            listOf(SharedFlags.BingePromotion, SharedFlags.ReviewPrompt, DiscoveryEnabled, TvDiscoveryEnabled),
+            listOf(SharedFlags.BingePromotion, SharedFlags.ReviewPrompt, DiscoveryEnabled, TvDiscoveryEnabled, ServerRegistryFlag),
             RemoteFlagKeys,
         )
         assertEquals("tv_discovery_enabled", TvDiscoveryEnabled.key)
+        assertEquals("server_registry_enabled", ServerRegistryFlag.key)
+        assertFalse(ServerRegistryFlag.default)
     }
 
     /** The television's discovery tabs have no screens yet, so the flag ships off and is separate from the phone's. */

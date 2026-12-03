@@ -33,6 +33,9 @@ class LegacyCredentialImport(
     private val serverId: ServerIdentity,
     private val logger: Logger,
 ) {
+    /** Whether the move has run, which is when the registry holds the connection and the old file no longer does. */
+    suspend fun isDone(): Boolean = marker.data.first()[DONE] == true
+
     suspend fun importOnce() {
         if (marker.data.first()[DONE] == true) return
         if (registry.current().servers.isEmpty()) importFile(legacy.data.first())

@@ -23,8 +23,10 @@ import com.cooper.binge.companion.seerr.auth.SeerrHealth
 import com.cooper.binge.companion.seerr.auth.SeerrLogin
 import com.cooper.binge.companion.seerr.auth.SeerrLoginCodec
 import com.cooper.binge.companion.seerr.auth.ServerIdentity
+import com.cooper.binge.companion.seerr.auth.SwitchingCredentialStore
 import com.cooper.binge.companion.seerr.auth.seerrHealthMonitor
 import com.cooper.binge.companion.seerr.data.MediaStatusStore
+import com.cooper.binge.companion.seerr.flags.ServerRegistryFlag
 import com.cooper.binge.companion.seerr.handoff.HandOffAddressMemory
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
 import com.cooper.binge.companion.seerr.notifications.NotificationPrefs
@@ -34,6 +36,7 @@ import com.cooper.binge.companion.seerr.seerr.TitleCache
 import com.cooper.binge.companion.seerr.seerr.insecurePublicHostOrNull
 import com.cooper.binge.companion.seerr.ui.hub.HubOverviewCache
 import com.cooper.homelab.core.diagnostics.LogcatLogger
+import com.cooper.homelab.core.flags.FeatureFlags
 import com.cooper.homelab.core.server.connection.SecretCipher
 import com.cooper.homelab.core.server.connection.ServerRegistry
 import com.cooper.homelab.core.server.network.AndroidLocalNetworkPermission
@@ -85,7 +88,7 @@ private val Context.serverLoginsDataStore: DataStore<Preferences> by preferences
 @Retention(AnnotationRetention.BINARY)
 annotation class ServerRegistryEnabled
 
-/** The preference key in the debug overrides file that turns the registry on. A shipped build never reads it. */
+/** The preference key in the debug overrides file that turns the registry on at once, ahead of the remote flag. A shipped build never reads it. */
 internal const val SERVER_REGISTRY_OVERRIDE = "override_server_registry"
 
 /** The name plex.tv lists this app under on the user's authorised devices. A brand name, never translated. */
@@ -139,13 +142,13 @@ object AuthModule {
         @ApplicationContext context: Context,
         cipher: SecretCipher,
         @IoDispatcher io: CoroutineDispatcher,
-        @ServerRegistryEnabled useRegistry: Boolean,
+        @ServerRegistryEnabled debugOverride: Boolean,
+        featureFlags: FeatureFlags,
         registry: dagger.Lazy<ServerRegistry>,
         logins: dagger.Lazy<LoginStore<SeerrLogin>>,
         currentServerId: ServerIdentity,
     ): CredentialStore {
         val legacy = LegacyCredentialStore(context.credentialsDataStore, cipher, io)
-        if (!useRegistry) return legacy
         val importer =
             LegacyCredentialImport(
                 legacy = context.credentialsDataStore,
@@ -155,7 +158,12 @@ object AuthModule {
                 serverId = currentServerId,
                 logger = LogcatLogger(),
             )
-        return RegistryCredentialStore(registry.get(), logins.get(), importer, currentServerId, io)
+        return SwitchingCredentialStore(
+            legacy = legacy,
+            registry = RegistryCredentialStore(registry.get(), logins.get(), importer, currentServerId, io),
+            registryRequested = { debugOverride || featureFlags.flags.value[ServerRegistryFlag] },
+            migrated = importer::isDone,
+        )
     }
 
     @Provides
