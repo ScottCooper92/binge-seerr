@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.ui.issues.IssueCounts
@@ -84,7 +85,7 @@ class TvIssueSheetArrivalTest {
 
     /** OK opens the sheet on its loading line, as the real entry does, and the issue then arrives. */
     private fun openAndLoad() {
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.settleShellHandOff()
         sheet = sampleIssueSheetState()
         composeTestRule.waitForIdle()

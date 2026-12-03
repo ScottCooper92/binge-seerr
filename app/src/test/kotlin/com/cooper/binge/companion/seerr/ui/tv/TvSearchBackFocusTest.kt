@@ -14,6 +14,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -128,20 +129,20 @@ class TvSearchBackFocusTest {
     private fun top() = composeTestRule.runOnUiThread { stack.backStack.last() }
 
     private fun openResultAfter(moves: List<Key>): TvTitleRef {
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionRight)
-        moves.forEach { composeTestRule.press(it) }
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        moves.forEach { composeTestRule.pressOnRoot(it) }
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         val opened = top() as TvTitleRef
         composeTestRule.onNodeWithText("title ${opened.tmdbId}").assertIsDisplayed()
         return opened
     }
 
     private fun backAndConfirm(opened: TvTitleRef) {
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertEquals("Back closes the title", TvShellRoute, top())
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK lands on the result the title was opened from", opened, top())
     }
 
@@ -163,15 +164,15 @@ class TvSearchBackFocusTest {
     @Test
     fun backFromAPersonResultReturnsToThatResult() {
         setHost(firstKind = TitleKind.Person)
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionRight)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         val opened = top() as TvPersonRef
         composeTestRule.onNodeWithText("person ${opened.personId}").assertIsDisplayed()
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         assertEquals("Back closes the person", TvShellRoute, top())
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK lands on the result the page was opened from", opened, top())
     }
 }

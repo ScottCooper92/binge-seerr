@@ -7,6 +7,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.ui.tv.discover.PREVIEW_SIMILAR_ID
@@ -74,12 +75,12 @@ class TvTitleJourneyFocusTest {
 
     /** Down onto the tabs, along to More like this, Down into its strip, then along it by [cards] and OK. */
     private fun openSimilar(cards: Int) {
-        composeTestRule.press(Key.DirectionDown)
-        composeTestRule.press(Key.DirectionRight)
-        composeTestRule.press(Key.DirectionRight)
-        composeTestRule.press(Key.DirectionDown)
-        repeat(cards) { composeTestRule.press(Key.DirectionRight) }
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        repeat(cards) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
     }
 
     @Test
@@ -101,11 +102,11 @@ class TvTitleJourneyFocusTest {
         val second = TvTitleRef(TitleKind.Movie, PREVIEW_SIMILAR_ID + 1)
         assertEquals(second, top())
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
 
         assertEquals(TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("OK lands on the card the title was opened from", second, top())
     }
 
@@ -115,12 +116,12 @@ class TvTitleJourneyFocusTest {
         openTitle()
         openSimilar(cards = 0)
 
-        composeTestRule.press(Key.Back)
+        composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
         // The title page closes a strip it was left in before it closes itself, so Back is pressed until it has.
         repeat(2) {
             if (top() != TvShellRoute) {
-                composeTestRule.press(Key.Back)
+                composeTestRule.pressOnRoot(Key.Back)
                 composeTestRule.settleShellHandOff()
             }
         }

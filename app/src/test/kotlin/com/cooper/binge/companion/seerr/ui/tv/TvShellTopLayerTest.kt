@@ -24,6 +24,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.binge.designsystem.tv.nav.LocalTvTopInset
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import org.junit.Assert.assertEquals
@@ -109,7 +110,7 @@ class TvShellTopLayerTest {
         composeTestRule.onNodeWithTag(PAGE).assertIsFocused()
 
         listOf(Key.DirectionDown, Key.DirectionUp, Key.DirectionLeft, Key.DirectionRight).forEach { key ->
-            composeTestRule.press(key)
+            composeTestRule.pressOnRoot(key)
             composeTestRule.onNodeWithTag(PAGE).assertIsFocused()
         }
     }

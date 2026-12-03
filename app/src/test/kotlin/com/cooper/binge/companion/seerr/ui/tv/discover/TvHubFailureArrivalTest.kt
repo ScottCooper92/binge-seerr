@@ -10,9 +10,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.isFocusable
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -64,10 +62,7 @@ class TvHubFailureArrivalTest {
 
     private fun tryAgain() = composeTestRule.onNode(hasTextExactly(string(UiR.string.action_try_again)) and isFocusable())
 
-    private fun pressDown() {
-        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-        composeTestRule.waitForIdle()
-    }
+    private fun pressDown() = composeTestRule.pressOnRoot(Key.DirectionDown)
 
     @Test
     fun aFailureThereFromTheFirstFrameIsReachedByOneDown() {

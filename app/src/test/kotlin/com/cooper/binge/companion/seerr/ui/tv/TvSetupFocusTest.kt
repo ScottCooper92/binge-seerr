@@ -18,11 +18,9 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
@@ -757,35 +755,20 @@ class TvSetupFocusTest {
 
     private fun continueButton() = composeTestRule.onNode(hasText(string(R.string.setup_continue)) and isFocusableLeaf())
 
-    private fun pressUp() {
-        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
-        composeTestRule.waitForIdle()
-    }
+    private fun pressUp() = composeTestRule.pressOnRoot(Key.DirectionUp)
 
-    private fun pressRight() {
-        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
-        composeTestRule.waitForIdle()
-    }
+    private fun pressRight() = composeTestRule.pressOnRoot(Key.DirectionRight)
 
-    private fun pressLeft() {
-        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
-        composeTestRule.waitForIdle()
-    }
+    private fun pressLeft() = composeTestRule.pressOnRoot(Key.DirectionLeft)
 
-    private fun pressDown() {
-        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-        composeTestRule.waitForIdle()
-    }
+    private fun pressDown() = composeTestRule.pressOnRoot(Key.DirectionDown)
 
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
     }
 
-    private fun pressOk() {
-        composeTestRule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
-        composeTestRule.waitForIdle()
-    }
+    private fun pressOk() = composeTestRule.pressOnRoot(Key.DirectionCenter)
 
     private fun address(
         serverUrl: String,
