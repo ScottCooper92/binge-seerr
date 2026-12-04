@@ -15,7 +15,7 @@ import com.cooper.binge.companion.seerr.feature.discover.R
 
 /** What a filter chip's kind is called, in the user's language: the chip's own words where its list gave it no name. */
 @StringRes
-private fun ChipKind.labelRes(): Int =
+fun ChipKind.labelRes(): Int =
     when (this) {
         ChipKind.Upcoming -> R.string.grid_chip_upcoming
         ChipKind.Genre -> R.string.grid_chip_genre
