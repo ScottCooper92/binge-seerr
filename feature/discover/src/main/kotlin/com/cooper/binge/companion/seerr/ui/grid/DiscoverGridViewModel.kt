@@ -195,22 +195,19 @@ class DiscoverGridViewModel
         }
 
         override fun onCleared() {
-            reportVisit()
-            super.onCleared()
-        }
-
-        private fun reportVisit() {
             val loaded = (uiState.value as? DiscoverGridUiState.Ready)?.cards?.size ?: 0
-            if (loaded == 0) return
-            val params =
-                mutableMapOf<String, Any>(
-                    AnalyticsEvents.PARAM_TYPE to kind.name.lowercase(),
-                    AnalyticsEvents.PARAM_PRESET to preset.analyticsName(),
-                    AnalyticsEvents.PARAM_PAGES to pagesLoaded.get(),
-                    AnalyticsEvents.PARAM_LOADED to loaded,
-                )
-            deepest?.let { params[AnalyticsEvents.PARAM_DEPTH] = (it + 1).coerceIn(1, loaded) }
-            analytics.event(AnalyticsEvents.GRID_VISIT_ENDED, params)
+            if (loaded > 0) {
+                val params =
+                    mutableMapOf<String, Any>(
+                        AnalyticsEvents.PARAM_TYPE to kind.name.lowercase(),
+                        AnalyticsEvents.PARAM_PRESET to preset.analyticsName(),
+                        AnalyticsEvents.PARAM_PAGES to pagesLoaded.get(),
+                        AnalyticsEvents.PARAM_LOADED to loaded,
+                    )
+                deepest?.let { params[AnalyticsEvents.PARAM_DEPTH] = (it + 1).coerceIn(1, loaded) }
+                analytics.event(AnalyticsEvents.GRID_VISIT_ENDED, params)
+            }
+            super.onCleared()
         }
 
         @AssistedFactory
