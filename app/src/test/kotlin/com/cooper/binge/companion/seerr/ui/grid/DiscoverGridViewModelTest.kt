@@ -697,7 +697,7 @@ class DiscoverGridViewModelTest {
         )[DiscoverGridViewModel::class.java]
 
     @Test
-    fun `a visit reports its depth once, however many times it is ended`() =
+    fun `a visit reports once, when cleared, with the deepest point of every leave`() =
         runTest {
             val analytics = RecordingAnalytics()
             val store = ViewModelStore()
@@ -707,8 +707,10 @@ class DiscoverGridViewModelTest {
             vm.onLoadMore()
             advanceUntilIdle()
 
-            vm.onVisitEnded(deepestIndex = 2)
+            vm.onVisitEnded(deepestIndex = 1)
+            assertTrue("leaving the page is not the end of the visit", analytics.events.isEmpty())
             vm.onVisitEnded(deepestIndex = 3)
+            vm.onVisitEnded(deepestIndex = 2)
             store.clear()
             collector.cancel()
 
@@ -720,7 +722,7 @@ class DiscoverGridViewModelTest {
                     AnalyticsEvents.PARAM_PRESET to "genre",
                     AnalyticsEvents.PARAM_PAGES to 2,
                     AnalyticsEvents.PARAM_LOADED to 4,
-                    AnalyticsEvents.PARAM_DEPTH to 3,
+                    AnalyticsEvents.PARAM_DEPTH to 4,
                 ),
                 params,
             )
@@ -755,6 +757,7 @@ class DiscoverGridViewModelTest {
             advanceUntilIdle()
 
             vm.onVisitEnded(deepestIndex = null)
+            assertTrue(analytics.events.isEmpty())
             store.clear()
             collector.cancel()
 

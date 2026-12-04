@@ -54,7 +54,8 @@ object AnalyticsEvents {
 
     /**
      * A visit to a discovery grid ended: `type` the kind, `preset` the grid's fixed kind, `pages` and `loaded` how much had loaded,
-     * and `depth` the deepest item reached where the surface can tell (television). Counts only: no title, filter or address.
+     * and `depth` the deepest item reached where the surface can tell (television). A visit is the screen, not one query: `pages` counts
+     * the whole visit, `loaded` and the clamp on `depth` the list at the end. Counts only: no title, filter or address.
      */
     const val GRID_VISIT_ENDED = "grid_visit_ended"
 

@@ -82,7 +82,7 @@ class DiscoverGridViewModel
         val events: SharedFlow<DiscoverGridEvent> = eventFlow.asSharedFlow()
 
         private val pagesLoaded = AtomicInteger()
-        private var visitReported = false
+        private var deepest: Int? = null
 
         private val list =
             PagedList(
@@ -186,13 +186,20 @@ class DiscoverGridViewModel
         }
 
         /**
-         * The visit to this grid ended, and reports how far it went, once. [deepestIndex] is the last cell the surface saw, where it can
-         * tell (television); the phone's grid cannot, so its visit ends when the view model is cleared and `depth` is left out. A visit
-         * that loaded no item reports nothing.
+         * A page leave on television: records how far it got, keeping the deepest across leaves, since opening a title leaves the page
+         * and the visit goes on when it returns. The one event is sent when the view model is cleared. The phone's grid cannot tell
+         * its depth, so it never calls this and `depth` is left out.
          */
-        fun onVisitEnded(deepestIndex: Int? = null) {
-            if (visitReported) return
-            visitReported = true
+        fun onVisitEnded(deepestIndex: Int?) {
+            if (deepestIndex != null) deepest = maxOf(deepest ?: deepestIndex, deepestIndex)
+        }
+
+        override fun onCleared() {
+            reportVisit()
+            super.onCleared()
+        }
+
+        private fun reportVisit() {
             val loaded = (uiState.value as? DiscoverGridUiState.Ready)?.cards?.size ?: 0
             if (loaded == 0) return
             val params =
@@ -202,13 +209,8 @@ class DiscoverGridViewModel
                     AnalyticsEvents.PARAM_PAGES to pagesLoaded.get(),
                     AnalyticsEvents.PARAM_LOADED to loaded,
                 )
-            deepestIndex?.let { params[AnalyticsEvents.PARAM_DEPTH] = (it + 1).coerceIn(1, loaded) }
+            deepest?.let { params[AnalyticsEvents.PARAM_DEPTH] = (it + 1).coerceIn(1, loaded) }
             analytics.event(AnalyticsEvents.GRID_VISIT_ENDED, params)
-        }
-
-        override fun onCleared() {
-            onVisitEnded()
-            super.onCleared()
         }
 
         @AssistedFactory
