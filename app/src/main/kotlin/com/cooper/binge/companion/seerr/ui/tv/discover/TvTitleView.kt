@@ -102,7 +102,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
     val status = actions.primary.state.statusLabel()
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
     val info =
-        movie.detailEntries(resources, locale, links.onOpenCompany, links.onOpenPerson).toInfoGroups() +
+        movie.detailEntries(resources, locale, links.onOpenCompany.takeIf { movie.companiesOpen }, links.onOpenPerson).toInfoGroups() +
             keywordGroups(stringResource(DiscoverR.string.title_page_keywords), movie.keywords, movie.keywordsOpen, links.onOpenKeyword) +
             extras.ratingsGroup(resources, locale) +
             movie.providers.providersGroups(resources)
@@ -129,7 +129,7 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
     val status = actions.primary.state.statusLabel()
     val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
     val info =
-        series.detailEntries(resources, locale, links.onOpenCompany, links.onOpenPerson).toInfoGroups() +
+        series.detailEntries(resources, locale, links.onOpenCompany.takeIf { series.companiesOpen }, links.onOpenPerson).toInfoGroups() +
             keywordGroups(stringResource(DiscoverR.string.title_page_keywords), series.keywords, series.keywordsOpen, links.onOpenKeyword) +
             extras.ratingsGroup(resources, locale) +
             series.providers.providersGroups(resources)

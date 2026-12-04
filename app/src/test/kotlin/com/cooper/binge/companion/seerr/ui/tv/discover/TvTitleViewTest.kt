@@ -211,4 +211,14 @@ class TvTitleViewTest {
         assertEquals("cyberpunk, dystopia", line.value)
         assertNull(line.onClick)
     }
+
+    @Test
+    fun studiosStayTextOnAServerThatCannotBrowseByCompany() {
+        val studios = listOf(TitleCompany(STUDIO_ID, "Studio One"), TitleCompany(STUDIO_ID + 1, "Studio Two"))
+        val links = TvDetailLinks(onOpenCompany = { error("a studio must not open on this server") })
+        val view = movieViewsWith(links, TitlePageUiState.Ready(movieFixture().copy(studios = studios, companiesOpen = false))).single()
+        val row = groups(view, DiscoverR.string.title_page_fact_studios).single()
+        assertEquals("Studio One, Studio Two", row.value)
+        assertNull(row.onClick)
+    }
 }
