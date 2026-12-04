@@ -57,8 +57,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -104,7 +105,12 @@ class UserDetailViewModel
         private val statuses: TitleStatusStore = TitleStatusStore(),
     ) : ViewModel() {
         private val state = MutableStateFlow<UserDetailUiState>(UserDetailUiState.Loading)
-        val uiState: StateFlow<UserDetailUiState> = state.asStateFlow()
+
+        private val refreshes = ListRefreshes<Unit>()
+
+        val uiState: StateFlow<UserDetailUiState> =
+            combine(state, refreshes.latest) { current, latest -> current.withRequestsRefresh(latest[Unit]) }
+                .stateIn(viewModelScope, SharingStarted.Lazily, UserDetailUiState.Loading)
 
         /** The wall clock the page's relative times count from; a test pins it. */
         var clock: () -> Long = System::currentTimeMillis
@@ -116,8 +122,6 @@ class UserDetailViewModel
 
         /** A buffered channel, so a result sent while the activity is being recreated waits for the next collector. */
         val events: Flow<UserDetailEvent> = eventChannel.receiveAsFlow()
-
-        private val refreshes = ListRefreshes<Unit>()
 
         private val cachedRequests: Flow<PagingData<RequestItem>> =
             flow { emit(mayReadRequests()) }
@@ -170,9 +174,6 @@ class UserDetailViewModel
 
         init {
             reload()
-            viewModelScope.launch(dispatcher) {
-                refreshes.latest.collect { latest -> state.update { it.withRequestsRefresh(latest[Unit]) } }
-            }
             viewModelScope.launch(dispatcher) {
                 settingsChanges.changes.filter { it == userId }.collect {
                     coroutineScope {
@@ -235,8 +236,7 @@ class UserDetailViewModel
                 seedFromCache()
                 attempt { load() }
                     .onSuccess { detail ->
-                        state.value =
-                            UserDetailUiState.Ready(detail, now = now.value, requestsRefresh = refreshes.latest.value[Unit])
+                        state.value = UserDetailUiState.Ready(detail, now = now.value)
                     }.onFailure { failure ->
                         state.update { current ->
                             when (current) {
@@ -262,10 +262,7 @@ class UserDetailViewModel
             val item = attempt { store.byId(userId)?.toUserItem() }.getOrNull() ?: return
             state.update { current ->
                 if (current is UserDetailUiState.Loading) {
-                    UserDetailUiState.Seeded(
-                        item,
-                        requestsRefresh = refreshes.latest.value[Unit],
-                    )
+                    UserDetailUiState.Seeded(item)
                 } else {
                     current
                 }

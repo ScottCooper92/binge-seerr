@@ -110,7 +110,7 @@ class TvRequestsRowsRevealTest {
     @Test
     fun anAccountWithNoRequestsShowsTheEmptyPageNotTheLoadingPage() {
         setBoard(empty = true)
-        // Every row, and the own-requests row, has settled empty: the state the load-state rule in TvSettledRefreshTest now produces for it.
+        // Every row, and the own-requests row, has settled empty: the state the view model's refresh record produces for it.
         composeTestRule.mainClock.advanceTimeBy(TV_ROWS_REVEAL_TIMEOUT_MS + 100)
         settle()
 
