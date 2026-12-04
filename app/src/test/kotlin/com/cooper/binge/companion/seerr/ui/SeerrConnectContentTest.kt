@@ -2,7 +2,13 @@ package com.cooper.binge.companion.seerr.ui
 
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -38,6 +44,7 @@ class SeerrConnectContentTest {
     private var continued = 0
     private var changedServer = 0
     private var checkedAgain = 0
+    private val opened = mutableListOf<String>()
     private var dispatcher: OnBackPressedDispatcher? = null
 
     private fun string(id: Int): String = ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
@@ -78,15 +85,18 @@ class SeerrConnectContentTest {
         onDisconnect: (() -> Unit)? = null,
     ) = rule.setContent {
         dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-        BingeExpressiveTheme(dynamicColor = false) {
-            SeerrConnectContent(
-                ui = ui,
-                addressActions = ConnectAddressActions({}, {}, { continued++ }, {}),
-                signInActions = ConnectSignInActions({}, {}, {}, {}, { changedServer++ }, { checkedAgain++ }),
-                linkActions = ConnectLinkActions({}, {}),
-                onRequestPasswordReset = {},
-                onDisconnect = onDisconnect,
-            )
+        val uriHandler = remember { UriHandler { uri -> opened += uri } }
+        CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+            BingeExpressiveTheme(dynamicColor = false) {
+                SeerrConnectContent(
+                    ui = ui,
+                    addressActions = ConnectAddressActions({}, {}, { continued++ }, {}),
+                    signInActions = ConnectSignInActions({}, {}, {}, {}, { changedServer++ }, { checkedAgain++ }),
+                    linkActions = ConnectLinkActions({}, {}),
+                    onRequestPasswordReset = {},
+                    onDisconnect = onDisconnect,
+                )
+            }
         }
     }
 
@@ -189,5 +199,20 @@ class SeerrConnectContentTest {
 
         assertEquals(1, checkedAgain)
         assertEquals(1, changedServer)
+    }
+
+    @Test
+    fun `a server that is not set up offers its setup page and opens the server's address`() {
+        show(ConnectState.NotSetUp(probed(setUp = false), isChecking = false, error = null))
+
+        rule.onNodeWithText(string(R.string.setup_open_server_page)).performClick()
+
+        assertEquals(listOf("http://seerr.lan:5055"), opened)
+    }
+
+    @Test
+    fun `the setup page action is offered on no other step`() {
+        show(ConnectState.Address("http://seerr.lan:5055", false, false, false, null, false, false))
+        rule.onAllNodesWithText(string(R.string.setup_open_server_page)).assertCountEquals(0)
     }
 }
