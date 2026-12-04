@@ -56,7 +56,7 @@ fun serviceApps(debug: Boolean = BuildConfig.DEBUG): Map<ServiceKind, ServiceApp
     mapOf(
         ServiceKind.Jellyfin to
             ServiceApp(
-                name = "Ephyra",
+                name = EPHYRA_NAME,
                 intentsFor = { item ->
                     listOfNotNull(EPHYRA_PACKAGE, "$EPHYRA_PACKAGE.debug".takeIf { debug }).map { ephyraOpenItem(it, item) }
                 },
@@ -89,6 +89,87 @@ fun ephyraOpenItem(
             item.tmdbType?.let { putExtra(EPHYRA_EXTRA_TMDB_TYPE, it) }
             item.tmdbId?.let { putExtra(EPHYRA_EXTRA_TMDB_ID, it) }
         }
+
+/** What Ephyra's play contract asks: the same package and the same four extras as [EPHYRA_ACTION_OPEN_ITEM], with the title started. */
+const val EPHYRA_ACTION_PLAY_ITEM = "com.cooper.homelab.ephyra.action.PLAY_ITEM"
+
+/** The official Jellyfin phone app. It has no item link (jellyfin-android#903), so it is only ever opened at its home. */
+const val JELLYFIN_MOBILE_PACKAGE = "org.jellyfin.mobile"
+
+/** The intent that plays [item] in Ephyra: [ephyraOpenItem] with the play action. */
+fun ephyraPlayItem(
+    packageName: String,
+    item: ServiceItem,
+): Intent = ephyraOpenItem(packageName, item).setAction(EPHYRA_ACTION_PLAY_ITEM)
+
+/** What a Watch choice does to the title: starts it, or shows it. */
+enum class WatchVerb { Play, Open }
+
+/** One app that can show the title, the [verb] it does it with and the [intent] that asks. */
+class WatchChoice(
+    val appName: String,
+    val verb: WatchVerb,
+    val intent: Intent,
+) {
+    override fun equals(other: Any?) =
+        other is WatchChoice && other.appName == appName && other.verb == verb && other.intent.filterEquals(intent)
+
+    override fun hashCode() = 31 * appName.hashCode() + verb.hashCode()
+}
+
+/** What the Watch button says: one app by its verb and name, or, with several, the verb they share, or null where they differ. */
+sealed interface WatchLabel {
+    data class InApp(
+        val verb: WatchVerb,
+        val appName: String,
+    ) : WatchLabel
+
+    data class Shared(
+        val verb: WatchVerb?,
+    ) : WatchLabel
+}
+
+/** The choices with the ones that play first, each group in the order it was found. */
+fun List<WatchChoice>.playFirst(): List<WatchChoice> = sortedBy { it.verb.ordinal }
+
+/** The button's label for these choices, or null for none: the caller then has the web page, or on a TV, no button. */
+fun List<WatchChoice>.watchLabel(): WatchLabel? =
+    when (size) {
+        0 -> null
+        1 -> first().let { WatchLabel.InApp(it.verb, it.appName) }
+        else -> WatchLabel.Shared(map { it.verb }.distinct().singleOrNull())
+    }
+
+/**
+ * The apps that can show a title on [kind]'s server, plays first. An Ephyra that answers [EPHYRA_ACTION_PLAY_ITEM] plays; one that
+ * only answers [EPHYRA_ACTION_OPEN_ITEM] opens. The official Jellyfin app opens at its home, from [launcherIntent]. Nothing here
+ * reads a version: an app is offered when the system says something answers.
+ */
+fun watchChoices(
+    kind: ServiceKind?,
+    item: ServiceItem,
+    debug: Boolean = BuildConfig.DEBUG,
+    launcherIntent: (String) -> Intent?,
+    resolves: (Intent) -> Boolean,
+): List<WatchChoice> {
+    if (kind != ServiceKind.Jellyfin) return emptyList()
+    val ephyra =
+        listOfNotNull(EPHYRA_PACKAGE, "$EPHYRA_PACKAGE.debug".takeIf { debug }).firstNotNullOfOrNull { pkg ->
+            ephyraPlayItem(pkg, item).takeIf(resolves)?.let { WatchChoice(EPHYRA_NAME, WatchVerb.Play, it) }
+                ?: ephyraOpenItem(pkg, item).takeIf(resolves)?.let { WatchChoice(EPHYRA_NAME, WatchVerb.Open, it) }
+        }
+    val jellyfin =
+        launcherIntent(JELLYFIN_MOBILE_PACKAGE)?.let { WatchChoice(JELLYFIN_NAME, WatchVerb.Open, it) }
+    return listOfNotNull(ephyra, jellyfin).playFirst()
+}
+
+private const val EPHYRA_NAME = "Ephyra"
+private const val JELLYFIN_NAME = "Jellyfin"
+
+/** Starts [choice]'s app. */
+fun Context.launchWatchChoice(choice: WatchChoice) {
+    attempt { startActivity(Intent(choice.intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
 
 /**
  * The media server's base address from a link into its web client: everything before `/web`, or the origin when the link has none.

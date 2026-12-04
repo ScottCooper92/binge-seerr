@@ -5,6 +5,16 @@ import android.content.Intent
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.ui.MediaServerItem
+import com.cooper.binge.companion.seerr.ui.requests.ServiceItem
+import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
+import com.cooper.binge.companion.seerr.ui.requests.WatchLabel
+import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
+import com.cooper.binge.companion.seerr.ui.requests.canResolve
+import com.cooper.binge.companion.seerr.ui.requests.launchWatchChoice
+import com.cooper.binge.companion.seerr.ui.requests.playFirst
+import com.cooper.binge.companion.seerr.ui.requests.toServiceKind
+import com.cooper.binge.companion.seerr.ui.requests.watchChoices
+import com.cooper.binge.companion.seerr.ui.requests.watchLabel
 
 /** The extra a media server's TV app reads the item to show from (jellyfin-androidtv's `StartupActivity.EXTRA_ITEM_ID`). */
 internal const val MEDIA_SERVER_EXTRA_ITEM_ID = "ItemId"
@@ -36,14 +46,55 @@ internal enum class TvMediaServerApp(
 }
 
 /**
- * Opens [item] in its media server's TV app, or null when there is no such app, it is not installed here, or the installed
- * one has no activity by that name. `getPackageInfo(String, Int)` is the only overload below API 33, and `minSdk` is 26.
+ * What a TV page offers for opening a title in an app: the [choices] with the ones that play first, and the [label] for the row that
+ * leads to them. One choice is opened by the row itself; with more the row opens a page that asks, every time.
+ */
+internal class TvWatchHandOff(
+    val choices: List<WatchChoice>,
+    val label: WatchLabel,
+    val launch: (WatchChoice) -> Unit,
+) {
+    /** Whether the row asks which app, rather than opening the only one. */
+    val asks: Boolean get() = choices.size > 1
+
+    /** Opens the only choice; with more, the page that asks does it. */
+    fun launchOnly() {
+        choices.singleOrNull()?.let(launch)
+    }
+}
+
+/**
+ * The apps that can show [item] on this TV: its media server's own TV app, which opens, and an Ephyra that plays where it answers
+ * the play contract or opens where it only answers the open one. Null when none is here, so the row is hidden: a television has no
+ * browser to fall back to. `getPackageInfo(String, Int)` is the only overload below API 33, and `minSdk` is 26.
  */
 @Suppress("DEPRECATION")
-internal fun Context.mediaServerHandOff(item: MediaServerItem?): (() -> Unit)? {
-    val app = item?.let { TvMediaServerApp.forServer(it.server) } ?: return null
-    if (attempt { packageManager.getPackageInfo(app.packageName, 0) }.isFailure) return null
-    val intent = app.intentFor(item.itemId)
-    if (intent.resolveActivity(packageManager) == null) return null
-    return { attempt { startActivity(intent) } }
+internal fun Context.mediaServerHandOff(item: MediaServerItem?): TvWatchHandOff? {
+    item ?: return null
+    val own =
+        TvMediaServerApp.forServer(item.server)?.takeIf { app ->
+            attempt { packageManager.getPackageInfo(app.packageName, 0) }.isSuccess
+        }?.let { app ->
+            val intent = app.intentFor(item.itemId)
+            WatchChoice(item.server.toServiceKind()?.name.orEmpty(), WatchVerb.Open, intent).takeIf {
+                intent.resolveActivity(packageManager) != null
+            }
+        }
+    val ephyra =
+        watchChoices(
+            kind = item.server.toServiceKind(),
+            item = ServiceItem(itemId = item.itemId),
+            launcherIntent = { null },
+            resolves = { canResolve(it) },
+        )
+    return tvWatchHandOff(listOfNotNull(own) + ephyra) { launchWatchChoice(it) }
+}
+
+/** The hand-off for [choices], plays first, or null for none: the row is hidden. [launch] opens the one picked. */
+internal fun tvWatchHandOff(
+    choices: List<WatchChoice>,
+    launch: (WatchChoice) -> Unit,
+): TvWatchHandOff? {
+    val sorted = choices.playFirst()
+    return sorted.watchLabel()?.let { TvWatchHandOff(sorted, it, launch) }
 }

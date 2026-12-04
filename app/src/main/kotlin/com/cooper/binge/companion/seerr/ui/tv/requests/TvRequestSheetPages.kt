@@ -37,8 +37,8 @@ import com.cooper.binge.companion.seerr.ui.state.stateLabel
 import com.cooper.binge.companion.seerr.ui.tv.ClearWhenSaved
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
-import kotlinx.coroutines.flow.Flow
 import java.text.NumberFormat
+import kotlinx.coroutines.flow.Flow
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -172,7 +172,7 @@ private fun ColumnScope.TvRequestReadyPage(
         availableRequestActions(
             detail = detail,
             canEdit = actions.edit != null,
-            canOpenInMediaServer = detail.mediaServerName != null && actions.onOpenInMediaServer != null,
+            canOpenInMediaServer = actions.onOpenInMediaServer != null,
             canOpenInBinge = actions.onOpenInBinge != null,
         )
     TvSideSheetRows {
@@ -193,7 +193,7 @@ private fun ColumnScope.TvRequestReadyPage(
                 destructive = action.destructive,
                 onClick = row.onClick,
                 modifier = nav.rows.modifier(action.name),
-                opensPage = action.sheet?.isPage == true,
+                opensPage = action.sheet?.isPage == true || (action == TvRequestAction.OpenInMediaServer && actions.onOpenInMediaServer?.asks == true),
             )
         }
     }

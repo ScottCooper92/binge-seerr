@@ -9,7 +9,6 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +43,8 @@ import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.issues.IssueStatus
 import com.cooper.binge.companion.seerr.ui.issues.issueAffectedLabel
 import com.cooper.binge.companion.seerr.ui.issues.labelRes
+import com.cooper.binge.companion.seerr.ui.requests.icon
+import com.cooper.binge.companion.seerr.ui.requests.text
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
@@ -146,7 +147,6 @@ private fun IssueButtons(
     val start = tvStartDirectionKey()
     val back = if (start == Key.DirectionLeft) FocusDirection.Left else FocusDirection.Right
     val busy = action != IssueAction.None
-    val openLabel = detail.mediaServerName?.let { stringResource(UiR.string.open_in_named, it) }
     Row(
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_s), Alignment.CenterHorizontally),
         // A Left that moved focus is the row's; one that found nothing before the first button is left for the sheet to close on.
@@ -166,12 +166,11 @@ private fun IssueButtons(
                 modifier = nav.row(KEY_TOGGLE),
             )
         }
-        val onOpenInMediaServer = actions.onOpenInMediaServer
-        if (onOpenInMediaServer != null && openLabel != null) {
+        actions.onOpenInMediaServer?.let { handOff ->
             TvCompactIconButton(
-                icon = Icons.Filled.PlayArrow,
-                label = openLabel,
-                onClick = onOpenInMediaServer,
+                icon = handOff.label.icon,
+                label = handOff.label.text(),
+                onClick = { if (handOff.asks) nav.push(ISSUE_PAGE_WATCH, openedBy = KEY_OPEN) else handOff.launchOnly() },
                 modifier = nav.row(KEY_OPEN),
             )
         }

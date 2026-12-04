@@ -3,10 +3,17 @@ package com.cooper.binge.companion.seerr.ui.tv
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageInfo
+import android.content.pm.ResolveInfo
 import androidx.test.core.app.ApplicationProvider
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.ui.MediaServerItem
+import com.cooper.binge.companion.seerr.ui.requests.ServiceItem
+import com.cooper.binge.companion.seerr.ui.requests.WatchLabel
+import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
+import com.cooper.binge.companion.seerr.ui.requests.ephyraOpenItem
+import com.cooper.binge.companion.seerr.ui.requests.ephyraPlayItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -59,7 +66,7 @@ class TvMediaServerAppTest {
 
         val handOff = context.mediaServerHandOff(MediaServerItem(SeerrMediaServer.Emby, "77"))
         assertNotNull(handOff)
-        handOff?.invoke()
+        handOff?.launchOnly()
 
         val started = shadowOf(context).nextStartedActivity
         assertEquals(ComponentName("tv.emby.embyatv", "tv.emby.embyatv.startup.StartupActivity"), started.component)
@@ -72,6 +79,45 @@ class TvMediaServerAppTest {
         install(TvMediaServerApp.Jellyfin)
 
         assertNull(context.mediaServerHandOff(MediaServerItem(SeerrMediaServer.Emby, "77")))
+    }
+
+    private fun ephyraAnswers(intent: Intent) {
+        shadowOf(context.packageManager).addResolveInfoForIntent(
+            intent,
+            ResolveInfo().apply { activityInfo = ActivityInfo().apply { packageName = "com.cooper.homelab.ephyra" } },
+        )
+    }
+
+    @Test
+    fun `the TV app and an Ephyra that only opens are both Open, so the row says Open and asks`() {
+        install(TvMediaServerApp.Jellyfin)
+        ephyraAnswers(ephyraOpenItem("com.cooper.homelab.ephyra", ServiceItem()))
+
+        val handOff = context.mediaServerHandOff(MediaServerItem(SeerrMediaServer.Jellyfin, "a1b2"))
+
+        assertEquals(WatchLabel.Shared(WatchVerb.Open), handOff?.label)
+        assertEquals(true, handOff?.asks)
+    }
+
+    @Test
+    fun `an Ephyra that plays is offered first and the row says Watch`() {
+        install(TvMediaServerApp.Jellyfin)
+        ephyraAnswers(ephyraPlayItem("com.cooper.homelab.ephyra", ServiceItem()))
+
+        val handOff = context.mediaServerHandOff(MediaServerItem(SeerrMediaServer.Jellyfin, "a1b2"))
+
+        assertEquals(WatchLabel.Shared(null), handOff?.label)
+        assertEquals(listOf(WatchVerb.Play, WatchVerb.Open), handOff?.choices?.map { it.verb })
+    }
+
+    @Test
+    fun `the only app opens from the row without asking`() {
+        install(TvMediaServerApp.Jellyfin)
+
+        val handOff = context.mediaServerHandOff(MediaServerItem(SeerrMediaServer.Jellyfin, "a1b2"))
+
+        assertEquals(WatchLabel.InApp(WatchVerb.Open, "Jellyfin"), handOff?.label)
+        assertEquals(false, handOff?.asks)
     }
 
     private fun install(app: TvMediaServerApp) {

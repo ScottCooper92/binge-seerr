@@ -37,6 +37,7 @@ import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
 import com.cooper.binge.companion.seerr.ui.tv.ScopedTo
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
+import com.cooper.binge.companion.seerr.ui.tv.TvWatchChoicePage
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -52,6 +53,7 @@ internal enum class DetailSheet(
     Edit(isPage = true),
     MarkAs(isPage = true),
     Report(isPage = true),
+    Watch(isPage = true),
 }
 
 /** What the sheets read from the page: the request, its title's record, the open editor, and the title's page on the server. */
@@ -165,6 +167,7 @@ internal fun ColumnScope.TvRequestDetailPage(
                 is4k = content.item.is4k,
                 rows = rows,
             )
+        DetailSheet.Watch -> host.actions.onOpenInMediaServer?.let { TvWatchChoicePage(it, rows) }
         DetailSheet.Remove, DetailSheet.Block -> Unit
     }
 }
