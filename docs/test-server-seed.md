@@ -50,3 +50,37 @@ The server's other custom sliders are kept in place, because every write sends t
 ## What it prints
 
 It prints how many sliders it added, updated and skipped. It then lists every slider on the server: its id, kind, whether it is on, its title, which hub it shows on, and the data it holds with the name that data resolved to. A dry run prints the writes and not the list.
+
+## The Emby test pair
+
+Emby is checked against a throwaway pair on the test host: Emby 4.10.2.0, and Seerr 3.5.2 set up on that Emby. They are for checking by hand. CI never reaches them.
+
+The library holds the same three synthetic films as the Jellyfin test server. Each is a short generated clip with a made-up title, so no real content is on it.
+
+| User | Role |
+| --- | --- |
+| `claude-admin` | The owner, and the Seerr administrator. |
+| `claude` | A plain user with the REQUEST permission only. |
+
+### How it was made
+
+1. Start Emby with an empty data folder.
+2. Finish its first-run setup through its `/Startup/*` API: the server's language, the first user, then the end of the wizard. No browser is needed.
+3. Add the three films to a Movies library and let Emby scan it.
+4. Start Seerr and sign in with `POST /auth/jellyfin` and `serverType` 3, which is Emby. The first sign-in creates the owner and finishes Seerr's own setup. Seerr uses its Jellyfin routes for Emby.
+5. Create the second user in Emby, then import it from Seerr's user import.
+
+### What was checked on a phone
+
+The checks used a build of `main` on a Pixel.
+
+- Sign-in with an Emby username and password. Quick Connect is hidden, because the server does not offer it.
+- The labels. The settings hub, the media-server page, the users list and the import row all read "Emby" and never "Jellyfin".
+- The media-server settings page: the library toggle, the library re-read, a full scan (the server processed all eleven files), and the host, port, SSL, API key, URL base and external host fields. The page shows no confirmation after the re-read or the scan.
+- The user import. The picker says everyone is already imported.
+- Watch. Seerr's Emby link is `…/web/index.html#!/item?id=15&…`, and `itemIdOf` reads `15`. Watch opens the Emby web page in a custom tab. No Emby phone app was installed, so `serviceApps()` is unchanged.
+
+### Not checked yet
+
+- The hand-off to the Emby TV app, which needs that app on a device.
+- Whether the demo should show an Emby server.

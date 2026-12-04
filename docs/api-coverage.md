@@ -34,7 +34,7 @@ How each gate is applied is in [`server-compatibility.md`](server-compatibility.
 
 | Endpoint | What it does | Overseerr since | Jellyseerr / Seerr since | Today | Note |
 |---|---|---|---|---|---|
-| `POST /auth/jellyfin` | Sign in using a Jellyfin username and password | — | v1.0.0 | yes | In place today. |
+| `POST /auth/jellyfin` | Sign in using a Jellyfin username and password | — | v1.0.0 | yes | In place today. Checked on Emby 4.10.2.0 (`serverType` 3). |
 | `POST /auth/local` | Sign in using a local account | v1.17.0 | v1.0.0 | yes | In place today. |
 | `GET /auth/me` | Get logged-in user | v1.0.0 | v1.0.0 | yes | Server profile: variant, version, media server, sign-in modes, permissions. |
 | `GET /movie/{movieId}` | Get movie details | v1.0.0 | v1.0.0 | yes | The status lookup the Service makes, and the whole film page behind the discovery flag (facts, including the collection's name, credits, the trailer, and Where to watch: the streaming and buy providers for the user's region, with their logos, in the server's order), and the whole cast and crew list behind its "See all". The television Movies hub reads it for the focused film: synopsis, length and age rating, once per title, behind the television discovery flag. The television title page reads it as the phone's film page does, over the same view model: the copy, the cast, the status and what is left to request. |
@@ -123,7 +123,7 @@ How each gate is applied is in [`server-compatibility.md`](server-compatibility.
 | `POST /blocklist/collection/{collectionId}` | Add collection to blocklist | — | v3.2.0 | yes | The collection page's overflow (`CollectionPageViewModel.setBlocked`), shown only to a viewer with `MANAGE_BLOCKLIST` on a server that has the endpoint (`canBlockCollections`). Blocking asks first; unblocking goes straight through. Demo mode serves both. |
 | `DELETE /blocklist/{tmdbId}` | Remove media from blocklist | — | v3.0.0 | yes | Unblock from the browser's row, behind a confirm, and from a blocklisted title's status sheet on the film and series pages, which goes straight through (`TitlePageViewModel.unblock` and `SeriesPageViewModel.unblock`), for a viewer with `MANAGE_BLOCKLIST`. |
 | `GET /blocklist/{tmdbId}` | Get media from blocklist | — | v3.0.0 |  | Not needed: the list payload carries everything a row shows. |
-| `GET /settings/jellyfin/users` | Get Jellyfin Users | — | v1.1.0 | yes | The import picker on a Jellyfin or Emby server, filtered here to accounts not yet imported. Admin only, like all of `/settings`. |
+| `GET /settings/jellyfin/users` | Get Jellyfin Users | — | v1.1.0 | yes | The import picker on a Jellyfin or Emby server, filtered here to accounts not yet imported. Admin only, like all of `/settings`. Checked on Emby 4.10.2.0. |
 | `GET /settings/plex/users` | Get Plex users | v1.29.0 | v1.1.0 | yes | The import picker on a Plex server; the server filters the known accounts. Admin only, like all of `/settings`. |
 | `GET /user` | Get all users | v1.0.0 | v1.0.0 | yes | The hub's count; the users browser, cached in Room and refreshed on open. |
 | `POST /user` | Create new user | v1.0.0 | v1.0.0 | yes | Create a local user from the users browser. |
@@ -169,13 +169,13 @@ How each gate is applied is in [`server-compatibility.md`](server-compatibility.
 | `GET /settings/discover/reset` | Reset all discover sliders | v1.32.0 | v1.4.0 | yes | Reset to defaults on the slider list, behind a confirmation. |
 | `DELETE /settings/discover/{sliderId}` | Delete slider by ID | v1.32.0 | v1.4.0 | yes | Delete on a custom slider's page. |
 | `PUT /settings/discover/{sliderId}` | Update a single slider | v1.32.0 | v1.4.0 | yes | Save on a custom slider's page. |
-| `GET /settings/jellyfin` | Get Jellyfin settings | — | v1.0.0 | yes | The media-server page on a Jellyfin or Emby server. |
+| `GET /settings/jellyfin` | Get Jellyfin settings | — | v1.0.0 | yes | The media-server page on a Jellyfin or Emby server. Checked on Emby 4.10.2.0. |
 | `POST /settings/jellyfin` | Update Jellyfin settings | — | v1.0.0 | yes | The media-server page's save. |
-| `GET /settings/jellyfin/library` | Get Jellyfin libraries | — | v1.0.0 | yes | Library toggles (`enable=`) and re-read (`sync=`) on a released server. |
+| `GET /settings/jellyfin/library` | Get Jellyfin libraries | — | v1.0.0 | yes | Library toggles (`enable=`) and re-read (`sync=`) on a released server. Checked on Emby 4.10.2.0. |
 | `POST /settings/jellyfin/library/sync` | Sync Jellyfin libraries | — | develop | yes | Tried first for a library re-read; a 404 falls back to the `GET`. |
 | `PUT /settings/jellyfin/library/{libraryId}` | Update a single Jellyfin library | — | develop | yes | Tried first for a library toggle; a 404 falls back to the `GET`. |
-| `GET /settings/jellyfin/sync` | Get status of full Jellyfin library sync | — | v1.0.0 | yes | The scan's progress, polled while it runs. |
-| `POST /settings/jellyfin/sync` | Start full Jellyfin library sync | — | v1.0.0 | yes | Start and cancel the scan. |
+| `GET /settings/jellyfin/sync` | Get status of full Jellyfin library sync | — | v1.0.0 | yes | The scan's progress, polled while it runs. Checked on Emby 4.10.2.0. |
+| `POST /settings/jellyfin/sync` | Start full Jellyfin library sync | — | v1.0.0 | yes | Start and cancel the scan. Start checked on Emby 4.10.2.0. |
 | `POST /settings/jobs/{jobId}/cancel` | Cancel a specific job | v1.20.0 | v1.0.0 | yes | Cancel on a running job's row on the Jobs & cache page. |
 | `POST /settings/jobs/{jobId}/run` | Invoke a specific job | v1.20.0 | v1.0.0 | yes | Run now on a job's row on the Jobs & cache page, and the TV settings board's library scan. |
 | `POST /settings/jobs/{jobId}/schedule` | Modify job schedule | v1.27.0 | v1.1.0 | yes | The schedule dialog opened from a job row: the presets or a cron of the admin's own. |
