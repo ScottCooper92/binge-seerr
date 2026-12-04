@@ -283,6 +283,38 @@ class TvSetupFocusTest {
         button(UiR.string.action_try_again).assertIsFocused()
     }
 
+    /** Back from a server that is not set up is one press to the address, kept, with the remote on the method that was used. */
+    @Test
+    fun backFromAServerThatIsNotSetUpStepsBackToTheAddressOnItsMethod() {
+        composeTestRule.setContent {
+            var ui by remember { mutableStateOf(setupNotSetUp(SampleSetupServer.copy(setUp = false))) }
+            val live =
+                SetupActions(
+                    onEditAddress = {},
+                    onInspect = {},
+                    onChangeServer = {
+                        changedServer++
+                        ui = setupAddress(serverUrl = "http://seerr.lan:5055")
+                    },
+                    onSelectMode = {},
+                    onEditField = { _, _ -> },
+                    onConnect = {},
+                    onPlexLaunched = {},
+                    onCancelLink = {},
+                    onRequestPasswordReset = {},
+                )
+            BingeTvTheme { TvSetupScreen(ui = ui, actions = live, backStepsToAddress = true) }
+        }
+        composeTestRule.waitForIdle()
+
+        pressBack()
+
+        assertEquals(1, changedServer)
+        modeRow(R.string.tv_setup_type_address).assertIsFocused()
+        pressRight()
+        addressField().assertIsFocused()
+    }
+
     private fun backFromTab(mode: SeerrSignInMode) {
         setScreen(
             signIn(

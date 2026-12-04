@@ -181,6 +181,16 @@ class SeerrConnectContentTest {
     }
 
     @Test
+    fun `back from a server that is not set up changes server`() {
+        show(ConnectState.NotSetUp(probed(setUp = false), isChecking = false, error = null))
+
+        rule.waitForIdle()
+        rule.runOnIdle { dispatcher?.onBackPressed() }
+
+        rule.runOnIdle { assertEquals(1, changedServer) }
+    }
+
+    @Test
     fun `a server that is not set up offers to check again and to change server`() {
         show(ConnectState.NotSetUp(probed(setUp = false), isChecking = false, error = null))
 
