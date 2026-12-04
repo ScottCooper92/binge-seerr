@@ -88,26 +88,24 @@ class TvMediaServerAppTest {
         )
     }
 
+    /** Ephyra's TV client has no title pages yet, so it is not offered on a television, whichever action it answers. */
     @Test
-    fun `the TV app and an Ephyra that only opens are both Open, so the row says Open and asks`() {
+    fun `an Ephyra that answers either action is not offered beside the TV app`() {
         install(TvMediaServerApp.Jellyfin)
         ephyraAnswers(ephyraOpenItem("com.cooper.homelab.ephyra", ServiceItem()))
-
-        val handOff = context.mediaServerHandOff(MediaServerItem(SeerrMediaServer.Jellyfin, "a1b2"))
-
-        assertEquals(WatchLabel.Shared(WatchVerb.Open), handOff?.label)
-        assertEquals(true, handOff?.asks)
-    }
-
-    @Test
-    fun `an Ephyra that plays is offered first and the row says Watch`() {
-        install(TvMediaServerApp.Jellyfin)
         ephyraAnswers(ephyraPlayItem("com.cooper.homelab.ephyra", ServiceItem()))
 
         val handOff = context.mediaServerHandOff(MediaServerItem(SeerrMediaServer.Jellyfin, "a1b2"))
 
-        assertEquals(WatchLabel.Shared(null), handOff?.label)
-        assertEquals(listOf(WatchVerb.Play, WatchVerb.Open), handOff?.choices?.map { it.verb })
+        assertEquals(WatchLabel.InApp(WatchVerb.Open, "Jellyfin"), handOff?.label)
+        assertEquals(false, handOff?.asks)
+    }
+
+    @Test
+    fun `an Ephyra alone offers nothing on a television`() {
+        ephyraAnswers(ephyraPlayItem("com.cooper.homelab.ephyra", ServiceItem()))
+
+        assertNull(context.mediaServerHandOff(MediaServerItem(SeerrMediaServer.Jellyfin, "a1b2")))
     }
 
     @Test

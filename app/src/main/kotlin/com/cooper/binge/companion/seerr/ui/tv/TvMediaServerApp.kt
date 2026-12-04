@@ -5,15 +5,12 @@ import android.content.Intent
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.ui.MediaServerItem
-import com.cooper.binge.companion.seerr.ui.requests.ServiceItem
 import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
 import com.cooper.binge.companion.seerr.ui.requests.WatchLabel
 import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
-import com.cooper.binge.companion.seerr.ui.requests.canResolve
 import com.cooper.binge.companion.seerr.ui.requests.launchWatchChoice
 import com.cooper.binge.companion.seerr.ui.requests.playFirst
 import com.cooper.binge.companion.seerr.ui.requests.toServiceKind
-import com.cooper.binge.companion.seerr.ui.requests.watchChoices
 import com.cooper.binge.companion.seerr.ui.requests.watchLabel
 
 /** The extra a media server's TV app reads the item to show from (jellyfin-androidtv's `StartupActivity.EXTRA_ITEM_ID`). */
@@ -64,9 +61,12 @@ internal class TvWatchHandOff(
 }
 
 /**
- * The apps that can show [item] on this TV: its media server's own TV app, which opens, and an Ephyra that plays where it answers
- * the play contract or opens where it only answers the open one. Null when none is here, so the row is hidden: a television has no
- * browser to fall back to. `getPackageInfo(String, Int)` is the only overload below API 33, and `minSdk` is 26.
+ * The apps that can show [item] on this TV: its media server's own TV app, which opens. Null when it is not here, so the row is
+ * hidden: a television has no browser to fall back to. `getPackageInfo(String, Int)` is the only overload below API 33, and `minSdk`
+ * is 26.
+ *
+ * Ephyra is left out on purpose. Its TV client has no library or title pages yet, so on a television both of its item actions only
+ * open its settings screen. To offer it again, add `watchChoices(...)` for the server's kind to the list below once that client lands.
  */
 @Suppress("DEPRECATION")
 internal fun Context.mediaServerHandOff(item: MediaServerItem?): TvWatchHandOff? {
@@ -89,14 +89,7 @@ internal fun Context.mediaServerHandOff(item: MediaServerItem?): TvWatchHandOff?
                     intent.resolveActivity(packageManager) != null
                 }
             }
-    val ephyra =
-        watchChoices(
-            kind = item.server.toServiceKind(),
-            item = ServiceItem(itemId = item.itemId),
-            launcherIntent = { null },
-            resolves = { canResolve(it) },
-        )
-    return tvWatchHandOff(listOfNotNull(own) + ephyra) { launchWatchChoice(it) }
+    return tvWatchHandOff(listOfNotNull(own)) { launchWatchChoice(it) }
 }
 
 /** The hand-off for [choices], plays first, or null for none: the row is hidden. [launch] opens the one picked. */
