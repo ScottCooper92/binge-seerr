@@ -205,8 +205,15 @@ private fun SliderRow(
         icon = slider.type?.icon() ?: Icons.Filled.ViewCarousel,
         enabled = enabled,
         onClick = { actions.onOpenSlider(slider.id) }.takeIf { editable },
+        captionMaxLines = SLIDER_CAPTION_LINES,
     )
 }
+
+/**
+ * Lines a slider's caption may take. What tells two custom sliders apart (the region, the providers) comes last in it, so a
+ * one-line cut hides exactly that. The bound is generous for large fonts and still stops a runaway list.
+ */
+private const val SLIDER_CAPTION_LINES = 10
 
 /** A built-in slider is named by its kind; a custom one by its title, with the kind beneath. */
 @Composable
