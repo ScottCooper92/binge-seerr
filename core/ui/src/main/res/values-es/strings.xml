@@ -82,6 +82,10 @@
     <string name="media_watch_plays">%1$d reproducciones · %2$d en los últimos 7 días · %3$d en los últimos 30 días</string>
     <string name="request_sheet_group_title">Título</string>
     <string name="open_in_named">Abrir en %1$s</string>
+    <string name="watch_play">Reproducir</string>
+    <string name="watch_open">Abrir</string>
+    <string name="watch_watch">Ver</string>
+    <string name="watch_play_in_named">Reproducir en %1$s</string>
     <plurals name="requests_seasons">
         <item quantity="one">Temporada %1$s</item>
         <item quantity="many">Temporadas %1$s</item>

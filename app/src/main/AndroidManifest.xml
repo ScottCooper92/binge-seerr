@@ -49,6 +49,10 @@
         <intent>
             <action android:name="com.cooper.homelab.ephyra.action.OPEN_ITEM" />
         </intent>
+        <!-- Ephyra's play contract, so an Ephyra that answers it is offered as Play and one that does not as Open. -->
+        <intent>
+            <action android:name="com.cooper.homelab.ephyra.action.PLAY_ITEM" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="binge" />
@@ -67,6 +71,8 @@
         <package android:name="com.cooper.binge.app" />
         <!-- The media servers' TV apps, so a TV page can offer to open a title in the one installed. -->
         <package android:name="org.jellyfin.androidtv" />
+        <!-- The official Jellyfin phone app, which has no item link and is only opened at its home. -->
+        <package android:name="org.jellyfin.mobile" />
         <package android:name="tv.emby.embyatv" />
     </queries>
 

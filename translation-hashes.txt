@@ -500,6 +500,10 @@ core/ui:state_error_unknown_title  ab827e3fe17d
 core/ui:state_error_unreachable_message  5ffff6c5878b
 core/ui:state_error_unreachable_title  8884ecffcd27
 core/ui:user_role_owner  4b1b8aa3608a
+core/ui:watch_open  ed077f3d8125
+core/ui:watch_play  436e61016e26
+core/ui:watch_play_in_named  e3ad15c1b406
+core/ui:watch_watch  a71e75732446
 feature/admin:action_not_now  a0e63d7c7125
 feature/admin:blocklist_blocked_by  befc4ea207f8
 feature/admin:blocklist_detail_blocked_at  0b0e8cde96a5
@@ -1602,4 +1606,3 @@ feature/discover:title_sheet_note_other_request  51ac47503994
 feature/discover:title_sheet_note_processing  b7fa2a6d72a1
 feature/discover:title_sheet_request_remaining  5ba960b142a9
 feature/discover:title_sheet_requests  ffcbd2c7784e
-feature/discover:title_sheet_watch  a71e75732446

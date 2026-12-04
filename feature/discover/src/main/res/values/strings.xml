@@ -220,7 +220,6 @@
     <string name="title_page_cannot_request">Can’t request</string>
     <string name="title_page_runtime">%1$dh %2$dm</string>
     <string name="title_page_request_4k">Request in 4K</string>
-    <string name="title_sheet_watch">Watch</string>
     <string name="title_sheet_request_remaining">Request the remaining seasons</string>
     <string name="title_sheet_note_cannot_request">Your account can\'t request this title.</string>
     <string name="title_sheet_note_nothing_to_request">There is nothing to request for this title yet.</string>

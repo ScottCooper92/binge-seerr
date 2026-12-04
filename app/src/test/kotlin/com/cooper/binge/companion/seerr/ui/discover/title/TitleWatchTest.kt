@@ -3,10 +3,12 @@ package com.cooper.binge.companion.seerr.ui.discover.title
 import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
-import com.cooper.binge.companion.seerr.ui.requests.OpenTarget
-import com.cooper.binge.companion.seerr.ui.requests.ServiceApp
+import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
+import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,25 +34,43 @@ class TitleWatchTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
+    private val play = WatchChoice("Ephyra", WatchVerb.Play, Intent("test.PLAY_EPHYRA"))
+    private val open = WatchChoice("Jellyfin", WatchVerb.Open, Intent("test.OPEN_JELLYFIN"))
+
     @Test
-    fun `play opens the title in the app where there is one`() {
-        val app = OpenTarget.App(ServiceApp("Ephyra") { emptyList() }, Intent("test.OPEN_EPHYRA"))
+    fun `open launches the app that was picked`() {
         val opened = mutableListOf<String>()
 
-        TitleWatch(app).play(context) { opened += it }
+        TitleWatch(listOf(play, open), "https://jf.example/web/").open(context, open) { opened += it }
 
         val started = shadowOf(context as android.app.Application).nextStartedActivity
-        assertEquals("test.OPEN_EPHYRA", started?.action)
+        assertEquals("test.OPEN_JELLYFIN", started?.action)
         assertEquals(emptyList<String>(), opened)
     }
 
     @Test
-    fun `play opens the server's web page where no app answers`() {
+    fun `open uses the server's web page where no app answers`() {
         val opened = mutableListOf<String>()
 
-        TitleWatch(OpenTarget.Web("https://jf.example/web/#/details?id=abc")).play(context) { opened += it }
+        TitleWatch(emptyList(), "https://jf.example/web/#/details?id=abc").open(context, null) { opened += it }
 
         assertEquals(listOf("https://jf.example/web/#/details?id=abc"), opened)
         assertNull(shadowOf(context as android.app.Application).nextStartedActivity)
+    }
+
+    @Test
+    fun `one app opens at once and several ask, always`() {
+        assertFalse(TitleWatch(listOf(play), null).asks)
+        assertFalse(TitleWatch(emptyList(), "https://jf.example/").asks)
+        assertTrue(TitleWatch(listOf(play, open), null).asks)
+    }
+
+    @Test
+    fun `the analytics action is the verb or web`() {
+        val watch = TitleWatch(listOf(play, open), null)
+
+        assertEquals("play", watch.analyticsAction(play))
+        assertEquals("open", watch.analyticsAction(open))
+        assertEquals("web", watch.analyticsAction(null))
     }
 }

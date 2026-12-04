@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.getValue
@@ -44,12 +45,15 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
 import com.cooper.binge.companion.seerr.ui.requests.RequestEditorControls
 import com.cooper.binge.companion.seerr.ui.requests.RequestSummary
+import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
+import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
 import com.cooper.binge.companion.seerr.ui.requests.labelRes
 import com.cooper.binge.companion.seerr.ui.tv.TV_SAVED_HOLD_MILLIS
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestEditActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPages
+import com.cooper.binge.companion.seerr.ui.tv.tvWatchHandOff
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.isFocusableLeaf
 import com.cooper.binge.companion.seerr.util.requestDetail
@@ -88,6 +92,7 @@ class TvRequestSheetBehaviourTest {
     private val marked = mutableListOf<Triple<Int, MediaStatusChoice, Boolean>>()
     private val editor = FakeEditor()
     private var opened = 0
+    private val openChoice = WatchChoice("Jellyfin", WatchVerb.Open, Intent("test.OPEN"))
 
     private fun setSheet(
         detail: RequestDetail,
@@ -154,7 +159,7 @@ class TvRequestSheetBehaviourTest {
     ) = TvRequestDetailActions(
         onRetry = {},
         onOpenInBinge = null,
-        onOpenInMediaServer = if (appInstalled) ({ opened++ }) else null,
+        onOpenInMediaServer = if (appInstalled) tvWatchHandOff(listOf(openChoice)) { opened++ } else null,
         onApprove = { calls += "approve" },
         onRetryRequest = { calls += "retry" },
         onDecline = { calls += "decline" },

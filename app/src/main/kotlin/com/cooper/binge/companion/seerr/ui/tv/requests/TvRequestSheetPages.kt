@@ -179,7 +179,7 @@ private fun ColumnScope.TvRequestReadyPage(
         TvRequestFacts(detail = detail, now = state.now)
         PageOrder.filter { it in offered }.forEach { action ->
             val row =
-                actionItem(action, detail, actions) { sheet ->
+                actionItem(action, actions) { sheet ->
                     if (sheet.isPage) {
                         readyPage(sheet, actions, run)
                         nav.push(TvRequestPageName(page.requestId, sheet).name, action.name)
@@ -193,7 +193,9 @@ private fun ColumnScope.TvRequestReadyPage(
                 destructive = action.destructive,
                 onClick = row.onClick,
                 modifier = nav.rows.modifier(action.name),
-                opensPage = action.sheet?.isPage == true,
+                opensPage =
+                    action.sheet?.isPage == true ||
+                        (action == TvRequestAction.OpenInMediaServer && actions.onOpenInMediaServer?.asks == true),
             )
         }
     }

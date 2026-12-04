@@ -2,14 +2,15 @@ package com.cooper.binge.companion.seerr.ui.tv.requests
 
 import com.cooper.binge.companion.seerr.ui.requests.MediaStatusChoice
 import com.cooper.binge.companion.seerr.ui.requests.RequestEditorControls
+import com.cooper.binge.companion.seerr.ui.tv.TvWatchHandOff
 
 /** Everything a request's pages in the title's request sheet can ask of their host, in one place so the binding stays a wiring. */
 internal data class TvRequestDetailActions(
     val onRetry: () -> Unit,
     /** Null hides the affordance — Binge is not expected to answer, and there is no browser to fall back to. */
     val onOpenInBinge: (() -> Unit)?,
-    /** Opens the title in the media server's TV app; null where there is no app to open it, or it is not installed. */
-    val onOpenInMediaServer: (() -> Unit)? = null,
+    /** The apps that show the title, or null where there is none installed, which hides the row. */
+    val onOpenInMediaServer: TvWatchHandOff? = null,
     val onApprove: () -> Unit,
     val onRetryRequest: () -> Unit,
     val onDecline: (Boolean) -> Unit,

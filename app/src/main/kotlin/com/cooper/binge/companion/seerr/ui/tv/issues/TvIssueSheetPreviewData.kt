@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.issues
 
+import android.content.Intent
 import com.cooper.binge.companion.seerr.ui.issues.IssueComment
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetail
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
@@ -7,6 +8,9 @@ import com.cooper.binge.companion.seerr.ui.issues.IssueItem
 import com.cooper.binge.companion.seerr.ui.issues.IssueStatus
 import com.cooper.binge.companion.seerr.ui.requests.IssueType
 import com.cooper.binge.companion.seerr.ui.requests.RequestMediaType
+import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
+import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
+import com.cooper.binge.companion.seerr.ui.tv.tvWatchHandOff
 
 private const val HOUR_MILLIS = 3_600_000L
 
@@ -88,6 +92,7 @@ internal val NoIssueSheetActions =
         onToggleStatus = {},
         onDeleteIssue = {},
         onDeleteComment = {},
-        onOpenInMediaServer = {},
+        onOpenInMediaServer =
+            tvWatchHandOff(listOf(WatchChoice("Jellyfin", WatchVerb.Open, Intent("preview.OPEN")))) {},
         onOpenInBinge = {},
     )

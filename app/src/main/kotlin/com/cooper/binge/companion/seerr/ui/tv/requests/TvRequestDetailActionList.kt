@@ -16,6 +16,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetail
+import com.cooper.binge.companion.seerr.ui.requests.icon
+import com.cooper.binge.companion.seerr.ui.requests.text
+import com.cooper.binge.companion.seerr.ui.tv.TvWatchHandOff
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -79,7 +82,6 @@ internal class TvRequestActionItem(
 @Composable
 internal fun actionItem(
     action: TvRequestAction,
-    detail: RequestDetail,
     actions: TvRequestDetailActions,
     onOpenSheet: (DetailSheet) -> Unit,
 ): TvRequestActionItem {
@@ -102,12 +104,7 @@ internal fun actionItem(
         TvRequestAction.Decline ->
             TvRequestActionItem(action, stringResource(R.string.tv_detail_decline), Icons.Filled.Close) { actions.onDecline(false) }
         TvRequestAction.OpenInMediaServer ->
-            TvRequestActionItem(
-                action,
-                stringResource(UiR.string.open_in_named, detail.mediaServerName.orEmpty()),
-                Icons.Filled.PlayArrow,
-                actions.onOpenInMediaServer ?: {},
-            )
+            watchActionItem(action, actions.onOpenInMediaServer, openSheet(DetailSheet.Watch))
         TvRequestAction.Edit ->
             TvRequestActionItem(action, stringResource(R.string.tv_detail_edit), Icons.Filled.Edit, openSheet(DetailSheet.Edit))
         TvRequestAction.MarkAs ->
@@ -137,3 +134,17 @@ internal fun actionItem(
             TvRequestActionItem(action, stringResource(R.string.tv_detail_remove), Icons.Filled.Delete, openSheet(DetailSheet.Remove))
     }
 }
+
+/** The row that opens the title in an app: the only one at once, or the page that asks where there are several. */
+@Composable
+private fun watchActionItem(
+    action: TvRequestAction,
+    handOff: TvWatchHandOff?,
+    openChoices: () -> Unit,
+): TvRequestActionItem =
+    TvRequestActionItem(
+        action,
+        handOff?.label?.text().orEmpty(),
+        handOff?.label?.icon ?: Icons.Filled.PlayArrow,
+        { if (handOff?.asks == true) openChoices() else handOff?.launchOnly() },
+    )

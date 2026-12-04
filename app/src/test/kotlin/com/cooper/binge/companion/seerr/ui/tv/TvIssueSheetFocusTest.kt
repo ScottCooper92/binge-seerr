@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,8 @@ import com.cooper.binge.companion.seerr.ui.issues.IssueItem
 import com.cooper.binge.companion.seerr.ui.issues.IssueStatus
 import com.cooper.binge.companion.seerr.ui.requests.IssueType
 import com.cooper.binge.companion.seerr.ui.requests.RequestMediaType
+import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
+import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
 import com.cooper.binge.companion.seerr.ui.tv.issues.TvIssueSheet
 import com.cooper.binge.companion.seerr.ui.tv.issues.TvIssueSheetActions
 import com.cooper.binge.companion.seerr.ui.tv.issues.sampleIssueSheetState
@@ -63,6 +66,7 @@ class TvIssueSheetFocusTest {
     private var toggles = 0
     private var issueDeletes = 0
     private var opened = 0
+    private val openChoice = WatchChoice("Jellyfin", WatchVerb.Open, Intent("test.OPEN"))
     private var openedInBinge = 0
     private var retries = 0
     private val commentDeletes = mutableListOf<Int>()
@@ -291,7 +295,7 @@ class TvIssueSheetFocusTest {
                             onToggleStatus = { toggles++ },
                             onDeleteIssue = { issueDeletes++ },
                             onDeleteComment = { commentDeletes += it },
-                            onOpenInMediaServer = if (appInstalled) ({ opened++ }) else null,
+                            onOpenInMediaServer = if (appInstalled) tvWatchHandOff(listOf(openChoice)) { opened++ } else null,
                             onOpenInBinge = if (bingeAnswers) ({ openedInBinge++ }) else null,
                         ),
                 )

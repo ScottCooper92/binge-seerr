@@ -23,7 +23,10 @@ object AnalyticsEvents {
     /** A request the sheet sent and the server answered: `type` the kind, `action` title or collection. */
     const val REQUEST_SUBMITTED = "request_submitted"
 
-    /** Watch was tapped and opened a title: `action` is `app` where a media server's app took it, `web` where its web page did. */
+    /**
+     * Watch was tapped and opened a title: `action` is `play` or `open` for the app that took it, `web` where the web page did, and
+     * `chooser` whether the sheet asked which app. No app is named.
+     */
     const val WATCH_OPENED = "watch_opened"
 
     /** A watchlist entry was added or removed: `action`, and `type` the kind. */
@@ -61,6 +64,7 @@ object AnalyticsEvents {
     const val GRID_VISIT_ENDED = "grid_visit_ended"
 
     const val PARAM_ACTION = "action"
+    const val PARAM_CHOOSER = "chooser"
     const val PARAM_PRESET = "preset"
     const val PARAM_PAGES = "pages"
     const val PARAM_LOADED = "loaded"
