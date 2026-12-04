@@ -25,7 +25,8 @@ import com.cooper.binge.companion.seerr.core.ui.R as UiR
 /**
  * A show's Seasons tab, open: the selected season's pill says where the server holds it beside its episode count, a read that failed stands in
  * the tab with a Try again that asks for the season again, and OK on an episode asks to request what is still open. Where focus lands when that
- * request's sheet closes is checked on the emulator: the closer's restore after the sheet is disposed does not reproduce under Robolectric.
+ * request's sheet closes has no test here: on the JVM it lands on the first season pill while the emulator lands on the episode, and #3036 tracks
+ * making the design system's strip take a request from code. It is checked on the emulator.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w960dp-h540dp-television-xhdpi")

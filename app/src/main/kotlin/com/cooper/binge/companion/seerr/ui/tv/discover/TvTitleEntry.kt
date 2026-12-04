@@ -230,7 +230,7 @@ private fun TvSeriesEntry(
             )
             OpenRequestOnce(openRequestId) { viewModel.openStatusSheet() }
             val requestRestoreTo = if (requestFromEpisode) episodesFocus else actionsFocus
-            TvSeriesSheets(current, viewModel, actionsFocus, openRequestId, requestRestoreTo)
+            TvSeriesSheets(current, viewModel, actionsFocus, openRequestId, requestRestoreTo) { requestFromEpisode = false }
         }
     }
 }
@@ -243,6 +243,7 @@ private fun TvSeriesSheets(
     actionsFocus: FocusRequester,
     openRequestId: Int?,
     requestRestoreTo: FocusRequester,
+    onRequestClosed: () -> Unit,
 ) {
     val series = current.series
     val actionsModel = titleActionsModel(series.standard, series.fourK, series.requests, series.mayReport)
@@ -292,7 +293,11 @@ private fun TvSeriesSheets(
                     meta = series.firstAirYear,
                 ),
             restoreTo = requestRestoreTo,
-            onClosed = { result -> if (result != null) viewModel.requested(result) else viewModel.closeRequestSheet() },
+            onClosed = { result ->
+                // The hand-back to an episode belongs to the one sheet an episode opened, not to the next one opened another way.
+                onRequestClosed()
+                if (result != null) viewModel.requested(result) else viewModel.closeRequestSheet()
+            },
         )
     }
 }
