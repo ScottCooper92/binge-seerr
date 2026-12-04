@@ -193,6 +193,17 @@ class TvTitleViewTest {
     }
 
     @Test
+    fun studiosStayTextWhereTheServerCannotBrowseByCompany() {
+        val studios = listOf(TitleCompany(STUDIO_ID, "Studio One"), TitleCompany(STUDIO_ID + 1, "Studio Two"))
+        val links = TvDetailLinks(onOpenCompany = { })
+        val view =
+            movieViewsWith(links, TitlePageUiState.Ready(movieFixture().copy(studios = studios, companiesOpen = false))).single()
+        val line = groups(view, DiscoverR.string.title_page_fact_studios).single()
+        assertEquals("Studio One, Studio Two", line.value)
+        assertNull(line.onClick)
+    }
+
+    @Test
     fun keywordsOpenOneByOneOnlyWhereTheServerCanBrowseThem() {
         var opened: TitleKeyword? = null
         val keywords = listOf(TitleKeyword(KEYWORD_ID, "cyberpunk"), TitleKeyword(KEYWORD_ID + 1, "dystopia"))
