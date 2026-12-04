@@ -81,10 +81,16 @@ class TvTitleViewTest {
         return views
     }
 
+    /** The groups of one fact: the one that carries its label, and the label-less groups of its run that follow. */
     private fun groups(
         view: TvTitleView,
         label: Int,
-    ) = view.info.filter { it.label == string(label) }
+    ): List<TvInfoGroup> {
+        val start = view.info.indexOfFirst { it.label == string(label) }
+        if (start < 0) return emptyList()
+        val rest = view.info.drop(start + 1).takeWhile { it.label.isEmpty() }
+        return listOf(view.info[start]) + rest
+    }
 
     private fun movieView(state: TitlePageUiState.Ready) = movieViews(state).single()
 
@@ -220,5 +226,20 @@ class TvTitleViewTest {
         val row = groups(view, DiscoverR.string.title_page_fact_studios).single()
         assertEquals("Studio One, Studio Two", row.value)
         assertNull(row.onClick)
+    }
+
+    @Test
+    fun aRunOfLinksDrawsItsLabelOnceOnTheFirst() {
+        val studios = listOf(TitleCompany(STUDIO_ID, "Studio One"), TitleCompany(STUDIO_ID + 1, "Studio Two"))
+        val keywords = listOf(TitleKeyword(KEYWORD_ID, "cyberpunk"), TitleKeyword(KEYWORD_ID + 1, "dystopia"))
+        val links = TvDetailLinks(onOpenCompany = {}, onOpenKeyword = {})
+        val movie = movieFixture().copy(studios = studios, companiesOpen = true, keywords = keywords, keywordsOpen = true)
+        val view = movieViewsWith(links, TitlePageUiState.Ready(movie)).single()
+        val studiosAt = view.info.indexOfFirst { it.value == "Studio One" }
+        val keywordsAt = view.info.indexOfFirst { it.value == "cyberpunk" }
+        assertEquals(string(DiscoverR.string.title_page_fact_studios), view.info[studiosAt].label)
+        assertEquals("", view.info[studiosAt + 1].label)
+        assertEquals(string(DiscoverR.string.title_page_keywords), view.info[keywordsAt].label)
+        assertEquals("", view.info[keywordsAt + 1].label)
     }
 }

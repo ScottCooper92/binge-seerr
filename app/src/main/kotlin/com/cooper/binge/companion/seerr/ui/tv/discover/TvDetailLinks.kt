@@ -32,7 +32,7 @@ internal fun tvDetailLinks(
 
 /**
  * The server's facts as the Details tab draws them: one group for each fact, and one for each value of a fact whose values each open
- * something, since a group takes one click. A fact with nothing to say is left out.
+ * something, since a group takes one click, the label on the first of them only. A fact with nothing to say is left out.
  */
 internal fun List<DetailInfoEntry>.toInfoGroups(): List<TvInfoGroup> =
     flatMap { entry -> entry.value.toGroups(entry.label) }.filter { it.value.isNotBlank() }
@@ -41,8 +41,12 @@ private fun InfoValue.toGroups(label: String): List<TvInfoGroup> =
     when (this) {
         is InfoValue.Plain -> listOf(TvInfoGroup(label, text))
         is InfoValue.Link -> listOf(TvInfoGroup(label, text, onClick = onClick))
-        is InfoValue.Links -> links.map { link -> TvInfoGroup(label, link.text, onClick = link.onClick) }
+        is InfoValue.Links -> links.map { link -> TvInfoGroup(label, link.text, onClick = link.onClick) }.labelOnce()
     }
+
+/** A run of groups that share one label draws it once, on the first; the rest keep a blank line, so their values stay level. */
+private fun List<TvInfoGroup>.labelOnce(): List<TvInfoGroup> =
+    mapIndexed { index, group -> if (index == 0) group else group.copy(label = "") }
 
 /** A title's keywords: each opens its grid where the server lets keywords be browsed and [onOpen] is given, else one line of text. */
 internal fun keywordGroups(
@@ -53,6 +57,7 @@ internal fun keywordGroups(
 ): List<TvInfoGroup> =
     when {
         keywords.isEmpty() -> emptyList()
-        open && onOpen != null -> keywords.map { keyword -> TvInfoGroup(label, keyword.name, onClick = { onOpen(keyword) }) }
+        open && onOpen != null ->
+            keywords.map { keyword -> TvInfoGroup(label, keyword.name, onClick = { onOpen(keyword) }) }.labelOnce()
         else -> listOf(TvInfoGroup(label, keywords.joinToString(", ") { it.name }))
     }

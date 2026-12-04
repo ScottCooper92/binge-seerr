@@ -447,6 +447,7 @@
     <string name="tv_setup_methods_label_address">Choose how to add your server</string>
     <string name="tv_setup_methods_label_sign_in">Choose how to sign in</string>
     <string name="tv_grid_no_filters">No filters</string>
+    <string name="tv_grid_preset_filter">%1$s: %2$s</string>
     <plurals name="tv_grid_filter_count">
         <item quantity="one">%1$d filter</item>
         <item quantity="other">%1$d filters</item>
