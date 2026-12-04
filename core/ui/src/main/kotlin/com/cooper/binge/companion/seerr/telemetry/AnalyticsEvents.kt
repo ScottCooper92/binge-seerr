@@ -52,7 +52,18 @@ object AnalyticsEvents {
     /** A server operation failed in a way a server version could explain; see `operationFailed`. */
     const val REQUEST_OPERATION_FAILED = "request_operation_failed"
 
+    /**
+     * A visit to a discovery grid ended: `type` the kind, `preset` the grid's fixed kind, `pages` and `loaded` how much had loaded,
+     * and `depth` the deepest item reached where the surface can tell (television). A visit is the screen, not one query: `pages` counts
+     * the whole visit, `loaded` and the clamp on `depth` the list at the end. Counts only: no title, filter or address.
+     */
+    const val GRID_VISIT_ENDED = "grid_visit_ended"
+
     const val PARAM_ACTION = "action"
+    const val PARAM_PRESET = "preset"
+    const val PARAM_PAGES = "pages"
+    const val PARAM_LOADED = "loaded"
+    const val PARAM_DEPTH = "depth"
     const val PARAM_ORIGIN = "origin"
     const val PARAM_SUCCESS = "success"
     const val PARAM_ENABLED = "enabled"

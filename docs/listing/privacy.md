@@ -73,8 +73,8 @@ two ways described above, and the phone-to-TV hand-off below, which stays on you
 - **To PostHog**, only if you agree to share usage data when the app first asks, or later in
   This app (Settings on Android TV): which of the app's screens you open, and which action you take (approving a request,
   resolving an issue, saving a DVR instance, and so on). Both are the app's own fixed names
-  ("requests", "request_moderated"), with at most a fixed category as a detail (which kind of
-  action, which sign-in method, on/off) — never an id, a title, a message, your server's address or
+  ("requests", "request_moderated"), with at most a fixed category or a count as a detail (which kind of
+  action, which sign-in method, on/off, how many) — never an id, a title, a message, your server's address or
   anyone's name. When a change you make on the server fails, that is reported too: the app's own
   name for the action, the HTTP and gRPC status codes of the failure, and the server's software
   (Overseerr, Jellyseerr or Seerr) and its version. PostHog's library also reports when the app
