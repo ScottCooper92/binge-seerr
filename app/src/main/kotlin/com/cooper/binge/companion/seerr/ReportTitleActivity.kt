@@ -8,13 +8,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cooper.binge.companion.seerr.appearance.SystemFontSetting
 import com.cooper.binge.companion.seerr.handoff.TitleReportLink
 import com.cooper.binge.companion.seerr.theme.SeerrTheme
 import com.cooper.binge.companion.seerr.ui.handoff.ReportTitleActions
 import com.cooper.binge.companion.seerr.ui.handoff.ReportTitleSheet
 import com.cooper.binge.companion.seerr.ui.handoff.ReportTitleViewModel
+import com.cooper.homelab.core.flags.BooleanPreference
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.withCreationCallback
+import javax.inject.Inject
 
 /**
  * The phone's end of "Report an issue" from a TV (#1511): a code this app scanned names a title and a server, and this shows
@@ -25,6 +28,10 @@ import dagger.hilt.android.lifecycle.withCreationCallback
  */
 @AndroidEntryPoint
 class ReportTitleActivity : ComponentActivity() {
+    @Inject
+    @field:SystemFontSetting
+    lateinit var systemFontPrefs: BooleanPreference
+
     private val viewModel: ReportTitleViewModel by viewModels(
         extrasProducer = {
             defaultViewModelCreationExtras.withCreationCallback<ReportTitleViewModel.Factory> { factory ->
@@ -41,7 +48,9 @@ class ReportTitleActivity : ComponentActivity() {
         }
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            SeerrTheme {
+            // Read here too, so these sheets follow the switch like every screen behind them.
+            val systemFont by systemFontPrefs.value.collectAsStateWithLifecycle(initialValue = false)
+            SeerrTheme(systemFont = systemFont) {
                 ReportTitleSheet(
                     state = state,
                     actions =
