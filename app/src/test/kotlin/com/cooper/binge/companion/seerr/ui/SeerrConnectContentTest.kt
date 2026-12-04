@@ -85,7 +85,14 @@ class SeerrConnectContentTest {
         onDisconnect: (() -> Unit)? = null,
     ) = rule.setContent {
         dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-        val uriHandler = remember { UriHandler { uri -> opened += uri } }
+        val uriHandler =
+            remember {
+                object : UriHandler {
+                    override fun openUri(uri: String) {
+                        opened += uri
+                    }
+                }
+            }
         CompositionLocalProvider(LocalUriHandler provides uriHandler) {
             BingeExpressiveTheme(dynamicColor = false) {
                 SeerrConnectContent(
