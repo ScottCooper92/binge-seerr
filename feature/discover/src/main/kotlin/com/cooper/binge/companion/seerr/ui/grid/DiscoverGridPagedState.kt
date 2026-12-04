@@ -1,6 +1,5 @@
 package com.cooper.binge.companion.seerr.ui.grid
 
-import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.FilterAltOff
@@ -116,14 +115,3 @@ fun GridControls.clearChip(
 ) {
     if (key == PRESET_CHIP_KEY) actions.onClearFilter() else groups.firstOrNull { it.name == key }?.let(actions.onClearGroup)
 }
-
-@StringRes
-private fun ChipKind.labelRes(): Int =
-    when (this) {
-        ChipKind.Upcoming -> R.string.grid_chip_upcoming
-        ChipKind.Genre -> R.string.grid_chip_genre
-        ChipKind.Company -> R.string.grid_chip_company
-        ChipKind.Language -> R.string.grid_chip_language
-        ChipKind.Keyword -> R.string.grid_chip_keyword
-        ChipKind.Provider -> R.string.grid_chip_provider
-    }

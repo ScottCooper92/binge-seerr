@@ -24,7 +24,6 @@ import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
 import com.cooper.binge.companion.seerr.discover.grid.FilterGroup
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.ui.grid.ActiveFilterChip
-import com.cooper.binge.companion.seerr.ui.grid.ChipKind
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverFilterSection
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.labelRes
@@ -156,16 +155,6 @@ private fun paneCopy(preset: ActiveFilterChip?): TvFilterPaneCopy {
 /** The list's own filter as one line: its kind and its name, or the kind alone for one that has no name. */
 @Composable
 private fun presetLine(chip: ActiveFilterChip): String {
-    val kind = stringResource(chip.kind.chipLabelRes())
+    val kind = stringResource(chip.kind.labelRes())
     return chip.label?.let { stringResource(R.string.tv_grid_preset_filter, kind, it) } ?: kind
 }
-
-private fun ChipKind.chipLabelRes(): Int =
-    when (this) {
-        ChipKind.Upcoming -> DiscoverR.string.grid_chip_upcoming
-        ChipKind.Genre -> DiscoverR.string.grid_chip_genre
-        ChipKind.Company -> DiscoverR.string.grid_chip_company
-        ChipKind.Language -> DiscoverR.string.grid_chip_language
-        ChipKind.Keyword -> DiscoverR.string.grid_chip_keyword
-        ChipKind.Provider -> DiscoverR.string.grid_chip_provider
-    }
