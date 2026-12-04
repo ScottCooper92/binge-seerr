@@ -239,8 +239,8 @@ private fun TvSeasonsTab(
         episodes = seasons.episodes,
         // OK on an episode asks for what is still open, as the primary does: the sheet it opens holds the seasons to tick.
         onEpisodeClick = { view.request?.let(actions.onRequestFromEpisode) },
-        // The sheet's closer asks for this to return to the episode that opened it. The emulator lands on that episode; the JVM focus tests
-        // land on the first season pill instead, and the design system's entry group says a request from code goes to its first child (#3036).
+        // The sheet's closer asks for this to return to the episode that opened it. The emulator lands on that episode; a direct request for
+        // focus on the JVM lands on the first season pill, which is why no test covers the return.
         modifier = Modifier.focusRequester(episodesFocus),
     )
 }
