@@ -180,6 +180,34 @@ class UserDetailViewModelTest {
             assertEquals(1, (refresh as UserDetailUiState.Ready).requestsRefresh?.rowsWritten)
         }
 
+    /** The request list does not wait on the profile: a failed profile read leaves the record where the TV rows can read it (#3037). */
+    @Test
+    fun `a failed profile read still carries the request list's refresh`() =
+        runTest {
+            server(viewerId = 1, permissions = ADMIN)
+            serve("GET /api/v1/user/8", "", code = 503)
+            serve("GET /api/v1/request", """{"pageInfo":{"pages":1,"results":0},"results":[]}""")
+            val vm = viewModel()
+
+            assertTrue(vm.requests.asSnapshot().isEmpty())
+
+            val failed = vm.uiState.first { it is UserDetailUiState.Error && it.requestsRefresh != null }
+            assertEquals(0, failed.requestsRefresh?.rowsWritten)
+        }
+
+    @Test
+    fun `a failed profile read carries the refresh of a list with rows`() =
+        runTest {
+            server(viewerId = 1, permissions = ADMIN)
+            serve("GET /api/v1/user/8", "", code = 503)
+            val vm = viewModel()
+
+            assertEquals(1, vm.requests.asSnapshot().size)
+
+            val failed = vm.uiState.first { it is UserDetailUiState.Error && it.requestsRefresh != null }
+            assertEquals(1, failed.requestsRefresh?.rowsWritten)
+        }
+
     @Test
     fun `the page reads as the profile, the quota, the permissions, and the sections the server returned, titled`() =
         runTest {
