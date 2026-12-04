@@ -74,10 +74,11 @@ internal fun TvSetupScreen(
     // The phone does the setup; typing with the remote is the fallback, chosen on purpose and left on purpose.
     var manual by rememberSaveable { mutableStateOf(!offerHandOff || awaitingTv) }
     LaunchedEffect(awaitingTv) { if (awaitingTv) manual = true }
-    // Back steps back (#2628), in one press. First-run setup ([backStepsToAddress]) goes from sign-in to the address, as Change
-    // server does; where it is off, this screen does not take Back, so the edit overlay's own handler closes the overlay and the
+    // Back steps back (#2628), in one press. First-run setup ([backStepsToAddress]) goes from sign-in, or a server not set up
+    // yet, to the address, as Change server does. Where it is off, the edit overlay's own handler closes the overlay and the
     // reconnect page, a root, leaves the app. The address is the first step, so Back leaves it.
-    BackHandler(enabled = backStepsToAddress && step is ConnectState.SignIn && ui.link == null) { actions.onChangeServer() }
+    val stepsBack = step is ConnectState.NotSetUp || (step is ConnectState.SignIn && ui.link == null)
+    BackHandler(enabled = backStepsToAddress && stepsBack) { actions.onChangeServer() }
     when (step) {
         // The home swaps to the connected plate on the credentials landing; this is the frame in between.
         ConnectState.Loading, ConnectState.Connected -> TvLoadingPlate(modifier = modifier)
