@@ -1,10 +1,13 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -27,9 +30,8 @@ import com.binge.designsystem.R as DesR
 
 /**
  * A server that has not finished its first-run setup, on a television: which server it is, the message in place of the
- * tabs, a focusable Check again that reads it once more, and under it a QR code to the server's own setup page for a
- * phone. The code comes last and is smaller than the sign-in code, so Check again stays on screen at the 540dp frame.
- * Nothing here times out, so the message stays until the user acts.
+ * tabs and a focusable Check again that reads it once more, on the left, and a QR code to the server's own setup page for
+ * a phone on the right. Nothing here times out, so the message stays until the user acts.
  */
 @Composable
 internal fun TvSetupNotSetUpPage(
@@ -54,7 +56,40 @@ internal fun TvSetupNotSetUpPage(
 }
 
 @Composable
-private fun ColumnScope.NotSetUpBody(
+private fun NotSetUpBody(
+    state: ConnectState.NotSetUp<SetupServer>,
+    actions: SetupActions,
+    checkModifier: Modifier,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_l), Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_m)),
+        ) {
+            MessagePane(state, actions, checkModifier)
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_m)),
+        ) {
+            TvFormNote(stringResource(R.string.setup_not_set_up_scan), centered = true)
+            TvQrCode(
+                content = state.server.preview.baseUrl,
+                contentDescription = stringResource(R.string.setup_not_set_up_qr_description),
+                modifier = Modifier.size(dimensionResource(R.dimen.tv_setup_qr_size)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.MessagePane(
     state: ConnectState.NotSetUp<SetupServer>,
     actions: SetupActions,
     checkModifier: Modifier,
@@ -77,11 +112,5 @@ private fun ColumnScope.NotSetUpBody(
         loading = state.isChecking,
         style = TvButtonStyle.Primary,
         modifier = checkModifier,
-    )
-    TvFormNote(stringResource(R.string.setup_not_set_up_scan), centered = true)
-    TvQrCode(
-        content = state.server.preview.baseUrl,
-        contentDescription = stringResource(R.string.setup_not_set_up_qr_description),
-        modifier = Modifier.size(dimensionResource(R.dimen.tv_setup_not_set_up_qr_size)),
     )
 }
