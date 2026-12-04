@@ -85,7 +85,8 @@ class AgentsAndSlidersClippingTest {
         rule.assertNoClippingAt(FONT_SCALE_20) { SlidersList() }
         val caption = rule.onNode(hasText("Movies on a streaming service", substring = true), useUnmergedTree = true)
         val layouts = mutableListOf<TextLayoutResult>()
-        caption.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val getLayout = caption.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult]
+        getLayout.action?.invoke(layouts)
         val layout = layouts.single()
         assertFalse("the caption ends in an ellipsis", layout.isLineEllipsized(layout.lineCount - 1))
         assertTrue("the caption took ${layout.lineCount} lines", layout.lineCount > 1)
