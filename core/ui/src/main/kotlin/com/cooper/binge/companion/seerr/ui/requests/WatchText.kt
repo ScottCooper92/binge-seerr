@@ -31,7 +31,7 @@ fun WatchChoice.rowLabel(): String = stringResource(verb.namedRes(), appName)
 val WatchVerb.icon: ImageVector
     get() = if (this == WatchVerb.Play) Icons.Filled.PlayArrow else Icons.AutoMirrored.Filled.OpenInNew
 
-/** The icon of the Watch row for [this] label: its verb's where one verb is shared, the play arrow where they differ. */
+/** The icon of a Watch row (not a round button, which keeps the play arrow) for [this] label: its verb's where one verb is shared, the play arrow where they differ. */
 val WatchLabel.icon: ImageVector
     get() =
         when (this) {

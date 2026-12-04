@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -168,7 +169,8 @@ private fun IssueButtons(
         }
         actions.onOpenInMediaServer?.takeIf { detail.mediaServerName != null }?.let { handOff ->
             TvCompactIconButton(
-                icon = handOff.label.icon,
+                // The play arrow whatever the verb: the open-in-new mark is for rows, and Open in Binge beside it already wears it.
+                icon = Icons.Filled.PlayArrow,
                 label = handOff.label.text(),
                 onClick = { if (handOff.asks) nav.push(ISSUE_PAGE_WATCH, openedBy = KEY_OPEN) else handOff.launchOnly() },
                 modifier = nav.row(KEY_OPEN),
