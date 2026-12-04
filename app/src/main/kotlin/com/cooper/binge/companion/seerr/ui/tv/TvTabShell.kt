@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.focus.TvOverlayCloser
@@ -133,7 +134,9 @@ internal fun TvTabShell(
     // The scaffold reports the menu's real open state, which the hero holds still behind.
     var accountMenuOpen by remember { mutableStateOf(false) }
     val heroPaused = LocalTvHeroPaused.current || sheetOpen || accountMenuOpen || topLayer != null || overlayOpen
-    TvPageTakesFocusBack(topLayerUp = topLayer != null, overlayUp = overlayOpen, contentRequester)
+    // The hand-back leaves a page that already holds focus alone, since a request into it would skip its own entry routing.
+    var pageHasFocus by remember { mutableStateOf(false) }
+    TvPageTakesFocusBack(topLayerUp = topLayer != null, overlayUp = overlayOpen, contentRequester, pageHasFocus = { pageHasFocus })
     Box(modifier = modifier.fillMaxSize()) {
         TvTopBarScaffold(
             slots = slots,
@@ -168,6 +171,7 @@ internal fun TvTabShell(
             TvHandBackHost(
                 entry = remember { FocusRequester() },
                 active = !sheetOpen,
+                modifier = Modifier.onFocusChanged { pageHasFocus = it.hasFocus },
                 covered = topLayer != null || overlayOpen,
                 sinkOnlyWhileCovered = true,
             ) { CompositionLocalProvider(LocalTvHeroPaused provides heroPaused) { content(tab) } }
