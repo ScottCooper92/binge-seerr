@@ -72,14 +72,14 @@ class TvTitleViewTest {
     }
 
 
-    private fun movieViewWith(
-        movie: TitlePageUiState.Ready,
+    private fun movieViewsWith(
         links: TvDetailLinks,
-    ): TvTitleView {
-        var view: TvTitleView? = null
-        rule.setContent { view = movie.toTvView(links) }
+        vararg states: TitlePageUiState.Ready,
+    ): List<TvTitleView> {
+        var views = emptyList<TvTitleView>()
+        rule.setContent { views = states.map { it.toTvView(links) } }
         rule.waitForIdle()
-        return view!!
+        return views
     }
 
     private fun groups(
@@ -181,7 +181,7 @@ class TvTitleViewTest {
                 companiesOpen = true,
             )
         val links = TvDetailLinks(onOpenCompany = { company = it }, onOpenPerson = { person = it })
-        val view = movieViewWith(TitlePageUiState.Ready(movie), links)
+        val view = movieViewsWith(links, TitlePageUiState.Ready(movie)).single()
         val studios = groups(view, DiscoverR.string.title_page_fact_studios)
         assertEquals(listOf("Studio One", "Studio Two"), studios.map { it.value })
         assertTrue(studios.all { it.onClick != null })
@@ -199,9 +199,11 @@ class TvTitleViewTest {
         val keywords = listOf(TitleKeyword(KEYWORD_ID, "cyberpunk"), TitleKeyword(KEYWORD_ID + 1, "dystopia"))
         val links = TvDetailLinks(onOpenKeyword = { opened = it })
         val (browsable, text) =
-            listOf(true, false).map { open ->
-                movieViewWith(TitlePageUiState.Ready(movieFixture().copy(keywords = keywords, keywordsOpen = open)), links)
-            }
+            movieViewsWith(
+                links,
+                TitlePageUiState.Ready(movieFixture().copy(keywords = keywords, keywordsOpen = true)),
+                TitlePageUiState.Ready(movieFixture().copy(keywords = keywords, keywordsOpen = false)),
+            )
         val rows = groups(browsable, DiscoverR.string.title_page_keywords)
         assertEquals(listOf("cyberpunk", "dystopia"), rows.map { it.value })
         rows.last().onClick!!.invoke()
