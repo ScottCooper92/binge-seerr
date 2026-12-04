@@ -27,8 +27,9 @@ import com.binge.designsystem.R as DesR
 
 /**
  * A server that has not finished its first-run setup, on a television: which server it is, the message in place of the
- * tabs, a QR code to the server's own setup page for a phone, and a focusable Check again that reads it once more. Nothing here times out, so the message stays until the user
- * acts.
+ * tabs, a focusable Check again that reads it once more, and under it a QR code to the server's own setup page for a
+ * phone. The code comes last and is smaller than the sign-in code, so Check again stays on screen at the 540dp frame.
+ * Nothing here times out, so the message stays until the user acts.
  */
 @Composable
 internal fun TvSetupNotSetUpPage(
@@ -67,12 +68,6 @@ private fun ColumnScope.NotSetUpBody(
         )
     }
     TvFormNote(stringResource(R.string.setup_not_set_up_message), centered = true)
-    TvFormNote(stringResource(R.string.setup_not_set_up_scan), centered = true)
-    TvQrCode(
-        content = state.server.preview.baseUrl,
-        contentDescription = stringResource(R.string.setup_not_set_up_qr_description),
-        modifier = Modifier.size(dimensionResource(R.dimen.tv_setup_qr_size)),
-    )
     state.error.toSetupError()?.let { error ->
         TvFormNote(stringResource(error.messageRes()), tone = TvFormNoteTone.Error, centered = true, maxLines = NOTE_MAX_LINES)
     }
@@ -82,5 +77,11 @@ private fun ColumnScope.NotSetUpBody(
         loading = state.isChecking,
         style = TvButtonStyle.Primary,
         modifier = checkModifier,
+    )
+    TvFormNote(stringResource(R.string.setup_not_set_up_scan), centered = true)
+    TvQrCode(
+        content = state.server.preview.baseUrl,
+        contentDescription = stringResource(R.string.setup_not_set_up_qr_description),
+        modifier = Modifier.size(dimensionResource(R.dimen.tv_setup_not_set_up_qr_size)),
     )
 }

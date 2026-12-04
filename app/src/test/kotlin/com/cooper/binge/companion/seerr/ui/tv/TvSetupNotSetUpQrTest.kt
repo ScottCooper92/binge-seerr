@@ -2,6 +2,8 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
@@ -29,6 +31,7 @@ class TvSetupNotSetUpQrTest {
         }
         composeTestRule.waitForIdle()
         qr().assertCountEquals(1)
+        composeTestRule.onNodeWithText(string(R.string.setup_check_again)).assertIsDisplayed()
     }
 
     @Test

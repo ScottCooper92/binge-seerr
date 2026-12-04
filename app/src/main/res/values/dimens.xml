@@ -9,6 +9,7 @@
     <dimen name="hub_download_strip_spacing">10dp</dimen>
     <!-- The QR code in the TV setup card: as large as the card allows with a line above it and the PIN, status and address under it -->
     <dimen name="tv_setup_qr_size">224dp</dimen>
+    <dimen name="tv_setup_not_set_up_qr_size">128dp</dimen>
     <!-- TvCheckboxRow: the box, and its outline -->
     <!-- The television shell: boards, list rows, the action sheet and the list/pane board. -->
     <dimen name="tv_bug_report_code_size">240dp</dimen>
