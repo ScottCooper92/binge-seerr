@@ -241,13 +241,13 @@ fun QuerySearchState<TitleResult>.toUiState(
         is QuerySearchState.Idle -> TitleSearchUiState.Idle(text, this.recents, trending)
         is QuerySearchState.Loading -> TitleSearchUiState.Loading(text, recents, trending)
         is QuerySearchState.Results -> ready(items.distinctBy(TitleResult::key), this, query)
+        // Seerr's `/search` answers a failed TMDB call with an empty page, while `/search/company` reports the same failure as an
+        // error (#3051), so no titles beside a failed studio search is a failure with a Retry, not "No results".
         is QuerySearchState.NoResults ->
-            if (found !=
-                null
-            ) {
-                ready(emptyList(), null, query)
-            } else {
-                TitleSearchUiState.NoResults(text, query, type, browseAll, hasStudios, recents, trending)
+            when {
+                found != null -> ready(emptyList(), null, query)
+                studios is QuerySearchState.Failed -> TitleSearchUiState.Error(text, studios.failure.toSeerrError(), recents, trending)
+                else -> TitleSearchUiState.NoResults(text, query, type, browseAll, hasStudios, recents, trending)
             }
         is QuerySearchState.Failed -> TitleSearchUiState.Error(text, failure.toSeerrError(), recents, trending)
     }

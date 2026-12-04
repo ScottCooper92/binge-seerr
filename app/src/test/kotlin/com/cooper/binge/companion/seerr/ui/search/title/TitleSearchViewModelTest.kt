@@ -24,6 +24,7 @@ import com.cooper.homelab.core.presentation.paging.numberedPage
 import com.cooper.homelab.core.presentation.search.QUERY_DEBOUNCE_MS
 import com.cooper.homelab.core.presentation.search.QueryHistory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -31,10 +32,13 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
 import java.io.IOException
 
 private fun title(
@@ -55,6 +59,7 @@ class TitleSearchViewModelTest {
         var answer: (TitleSource.Search, Int) -> TitlePage,
     ) : TitleListRepository {
         val loads = mutableListOf<Pair<String, Int>>()
+        var latency = 0L
         var trending: () -> TitlePage = { TitlePage(listOf(title(101), title(102, TitleKind.Series), title(103, TitleKind.Person)), 1, 1) }
 
         override suspend fun supports(source: TitleSource) = true
@@ -66,6 +71,7 @@ class TitleSearchViewModelTest {
             if (source is TitleSource.Trending) return trending()
             source as TitleSource.Search
             loads += source.query to page
+            delay(latency)
             return answer(source, page)
         }
 
@@ -122,6 +128,7 @@ class TitleSearchViewModelTest {
         }
     private var studioPage: (String, Int) -> ResultPage<StudioResult, Int> = { _, page -> numberedPage(emptyList(), page, 1) }
     private var studiosSupported = true
+    private var studioLatency = 0L
     private val studios =
         object : StudioSearch {
             override suspend fun supported() = studiosSupported
@@ -129,7 +136,10 @@ class TitleSearchViewModelTest {
             override suspend fun search(
                 query: String,
                 page: Int,
-            ) = studioPage(query, page)
+            ): ResultPage<StudioResult, Int> {
+                delay(studioLatency)
+                return studioPage(query, page)
+            }
         }
     private val titles = FakeTitles { source, page -> TitlePage(listOf(title(page), title(page + 10, TitleKind.Person)), page, 2) }
 
@@ -474,4 +484,46 @@ class TitleSearchViewModelTest {
             advanceUntilIdle()
             assertEquals(listOf("Lucasfilm"), (vm.uiState.value as TitleSearchUiState.Ready).studios.map { it.name })
         }
+
+    /** #3051: both calls slow (5.7 s), the titles answering with the two Big Buck Bunny movies, the company search failing with a 500. */
+    @Test
+    fun `slow titles that answer beside a failing company search are shown`() =
+        runVm { vm ->
+            titles.latency = SLOW_CALL_MS
+            studioLatency = SLOW_CALL_MS
+            titles.answer = { _, page -> TitlePage(listOf(title(10378), title(1627969)), page, 1) }
+            studioPage = { _, _ -> throw HttpException(Response.error<Unit>(500, "".toResponseBody())) }
+            vm.onQueryChange("big buck bunny")
+            advanceUntilIdle()
+
+            val ready = vm.uiState.value as TitleSearchUiState.Ready
+            assertEquals(listOf(10378, 1627969), ready.results.map { it.tmdbId })
+            assertEquals(2, ready.counts[SearchType.Movies])
+        }
+
+    /**
+     * #3051 as it happened: Seerr's `/search` swallows a TMDB failure into an empty 200 page, while `/search/company` reports the same
+     * failure as a 500. "No results" would be a lie; the page is a failure with a Retry, and the Retry brings the titles back.
+     */
+    @Test
+    fun `an empty title page beside a failed company search is a failure to retry, not no results`() =
+        runVm { vm ->
+            titles.latency = SLOW_CALL_MS
+            studioLatency = SLOW_CALL_MS
+            titles.answer = { _, page -> TitlePage(emptyList(), page, 1) }
+            studioPage = { _, _ -> throw HttpException(Response.error<Unit>(500, "".toResponseBody())) }
+            vm.onQueryChange("big buck bunny")
+            advanceUntilIdle()
+
+            assertTrue(vm.uiState.value is TitleSearchUiState.Error)
+
+            titles.answer = { _, page -> TitlePage(listOf(title(10378), title(1627969)), page, 1) }
+            studioPage = { _, page -> numberedPage(emptyList(), page, 1) }
+            vm.onRetry()
+            advanceUntilIdle()
+            assertEquals(listOf(10378, 1627969), (vm.uiState.value as TitleSearchUiState.Ready).results.map { it.tmdbId })
+        }
 }
+
+/** How long both calls took in #3051. */
+private const val SLOW_CALL_MS = 5_700L
