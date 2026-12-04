@@ -747,6 +747,24 @@ class DiscoverGridViewModelTest {
         }
 
     @Test
+    fun `a depth one past the last item, from the footer, is held to the items loaded`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            vm.onVisitEnded(deepestIndex = 2)
+            store.clear()
+            collector.cancel()
+
+            val (_, params) = analytics.events.single()
+            assertEquals(2, params[AnalyticsEvents.PARAM_LOADED])
+            assertEquals(2, params[AnalyticsEvents.PARAM_DEPTH])
+        }
+
+    @Test
     fun `a visit with no items reports nothing`() =
         runTest {
             grid.answer = { _, page -> TitlePage(emptyList(), page, 1) }

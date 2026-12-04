@@ -1,6 +1,9 @@
 package com.cooper.binge.companion.seerr.ui.grid
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,6 +18,8 @@ import com.cooper.binge.companion.seerr.ui.shell.SeerrTab
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,4 +101,58 @@ class DiscoverGridReselectTest {
 
     private fun card(index: Int) =
         HubCard(TitleKind.Movie, index, "Title $index", "2020", null, TitleAvailability.None, "https://server.example/m/$index")
+}
+
+/** The phone's grid hands the design system's visit-end report to its actions, once, as the screen leaves (#3047). */
+@RunWith(RobolectricTestRunner::class)
+class DiscoverGridVisitEndTest {
+    @get:Rule
+    val rule = createSeerrComposeRule()
+
+    private val visits = mutableListOf<Int?>()
+    private var shown by mutableStateOf(true)
+
+    @Test
+    fun `leaving the grid reports how far it was scrolled, once`() {
+        rule.setContent {
+            SeerrTheme {
+                if (shown) {
+                    DiscoverGridScreen(
+                        kind = TitleKind.Movie,
+                        title = null,
+                        state =
+                            DiscoverGridUiState.Ready(
+                                controls = GridControls(sort = null, chip = null),
+                                cards = (0 until CARDS).map(::card),
+                                hasMore = false,
+                                appending = false,
+                                appendFailed = false,
+                            ),
+                        actions =
+                            DiscoverGridActions(
+                                onBack = {},
+                                onClearFilter = {},
+                                onClearGroup = {},
+                                onRetry = {},
+                                onLoadMore = {},
+                                onOpenTitle = {},
+                                onApply = { _, _ -> },
+                                onSwitchKind = { _, _, _ -> },
+                                loads = FilterLoads({}, {}, {}),
+                                onVisitEnded = { visits += it },
+                            ),
+                    )
+                }
+            }
+        }
+        rule.onNode(hasScrollAction()).performScrollToIndex(CARDS - 1)
+        rule.waitForIdle()
+        assertEquals("nothing is reported while the grid is open", emptyList<Int?>(), visits)
+
+        shown = false
+        rule.waitForIdle()
+
+        assertEquals(1, visits.size)
+        assertTrue("the report is how deep the scroll went", (visits.single() ?: -1) > 0)
+    }
 }
