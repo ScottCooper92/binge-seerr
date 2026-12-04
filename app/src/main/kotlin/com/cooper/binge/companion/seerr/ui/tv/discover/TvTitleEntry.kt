@@ -15,6 +15,7 @@ import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.binge.designsystem.tv.template.TvPageHosting
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
+import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
 import com.cooper.binge.companion.seerr.ui.discover.title.BlocklistStep
 import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
@@ -36,10 +37,11 @@ internal fun TvTitleEntry(
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenPerson: (TvPersonRef) -> Unit,
     onOpenCollection: (TvCollectionRef) -> Unit,
+    onOpenGrid: (DiscoverGridRoute) -> Unit,
 ) {
     when (ref.kind) {
-        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson)
-        else -> TvMovieEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenCollection)
+        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenGrid)
+        else -> TvMovieEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenCollection, onOpenGrid)
     }
 }
 
@@ -50,6 +52,7 @@ private fun TvMovieEntry(
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenPerson: (TvPersonRef) -> Unit,
     onOpenCollection: (TvCollectionRef) -> Unit,
+    onOpenGrid: (DiscoverGridRoute) -> Unit,
 ) {
     val viewModel =
         hiltViewModel<TitlePageViewModel, TitlePageViewModel.Factory>(key = "tv-movie-$tmdbId", creationCallback = { it.create(tmdbId) })
@@ -81,7 +84,7 @@ private fun TvMovieEntry(
                     },
                 )
             TvTitlePage(
-                view = current.toTvView(),
+                view = current.toTvView(tvDetailLinks(TitleKind.Movie, onOpenPerson, onOpenGrid)),
                 actions =
                     TvTitlePageActions(
                         onRequest = { viewModel.requestFromSheet(it.fourK) },
@@ -169,6 +172,7 @@ private fun TvSeriesEntry(
     openRequestId: Int?,
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenPerson: (TvPersonRef) -> Unit,
+    onOpenGrid: (DiscoverGridRoute) -> Unit,
 ) {
     val viewModel =
         hiltViewModel<SeriesPageViewModel, SeriesPageViewModel.Factory>(key = "tv-series-$tmdbId", creationCallback = { it.create(tmdbId) })
@@ -202,7 +206,7 @@ private fun TvSeriesEntry(
                     },
                 )
             TvTitlePage(
-                view = current.toTvView(),
+                view = current.toTvView(tvDetailLinks(TitleKind.Series, onOpenPerson, onOpenGrid)),
                 actions =
                     TvTitlePageActions(
                         onRequest = {

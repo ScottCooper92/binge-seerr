@@ -6,8 +6,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import com.binge.designsystem.component.DetailInfoEntry
-import com.binge.designsystem.component.InfoValue
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.template.TvDetailEpisode
 import com.binge.designsystem.tv.template.TvDetailSeason
@@ -93,7 +91,7 @@ internal class TvTitleView(
 
 /** The film as the page draws it. A status the server holds of the title leads the meta line, since the page has no mark for one. */
 @Composable
-internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
+internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLinks()): TvTitleView {
     val actions = titleActionsModel(movie.standard, movie.fourK, movie.requests, movie.mayReport, movie.mayBlock)
     val resources = LocalContext.current.resources
     val locale = LocalConfiguration.current.locales[0]
@@ -104,7 +102,8 @@ internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
     val status = actions.primary.state.statusLabel()
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
     val info =
-        movie.detailEntries(resources, locale).toInfoGroups() +
+        movie.detailEntries(resources, locale, links.onOpenCompany.takeIf { movie.companiesOpen }, links.onOpenPerson).toInfoGroups() +
+            keywordGroups(stringResource(DiscoverR.string.title_page_keywords), movie.keywords, movie.keywordsOpen, links.onOpenKeyword) +
             extras.ratingsGroup(resources, locale) +
             movie.providers.providersGroups(resources)
     return TvTitleView(
@@ -122,7 +121,7 @@ internal fun TitlePageUiState.Ready.toTvView(): TvTitleView {
 
 /** The show as the page draws it, with the seasons tab over the episodes the page has read. */
 @Composable
-internal fun SeriesPageUiState.Ready.toTvView(): TvTitleView {
+internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLinks()): TvTitleView {
     val actions = titleActionsModel(series.standard, series.fourK, series.requests, series.mayReport, series.mayBlock)
     val resources = LocalContext.current.resources
     val locale = LocalConfiguration.current.locales[0]
@@ -130,7 +129,8 @@ internal fun SeriesPageUiState.Ready.toTvView(): TvTitleView {
     val status = actions.primary.state.statusLabel()
     val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
     val info =
-        series.detailEntries(resources, locale).toInfoGroups() +
+        series.detailEntries(resources, locale, links.onOpenCompany.takeIf { series.companiesOpen }, links.onOpenPerson).toInfoGroups() +
+            keywordGroups(stringResource(DiscoverR.string.title_page_keywords), series.keywords, series.keywordsOpen, links.onOpenKeyword) +
             extras.ratingsGroup(resources, locale) +
             series.providers.providersGroups(resources)
     return TvTitleView(
@@ -243,17 +243,6 @@ private fun TitleProviders?.providersGroups(resources: Resources): List<TvInfoGr
         )
     return rows + credit
 }
-
-/** The server's facts as the Details tab draws them: one text for each, and none where the server gave nothing. */
-private fun List<DetailInfoEntry>.toInfoGroups(): List<TvInfoGroup> =
-    map { TvInfoGroup(it.label, it.value.asText()) }.filter { it.value.isNotBlank() }
-
-private fun InfoValue.asText(): String =
-    when (this) {
-        is InfoValue.Plain -> text
-        is InfoValue.Link -> text
-        is InfoValue.Links -> links.joinToString(", ") { it.text }
-    }
 
 /** Where the server holds a season: the standard version's word, or the 4K one's where only that has anything; null for a season nobody asked for. */
 @Composable

@@ -420,6 +420,7 @@
     <string name="tv_setup_methods_label_address">Elige cómo añadir tu servidor</string>
     <string name="tv_setup_methods_label_sign_in">Elige cómo iniciar sesión</string>
     <string name="tv_grid_no_filters">Sin filtros</string>
+    <string name="tv_grid_preset_filter">%1$s: %2$s</string>
     <plurals name="tv_grid_filter_count">
         <item quantity="one">%1$d filtro</item>
         <item quantity="many">%1$d filtros</item>

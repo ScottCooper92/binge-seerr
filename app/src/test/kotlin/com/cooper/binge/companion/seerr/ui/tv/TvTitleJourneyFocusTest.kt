@@ -5,8 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasText
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
+import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -24,6 +29,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private const val FIRST_TITLE_ID = 1
+private const val LINKED_TITLE_ID = 7
+private const val LINK_TEXT = "dragon"
+private const val DOWNS_TO_REACH_A_LINK = 5
 
 /**
  * A title opened from More like this, on the real overlay host with the title page as the app draws it and only its view model stood in
@@ -37,6 +45,7 @@ class TvTitleJourneyFocusTest {
     val composeTestRule = createSeerrKeyboardAndroidComposeRule<ComponentActivity>()
 
     private lateinit var stack: TvOverlayStack
+    private var withLink = false
 
     private fun setHost() {
         composeTestRule.setContent {
@@ -60,11 +69,21 @@ class TvTitleJourneyFocusTest {
         owned: TvOverlayStack,
     ) {
         TvTitlePage(
-            view = previewTitleView(request = null),
+            view = previewTitleView(request = null, links = if (withLink) listOf(linkGroup(owned)) else emptyList()),
             actions = TvTitlePageActions(onRequest = {}, onOpenTitle = owned::open),
             actionsFocus = remember(ref) { FocusRequester() },
         )
     }
+
+    /** A keyword link that opens a title over the page, as the real ones open a grid. */
+    private fun linkGroup(owned: TvOverlayStack) =
+        TvInfoGroup("Keywords", LINK_TEXT, onClick = { owned.openTitle(TitleKind.Movie, LINKED_TITLE_ID) })
+
+    private fun linkHasFocus() =
+        composeTestRule
+            .onAllNodes(hasText(LINK_TEXT))
+            .fetchSemanticsNodes()
+            .any { it.config.getOrNull(SemanticsProperties.Focused) == true }
 
     private fun top(): NavKey = composeTestRule.runOnUiThread { stack.backStack.last() }
 
@@ -127,5 +146,26 @@ class TvTitleJourneyFocusTest {
         }
 
         assertEquals(TvShellRoute, top())
+    }
+
+    @Test
+    fun backFromALinkOnTheDetailsTabLandsOnThatLink() {
+        withLink = true
+        setHost()
+        openTitle()
+        val link = composeTestRule.onNode(hasText(LINK_TEXT))
+        // Down from the first tab into the Details tab, and on until the link has focus: the page's own scrolling comes first.
+        repeat(DOWNS_TO_REACH_A_LINK) {
+            if (!linkHasFocus()) composeTestRule.pressOnRoot(Key.DirectionDown)
+        }
+        link.assertIsFocused()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        assertEquals(TvTitleRef(TitleKind.Movie, LINKED_TITLE_ID), top())
+
+        composeTestRule.pressOnRoot(Key.Back)
+        composeTestRule.settleShellHandOff()
+
+        assertEquals(TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
+        link.assertIsFocused()
     }
 }

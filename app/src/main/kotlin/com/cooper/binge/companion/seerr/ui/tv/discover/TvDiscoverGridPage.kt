@@ -23,6 +23,8 @@ import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
 import com.cooper.binge.companion.seerr.discover.grid.FilterGroup
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
+import com.cooper.binge.companion.seerr.ui.grid.ActiveFilterChip
+import com.cooper.binge.companion.seerr.ui.grid.ChipKind
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverFilterSection
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.labelRes
@@ -95,7 +97,7 @@ internal fun TvDiscoverGridPage(
     ) {
         TvFilterGridPage(
             categories = gridCategories(kind, controls.sort, controls.filters, controls.vocabulary, labels) { summaries.getValue(it) },
-            paneCopy = paneCopy(),
+            paneCopy = paneCopy(controls.chip),
             gridCopy =
                 TvFilterGridCopy(
                     empty =
@@ -133,9 +135,10 @@ internal fun TvDiscoverGridPage(
 private fun HubCard.toCell(onOpen: (HubCard) -> Unit): TvPosterCell =
     TvPosterCell(imageUrl = artworkUrl, title = name, onClick = { onOpen(this) })
 
+/** What the pane says with no filter added: the list's own filter where it has one (a keyword's name, say), else that there is none. */
 @Composable
-private fun paneCopy(): TvFilterPaneCopy {
-    val noFilters = stringResource(R.string.tv_grid_no_filters)
+private fun paneCopy(preset: ActiveFilterChip?): TvFilterPaneCopy {
+    val noFilters = preset?.let { presetLine(it) } ?: stringResource(R.string.tv_grid_no_filters)
     val noneSelected = stringResource(R.string.tv_grid_none_selected)
     val clear = stringResource(DiscoverR.string.grid_filters_clear)
     val any = stringResource(DiscoverR.string.grid_filter_any)
@@ -149,3 +152,20 @@ private fun paneCopy(): TvFilterPaneCopy {
         TvFilterPaneCopy(noFilters, filterCounts, noneSelected, selectedCounts, clear, any, excluded, minimum, maximum)
     }
 }
+
+/** The list's own filter as one line: its kind and its name, or the kind alone for one that has no name. */
+@Composable
+private fun presetLine(chip: ActiveFilterChip): String {
+    val kind = stringResource(chip.kind.chipLabelRes())
+    return chip.label?.let { stringResource(R.string.tv_grid_preset_filter, kind, it) } ?: kind
+}
+
+private fun ChipKind.chipLabelRes(): Int =
+    when (this) {
+        ChipKind.Upcoming -> DiscoverR.string.grid_chip_upcoming
+        ChipKind.Genre -> DiscoverR.string.grid_chip_genre
+        ChipKind.Company -> DiscoverR.string.grid_chip_company
+        ChipKind.Language -> DiscoverR.string.grid_chip_language
+        ChipKind.Keyword -> DiscoverR.string.grid_chip_keyword
+        ChipKind.Provider -> DiscoverR.string.grid_chip_provider
+    }
