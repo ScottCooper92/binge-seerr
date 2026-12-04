@@ -71,7 +71,6 @@ class TvTitleViewTest {
         return views
     }
 
-
     private fun movieViewsWith(
         links: TvDetailLinks,
         vararg states: TitlePageUiState.Ready,
