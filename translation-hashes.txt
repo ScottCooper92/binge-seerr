@@ -281,7 +281,9 @@ app:setup_mode_local  871e019bee76
 app:setup_mode_quick_connect  d15125b20094
 app:setup_not_encrypted  9ba1b2d1d68e
 app:setup_not_set_up_message  91f971110759
-app:setup_open_server_page  b90a6eba197e
+app:setup_not_set_up_qr_description  a2071fd373fa
+app:setup_not_set_up_scan  340ef82b8ad1
+app:setup_open_server_page  b696e3fccb12
 app:setup_plex_hint  9419a8d16a74
 app:setup_quick_connect_hint  a48d0c1f99a4
 app:setup_reset_email_sent  ce2cd48eb95b

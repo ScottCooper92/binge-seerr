@@ -366,6 +366,8 @@
     <string name="licences_title">Licencias de código abierto</string>
     <string name="setup_not_set_up_message">Este servidor aún no está configurado. Termina de configurarlo en la página web de Seerr y vuelve a comprobarlo.</string>
     <string name="setup_open_server_page">Abrir la página de configuración del servidor</string>
+    <string name="setup_not_set_up_scan">Escanea con la cámara del móvil para abrir la página de configuración del servidor.</string>
+    <string name="setup_not_set_up_qr_description">Código que abre la página de configuración del servidor en un móvil.</string>
     <string name="setup_check_again">Comprobar de nuevo</string>
     <string name="setup_not_encrypted">Sin cifrar</string>
     <string name="search_section_account">Tu cuenta</string>
