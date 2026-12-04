@@ -166,7 +166,7 @@ private fun IssueButtons(
                 modifier = nav.row(KEY_TOGGLE),
             )
         }
-        actions.onOpenInMediaServer?.let { handOff ->
+        actions.onOpenInMediaServer?.takeIf { detail.mediaServerName != null }?.let { handOff ->
             TvCompactIconButton(
                 icon = handOff.label.icon,
                 label = handOff.label.text(),

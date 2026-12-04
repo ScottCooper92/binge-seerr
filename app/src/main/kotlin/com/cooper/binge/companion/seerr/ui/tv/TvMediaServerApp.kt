@@ -72,14 +72,23 @@ internal class TvWatchHandOff(
 internal fun Context.mediaServerHandOff(item: MediaServerItem?): TvWatchHandOff? {
     item ?: return null
     val own =
-        TvMediaServerApp.forServer(item.server)?.takeIf { app ->
-            attempt { packageManager.getPackageInfo(app.packageName, 0) }.isSuccess
-        }?.let { app ->
-            val intent = app.intentFor(item.itemId)
-            WatchChoice(item.server.toServiceKind()?.name.orEmpty(), WatchVerb.Open, intent).takeIf {
-                intent.resolveActivity(packageManager) != null
+        TvMediaServerApp
+            .forServer(item.server)
+            ?.takeIf { app ->
+                attempt { packageManager.getPackageInfo(app.packageName, 0) }.isSuccess
+            }?.let { app ->
+                val intent = app.intentFor(item.itemId)
+                WatchChoice(
+                    item.server
+                        .toServiceKind()
+                        ?.name
+                        .orEmpty(),
+                    WatchVerb.Open,
+                    intent,
+                ).takeIf {
+                    intent.resolveActivity(packageManager) != null
+                }
             }
-        }
     val ephyra =
         watchChoices(
             kind = item.server.toServiceKind(),

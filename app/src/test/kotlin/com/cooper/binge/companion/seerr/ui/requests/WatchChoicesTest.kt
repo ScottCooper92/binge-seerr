@@ -1,6 +1,9 @@
 package com.cooper.binge.companion.seerr.ui.requests
 
 import android.content.Intent
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.PlayArrow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -96,7 +99,7 @@ class WatchChoicesTest {
 
     @Test
     fun `a verb's icon is the play arrow or the open-in-new mark`() {
-        assertEquals(androidx.compose.material.icons.Icons.Filled.PlayArrow, WatchVerb.Play.icon)
-        assertEquals(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, WatchVerb.Open.icon)
+        assertEquals(Icons.Filled.PlayArrow, WatchVerb.Play.icon)
+        assertEquals(Icons.AutoMirrored.Filled.OpenInNew, WatchVerb.Open.icon)
     }
 }

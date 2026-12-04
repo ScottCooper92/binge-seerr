@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.issues
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,9 @@ import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.FIXED_NOW_MILLIS
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.issues.IssueStatus
+import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
+import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
+import com.cooper.binge.companion.seerr.ui.tv.tvWatchHandOff
 import com.binge.designsystem.R as DesR
 import com.binge.designsystem.tv.R as TvR
 
@@ -62,6 +66,18 @@ class TvIssueSheetScreenshotTest {
     @Composable
     fun PhonePage() = Sheet(sampleIssueSheetState(FIXED_NOW_MILLIS), page = ISSUE_PAGE_PHONE)
 
+    /** An Ephyra that plays and a TV app that opens: the button says Watch. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun MixedWatchThread() = Sheet(sampleIssueSheetState(FIXED_NOW_MILLIS), actions = mixedWatchActions())
+
+    /** The page that asks which app, plays first. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun WatchPage() = Sheet(sampleIssueSheetState(FIXED_NOW_MILLIS), page = ISSUE_PAGE_WATCH, actions = mixedWatchActions())
+
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
@@ -103,6 +119,24 @@ private fun Sheet(
     state: IssueDetailUiState,
     page: String = ISSUE_PAGE_THREAD,
     initialStatus: SaveStatus = SaveStatus.Idle,
+    actions: TvIssueSheetActions = NoIssueSheetActions,
 ) {
-    TvIssueSheet(state = state, actions = NoIssueSheetActions, initialPage = page, initialStatus = initialStatus)
+    TvIssueSheet(state = state, actions = actions, initialPage = page, initialStatus = initialStatus)
 }
+
+private fun mixedWatchActions() =
+    TvIssueSheetActions(
+        onDismiss = {},
+        onRetry = {},
+        onToggleStatus = {},
+        onDeleteIssue = {},
+        onDeleteComment = {},
+        onOpenInMediaServer =
+            tvWatchHandOff(
+                listOf(
+                    WatchChoice("Jellyfin", WatchVerb.Open, Intent("preview.OPEN")),
+                    WatchChoice("Ephyra", WatchVerb.Play, Intent("preview.PLAY")),
+                ),
+            ) {},
+        onOpenInBinge = {},
+    )

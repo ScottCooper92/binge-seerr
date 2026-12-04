@@ -82,7 +82,6 @@ internal class TvRequestActionItem(
 @Composable
 internal fun actionItem(
     action: TvRequestAction,
-    detail: RequestDetail,
     actions: TvRequestDetailActions,
     onOpenSheet: (DetailSheet) -> Unit,
 ): TvRequestActionItem {
@@ -147,5 +146,5 @@ private fun watchActionItem(
         action,
         handOff?.label?.text().orEmpty(),
         handOff?.label?.icon ?: Icons.Filled.PlayArrow,
-        if (handOff?.asks == true) openChoices else { handOff?.launchOnly() },
+        { if (handOff?.asks == true) openChoices() else handOff?.launchOnly() },
     )

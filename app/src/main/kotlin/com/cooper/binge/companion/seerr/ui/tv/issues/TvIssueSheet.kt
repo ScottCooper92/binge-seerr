@@ -41,7 +41,7 @@ internal class TvIssueSheetActions(
     val onToggleStatus: () -> Unit,
     val onDeleteIssue: () -> Unit,
     val onDeleteComment: (commentId: Int) -> Unit,
-    /** Opens the title in the media server's TV app; null where there is no app to open it, or it is not installed. */
+    /** The apps that show the title; null where none is installed, which hides the button. */
     val onOpenInMediaServer: TvWatchHandOff? = null,
     /** Opens the title in Binge; null where Binge would not answer, since there is no browser to fall back to. */
     val onOpenInBinge: (() -> Unit)? = null,
