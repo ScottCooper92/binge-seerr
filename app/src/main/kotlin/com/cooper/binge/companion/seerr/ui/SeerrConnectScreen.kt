@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -12,6 +13,7 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.homelab.core.flags.bingePromotion
 import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.uiandroid.connect.AllowLocalNetwork
+import com.cooper.homelab.core.uiandroid.connect.ConnectAction
 import com.cooper.homelab.core.uiandroid.connect.ConnectAddressActions
 import com.cooper.homelab.core.uiandroid.connect.ConnectLinkActions
 import com.cooper.homelab.core.uiandroid.connect.ConnectScreen
@@ -79,6 +81,9 @@ internal fun SeerrConnectContent(
     onDisconnect: (() -> Unit)? = null,
 ) {
     val address = (ui.state as? ConnectState.Address)?.address
+    val context = LocalContext.current
+    val setupPageUrl = (ui.state as? ConnectState.NotSetUp<SetupServer>)?.server?.preview?.baseUrl
+    val openSetupPage = stringResource(R.string.setup_open_server_page)
     // A reset in flight holds the step as an attempt does: Connect and the reset wait for it (the old form did the same).
     val state = (ui.state as? ConnectState.SignIn)?.takeIf { ui.resetBusy }?.copy(isConnecting = true) ?: ui.state
     ConnectScreen(
@@ -90,6 +95,7 @@ internal fun SeerrConnectContent(
                 placeholder = stringResource(AdminR.string.placeholder_server_url),
                 notThisServer = stringResource(SetupError.NotSeerr.messageRes()),
                 notSetUpMessage = stringResource(R.string.setup_not_set_up_message),
+                notSetUpAction = setupPageUrl?.let { url -> ConnectAction(openSetupPage) { context.openInBrowser(url) } },
                 linkCopy = { mode -> seerrLinkCopy(mode) },
             ),
         addressActions = addressActions,

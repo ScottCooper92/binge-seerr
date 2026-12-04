@@ -1,8 +1,14 @@
 package com.cooper.binge.companion.seerr.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -27,6 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The setup flow on the shared connect screen: what its controls ask of the view model, and Back from the sign-in. */
@@ -38,6 +45,7 @@ class SeerrConnectContentTest {
     private var continued = 0
     private var changedServer = 0
     private var checkedAgain = 0
+    private var hostContext: Context? = null
     private var dispatcher: OnBackPressedDispatcher? = null
 
     private fun string(id: Int): String = ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
@@ -78,6 +86,7 @@ class SeerrConnectContentTest {
         onDisconnect: (() -> Unit)? = null,
     ) = rule.setContent {
         dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+        hostContext = LocalContext.current
         BingeExpressiveTheme(dynamicColor = false) {
             SeerrConnectContent(
                 ui = ui,
@@ -199,5 +208,22 @@ class SeerrConnectContentTest {
 
         assertEquals(1, checkedAgain)
         assertEquals(1, changedServer)
+    }
+
+    @Test
+    fun `a server that is not set up offers its setup page and opens the server's address`() {
+        show(ConnectState.NotSetUp(probed(setUp = false), isChecking = false, error = null))
+
+        rule.onNodeWithText(string(R.string.setup_open_server_page)).performClick()
+
+        val launched = shadowOf(hostContext as Activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, launched.action)
+        assertEquals("http://seerr.lan:5055", launched.data.toString())
+    }
+
+    @Test
+    fun `the setup page action is offered on no other step`() {
+        show(ConnectState.Address("http://seerr.lan:5055", false, false, false, null, false, false))
+        rule.onAllNodesWithText(string(R.string.setup_open_server_page)).assertCountEquals(0)
     }
 }
