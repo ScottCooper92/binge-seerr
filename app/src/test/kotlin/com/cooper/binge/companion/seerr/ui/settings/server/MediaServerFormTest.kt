@@ -21,10 +21,13 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.AnnotatedString
 import com.binge.designsystem.theme.BingeExpressiveTheme
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import com.cooper.homelab.core.presentation.editor.CommitState
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -32,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private val JELLYFIN = MediaServerForm(kind = MediaServerKind.Jellyfin, host = "jf.lan", port = "8096", forgotPasswordUrl = "")
 
@@ -39,11 +43,12 @@ private val JELLYFIN = MediaServerForm(kind = MediaServerKind.Jellyfin, host = "
 private fun MediaServer(
     draft: MediaServerForm,
     extras: MediaServerExtras = MediaServerExtras(),
+    events: Flow<PageEvent> = emptyFlow(),
     onSave: () -> Unit = {},
 ) = BingeExpressiveTheme(dynamicColor = false) {
     MediaServerScreen(
         state = CommitState.Ready(draft = draft, saved = JELLYFIN, extras = extras),
-        events = emptyFlow(),
+        events = events,
         actions = EditorActions(onBack = {}, onRetry = {}, onEdit = {}, onSave = onSave),
         serverActions =
             MediaServerActions(
@@ -101,6 +106,14 @@ class MediaServerFormTest {
         rule.onNodeWithText("Scanning… 1 of 2").assertExists()
         // The scan row's own stop button, not a second row.
         rule.onNodeWithContentDescription("Cancel the scan").assertExists().assertHasClickAction()
+    }
+
+    /** The page's snackbar takes a [PageEvent.Notice] the view model sends after a library re-read (#3054). */
+    @Test
+    fun `a library re-read's notice is shown as a snackbar on the page`() {
+        rule.setContent { MediaServer(JELLYFIN, events = flowOf(PageEvent.Notice(AdminR.string.server_settings_libraries_synced))) }
+
+        rule.onNodeWithText("Libraries synced").assertExists()
     }
 
     @Test
