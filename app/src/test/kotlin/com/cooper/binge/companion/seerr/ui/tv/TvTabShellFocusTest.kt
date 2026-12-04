@@ -39,6 +39,9 @@ import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private val Tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests, TvTab.Issues)
 
+/** The tabs after the start tab, Requests: Right walks them, then lands on the avatar. */
+private const val TABS_AFTER_START = 1
+
 /**
  * The design system's tab scaffold (binge-design-system#1392) under a real D-pad, through this app's [TvTabShell]: where focus
  * starts, that Up reaches the tab, that a tab commits on click, Back from the page to the tab and from another tab to the start
@@ -189,12 +192,12 @@ class TvTabShellFocusTest {
         assertEquals(false, handled)
     }
 
-    /** The gear is the end of the bar: Right from the last tab lands on it, and Enter opens the sheet. */
+    /** The gear is the end of the bar: Right from the avatar lands on it, and Enter opens the sheet. */
     @Test
     fun theGearOpensTheSheetAndClosingItReturnsFocusToTheGear() {
         setShell()
         composeTestRule.pressOnRoot(Key.DirectionUp)
-        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        repeat(Tabs.size + 1) { composeTestRule.pressOnRoot(Key.DirectionRight) }
         item(R.string.shell_tab_settings).assertIsFocused()
 
         composeTestRule.pressOnRoot(Key.Enter)
@@ -206,12 +209,12 @@ class TvTabShellFocusTest {
         item(R.string.shell_tab_settings).assertIsFocused()
     }
 
-    /** The scaffold puts the avatar at the START of the bar, before the tabs; Scott's decision is the avatar on the right. */
+    /** The avatar sits at the end of the bar: Left and Right run the tabs, the avatar, then the gear. */
     @Test
-    fun theAvatarIsAtTheStartOfTheBarBeforeTheTabs() {
+    fun theAvatarIsAtTheEndOfTheBarBetweenTheTabsAndTheGear() {
         setShell()
         composeTestRule.pressOnRoot(Key.DirectionUp)
-        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionLeft) }
+        repeat(TABS_AFTER_START + 1) { composeTestRule.pressOnRoot(Key.DirectionRight) }
 
         item(R.string.tv_account).assertIsFocused()
     }
@@ -220,7 +223,7 @@ class TvTabShellFocusTest {
     fun theAvatarsMenuTakesTheFirstBackAndOpensNoSheet() {
         setShell()
         composeTestRule.pressOnRoot(Key.DirectionUp)
-        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionLeft) }
+        repeat(TABS_AFTER_START + 1) { composeTestRule.pressOnRoot(Key.DirectionRight) }
         item(R.string.tv_account).assertIsFocused()
 
         pressBack()
