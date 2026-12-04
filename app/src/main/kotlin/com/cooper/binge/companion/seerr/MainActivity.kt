@@ -20,6 +20,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import com.binge.companion.kit.isTelevision
 import com.binge.companion.sdk.attempt
 import com.binge.designsystem.shell.KeepPlaceOnGateChange
+import com.cooper.binge.companion.seerr.appearance.SystemFontSetting
 import com.cooper.binge.companion.seerr.auth.ConnectionRestore
 import com.cooper.binge.companion.seerr.auth.ForegroundUserRefresh
 import com.cooper.binge.companion.seerr.discover.sliders.DiscoverSliderRepository
@@ -69,6 +70,10 @@ class MainActivity : ComponentActivity() {
     @Inject
     @field:ShakeToReportSetting
     lateinit var feedbackPrefs: BooleanPreference
+
+    @Inject
+    @field:SystemFontSetting
+    lateinit var systemFontPrefs: BooleanPreference
 
     @Inject
     lateinit var bugReportLinks: BugReportLinks
@@ -130,12 +135,14 @@ class MainActivity : ComponentActivity() {
             }
             // Phone only: a television has no accelerometer, and reports a bug from Settings instead.
             val shakeToReport by feedbackPrefs.value.collectAsStateWithLifecycle(initialValue = false)
+            // Read here so a flip in Settings repaints the running app at once, with no restart.
+            val systemFont by systemFontPrefs.value.collectAsStateWithLifecycle(initialValue = false)
             CompositionLocalProvider(
                 LocalAnalytics provides analytics,
                 LocalFlags provides flags,
                 LocalDiscoveryEnabled provides discovery,
             ) {
-                SeerrTheme {
+                SeerrTheme(systemFont = systemFont) {
                     SeerrShakeToReportPrompt(enabled = shakeToReport, bugReportUrl = bugReportLinks::url)
                     // The window's own background (the platform default, since Theme.Seerr sets none)
                     // doesn't match this, so a two-pane gutter would otherwise show through as a

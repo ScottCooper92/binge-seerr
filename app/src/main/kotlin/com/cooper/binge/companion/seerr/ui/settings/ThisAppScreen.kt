@@ -41,6 +41,7 @@ class ThisAppActions(
     val onToggleShareUsageData: (Boolean) -> Unit,
     val onToggleSendCrashReports: (Boolean) -> Unit,
     val onToggleDiscovery: (Boolean) -> Unit = {},
+    val onToggleSystemFont: (Boolean) -> Unit = {},
     val onToggleSignal: (NotificationSignal, Boolean) -> Unit = { _, _ -> },
     val onNotificationAccessChanged: () -> Unit = {},
     val onSetPollInterval: (Int) -> Unit = {},
@@ -129,6 +130,12 @@ private fun ThisAppContent(
                     onToggleDiscovery = actions.onToggleDiscovery,
                     onOpenTip = openTip,
                 ),
+            modifier = Modifier.padding(resolvedContentPadding()),
+        )
+        Spacer(Modifier.height(dimensionResource(DesR.dimen.padding_m)))
+        ItemGroup(
+            title = stringResource(R.string.settings_group_appearance),
+            rows = appearanceRows(state.app, actions.onToggleSystemFont),
             modifier = Modifier.padding(resolvedContentPadding()),
         )
         state.notifications?.let { notifications ->

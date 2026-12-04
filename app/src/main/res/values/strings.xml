@@ -319,6 +319,10 @@
     <string name="settings_report_bug">Report a bug</string>
     <string name="settings_discovery">Discovery</string>
     <string name="settings_discovery_caption">Browse, search and request titles in the app</string>
+    <string name="settings_group_appearance">Appearance</string>
+    <string name="settings_system_font">Use system font</string>
+    <string name="settings_system_font_caption">Use your phone\'s own font</string>
+    <string name="search_kw_system_font">font typeface text readability samsung display appearance</string>
     <string name="settings_shake_to_report">Shake to report</string>
     <string name="tv_settings_report_bug_show_code">Show code</string>
     <string name="tv_settings_report_bug_scan">Scan it with your phone\'s camera. The report opens with this app\'s version and this TV\'s details filled in.</string>
