@@ -1,11 +1,11 @@
 package com.cooper.binge.companion.seerr.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
@@ -33,6 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The setup flow on the shared connect screen: what its controls ask of the view model, and Back from the sign-in. */
@@ -44,7 +45,7 @@ class SeerrConnectContentTest {
     private var continued = 0
     private var changedServer = 0
     private var checkedAgain = 0
-    private val opened = mutableListOf<String>()
+    private var hostContext: Context? = null
     private var dispatcher: OnBackPressedDispatcher? = null
 
     private fun string(id: Int): String = ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
@@ -85,25 +86,16 @@ class SeerrConnectContentTest {
         onDisconnect: (() -> Unit)? = null,
     ) = rule.setContent {
         dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-        val uriHandler =
-            remember {
-                object : UriHandler {
-                    override fun openUri(uri: String) {
-                        opened += uri
-                    }
-                }
-            }
-        CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-            BingeExpressiveTheme(dynamicColor = false) {
-                SeerrConnectContent(
-                    ui = ui,
-                    addressActions = ConnectAddressActions({}, {}, { continued++ }, {}),
-                    signInActions = ConnectSignInActions({}, {}, {}, {}, { changedServer++ }, { checkedAgain++ }),
-                    linkActions = ConnectLinkActions({}, {}),
-                    onRequestPasswordReset = {},
-                    onDisconnect = onDisconnect,
-                )
-            }
+        hostContext = LocalContext.current
+        BingeExpressiveTheme(dynamicColor = false) {
+            SeerrConnectContent(
+                ui = ui,
+                addressActions = ConnectAddressActions({}, {}, { continued++ }, {}),
+                signInActions = ConnectSignInActions({}, {}, {}, {}, { changedServer++ }, { checkedAgain++ }),
+                linkActions = ConnectLinkActions({}, {}),
+                onRequestPasswordReset = {},
+                onDisconnect = onDisconnect,
+            )
         }
     }
 
@@ -214,7 +206,9 @@ class SeerrConnectContentTest {
 
         rule.onNodeWithText(string(R.string.setup_open_server_page)).performClick()
 
-        assertEquals(listOf("http://seerr.lan:5055"), opened)
+        val launched = shadowOf(hostContext as Activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, launched.action)
+        assertEquals("http://seerr.lan:5055", launched.data.toString())
     }
 
     @Test

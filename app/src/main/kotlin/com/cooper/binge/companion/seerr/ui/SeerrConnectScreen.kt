@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -81,7 +81,7 @@ internal fun SeerrConnectContent(
     onDisconnect: (() -> Unit)? = null,
 ) {
     val address = (ui.state as? ConnectState.Address)?.address
-    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     val setupPageUrl = (ui.state as? ConnectState.NotSetUp<SetupServer>)?.server?.preview?.baseUrl
     val openSetupPage = stringResource(R.string.setup_open_server_page)
     // A reset in flight holds the step as an attempt does: Connect and the reset wait for it (the old form did the same).
@@ -95,7 +95,7 @@ internal fun SeerrConnectContent(
                 placeholder = stringResource(AdminR.string.placeholder_server_url),
                 notThisServer = stringResource(SetupError.NotSeerr.messageRes()),
                 notSetUpMessage = stringResource(R.string.setup_not_set_up_message),
-                notSetUpAction = setupPageUrl?.let { url -> ConnectAction(openSetupPage) { uriHandler.openUri(url) } },
+                notSetUpAction = setupPageUrl?.let { url -> ConnectAction(openSetupPage) { context.openInBrowser(url) } },
                 linkCopy = { mode -> seerrLinkCopy(mode) },
             ),
         addressActions = addressActions,
