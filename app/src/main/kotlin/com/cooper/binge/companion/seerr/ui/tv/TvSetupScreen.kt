@@ -167,7 +167,9 @@ private fun TvSetupSignInStep(
     val connecting = mintsCode && error == null && (!requested || ui.isSigningIn(step))
     val showsForm = ui.link == null && !scanSelected && offered.isNotEmpty() && !connecting
     // A code, or a state that takes the form's place (signing in, no mode this TV can finish), is centred in the card.
-    val codeShown = scanSelected || ui.link != null || connecting || offered.isEmpty()
+    // A code method's failure has no form to sit under, so its message and Try again are one centred group, as the waiting code is.
+    val codeFailure = codeFailureOf(showsForm, mode, error)
+    val codeShown = scanSelected || ui.link != null || connecting || offered.isEmpty() || codeFailure != null
     TvSetupPage(
         eyebrow = stringResource(if (rejected) R.string.hub_unauthorized_headline else R.string.tv_setup_step_sign_in),
         tone = if (rejected) TvSetupTone.Attention else TvSetupTone.Step,
@@ -196,11 +198,32 @@ private fun TvSetupSignInStep(
             } else {
                 null
             },
-        messages = if (codeShown) null else ({ TvSignInMessages(ui, error, showsForm = showsForm, rejected = rejected) }),
+        messages = signInMessages(ui, error, showsForm, rejected, codeShown, codeFailure != null),
         centered = codeShown,
     ) {
-        TvSignInBody(step, ui, actions, offered, scanSelected, connecting, initialFocus, cardEntry)
+        TvSignInBody(step, ui, actions, offered, scanSelected, connecting, initialFocus, cardEntry, codeFailure)
     }
+}
+
+/** The failure of a code method that shows its Try again: no form to sit under, so the message and the button are one centred group. */
+private fun codeFailureOf(
+    showsForm: Boolean,
+    mode: SeerrSignInMode,
+    error: SetupError?,
+): SetupError? = error.takeIf { showsForm && mode in CodeModes }
+
+/** The card's message area, or none: a centred state has none unless a notice still needs the foot of the card. */
+private fun signInMessages(
+    ui: SeerrConnectUi,
+    error: SetupError?,
+    showsForm: Boolean,
+    rejected: Boolean,
+    codeShown: Boolean,
+    codeFailed: Boolean,
+): (@Composable ColumnScope.() -> Unit)? {
+    val hasNotice = ui.notice != null && !rejected
+    if (codeShown && !(codeFailed && hasNotice)) return null
+    return { TvSignInMessages(ui, error, showsForm = showsForm && !codeFailed, rejected = rejected) }
 }
 
 /** Change server, and Sign out where the app put this page up for a session the server rejected. [leadArrival] is set when there is no method to land on. */
@@ -296,12 +319,21 @@ private fun ColumnScope.TvSignInBody(
     connecting: Boolean,
     initialFocus: TvSetupFocus?,
     cardEntry: FocusRequester,
+    codeFailure: SetupError?,
 ) {
     when {
         ui.link != null -> TvSetupLinkContent(ui.link, plex = step.seerrMode == SeerrSignInMode.Plex && ui.link.openUrl != null)
         scanSelected -> TvSignInCodeContent(step, ui, actions)
         offered.isEmpty() -> TvFormNote(stringResource(R.string.tv_setup_no_modes_here), Modifier.fillMaxWidth(), centered = true)
         connecting -> TvFormNote(stringResource(R.string.tv_setup_connecting), Modifier.fillMaxWidth(), centered = true)
+        codeFailure != null ->
+            TvFormNote(
+                stringResource(codeFailure.messageRes()),
+                Modifier.fillMaxWidth(),
+                tone = TvFormNoteTone.Error,
+                maxLines = NOTE_MAX_LINES,
+                centered = true,
+            )
         else ->
             TvModeFields(
                 step = step,

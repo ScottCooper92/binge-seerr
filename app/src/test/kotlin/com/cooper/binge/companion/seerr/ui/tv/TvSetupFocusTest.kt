@@ -265,6 +265,24 @@ class TvSetupFocusTest {
         assertEquals(0, cancelledLink)
     }
 
+    /** The failure and Try again are one group in the card (#3032), and Try again is still one Right from the tab. */
+    @Test
+    fun anExpiredQuickConnectCodeSaysSoAndRightFromItsTabReachesTryAgain() {
+        setScreen(
+            signIn(
+                modes = listOf(SeerrSignInMode.QuickConnect, SeerrSignInMode.ApiKey),
+                form = signInForm(mode = SeerrSignInMode.QuickConnect),
+                error = SetupError.LinkExpired,
+            ),
+        )
+
+        composeTestRule.onNodeWithText(string(AdminR.string.setup_error_link_expired)).assertIsDisplayed()
+        modeRow(R.string.setup_mode_quick_connect).assertIsFocused()
+        pressRight()
+
+        button(UiR.string.action_try_again).assertIsFocused()
+    }
+
     private fun backFromTab(mode: SeerrSignInMode) {
         setScreen(
             signIn(
@@ -781,8 +799,10 @@ class TvSetupFocusTest {
         form: ConnectForm = signInForm(mode = modes.first()),
         link: LinkState? = null,
         canResetPassword: Boolean = false,
+        error: SetupError? = null,
     ) = setupSignIn(
         form = form,
+        error = error,
         server =
             SetupServer(
                 baseUrl = "http://seerr.lan:5055",
