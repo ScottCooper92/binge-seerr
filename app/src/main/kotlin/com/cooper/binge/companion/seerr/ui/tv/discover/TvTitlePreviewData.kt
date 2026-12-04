@@ -33,6 +33,7 @@ internal fun previewTitleView(
     withRatings: Boolean = false,
     watchlist: TvWatchlistAction? = null,
     canBlock: Boolean = false,
+    links: List<TvInfoGroup> = emptyList(),
 ) = TvTitleView(
     detail =
         TvDetailTitle(
@@ -45,7 +46,7 @@ internal fun previewTitleView(
             rating = 8.1f,
             certification = "12A",
         ),
-    info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")) + previewRatings(withRatings),
+    info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")) + previewRatings(withRatings) + links,
     cast = if (withPeople) List(PREVIEW_CAST) { TitlePerson(it, "Actor $it", "Role $it", null) } else emptyList(),
     similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it, similarAvailability) } else emptyList(),
     request = request,
