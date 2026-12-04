@@ -18,6 +18,7 @@ import com.cooper.binge.companion.seerr.ui.tv.requests.TvMyRequests
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsGridContent
 import com.cooper.binge.companion.seerr.ui.users.UserDetailUiState
 import com.cooper.binge.companion.seerr.ui.users.UserDetailViewModel
+import com.cooper.binge.companion.seerr.ui.users.requestsRefresh
 
 /**
  * Who is signed in, as the bar's account menu (#1916): the hub's account for the header, and the account's own detail once it has an
@@ -90,15 +91,9 @@ internal fun rememberMyRequests(
             is UserDetailUiState.Seeded -> ready.item.requestCount
             else -> null
         }
-    val refresh =
-        when (val ready = state) {
-            is UserDetailUiState.Ready -> ready.requestsRefresh
-            is UserDetailUiState.Seeded -> ready.requestsRefresh
-            else -> null
-        }
+    val refresh = state.requestsRefresh
     return TvMyRequests(
-        rows =
-            requests.toRows(refresh) { it.id },
+        rows = requests.toRows(refresh) { it.id },
         count = count,
         onSeeAll = onSeeAll,
         onRetry = requests::retry,
@@ -130,12 +125,7 @@ internal fun TvAccountRequestsGridOverlay(
             is UserDetailUiState.Seeded -> ready.item.requestCount
             else -> null
         }
-    val refresh =
-        when (val ready = state) {
-            is UserDetailUiState.Ready -> ready.requestsRefresh
-            is UserDetailUiState.Seeded -> ready.requestsRefresh
-            else -> null
-        }
+    val refresh = state.requestsRefresh
     val heading = stringResource(R.string.tv_account_your_requests)
     TvRequestsGridContent(
         heading = if (count != null) stringResource(R.string.tv_filter_with_count, heading, count) else heading,

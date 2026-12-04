@@ -253,7 +253,8 @@ class UserDetailViewModel
             when (this) {
                 is UserDetailUiState.Ready -> copy(requestsRefresh = refresh)
                 is UserDetailUiState.Seeded -> copy(requestsRefresh = refresh)
-                else -> this
+                is UserDetailUiState.Error -> copy(requestsRefresh = refresh)
+                UserDetailUiState.Loading -> this
             }
 
         /** Shows the cached row's profile in place of the skeleton, if a list has the user and nothing has landed yet. */

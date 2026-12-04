@@ -79,8 +79,20 @@ sealed interface UserDetailUiState {
 
     data class Error(
         val error: SeerrError,
+        /** The latest finished refresh of the user's request list, which does not depend on the profile read that failed. */
+        val requestsRefresh: ListRefresh? = null,
     ) : UserDetailUiState
 }
+
+/** The latest finished refresh of the user's request list, whichever way the profile read went; null while it has not finished. */
+val UserDetailUiState.requestsRefresh: ListRefresh?
+    get() =
+        when (this) {
+            is UserDetailUiState.Ready -> requestsRefresh
+            is UserDetailUiState.Seeded -> requestsRefresh
+            is UserDetailUiState.Error -> requestsRefresh
+            UserDetailUiState.Loading -> null
+        }
 
 sealed interface UserDetailEvent {
     /** The user is gone, so the page pops rather than reporting over a surface it is leaving. */
