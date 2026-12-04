@@ -5,7 +5,10 @@ import com.binge.designsystem.tv.component.TvInfoGroup
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.title.TitleCompany
 import com.cooper.binge.companion.seerr.discover.title.TitleExtras
+import com.cooper.binge.companion.seerr.discover.title.TitleKeyword
+import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.discover.title.VersionState
 import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
@@ -28,6 +31,9 @@ private const val AUDIENCE = 84
 private const val IMDB = 8.1
 private const val RELATED_MOVIE_ID = 2
 private const val RELATED_PERSON_ID = 3
+private const val STUDIO_ID = 10
+private const val DIRECTOR_ID = 20
+private const val KEYWORD_ID = 30
 
 private fun related(
     kind: TitleKind,
@@ -64,6 +70,22 @@ class TvTitleViewTest {
         rule.waitForIdle()
         return views
     }
+
+
+    private fun movieViewWith(
+        movie: TitlePageUiState.Ready,
+        links: TvDetailLinks,
+    ): TvTitleView {
+        var view: TvTitleView? = null
+        rule.setContent { view = movie.toTvView(links) }
+        rule.waitForIdle()
+        return view!!
+    }
+
+    private fun groups(
+        view: TvTitleView,
+        label: Int,
+    ) = view.info.filter { it.label == string(label) }
 
     private fun movieView(state: TitlePageUiState.Ready) = movieViews(state).single()
 
@@ -146,5 +168,46 @@ class TvTitleViewTest {
         val recommendations = listOf(related(TitleKind.Movie, RELATED_MOVIE_ID), related(TitleKind.Person, RELATED_PERSON_ID))
         val view = movieView(TitlePageUiState.Ready(movieFixture(), extras(recommendations = recommendations)))
         assertEquals(listOf(RELATED_MOVIE_ID), view.similar.map { it.tmdbId })
+    }
+
+    @Test
+    fun aStudioAndADirectorOpenTheirPagesAndTheStatusStaysText() {
+        var company: TitleCompany? = null
+        var person: Int? = null
+        val movie =
+            movieFixture().copy(
+                studios = listOf(TitleCompany(STUDIO_ID, "Studio One"), TitleCompany(STUDIO_ID + 1, "Studio Two")),
+                keyCrew = listOf(TitlePerson(DIRECTOR_ID, "Dana Director", "Director", null)),
+                companiesOpen = true,
+            )
+        val links = TvDetailLinks(onOpenCompany = { company = it }, onOpenPerson = { person = it })
+        val view = movieViewWith(TitlePageUiState.Ready(movie), links)
+        val studios = groups(view, DiscoverR.string.title_page_fact_studios)
+        assertEquals(listOf("Studio One", "Studio Two"), studios.map { it.value })
+        assertTrue(studios.all { it.onClick != null })
+        studios.first().onClick!!.invoke()
+        assertEquals(STUDIO_ID, company?.id)
+        val director = groups(view, DiscoverR.string.title_page_fact_director).single()
+        director.onClick!!.invoke()
+        assertEquals(DIRECTOR_ID, person)
+        assertNull(groups(view, DiscoverR.string.title_page_fact_status).single().onClick)
+    }
+
+    @Test
+    fun keywordsOpenOneByOneOnlyWhereTheServerCanBrowseThem() {
+        var opened: TitleKeyword? = null
+        val keywords = listOf(TitleKeyword(KEYWORD_ID, "cyberpunk"), TitleKeyword(KEYWORD_ID + 1, "dystopia"))
+        val links = TvDetailLinks(onOpenKeyword = { opened = it })
+        val (browsable, text) =
+            listOf(true, false).map { open ->
+                movieViewWith(TitlePageUiState.Ready(movieFixture().copy(keywords = keywords, keywordsOpen = open)), links)
+            }
+        val rows = groups(browsable, DiscoverR.string.title_page_keywords)
+        assertEquals(listOf("cyberpunk", "dystopia"), rows.map { it.value })
+        rows.last().onClick!!.invoke()
+        assertEquals(KEYWORD_ID + 1, opened?.id)
+        val line = groups(text, DiscoverR.string.title_page_keywords).single()
+        assertEquals("cyberpunk, dystopia", line.value)
+        assertNull(line.onClick)
     }
 }
