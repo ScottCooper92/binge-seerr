@@ -98,10 +98,10 @@ class DiscoverGridReselectTest {
 
         rule.onNodeWithText("Title 0").assertDoesNotExist()
     }
-
-    private fun card(index: Int) =
-        HubCard(TitleKind.Movie, index, "Title $index", "2020", null, TitleAvailability.None, "https://server.example/m/$index")
 }
+
+private fun card(index: Int) =
+    HubCard(TitleKind.Movie, index, "Title $index", "2020", null, TitleAvailability.None, "https://server.example/m/$index")
 
 /** The phone's grid hands the design system's visit-end report to its actions, once, as the screen leaves (#3047). */
 @RunWith(RobolectricTestRunner::class)
