@@ -189,12 +189,12 @@ class TvTabShellFocusTest {
         assertEquals(false, handled)
     }
 
-    /** The gear is the end of the bar: Right from the last tab lands on it, and Enter opens the sheet. */
+    /** The gear is the end of the bar: Right from the avatar lands on it, and Enter opens the sheet. */
     @Test
     fun theGearOpensTheSheetAndClosingItReturnsFocusToTheGear() {
         setShell()
         composeTestRule.pressOnRoot(Key.DirectionUp)
-        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        repeat(Tabs.size + 1) { composeTestRule.pressOnRoot(Key.DirectionRight) }
         item(R.string.shell_tab_settings).assertIsFocused()
 
         composeTestRule.pressOnRoot(Key.Enter)
@@ -206,12 +206,12 @@ class TvTabShellFocusTest {
         item(R.string.shell_tab_settings).assertIsFocused()
     }
 
-    /** The scaffold puts the avatar at the START of the bar, before the tabs; Scott's decision is the avatar on the right. */
+    /** The avatar sits at the end of the bar: Left and Right run the tabs, the avatar, then the gear. */
     @Test
-    fun theAvatarIsAtTheStartOfTheBarBeforeTheTabs() {
+    fun theAvatarIsAtTheEndOfTheBarBetweenTheTabsAndTheGear() {
         setShell()
         composeTestRule.pressOnRoot(Key.DirectionUp)
-        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionLeft) }
+        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionRight) }
 
         item(R.string.tv_account).assertIsFocused()
     }
@@ -220,7 +220,7 @@ class TvTabShellFocusTest {
     fun theAvatarsMenuTakesTheFirstBackAndOpensNoSheet() {
         setShell()
         composeTestRule.pressOnRoot(Key.DirectionUp)
-        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionLeft) }
+        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionRight) }
         item(R.string.tv_account).assertIsFocused()
 
         pressBack()

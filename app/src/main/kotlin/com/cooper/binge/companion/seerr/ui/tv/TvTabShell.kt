@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
+import com.binge.designsystem.tv.nav.TvAccountMenuAnchor
 import com.binge.designsystem.tv.nav.TvAccountMenuRow
 import com.binge.designsystem.tv.nav.TvHandBackHost
 import com.binge.designsystem.tv.nav.TvNavItem
@@ -149,6 +150,7 @@ internal fun TvTabShell(
             onGoHome = { onSelectTab(home) },
             overlayOpen = sheetOpen || topLayer != null || overlayOpen,
             contentFocusRequester = contentRequester,
+            accountAnchor = TvAccountMenuAnchor.End,
             accountRows = account.rows,
             accountDetail = account.detail,
             accountTag = demoTag,
