@@ -87,6 +87,7 @@ internal fun DiscoverGridEntry(
                 },
                 loads = FilterLoads(model::onProvidersNeeded, model::onKeywordQuery, model::onKeywordsNeeded, model::onFilterSheetOpened),
                 onResetFilters = model::onResetFilters,
+                onVisitEnded = model::onVisitEnded,
             ),
     )
 }

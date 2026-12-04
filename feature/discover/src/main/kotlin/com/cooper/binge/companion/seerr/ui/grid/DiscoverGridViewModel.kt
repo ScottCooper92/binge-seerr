@@ -186,9 +186,9 @@ class DiscoverGridViewModel
         }
 
         /**
-         * A page leave on television: records how far it got, keeping the deepest across leaves, since opening a title leaves the page
-         * and the visit goes on when it returns. The one event is sent when the view model is cleared. The phone's grid cannot tell
-         * its depth, so it never calls this and `depth` is left out.
+         * A page leave: records how far it got, keeping the deepest across leaves, since opening a title leaves the page and the visit
+         * goes on when it returns. The one event is sent when the view model is cleared. [deepestIndex] is the last cell laid out, which
+         * the footer can make one past the last item, so the reported `depth` is held to the items loaded.
          */
         fun onVisitEnded(deepestIndex: Int?) {
             if (deepestIndex != null) deepest = maxOf(deepest ?: deepestIndex, deepestIndex)
