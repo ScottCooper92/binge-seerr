@@ -13,6 +13,7 @@ import com.cooper.binge.companion.seerr.preview.SeerrNarrowTabletPreview
 import com.cooper.binge.companion.seerr.preview.SeerrScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
 import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
+import com.cooper.binge.companion.seerr.preview.SeerrSystemFontPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTabletPanesPreview
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
@@ -51,6 +52,12 @@ class TitlePageScreenshotTest {
     @SeerrScreenPreviews
     @Composable
     fun requestable() = Frame(TitlePageUiState.Ready(fullMovie(), fullExtras()))
+
+    /** A requestable film in the device font, at the default and the largest font scale. */
+    @PreviewTest
+    @SeerrSystemFontPreviews
+    @Composable
+    fun requestableSystemFont() = Frame(TitlePageUiState.Ready(fullMovie(), fullExtras()))
 
     @PreviewTest
     @SeerrTabletPanesPreview

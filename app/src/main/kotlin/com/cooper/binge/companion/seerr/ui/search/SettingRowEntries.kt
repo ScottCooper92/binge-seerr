@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tv
@@ -366,6 +367,17 @@ internal val settingRowEntries: List<IndexEntry> =
                 Icons.Filled.BugReport,
                 SettingRows.APP_REPORT_BUG,
                 R.string.search_kw_report_bug,
+            ),
+        )
+        add(
+            IndexEntry(
+                SearchTarget.ThisApp,
+                R.string.settings_system_font,
+                Icons.Filled.TextFields,
+                R.string.settings_group_appearance,
+                R.string.search_kw_system_font,
+                R.string.hub_section_this_app,
+                SettingRows.APP_SYSTEM_FONT,
             ),
         )
         add(

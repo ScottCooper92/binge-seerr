@@ -16,6 +16,7 @@ import com.cooper.binge.companion.seerr.preview.SeerrFontScalePreviews
 import com.cooper.binge.companion.seerr.preview.SeerrListPanePreview
 import com.cooper.binge.companion.seerr.preview.SeerrRootScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
+import com.cooper.binge.companion.seerr.preview.SeerrSystemFontPreviews
 import com.cooper.binge.companion.seerr.ui.state.RestingPull
 
 /**
@@ -31,6 +32,12 @@ class HubScreenshotTest {
     @SeerrFontScalePreviews
     @Composable
     fun ready() = HubScreen(state = previewReady(), actions = previewActions())
+
+    /** The home hub in the device font, at the default and the largest font scale. */
+    @PreviewTest
+    @SeerrSystemFontPreviews
+    @Composable
+    fun readySystemFont() = HubScreen(state = previewReady(), actions = previewActions())
 
     /** With discovery on, the Settings tab is on a small bar and its field sits where Search's does. */
     @PreviewTest

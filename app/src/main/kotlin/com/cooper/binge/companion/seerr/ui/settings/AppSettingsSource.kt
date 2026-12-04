@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /**
@@ -34,6 +35,7 @@ internal class AppSettingsSource(
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
     private val discoveryGate: PreferenceGate = NoPreferenceGate,
+    private val systemFontPreference: BooleanPreference? = null,
 ) {
     /** Re-read on every arrival, so Binge installed while this screen was away shows on return. */
     private val bingeInstalled = MutableStateFlow(bingeInstallCheck.isInstalled())
@@ -44,8 +46,12 @@ internal class AppSettingsSource(
             telemetryPrefs.analyticsConsent,
             telemetryPrefs.crashReportingEnabled,
             combine(bingeInstalled, bingeConnection.hasConnected, featureFlags.flags, ::bingeStatusOf),
-            combine(discoveryGate.offered, discoveryGate.preference) { offered, pref -> pref.takeIf { offered } },
-        ) { shake, consent, crashes, binge, discovery ->
+            combine(
+                combine(discoveryGate.offered, discoveryGate.preference) { offered, pref -> pref.takeIf { offered } },
+                systemFontPreference?.value ?: flowOf(false),
+                ::Pair,
+            ),
+        ) { shake, consent, crashes, binge, (discovery, systemFont) ->
             AppSettings(
                 bugReportUrl = bugReportLinks.url(),
                 shakeToReport = shake,
@@ -53,6 +59,7 @@ internal class AppSettingsSource(
                 sendCrashReports = crashes,
                 binge = binge,
                 discovery = discovery,
+                systemFont = systemFont,
             )
         }
 
@@ -63,6 +70,11 @@ internal class AppSettingsSource(
     fun setDiscovery(enabled: Boolean) {
         analytics.event(AnalyticsEvents.DISCOVERY_CHANGED, mapOf(AnalyticsEvents.PARAM_ENABLED to enabled))
         scope.launch(dispatcher) { discoveryGate.setPreference(enabled) }
+    }
+
+    fun setSystemFont(enabled: Boolean) {
+        analytics.event(AnalyticsEvents.SYSTEM_FONT_CHANGED, mapOf(AnalyticsEvents.PARAM_ENABLED to enabled))
+        scope.launch(dispatcher) { systemFontPreference?.set(enabled) }
     }
 
     fun setShakeToReport(enabled: Boolean) {

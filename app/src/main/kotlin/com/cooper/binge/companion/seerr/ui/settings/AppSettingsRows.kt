@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.settings
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.runtime.Composable
@@ -60,6 +61,22 @@ internal fun appRows(
         onOpenTip?.let { tipRow(it) },
     )
 }
+
+/** The Appearance group: how the app draws, a device choice that applies at once and is saved as it is flipped. */
+@Composable
+internal fun appearanceRows(
+    app: AppSettings,
+    onToggleSystemFont: (Boolean) -> Unit,
+): List<ListItem> =
+    listOf(
+        ListItem(
+            icon = Icons.Filled.TextFields,
+            label = stringResource(R.string.settings_system_font),
+            detail = stringResource(R.string.settings_system_font_caption),
+            toggled = app.systemFont,
+            onClick = { onToggleSystemFont(!app.systemFont) },
+        ).copy(key = SettingRows.APP_SYSTEM_FONT),
+    )
 
 /**
  * Binge, as the row that gets you to it: its Play listing when it is missing, its page for this app when it has not connected
