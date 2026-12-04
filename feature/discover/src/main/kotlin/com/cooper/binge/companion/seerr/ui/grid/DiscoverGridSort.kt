@@ -13,6 +13,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
 import com.cooper.binge.companion.seerr.feature.discover.R
 
+/** What a filter chip's kind is called, in the user's language: the chip's own words where its list gave it no name. */
+@StringRes
+private fun ChipKind.labelRes(): Int =
+    when (this) {
+        ChipKind.Upcoming -> R.string.grid_chip_upcoming
+        ChipKind.Genre -> R.string.grid_chip_genre
+        ChipKind.Company -> R.string.grid_chip_company
+        ChipKind.Language -> R.string.grid_chip_language
+        ChipKind.Keyword -> R.string.grid_chip_keyword
+        ChipKind.Provider -> R.string.grid_chip_provider
+    }
+
 /** What a sort is called, in the user's language. A movie's date and a show's, and a movie's title and a show's, read the same. */
 @StringRes
 fun DiscoverSort.labelRes(): Int =
