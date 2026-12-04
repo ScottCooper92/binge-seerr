@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +28,7 @@ import com.cooper.binge.companion.seerr.ui.notEncrypted
 import com.cooper.binge.companion.seerr.ui.toSetupError
 import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.binge.designsystem.R as DesR
+import com.binge.designsystem.tv.R as TvR
 
 /**
  * A server that has not finished its first-run setup, on a television: which server it is, the message in place of the
@@ -62,7 +64,7 @@ private fun NotSetUpBody(
     checkModifier: Modifier,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = dimensionResource(TvR.dimen.tv_overscan_horizontal)),
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_l), Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
