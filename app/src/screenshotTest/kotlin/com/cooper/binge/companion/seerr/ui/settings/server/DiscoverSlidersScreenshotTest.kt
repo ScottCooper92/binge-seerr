@@ -27,14 +27,17 @@ class DiscoverSlidersScreenshotTest {
     @Composable
     fun listLayout() = SlidersFrame(settledSliders(sliders()))
 
-    /** A slider of a kind this app does not know is named by its number, and cannot be opened. */
+    /**
+     * A slider of a kind this app does not know is named by its number, and cannot be opened. It leads the list, because the
+     * wrapped captions below it would push it off the bottom of the frame.
+     */
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
     fun unknownKind() =
         SlidersFrame(
             settledSliders(
-                sliders() + DiscoverSlider(id = 99, typeCode = 77, title = null, builtIn = false, enabled = true, data = null),
+                listOf(DiscoverSlider(id = 99, typeCode = 77, title = null, builtIn = false, enabled = true, data = null)) + sliders(),
             ),
         )
 
