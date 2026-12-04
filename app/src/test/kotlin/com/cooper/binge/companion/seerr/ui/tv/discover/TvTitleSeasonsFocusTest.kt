@@ -100,6 +100,7 @@ class TvTitleSeasonsFocusTest {
         composeTestRule.onAllNodes(hasText("1") and hasClickAction()).onFirst().performClick()
         composeTestRule.waitForIdle()
 
+        assertEquals(0, fromEpisode)
         assertEquals(0, requested)
     }
 }
