@@ -39,6 +39,9 @@ import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private val Tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests, TvTab.Issues)
 
+/** The tabs after the start tab, Requests: Right walks them, then lands on the avatar. */
+private const val TABS_AFTER_START = 1
+
 /**
  * The design system's tab scaffold (binge-design-system#1392) under a real D-pad, through this app's [TvTabShell]: where focus
  * starts, that Up reaches the tab, that a tab commits on click, Back from the page to the tab and from another tab to the start
@@ -211,7 +214,7 @@ class TvTabShellFocusTest {
     fun theAvatarIsAtTheEndOfTheBarBetweenTheTabsAndTheGear() {
         setShell()
         composeTestRule.pressOnRoot(Key.DirectionUp)
-        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        repeat(TABS_AFTER_START + 1) { composeTestRule.pressOnRoot(Key.DirectionRight) }
 
         item(R.string.tv_account).assertIsFocused()
     }
@@ -220,7 +223,7 @@ class TvTabShellFocusTest {
     fun theAvatarsMenuTakesTheFirstBackAndOpensNoSheet() {
         setShell()
         composeTestRule.pressOnRoot(Key.DirectionUp)
-        repeat(Tabs.size) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        repeat(TABS_AFTER_START + 1) { composeTestRule.pressOnRoot(Key.DirectionRight) }
         item(R.string.tv_account).assertIsFocused()
 
         pressBack()
