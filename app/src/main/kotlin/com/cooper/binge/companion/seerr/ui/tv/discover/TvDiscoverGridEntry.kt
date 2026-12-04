@@ -60,6 +60,7 @@ internal fun TvDiscoverGridEntry(
                 onRetry = model::onRetry,
                 onLoadMore = model::onLoadMore,
                 onOpenTitle = model::onOpenTitle,
+                onVisitEnded = model::onVisitEnded,
             ),
     )
 }

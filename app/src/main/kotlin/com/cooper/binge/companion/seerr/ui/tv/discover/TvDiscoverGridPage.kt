@@ -45,6 +45,7 @@ internal class TvDiscoverGridActions(
     val onRetry: () -> Unit,
     val onLoadMore: () -> Unit,
     val onOpenTitle: (HubCard) -> Unit,
+    val onVisitEnded: (deepestIndex: Int?) -> Unit = {},
 )
 
 /**
@@ -124,6 +125,7 @@ internal fun TvDiscoverGridPage(
                 }
             },
             onRetry = actions.onRetry,
+            onVisitEnded = actions.onVisitEnded,
             ranges = gridRanges(controls.filters, controls.vocabulary, today, words) { actions.onApply(sort, it) },
             loadingShell = state is DiscoverGridUiState.Loading && controls.vocabulary.genres.isEmpty() && controls.sort == null,
         )

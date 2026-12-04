@@ -17,9 +17,14 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubMediaSource
 import com.cooper.binge.companion.seerr.seerr.HydratedTitle
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestMediaDto
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.presentation.search.QUERY_DEBOUNCE_MS
+import com.cooper.homelab.core.testing.RecordingAnalytics
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -665,5 +670,94 @@ class DiscoverGridViewModelTest {
             assertEquals(setOf(337), filters.providers)
             assertEquals("GB", filters.region)
             collector.cancel()
+        }
+
+    private fun visitVm(
+        analytics: RecordingAnalytics,
+        store: ViewModelStore,
+    ): DiscoverGridViewModel =
+        ViewModelProvider(
+            store,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    DiscoverGridViewModel(
+                        grid,
+                        lookups,
+                        media,
+                        TitleKind.Movie,
+                        GridPreset.Genre(18),
+                        "Drama",
+                        "2026-11-19",
+                        null,
+                        null,
+                        analytics = analytics,
+                    ) as T
+            },
+        )[DiscoverGridViewModel::class.java]
+
+    @Test
+    fun `a visit reports its depth once, however many times it is ended`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+            vm.onLoadMore()
+            advanceUntilIdle()
+
+            vm.onVisitEnded(deepestIndex = 2)
+            vm.onVisitEnded(deepestIndex = 3)
+            store.clear()
+            collector.cancel()
+
+            val (name, params) = analytics.events.single()
+            assertEquals(AnalyticsEvents.GRID_VISIT_ENDED, name)
+            assertEquals(
+                mapOf(
+                    AnalyticsEvents.PARAM_TYPE to "movie",
+                    AnalyticsEvents.PARAM_PRESET to "genre",
+                    AnalyticsEvents.PARAM_PAGES to 2,
+                    AnalyticsEvents.PARAM_LOADED to 4,
+                    AnalyticsEvents.PARAM_DEPTH to 3,
+                ),
+                params,
+            )
+        }
+
+    @Test
+    fun `a visit the view model ends by being cleared reports without a depth`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            store.clear()
+            collector.cancel()
+
+            val (_, params) = analytics.events.single()
+            assertEquals(1, params[AnalyticsEvents.PARAM_PAGES])
+            assertEquals(2, params[AnalyticsEvents.PARAM_LOADED])
+            assertFalse(params.containsKey(AnalyticsEvents.PARAM_DEPTH))
+        }
+
+    @Test
+    fun `a visit with no items reports nothing`() =
+        runTest {
+            grid.answer = { _, page -> TitlePage(emptyList(), page, 1) }
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            vm.onVisitEnded(deepestIndex = null)
+            store.clear()
+            collector.cancel()
+
+            assertTrue(analytics.events.isEmpty())
         }
 }

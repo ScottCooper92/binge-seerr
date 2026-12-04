@@ -48,27 +48,32 @@ class TvDiscoverGridFocusTest {
     private val applied = mutableListOf<Pair<DiscoverSort, DiscoverFilters>>()
     private val clearedGroups = mutableListOf<FilterGroup>()
     private var retries = 0
+    private val visits = mutableListOf<Int?>()
+    private var shown by mutableStateOf(true)
     private var grid: DiscoverGridUiState by mutableStateOf(gridReady())
     private var kind = TitleKind.Movie
 
     private fun setGrid() {
         composeTestRule.setContent {
             BingeTvTheme {
-                TvDiscoverGridPage(
-                    kind = kind,
-                    state = grid,
-                    defaultSort = DiscoverSort.PopularityDesc,
-                    today = TODAY,
-                    actions =
-                        TvDiscoverGridActions(
-                            onApply = { sort, filters -> applied += sort to filters },
-                            onClearAll = {},
-                            onClearGroup = { clearedGroups += it },
-                            onRetry = { retries++ },
-                            onLoadMore = {},
-                            onOpenTitle = { opened += it.tmdbId },
-                        ),
-                )
+                if (shown) {
+                    TvDiscoverGridPage(
+                        kind = kind,
+                        state = grid,
+                        defaultSort = DiscoverSort.PopularityDesc,
+                        today = TODAY,
+                        actions =
+                            TvDiscoverGridActions(
+                                onApply = { sort, filters -> applied += sort to filters },
+                                onClearAll = {},
+                                onClearGroup = { clearedGroups += it },
+                                onRetry = { retries++ },
+                                onLoadMore = {},
+                                onOpenTitle = { opened += it.tmdbId },
+                                onVisitEnded = { visits += it },
+                            ),
+                    )
+                }
             }
         }
         composeTestRule.waitForIdle()
@@ -82,6 +87,18 @@ class TvDiscoverGridFocusTest {
         composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(GRID_FIRST), opened)
+    }
+
+    @Test
+    fun leavingTheGridReportsTheVisitOnceToTheViewModel() {
+        setGrid()
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        assertEquals("nothing is reported while the page is open", emptyList<Int?>(), visits)
+
+        shown = false
+        composeTestRule.waitForIdle()
+
+        assertEquals(1, visits.size)
     }
 
     @Test

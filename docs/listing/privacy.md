@@ -75,7 +75,8 @@ two ways described above, and the phone-to-TV hand-off below, which stays on you
   resolving an issue, saving a DVR instance, and so on). Both are the app's own fixed names
   ("requests", "request_moderated"), with at most a fixed category as a detail (which kind of
   action, which sign-in method, on/off) — never an id, a title, a message, your server's address or
-  anyone's name. When a change you make on the server fails, that is reported too: the app's own
+  anyone's name. It also reports how far down a list of titles you scrolled (counts only, no titles).
+  When a change you make on the server fails, that is reported too: the app's own
   name for the action, the HTTP and gRPC status codes of the failure, and the server's software
   (Overseerr, Jellyseerr or Seerr) and its version. PostHog's library also reports when the app
   is opened, sent to the background, installed or updated, with the app's version. Every event
@@ -151,7 +152,7 @@ with a remote. It is only ever started by you.
 ## What the app does not do
 
 - No advertising or tracking libraries, and no analytics beyond the screen names, action
-  categories, failed-action details, app open, background, install and update events, and device
+  categories, how far down a list you scrolled, failed-action details, app open, background, install and update events, and device
   details above.
 - No account with the app's author, and no sign-in other than to your own server (and Plex, if you
   choose it).
