@@ -174,6 +174,8 @@ private fun TvSeriesEntry(
         hiltViewModel<SeriesPageViewModel, SeriesPageViewModel.Factory>(key = "tv-series-$tmdbId", creationCallback = { it.create(tmdbId) })
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val actionsFocus = remember { FocusRequester() }
+    val episodesFocus = remember { FocusRequester() }
+    var requestFromEpisode by rememberSaveable { mutableStateOf(false) }
     var failure by remember { mutableStateOf<TvCallFailure?>(null) }
     LaunchedEffect(viewModel) { viewModel.events.collect { failure = it.toFailure(failure) } }
     when (val current = state) {
@@ -203,7 +205,14 @@ private fun TvSeriesEntry(
                 view = current.toTvView(),
                 actions =
                     TvTitlePageActions(
-                        onRequest = { viewModel.requestFromSheet(it.fourK) },
+                        onRequest = {
+                            requestFromEpisode = false
+                            viewModel.requestFromSheet(it.fourK)
+                        },
+                        onRequestFromEpisode = {
+                            requestFromEpisode = true
+                            viewModel.requestFromSheet(it.fourK)
+                        },
                         onOpenTitle = onOpenTitle,
                         onOpenPerson = onOpenPerson,
                         onSelectSeason = viewModel::selectSeason,
@@ -217,9 +226,11 @@ private fun TvSeriesEntry(
                     ),
                 actionsFocus = actionsFocus,
                 notice = notice,
+                episodesFocus = episodesFocus,
             )
             OpenRequestOnce(openRequestId) { viewModel.openStatusSheet() }
-            TvSeriesSheets(current, viewModel, actionsFocus, openRequestId)
+            val requestRestoreTo = if (requestFromEpisode) episodesFocus else actionsFocus
+            TvSeriesSheets(current, viewModel, actionsFocus, openRequestId, requestRestoreTo) { requestFromEpisode = false }
         }
     }
 }
@@ -231,6 +242,8 @@ private fun TvSeriesSheets(
     viewModel: SeriesPageViewModel,
     actionsFocus: FocusRequester,
     openRequestId: Int?,
+    requestRestoreTo: FocusRequester,
+    onRequestClosed: () -> Unit,
 ) {
     val series = current.series
     val actionsModel = titleActionsModel(series.standard, series.fourK, series.requests, series.mayReport)
@@ -279,8 +292,12 @@ private fun TvSeriesSheets(
                     posterUrl = series.posterUrl,
                     meta = series.firstAirYear,
                 ),
-            restoreTo = actionsFocus,
-            onClosed = { result -> if (result != null) viewModel.requested(result) else viewModel.closeRequestSheet() },
+            restoreTo = requestRestoreTo,
+            onClosed = { result ->
+                // The hand-back to an episode belongs to the one sheet an episode opened, not to the next one opened another way.
+                onRequestClosed()
+                if (result != null) viewModel.requested(result) else viewModel.closeRequestSheet()
+            },
         )
     }
 }
