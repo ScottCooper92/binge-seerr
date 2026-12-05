@@ -34,7 +34,7 @@ jobs:
     name: Compute and publish
     # Not in a fork, where the secret is absent and the run could only fail.
     if: github.repository == 'ScottCooper92/binge-seerr'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

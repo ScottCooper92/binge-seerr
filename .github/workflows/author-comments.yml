@@ -24,7 +24,32 @@ on:
     types: [submitted]
 
 jobs:
+  # Authors run Gradle and can re-record frames, so this one is pinned to our own runners: hosted machines render frames differently.
+  # It carries the same `if:` as the job it feeds.
+  runner:
+    if: >
+      !startsWith(github.event.comment.body, '<!-- to-coordinator') &&
+      github.event.sender.login != 'binge-pr-author[bot]' &&
+      (github.event_name != 'issue_comment' ||
+       (github.event.issue.pull_request &&
+        github.event.sender.login != 'binge-pr-reviewer[bot]')) &&
+      (github.event_name != 'pull_request_review' || github.event.review.state != 'approved') &&
+      (github.event.sender.login == 'binge-pr-reviewer[bot]' ||
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+                github.event.review.author_association || github.event.comment.author_association)) &&
+      (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) &&
+      (!github.event.workflow_run || github.event.workflow_run.head_repository.full_name == github.repository)
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    with:
+      own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
+      pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      pin_own: true
+      included_minutes: ${{ fromJSON(vars.ACTIONS_INCLUDED_MINUTES || '0') }}
+    secrets:
+      router_token: ${{ secrets.RUNNER_ROUTER_TOKEN }}
+
   respond:
+    needs: runner
     # Ignore the author bot's own noise, and ignore comments on plain issues. The reviewer
     # bot is ignored for CONVERSATION comments only: its "Not merging: ..." notes are
     # addressed to a human and would otherwise burn a round. Its reviews still come through,
@@ -63,8 +88,9 @@ jobs:
     concurrency:
       group: author-comments-${{ github.event.issue.number || github.event.pull_request.number }}
       cancel-in-progress: false
-    uses: ScottCooper92/binge-ci/.github/workflows/author-comments.yml@a1d7b8a4b905cd5a74464d065316347f66225ae8 # v1.0.61
+    uses: ScottCooper92/binge-ci/.github/workflows/author-comments.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
     with:
+      runner: ${{ needs.runner.outputs.runner }}
       author_bot_id: ${{ vars.AUTHOR_BOT_ID }}
       private_submodules: homelab-core,binge-design-system,binge-ci
       maintainer_handle: ScottCooper92

@@ -25,9 +25,21 @@ jobs:
   # The same slices ci.yml runs as parallel jobs, as a matrix: one serial `./gradlew build` outgrew the 30 minutes a
   # job gets (#1630). The screenshots are three slices, one per shard of ci.yml's split. Each slice resolves the upstream
   # heads itself. `canary-report` below reads the matrix's aggregate result.
+  # The whole matrix is pinned to our own runners: it includes the screenshot slices.
+  runner:
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    with:
+      own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
+      pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      pin_own: true
+      included_minutes: ${{ fromJSON(vars.ACTIONS_INCLUDED_MINUTES || '0') }}
+    secrets:
+      router_token: ${{ secrets.RUNNER_ROUTER_TOKEN }}
+
   canary:
+    needs: runner
     name: canary (${{ matrix.slice }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(needs.runner.outputs.runner) }}
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
@@ -143,12 +155,12 @@ jobs:
   canary-report:
     if: ${{ always() && github.event_name == 'schedule' }}
     needs: canary
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     permissions:
       issues: write
     steps:
-      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@a1d7b8a4b905cd5a74464d065316347f66225ae8 # v1.0.61
+      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
         with:
           result: ${{ needs.canary.result }}
           title: 'Consumer canary: main no longer builds against upstream heads'
