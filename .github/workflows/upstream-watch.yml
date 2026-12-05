@@ -22,7 +22,8 @@ permissions:
 
 jobs:
   watch:
-    uses: ScottCooper92/binge-ci/.github/workflows/upstream-watch.yml@a1d7b8a4b905cd5a74464d065316347f66225ae8 # v1.0.61
+    uses: ScottCooper92/binge-ci/.github/workflows/upstream-watch.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
     with:
+      runner: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
       upstreams: '[{"name":"seerr","repo":"seerr-team/seerr"}]'
       dry_run: ${{ inputs.dry_run == true }}

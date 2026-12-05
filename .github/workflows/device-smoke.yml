@@ -46,7 +46,19 @@ permissions:
   contents: read
 
 jobs:
+  # The emulator lane renders on our own runners, like the frames.
+  runner:
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    with:
+      own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
+      pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      pin_own: true
+      included_minutes: ${{ fromJSON(vars.ACTIONS_INCLUDED_MINUTES || '0') }}
+    secrets:
+      router_token: ${{ secrets.RUNNER_ROUTER_TOKEN }}
+
   companion-smoke:
+    needs: runner
     name: Handshake and status over Binder on a minified build
     # The shared lane's `save-avd-cache` runs `gh cache delete` before it saves. Without
     # `actions: write` the delete gets a 403 that `|| true` hides, and the cache freezes at its
@@ -54,8 +66,9 @@ jobs:
     permissions:
       contents: read
       actions: write
-    uses: ScottCooper92/binge-ci/.github/workflows/device-smoke.yml@a1d7b8a4b905cd5a74464d065316347f66225ae8 # v1.0.61
+    uses: ScottCooper92/binge-ci/.github/workflows/device-smoke.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
     with:
+      runner: ${{ needs.runner.outputs.runner }}
       private_submodules: homelab-core,binge-design-system,binge-ci
       ref: ${{ github.event.inputs.ref }}
       submodules: recursive
@@ -80,12 +93,12 @@ jobs:
   scheduled-report:
     if: ${{ always() && github.event_name == 'schedule' }}
     needs: companion-smoke
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     permissions:
       issues: write
     steps:
-      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@a1d7b8a4b905cd5a74464d065316347f66225ae8 # v1.0.61
+      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
         with:
           result: ${{ needs.companion-smoke.result }}
           title: Weekly device smoke is failing on main
