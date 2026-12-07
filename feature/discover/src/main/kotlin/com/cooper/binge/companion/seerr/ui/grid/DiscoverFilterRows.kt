@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.grid
 
+import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import com.cooper.binge.companion.seerr.feature.discover.R
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** The filters the sheet edits, each a row that opens its own page. */
 enum class DiscoverFilterSection(
@@ -72,7 +74,7 @@ enum class DiscoverFilterSection(
         when (this) {
             Genres -> vocabulary.genres.isNotEmpty()
             Language -> vocabulary.languages.isNotEmpty()
-            WhereToWatch -> vocabulary.capabilities.watch && vocabulary.regions.isNotEmpty()
+            WhereToWatch -> vocabulary.capabilities.watch && vocabulary.defaultRegion != null
             Certification -> vocabulary.capabilities.certification && vocabulary.certifications.isNotEmpty()
             Keywords -> vocabulary.capabilities.keywords
             ExcludeKeywords -> vocabulary.capabilities.excludeKeywords
@@ -90,6 +92,7 @@ fun DiscoverFilterSection.summary(
 ): String {
     val any = stringResource(R.string.grid_filter_any)
     val number = remember { NumberFormat.getInstance() }
+    val locale = LocalConfiguration.current.locales[0]
     return when (this) {
         DiscoverFilterSection.Genres ->
             vocabulary.genres
@@ -99,25 +102,17 @@ fun DiscoverFilterSection.summary(
         DiscoverFilterSection.Language -> vocabulary.languages.firstOrNull { it.id == filters.language }?.name ?: any
         DiscoverFilterSection.Release -> releaseSummary(filters, today)
         DiscoverFilterSection.Rating ->
-            filters.ratingMin?.let { stringResource(R.string.grid_filter_rating_value, it.toInt()) } ?: any
+            ratingSummary(filters.ratingMin, filters.ratingMax, LocalContext.current.resources, locale) ?: any
         DiscoverFilterSection.Runtime -> runtimeSummary(filters) ?: any
         DiscoverFilterSection.Votes ->
-            filters.voteCountMin?.let { stringResource(R.string.grid_filter_votes_value, number.format(it)) } ?: any
+            voteSummary(filters.voteCountMin, filters.voteCountMax, LocalContext.current.resources, locale) ?: any
         DiscoverFilterSection.WhereToWatch ->
             vocabulary.providers[filters.region ?: vocabulary.defaultRegion]
                 .orEmpty()
                 .filter { it.id.toInt() in filters.providers }
                 .joinToString(", ") { it.name }
                 .ifEmpty { if (filters.providers.isEmpty()) any else number.format(filters.providers.size) }
-        DiscoverFilterSection.Certification ->
-            filters.certification?.let {
-                stringResource(
-                    R.string.grid_filter_pair,
-                    filters.certificationCountry?.let(::countryName).orEmpty(),
-                    it,
-                )
-            }
-                ?: any
+        DiscoverFilterSection.Certification -> certificationSummary(filters) ?: any
         DiscoverFilterSection.Keywords -> keywordSummary(filters.keywords, vocabulary) ?: any
         DiscoverFilterSection.ExcludeKeywords -> keywordSummary(filters.excludeKeywords, vocabulary) ?: any
         DiscoverFilterSection.Status -> {
@@ -167,6 +162,39 @@ private fun runtimeSummary(filters: DiscoverFilters): String? {
     }
 }
 
+/** What a rating range reads as on its row: minimum only, maximum only or both, or null when neither is set. */
+fun ratingSummary(
+    min: Number?,
+    max: Number?,
+    resources: Resources,
+    locale: Locale,
+): String? {
+    val low = min?.let { ratingLabel(it.toFloat(), locale) }
+    val high = max?.let { ratingLabel(it.toFloat(), locale) }
+    return when {
+        low != null && high != null -> resources.getString(R.string.grid_filter_range, low, high)
+        low != null -> resources.getString(R.string.grid_filter_rating_value, low)
+        high != null -> resources.getString(R.string.grid_filter_rating_max, high)
+        else -> null
+    }
+}
+
+/** What a vote-count range reads as on its row: minimum only, maximum only or both, or null when neither is set. */
+fun voteSummary(
+    min: Int?,
+    max: Int?,
+    resources: Resources,
+    locale: Locale,
+): String? {
+    val format = NumberFormat.getInstance(locale)
+    return when {
+        min != null && max != null -> resources.getString(R.string.grid_filter_votes_between, format.format(min), format.format(max))
+        min != null -> resources.getString(R.string.grid_filter_votes_value, format.format(min))
+        max != null -> resources.getString(R.string.grid_filter_votes_max, format.format(max))
+        else -> null
+    }
+}
+
 @StringRes
 fun ReleasePreset.label(): Int =
     when (this) {
@@ -175,3 +203,17 @@ fun ReleasePreset.label(): Int =
         ReleasePreset.ThisYear -> R.string.grid_filter_release_this_year
         ReleasePreset.LastFiveYears -> R.string.grid_filter_release_last_five
     }
+
+/** The content rating range in words: "Up to 15", "12A and above", "PG only", or "PG – 15"; null while none is set. */
+@Composable
+private fun certificationSummary(filters: DiscoverFilters): String? {
+    val lte = filters.certificationLte
+    val gte = filters.certificationGte
+    return when {
+        lte != null && lte == gte -> stringResource(R.string.grid_filter_cert_only, lte)
+        lte != null && gte != null -> stringResource(R.string.grid_filter_cert_range, gte, lte)
+        lte != null -> stringResource(R.string.grid_filter_cert_max, lte)
+        gte != null -> stringResource(R.string.grid_filter_cert_min, gte)
+        else -> null
+    }
+}

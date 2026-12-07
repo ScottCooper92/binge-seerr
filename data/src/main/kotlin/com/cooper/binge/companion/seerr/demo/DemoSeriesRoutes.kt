@@ -27,6 +27,8 @@ private const val GENRE_DRAMA = 18
 private const val RELATED_SHOWS_SKIP = 1
 private const val DEMO_EPISODES = 8
 private const val DEMO_UNAIRED_FROM = 7
+private const val DEMO_EPISODE_VOTE_AVERAGE = 7.6
+private const val DEMO_EPISODE_VOTES = 42
 private const val DEMO_CREATOR_ID = 9101
 private const val DEMO_LEAD_ID = 9001
 private const val DEMO_RIVAL_ID = 9002
@@ -114,6 +116,9 @@ private fun demoSeason(number: Int) =
                     airDate = if (it < DEMO_UNAIRED_FROM) "2020-0$it-01" else "2099-01-0${it - DEMO_UNAIRED_FROM + 1}",
                     episodeNumber = it,
                     seasonNumber = number,
+                    // Only an aired episode has been rated, so the episode page shows both kinds.
+                    voteAverage = DEMO_EPISODE_VOTE_AVERAGE.takeIf { _ -> it < DEMO_UNAIRED_FROM },
+                    voteCount = DEMO_EPISODE_VOTES.takeIf { _ -> it < DEMO_UNAIRED_FROM },
                 )
             },
     )

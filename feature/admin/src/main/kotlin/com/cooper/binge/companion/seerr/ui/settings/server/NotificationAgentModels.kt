@@ -236,6 +236,8 @@ data class AgentExtras(
     val sounds: List<PushoverSound> = emptyList(),
     val testing: Boolean = false,
     val withheld: Set<AgentOption> = emptySet(),
+    /** Why the server refused the last change, which was put back; the TV shows it in place until the next change, or the page is left. */
+    val refusal: SeerrError? = null,
 )
 
 /** One agent as the agents page lists it; [enabled] is null where its settings could not be read. */

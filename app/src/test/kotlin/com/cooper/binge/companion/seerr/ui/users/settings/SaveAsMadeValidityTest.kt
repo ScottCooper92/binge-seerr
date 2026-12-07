@@ -23,7 +23,7 @@ private class AccountEditorViewModel(
     private val loaded: Account,
     dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
-) : DualModeEditorViewModel<Account, Unit>(Unit, dispatcher, appScope) {
+) : SettingsEditorViewModel<Account, Unit>(Unit, dispatcher, appScope, WriteReporting {}) {
     val written = mutableListOf<Account>()
 
     override suspend fun load() = loaded

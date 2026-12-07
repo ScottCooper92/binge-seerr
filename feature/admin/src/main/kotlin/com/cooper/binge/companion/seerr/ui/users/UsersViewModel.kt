@@ -25,7 +25,11 @@ import com.cooper.binge.companion.seerr.seerr.SeerrUserDto
 import com.cooper.binge.companion.seerr.seerr.permissionScope
 import com.cooper.binge.companion.seerr.seerr.toPermissions
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
+import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
+import com.cooper.binge.companion.seerr.telemetry.operationFailed
 import com.cooper.binge.companion.seerr.ui.users.settings.lockedFor
+import com.cooper.homelab.core.telemetry.Analytics
+import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -111,6 +115,7 @@ class UsersViewModel
         private val connection: SeerrConnection,
         private val store: UserStore,
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
+        private val analytics: Analytics = NoOpAnalytics,
     ) : ViewModel() {
         private val selectedSort = MutableStateFlow(UserSort.Created)
         private val selection = MutableStateFlow<Set<Int>>(emptySet())
@@ -122,7 +127,13 @@ class UsersViewModel
         private val listVersion = MutableStateFlow(0)
 
         private val userAdmission =
-            UserAdmission(scope = viewModelScope, dispatcher = dispatcher, connection = connection, emit = eventFlow::emit) {
+            UserAdmission(
+                scope = viewModelScope,
+                dispatcher = dispatcher,
+                connection = connection,
+                emit = eventFlow::emit,
+                analytics = analytics,
+            ) {
                 listVersion.update { it + 1 }
             }
 
@@ -241,7 +252,9 @@ class UsersViewModel
          * Opens the editor ticked with what every selected user already has: the intersection, never the union, which would
          * offer each user's permissions to all the others (#1007). A permission only some of them have is [BulkEdit.mixed]: it
          * starts unticked, and the save leaves it as each user has it unless it is toggled. Only the bits the server offers are
-         * read: a managed bit the editor hides can't be changed, so it never counts.
+         * read: a managed bit the editor hides can't be changed, so it never counts. Each user's bitmask is read from the server,
+         * as the save reads it, never from the cache: a cached copy can be one of several per sort and out of date, and a user with
+         * no cached row would be left out of the intersection.
          */
         fun startBulkEdit() {
             val ids = selection.value.toList()
@@ -249,13 +262,20 @@ class UsersViewModel
             edit.value = BulkEdit(saving = true)
             val offered = offeredNow().also { offeredAtStart = it }
             viewModelScope.launch(dispatcher) {
-                val held =
-                    store.permissionsFor(ids).values.map { bitmask ->
-                        ManageablePermission.decode(bitmask).filter { it in offered }.toSet()
+                attempt { readPermissions(ids) }
+                    .onSuccess { bitmasks ->
+                        val held =
+                            bitmasks.values.map { bitmask ->
+                                ManageablePermission.decode(bitmask).filter { it in offered }.toSet()
+                            }
+                        val shared = held.reduceOrNull { acc, permissions -> acc intersect permissions }.orEmpty()
+                        val any = held.fold(emptySet<ManageablePermission>()) { acc, permissions -> acc + permissions }
+                        edit.value = BulkEdit(selected = shared, mixed = any - shared)
+                    }.onFailure { failure ->
+                        analytics.operationFailed("user_bulk_permissions", failure, connection)
+                        edit.value = null
+                        eventFlow.emit(UsersEvent.Failed(failure.toSeerrError()))
                     }
-                val shared = held.reduceOrNull { acc, permissions -> acc intersect permissions }.orEmpty()
-                val any = held.fold(emptySet<ManageablePermission>()) { acc, permissions -> acc + permissions }
-                edit.value = BulkEdit(selected = shared, mixed = any - shared)
             }
         }
 
@@ -277,6 +297,12 @@ class UsersViewModel
         /** What the editor offers right now; before the profile is read this is the default scope's rows, not none. */
         private fun offeredNow(): Set<ManageablePermission> = (uiState.value as? UsersUiState.Ready)?.offered?.toSet().orEmpty()
 
+        /** Each of [ids]' raw permission bitmask as the server has it now. */
+        private suspend fun readPermissions(ids: List<Int>): Map<Int, Int> {
+            val api = connection.api()
+            return ids.associateWith { id -> api.user(id).permissions ?: error("No permissions for user $id") }
+        }
+
         fun cancelBulkEdit() {
             if (edit.value?.saving != true) edit.value = null
         }
@@ -290,20 +316,19 @@ class UsersViewModel
             val isOwner = currentScope.isOwner
             viewModelScope.launch(dispatcher) {
                 attempt {
-                    // Each id's own cached bitmask is its baseline, and only the permissions the user toggled change it:
-                    // every other bit, managed or not, offered or not, keeps that user's own value. So a save that
-                    // toggles nothing writes nothing (#1007). Ids whose resulting bitmask agrees are written in one PUT.
-                    val baselines = store.permissionsFor(ids)
+                    // The baseline is each user's bitmask read from the server now, never the cache, which a refresh
+                    // can have emptied or an older sort can have left stale. Only toggled bits change it (#1007).
+                    val baselines = readPermissions(ids)
                     val touched = current.touched.filter { it in offered }.toSet()
                     val results =
                         ids
                             .associateWith { id ->
-                                val baseline = baselines[id] ?: 0
+                                val baseline = baselines.getValue(id)
                                 val kept = ManageablePermission.decode(baseline) - touched
                                 ManageablePermission.apply(baseline, kept + current.selected.filter { it in touched })
                             }.filter { (id, permissions) -> isOwner || mayChangeAsNonOwner(id, permissions) }
                     results
-                        .filter { (id, permissions) -> permissions != (baselines[id] ?: 0) }
+                        .filter { (id, permissions) -> permissions != baselines.getValue(id) }
                         .entries
                         .groupBy({ it.value }, { it.key })
                         .forEach { (permissions, groupIds) ->
@@ -312,10 +337,12 @@ class UsersViewModel
                         }
                     results.size
                 }.onSuccess { saved ->
+                    analytics.event(AnalyticsEvents.USER_CHANGED, mapOf(AnalyticsEvents.PARAM_ACTION to "permissions_bulk"))
                     edit.value = null
                     selection.value = emptySet()
                     eventFlow.emit(UsersEvent.PermissionsSaved(saved))
                 }.onFailure { failure ->
+                    analytics.operationFailed("user_bulk_permissions", failure, connection)
                     edit.update { it?.copy(saving = false) }
                     eventFlow.emit(UsersEvent.Failed(failure.toSeerrError()))
                 }

@@ -4,23 +4,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.unit.Density
+import com.binge.designsystem.testing.assertNoTextClipped
 import com.binge.designsystem.tv.component.TvSideSheetPanel
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
-import com.cooper.binge.companion.seerr.ui.LinkFlow
+import com.cooper.binge.companion.seerr.theme.SeerrTvTheme
 import com.cooper.binge.companion.seerr.ui.SetupError
 import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupServer
-import com.cooper.binge.companion.seerr.ui.SetupUiState
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.issues.commonIssueDetail
 import com.cooper.binge.companion.seerr.ui.requests.DetailDownload
@@ -38,10 +39,13 @@ import com.cooper.binge.companion.seerr.ui.settings.ServerSummary
 import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
+import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.binge.companion.seerr.ui.tv.NoSetupActions
-import com.cooper.binge.companion.seerr.ui.tv.TvConsentScreen
+import com.cooper.binge.companion.seerr.ui.tv.SampleSetupServer
+import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.cooper.binge.companion.seerr.ui.tv.TvSetupScreen
+import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.ui.tv.issues.ISSUE_PAGE_PHONE
 import com.cooper.binge.companion.seerr.ui.tv.issues.ISSUE_PAGE_THREAD
 import com.cooper.binge.companion.seerr.ui.tv.issues.KEY_REPORT
@@ -51,16 +55,22 @@ import com.cooper.binge.companion.seerr.ui.tv.issues.issueCardPage
 import com.cooper.binge.companion.seerr.ui.tv.requests.DetailSheet
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvMarkAsSteps
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailScreen
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageName
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageNav
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPages
 import com.cooper.binge.companion.seerr.ui.tv.settings.PAGE_BUG_REPORT
 import com.cooper.binge.companion.seerr.ui.tv.settings.PAGE_SETTINGS
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsSheet
 import com.cooper.binge.companion.seerr.ui.tv.settings.groupPage
+import com.cooper.binge.companion.seerr.ui.tv.setupAddress
 import com.cooper.binge.companion.seerr.ui.tv.setupSignIn
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import com.cooper.binge.companion.seerr.util.requestDetail
+import com.cooper.homelab.core.presentation.connect.LinkState
+import com.cooper.homelab.core.uitv.consent.TvConsentScreen
 import kotlinx.coroutines.flow.emptyFlow
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +85,7 @@ private const val OVERVIEW =
         "It keeps going past what any one screen shows at once, which is the case a clip is most likely to hide in."
 
 private const val PHONE_PAGE_TEXTS = 2
+private const val LARGEST_MIN_TEXT_NODES = 2
 
 /**
  * The television's pages with long text and every optional part present, at font scales 1.3 and 2.0, through the design
@@ -88,11 +99,9 @@ class TvPagesClippingTest {
     @get:Rule
     val rule = createSeerrKeyboardComposeRule()
 
-    @Test fun `a request detail page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { RequestDetail() }
+    @Test fun `a request's page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Sheet { RequestPage() } }
 
-    @Test fun `a pending request page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { RequestDetail(pending = true) }
-
-    @Test fun `a request's manage sheet at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { RequestDetail(manageOpen = true) }
+    @Test fun `a pending request's page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Sheet { RequestPage(pending = true) } }
 
     @Test fun `an issue sheet's thread at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { IssueSheet(ISSUE_PAGE_THREAD) }
 
@@ -126,14 +135,18 @@ class TvPagesClippingTest {
     @Test fun `the quick connect plate at 1_3`() =
         rule.assertNoTvClippingAt(FONT_SCALE_13) {
             TvSetupScreen(
-                state = setupSignIn(form = SignInForm(mode = SeerrSignInMode.QuickConnect), link = LinkFlow.QuickConnect(code = "472913")),
+                ui = setupSignIn(form = signInForm(mode = SeerrSignInMode.QuickConnect), link = LinkState("472913", null, false)),
                 actions = NoSetupActions,
             )
         }
 
+    @Test fun `the expired quick connect page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { QuickConnectExpired() }
+
+    @Test fun `the expired quick connect page at 2_0`() = rule.assertNoClippingAtLargest { QuickConnectExpired() }
+
     @Test fun `the mark as sheet at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Sheet { MarkAs() } }
 
-    @Test fun `the report sheet at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { RequestDetail(sheet = DetailSheet.Report) }
+    @Test fun `the report sheet at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Sheet { RequestPage(step = DetailSheet.Report) } }
 
     @Test fun `the settings media server page at 1_3`() = rule.assertNoTvClippingAt(FONT_SCALE_13) { Settings(mediaPage = true) }
 
@@ -163,12 +176,11 @@ class TvPagesClippingTest {
                     canDeleteFiles = false,
                 ),
             onSelect = { _, _ -> },
-            entryFocus = remember { FocusRequester() },
+            rows = TvSheetRows.None,
         )
 
     private fun detailActions() =
         TvRequestDetailActions(
-            onBack = {},
             onRetry = {},
             onOpenInBinge = {},
             onApprove = {},
@@ -180,11 +192,14 @@ class TvPagesClippingTest {
         )
 
     @Composable
-    private fun RequestDetail(
+    private fun ColumnScope.RequestPage(
         pending: Boolean = false,
-        manageOpen: Boolean = false,
-        sheet: DetailSheet? = null,
-    ) = TvRequestDetailScreen(
+        step: DetailSheet? = null,
+    ) = TvRequestPages(
+        page = TvRequestPageName(1, step),
+        nav = TvRequestPageNav.None,
+        run = TvActionRun(),
+        onChanged = {},
         state =
             RequestDetailUiState.Ready(
                 requestDetail(
@@ -224,9 +239,7 @@ class TvPagesClippingTest {
                 ),
             ),
         events = emptyFlow(),
-        actions = detailActions(),
-        initialSheet = sheet,
-        initialManageOpen = manageOpen,
+        given = detailActions(),
     )
 
     @Composable
@@ -290,18 +303,34 @@ class TvPagesClippingTest {
             },
     )
 
+    /** [assertNoTvClippingAt] stops at 1.3, so the check at 2.0 sets the same TV theme itself. */
+    private fun ComposeContentTestRule.assertNoClippingAtLargest(content: @Composable () -> Unit) {
+        setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = FONT_SCALE_20)) {
+                SeerrTvTheme { Box(Modifier.fillMaxSize()) { content() } }
+            }
+        }
+        waitForIdle()
+        assertTrue("only a few text nodes were checked", assertNoTextClipped() >= LARGEST_MIN_TEXT_NODES)
+    }
+
+    @Composable
+    private fun QuickConnectExpired() =
+        TvSetupScreen(
+            ui =
+                setupSignIn(
+                    form = signInForm(mode = SeerrSignInMode.QuickConnect),
+                    server = SampleSetupServer.copy(modes = listOf(SeerrSignInMode.QuickConnect, SeerrSignInMode.ApiKey)),
+                    error = SetupError.LinkExpired,
+                ),
+            actions = NoSetupActions,
+        )
+
     @Composable
     private fun SetupAddress() =
         TvSetupScreen(
-            state =
-                SetupUiState.Address(
-                    serverUrl = LONG_ADDRESS,
-                    insecure = true,
-                    isInspecting = false,
-                    error = SetupError.UnreachableNotLocal,
-                    cleartextAllowed = false,
-                    needsLocalNetwork = false,
-                ),
+            ui = setupAddress(serverUrl = LONG_ADDRESS, insecure = true, error = SetupError.UnreachableNotLocal),
             actions = NoSetupActions,
             offerHandOff = true,
         )
@@ -312,8 +341,8 @@ class TvPagesClippingTest {
         error: SetupError? = null,
         notice: SetupNotice? = null,
     ) = TvSetupScreen(
-        state =
-            SetupUiState.SignIn(
+        ui =
+            setupSignIn(
                 server =
                     SetupServer(
                         baseUrl = LONG_ADDRESS,
@@ -326,14 +355,12 @@ class TvPagesClippingTest {
                         backdropUrl = null,
                     ),
                 form =
-                    SignInForm(
+                    signInForm(
                         mode = mode,
                         email = "alexandria.fitzgerald-montgomery@a-rather-long-domain.example.com",
                         password = "hunter2",
                         apiKey = "MTc0NDE1NzQ0MjQyMzFhYzY0",
                     ),
-                isConnecting = false,
-                link = null,
                 error = error,
                 notice = notice,
             ),

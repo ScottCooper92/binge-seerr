@@ -193,6 +193,18 @@ to the Seerr server the user entered (and plex.tv for a Plex sign-in), never to 
 as Radarr (#483). If Seerr ever returns the file itself, this becomes a
 mapping change.
 
+## Emby
+
+Seerr 3.5.2 on Emby 4.10.2.0 was checked on a phone. It shares Jellyfin's API, so the app uses the same code for both. What was checked:
+
+- Sign-in with an Emby username and password. Quick Connect is hidden.
+- Every label that names the media server reads "Emby".
+- The media-server settings page, its library toggle and re-read, and a full scan.
+- The user import.
+- Watch. Seerr's Emby link opens the Emby web page in a custom tab, and `itemIdOf` reads the item id from it.
+
+Not checked yet: the hand-off to the Emby TV app, and demo mode. The test pair is described in [`test-server-seed.md`](test-server-seed.md).
+
 ## TLS and self-signed servers
 
 A Seerr behind a self-signed certificate, or one from a private CA, works over HTTPS once that CA is

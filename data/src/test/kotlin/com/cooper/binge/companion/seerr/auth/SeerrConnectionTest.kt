@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.util.ReversingCipher
 import com.cooper.binge.companion.seerr.util.enqueueProfile
 import com.cooper.binge.companion.seerr.util.routeProfiles
 import com.cooper.homelab.core.foundation.ServerVersion
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -19,6 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Headers.Companion.headersOf
@@ -34,6 +37,7 @@ import retrofit2.HttpException
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** Connecting, logging in and the cached user, against a real HTTP server on the JVM. */
 class SeerrConnectionTest {
@@ -57,6 +61,14 @@ class SeerrConnectionTest {
             apis = SeerrApiFactory(logRequests = false),
             clock = clock,
         )
+
+    /**
+     * Runs [block] on a real dispatcher. A disconnect bounds its logout with a timeout, and on the test scheduler runTest skips that
+     * timeout ahead while the call is still out on OkHttp's thread, so the logout is cancelled before the server sees it.
+     */
+    private suspend fun <T> ioTime(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
+
+    private val carriedByCarrier = mutableListOf<CarriedCredentials>()
 
     @After
     fun tearDown() = server.close()
@@ -295,7 +307,7 @@ class SeerrConnectionTest {
             runCatching { sut.api().authenticatedUser() }
             assertEquals(SeerrConnectionHealth.Unauthorized, sut.health.first())
 
-            sut.disconnect()
+            ioTime { sut.disconnect() }
             assertEquals(SeerrConnectionHealth.NotConnected, sut.health.first())
         }
 
@@ -556,7 +568,7 @@ class SeerrConnectionTest {
             sut.logIn(baseUrl, SeerrLoginRequest.Local("s@example.com", "pw")).getOrThrow()
             repeat(3) { server.takeRequest() }
 
-            sut.disconnect()
+            ioTime { sut.disconnect() }
 
             val logout = server.takeRequest()
             assertEquals("/api/v1/auth/logout", logout.url.encodedPath)
@@ -567,7 +579,7 @@ class SeerrConnectionTest {
             server.enqueueProfile(json("""{"version":"3.1.0"}"""), json("""{"initialized":true}"""))
             sut.connect(baseUrl, SeerrAuth.ApiKey("k3y")).getOrThrow()
 
-            sut.disconnect()
+            ioTime { sut.disconnect() }
 
             assertEquals(7, server.requestCount)
         }
@@ -603,7 +615,7 @@ class SeerrConnectionTest {
         runTest {
             server.enqueue(json("""{"id":42}""", headersOf("Set-Cookie", "connect.sid=s3ss10n; Path=/")))
             server.enqueueProfile(json("""{"version":"3.1.0"}"""), json("""{"initialized":true}"""))
-            server.enqueue(json("""{"status":"ok"}""").newBuilder().headersDelay(30, TimeUnit.SECONDS).build())
+            server.enqueue(json("""{"status":"ok"}""").newBuilder().headersDelay(1, TimeUnit.SECONDS).build())
             val sut = connection(backgroundScope)
             sut.logIn(baseUrl, SeerrLoginRequest.Local("s@example.com", "pw")).getOrThrow()
             repeat(3) { server.takeRequest() }
@@ -615,9 +627,64 @@ class SeerrConnectionTest {
             assertEquals("/api/v1/auth/logout", server.takeRequest(5, TimeUnit.SECONDS)?.url?.encodedPath)
             assertEquals(true, sut.disconnecting.value)
             assertTrue(sut.credentials.first() != null)
+            // The caller going away (Settings popped) does not stop it: the disconnect still finishes the local clear.
             disconnecting.cancelAndJoin()
 
             assertEquals(false, sut.disconnecting.value)
+            assertNull(sut.credentials.first())
+        }
+
+    @Test
+    fun `a connect cancelled after the store write still finishes what the write started`() =
+        runTest {
+            server.enqueue(json("""{"id":1,"permissions":2}"""))
+            server.enqueueProfile(json("""{"version":"3.1.0"}"""), json("""{"initialized":true}"""))
+            val events = mutableListOf<String>()
+            val inCarrier = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val carrier =
+                object : ConnectionCarrier {
+                    override suspend fun put(carried: CarriedCredentials) {
+                        events += "carrier"
+                        inCarrier.complete(Unit)
+                        release.await()
+                        carriedByCarrier += carried
+                    }
+
+                    override suspend fun read(): CarriedCredentials? = null
+
+                    override suspend fun clear() = Unit
+                }
+            val monitor = SeerrHealth.standalone()
+            val store =
+                LegacyCredentialStore(
+                    PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("c.preferences_pb") },
+                    ReversingCipher,
+                    UnconfinedTestDispatcher(testScheduler),
+                )
+            val sut =
+                SeerrConnection(
+                    store = store,
+                    apis = SeerrApiFactory(logRequests = false, health = monitor),
+                    healthMonitor = monitor,
+                    carrier = carrier,
+                    onServerChanged = { events += "serverChanged" },
+                )
+
+            val connecting = launch(Dispatchers.IO) { sut.connect(baseUrl, SeerrAuth.ApiKey("k3y")) }
+            withContext(Dispatchers.Default) { withTimeout(5.seconds) { inCarrier.await() } }
+            // The credentials are saved and the connection is mid-way through finishing: the caller goes away here.
+            connecting.cancel()
+            release.complete(Unit)
+            connecting.join()
+
+            assertEquals(listOf("serverChanged", "carrier"), events)
+            assertEquals(1, carriedByCarrier.size)
+            assertEquals(carriedByCarrier.single().credentials, sut.credentials.first())
+            assertEquals(SeerrConnectionHealth.Healthy, sut.health.first())
+            val requests = server.requestCount
+            sut.profile()
+            assertEquals("the profile read on connect is cached", requests, server.requestCount)
         }
 
     @Test
@@ -629,7 +696,7 @@ class SeerrConnectionTest {
             sut.connect(baseUrl, SeerrAuth.ApiKey("k3y")).getOrThrow()
             assertEquals(false, sut.disconnecting.value)
 
-            sut.disconnect()
+            ioTime { sut.disconnect() }
 
             assertEquals(false, sut.disconnecting.value)
         }
@@ -645,7 +712,7 @@ class SeerrConnectionTest {
 
             sut.markSessionShared()
             assertEquals(true, (sut.credentials.first()?.auth as SeerrAuth.Session).shared)
-            sut.disconnect()
+            ioTime { sut.disconnect() }
 
             assertNull(sut.credentials.first())
             assertEquals("No logout: the other device is still using this session", before, server.requestCount)
@@ -661,7 +728,7 @@ class SeerrConnectionTest {
             val saved = sut.logIn(baseUrl, SeerrLoginRequest.Local("s@example.com", "pw")).getOrThrow()
             repeat(3) { server.takeRequest() }
 
-            sut.signOut()
+            ioTime { sut.signOut() }
 
             assertEquals("/api/v1/auth/logout", server.takeRequest().url.encodedPath)
             assertNull(sut.credentials.first())
@@ -681,9 +748,9 @@ class SeerrConnectionTest {
             server.enqueueProfile(json("""{"version":"3.1.0"}"""), json("""{"initialized":true}"""))
             val sut = connection(backgroundScope)
             sut.connect(baseUrl, SeerrAuth.ApiKey("k3y")).getOrThrow()
-            sut.signOut()
+            ioTime { sut.signOut() }
 
-            sut.disconnect()
+            ioTime { sut.disconnect() }
 
             assertNull(sut.signedOutServer.first())
         }
@@ -696,7 +763,7 @@ class SeerrConnectionTest {
             val sut = connection(backgroundScope)
             sut.connect(baseUrl, SeerrAuth.ApiKey("k3y")).getOrThrow()
 
-            sut.disconnect()
+            ioTime { sut.disconnect() }
 
             assertNull(sut.credentials.first())
             assertTrue(runCatching { sut.authenticatedUser() }.exceptionOrNull() is NotConnectedException)

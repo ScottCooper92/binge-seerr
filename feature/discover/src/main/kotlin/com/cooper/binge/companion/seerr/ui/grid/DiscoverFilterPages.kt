@@ -3,41 +3,33 @@ package com.cooper.binge.companion.seerr.ui.grid
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import com.binge.designsystem.component.BingeActionFooter
-import com.binge.designsystem.component.BingeDateBoundFields
-import com.binge.designsystem.component.BingeFilterChipRow
-import com.binge.designsystem.component.BingeNumberSlider
-import com.binge.designsystem.component.BingeRangeSlider
+import com.binge.designsystem.component.BingeFilledButton
 import com.binge.designsystem.component.BingeSheetDockingHeader
 import com.binge.designsystem.component.BingeSheetFooter
 import com.binge.designsystem.component.BingeSheetTopBar
 import com.binge.designsystem.component.BingeTextButton
-import com.binge.designsystem.component.CheckboxRow
-import com.binge.designsystem.component.FilterChipItem
+import com.binge.designsystem.component.LocalBingeSheetDock
+import com.binge.designsystem.component.bingeSheetPinnedFooter
 import com.binge.designsystem.component.bingeSheetScroll
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
-import com.cooper.binge.companion.seerr.discover.grid.ReleasePreset
 import com.cooper.binge.companion.seerr.discover.grid.cleared
-import com.cooper.binge.companion.seerr.discover.grid.withRelease
 import com.cooper.binge.companion.seerr.feature.discover.R
-import java.text.NumberFormat
-import java.time.LocalDate
 import com.binge.designsystem.R as DesR
-
-private const val RATING_MAX = 9
-private const val RUNTIME_MAX = 300
-private const val RUNTIME_STEP = 10
-private const val VOTES_MAX = 5000
-private const val VOTES_STEP = 250
 
 /** The page a filter row opens over the sheet: its title with Clear, the control, and Done. */
 @Composable
@@ -45,189 +37,130 @@ fun ColumnScope.DiscoverSectionPage(
     section: DiscoverFilterSection,
     filters: DiscoverFilters,
     vocabulary: FilterVocabulary,
-    today: LocalDate,
     loads: FilterLoads,
-    onOpenRegion: () -> Unit,
     onChange: (DiscoverFilters) -> Unit,
     onDone: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     val inset = Modifier.padding(horizontal = dimensionResource(DesR.dimen.padding_m))
     Column(
         modifier = Modifier.weight(1f, fill = false).bingeSheetScroll(),
         verticalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_m)),
     ) {
-        SectionPageHeader(stringResource(section.title))
+        val cleared = filters.cleared(section.group)
+        SectionPageHeader(
+            stringResource(section.title),
+            onBack = onBack,
+            clearEnabled = filters != cleared,
+            onClear = { onChange(cleared) },
+        )
         when (section) {
-            DiscoverFilterSection.Genres -> GenresPage(filters, vocabulary, inset, onChange)
+            DiscoverFilterSection.Genres -> Unit
             DiscoverFilterSection.Language -> Unit
-            DiscoverFilterSection.Release -> ReleasePage(filters, today, inset, onChange)
-            DiscoverFilterSection.Rating -> RatingPage(filters, inset, onChange)
-            DiscoverFilterSection.Runtime -> RuntimePage(filters, inset, onChange)
-            DiscoverFilterSection.Votes -> VotesPage(filters, inset, onChange)
-            DiscoverFilterSection.WhereToWatch -> WherePage(filters, vocabulary, inset, loads, onOpenRegion, onChange)
-            DiscoverFilterSection.Certification -> CertificationPage(filters, vocabulary, inset, onChange)
+            DiscoverFilterSection.Release -> Unit
+            DiscoverFilterSection.Rating -> Unit
+            DiscoverFilterSection.Runtime -> Unit
+            DiscoverFilterSection.Votes -> Unit
+            DiscoverFilterSection.WhereToWatch -> WherePage(filters, vocabulary, inset, loads, onChange)
+            DiscoverFilterSection.Certification -> Unit
             DiscoverFilterSection.Keywords ->
-                KeywordsPage(filters.keywords, vocabulary, inset, loads) { onChange(filters.copy(keywords = it)) }
+                KeywordsPage(filters.keywords, vocabulary, inset, loads, exclude = false) { onChange(filters.copy(keywords = it)) }
             DiscoverFilterSection.ExcludeKeywords ->
-                KeywordsPage(filters.excludeKeywords, vocabulary, inset, loads) { onChange(filters.copy(excludeKeywords = it)) }
+                KeywordsPage(
+                    filters.excludeKeywords,
+                    vocabulary,
+                    inset,
+                    loads,
+                    exclude = true,
+                ) { onChange(filters.copy(excludeKeywords = it)) }
             DiscoverFilterSection.Status -> StatusPage(filters, inset, onChange)
         }
-        BingeTextButton(
-            label = stringResource(R.string.grid_filters_clear),
-            onClick = { onChange(filters.cleared(section.group)) },
-            modifier = inset,
-        )
     }
-    BingeSheetFooter { BingeActionFooter(label = stringResource(R.string.grid_filters_done), onClick = onDone) }
+    BingeSheetFooter {
+        // A docking sheet lays its page out at full height and slides it, so the footer is lifted onto the window's foot while the
+        // sheet is part-way open, as the filter sheet's is.
+        val dock = LocalBingeSheetDock.current
+        Column(modifier = Modifier.bingeSheetPinnedFooter(dock, MaterialTheme.colorScheme.surfaceContainerHigh)) {
+            if (dock != null) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SectionPageFooter(applied = filters != filters.cleared(section.group), onDone = onDone)
+        }
+    }
 }
 
 /**
  * A page's heading: the large title while the sheet floats and the sheet's own bar once it docks, so the title is on screen
- * once, whichever the sheet is doing. It carries the sheet's drag handle.
+ * once, whichever the sheet is doing. It carries the sheet's drag handle. A page of a bottom sheet has no Back bar of the
+ * side sheet's to lean on, so it passes [onBack]: the floating title gets an arrow, and the docked bar's close goes back a
+ * page instead of closing the sheet. A page with no Clear passes none.
  */
 @Composable
-fun SectionPageHeader(title: String) {
+fun SectionPageHeader(
+    title: String,
+    onClear: (() -> Unit)? = null,
+    clearEnabled: Boolean = true,
+    onBack: (() -> Unit)? = null,
+) {
     BingeSheetDockingHeader(
         header = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
+            Row(
                 modifier =
-                    Modifier.padding(
-                        start = dimensionResource(DesR.dimen.padding_m),
+                    Modifier.fillMaxWidth().padding(
+                        start = dimensionResource(if (onBack == null) DesR.dimen.padding_m else DesR.dimen.padding_xs),
                         top = dimensionResource(DesR.dimen.padding_m),
-                        end = dimensionResource(DesR.dimen.padding_m),
+                        end = dimensionResource(DesR.dimen.padding_s),
                     ),
-            )
-        },
-        dockedTopBar = { onClose -> BingeSheetTopBar(title = title, onClose = onClose) },
-    )
-}
-
-@Composable
-private fun ReleasePage(
-    filters: DiscoverFilters,
-    today: LocalDate,
-    inset: Modifier,
-    onChange: (DiscoverFilters) -> Unit,
-) {
-    val presets = ReleasePreset.entries
-    val selected = ReleasePreset.of(filters.releaseFrom, filters.releaseTo, today)
-    BingeFilterChipRow(
-        items = presets.map { FilterChipItem(label = stringResource(it.label())) },
-        selectedIndex = presets.indexOf(selected),
-        onSelect = { onChange(filters.withRelease(presets[it], today)) },
-    )
-    BingeDateBoundFields(
-        from = filters.releaseFrom?.let(LocalDate::parse),
-        to = filters.releaseTo?.let(LocalDate::parse),
-        fromLabel = stringResource(R.string.grid_filter_from),
-        toLabel = stringResource(R.string.grid_filter_to),
-        fromClearDescription = stringResource(R.string.grid_filter_clear_from),
-        toClearDescription = stringResource(R.string.grid_filter_clear_to),
-        onFromChange = { onChange(filters.copy(releaseFrom = it?.toString())) },
-        onToChange = { onChange(filters.copy(releaseTo = it?.toString())) },
-        fromMaximum = filters.releaseTo?.let(LocalDate::parse),
-        toMinimum = filters.releaseFrom?.let(LocalDate::parse),
-        today = today,
-        modifier = inset,
-    )
-}
-
-@Composable
-private fun RatingPage(
-    filters: DiscoverFilters,
-    inset: Modifier,
-    onChange: (DiscoverFilters) -> Unit,
-) {
-    BingeNumberSlider(
-        value = filters.ratingMin?.toInt() ?: 0,
-        onValueChange = { onChange(filters.copy(ratingMin = it?.takeIf { value -> value > 0 }?.toDouble())) },
-        range = 0..RATING_MAX,
-        format = { it.toString() },
-        description = stringResource(R.string.grid_filter_rating),
-        modifier = inset,
-    )
-}
-
-@Composable
-private fun RuntimePage(
-    filters: DiscoverFilters,
-    inset: Modifier,
-    onChange: (DiscoverFilters) -> Unit,
-) {
-    val resources = LocalContext.current.resources
-    val start = (filters.runtimeMin ?: 0).toFloat()
-    val end = (filters.runtimeMax ?: RUNTIME_MAX).toFloat()
-    BingeRangeSlider(
-        values = start..end,
-        onValuesChange = {
-            onChange(
-                filters.copy(
-                    runtimeMin = it.start.toInt().takeIf { value -> value > 0 },
-                    runtimeMax = it.endInclusive.toInt().takeIf { value -> value < RUNTIME_MAX },
-                ),
-            )
-        },
-        valueRange = 0f..RUNTIME_MAX.toFloat(),
-        steps = RUNTIME_MAX / RUNTIME_STEP - 1,
-        valueLabel = { resources.getString(R.string.grid_filter_minutes, it.toInt()) },
-        startThumbDescription = stringResource(R.string.grid_filter_runtime_start),
-        endThumbDescription = stringResource(R.string.grid_filter_runtime_end),
-        openEndLabel = stringResource(R.string.grid_filter_any),
-        modifier = inset,
-    )
-}
-
-@Composable
-private fun VotesPage(
-    filters: DiscoverFilters,
-    inset: Modifier,
-    onChange: (DiscoverFilters) -> Unit,
-) {
-    val number = remember { NumberFormat.getInstance() }
-    BingeNumberSlider(
-        value = filters.voteCountMin ?: 0,
-        onValueChange = { onChange(filters.copy(voteCountMin = it?.takeIf { value -> value > 0 })) },
-        range = 0..VOTES_MAX,
-        format = { number.format(it) },
-        description = stringResource(R.string.grid_filter_votes),
-        step = VOTES_STEP,
-        modifier = inset,
-    )
-}
-
-/** The genres as ticks, and whether a title needs all of them or any one. A long vocabulary is a list, not a cloud of chips. */
-@Composable
-private fun GenresPage(
-    filters: DiscoverFilters,
-    vocabulary: FilterVocabulary,
-    inset: Modifier,
-    onChange: (DiscoverFilters) -> Unit,
-) {
-    val gap = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_s))
-    Column(verticalArrangement = gap) {
-        Text(stringResource(R.string.grid_filter_match), style = MaterialTheme.typography.titleSmall, modifier = inset)
-        BingeFilterChipRow(
-            items =
-                listOf(
-                    FilterChipItem(stringResource(R.string.grid_filter_match_all)),
-                    FilterChipItem(stringResource(R.string.grid_filter_match_any)),
-                ),
-            selectedIndex = if (filters.genresAny) 1 else 0,
-            onSelect = { onChange(filters.copy(genresAny = it == 1)) },
-        )
-        Column(modifier = inset) {
-            vocabulary.genres.forEach { genre ->
-                val id = genre.id.toInt()
-                CheckboxRow(
-                    label = genre.name,
-                    checked = id in filters.genres,
-                    onCheckedChange = { onChange(filters.copy(genres = filters.genres.toggled(id))) },
-                    icon = DiscoverFilterSection.Genres.icon,
-                )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(DesR.string.cd_navigate_back),
+                        )
+                    }
+                }
+                Text(text = title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                if (onClear != null) {
+                    BingeTextButton(label = stringResource(R.string.grid_filters_clear), onClick = onClear, enabled = clearEnabled)
+                }
             }
-        }
+        },
+        dockedTopBar = { onClose ->
+            BingeSheetTopBar(
+                title = title,
+                onClose = onBack ?: onClose,
+                actions = {
+                    if (onClear != null) {
+                        BingeTextButton(
+                            label = stringResource(R.string.grid_filters_clear),
+                            onClick = onClear,
+                            enabled = clearEnabled,
+                        )
+                    }
+                },
+            )
+        },
+    )
+}
+
+/** The footer of a section page: one button, Apply once the page has a selection and Close while it has none. */
+@Composable
+private fun SectionPageFooter(
+    applied: Boolean,
+    onDone: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = dimensionResource(DesR.dimen.padding_m))
+                .padding(top = dimensionResource(DesR.dimen.padding_sm), bottom = dimensionResource(DesR.dimen.padding_l)),
+    ) {
+        BingeFilledButton(
+            label = stringResource(if (applied) R.string.grid_filters_apply else R.string.grid_filters_close),
+            onClick = onDone,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

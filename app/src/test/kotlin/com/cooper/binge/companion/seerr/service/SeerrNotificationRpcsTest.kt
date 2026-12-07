@@ -10,6 +10,7 @@ import com.cooper.binge.companion.seerr.notifications.NotificationPrefs
 import com.cooper.binge.companion.seerr.notifications.NotificationSignal
 import com.cooper.binge.companion.seerr.notifications.SeerrForwarding
 import com.cooper.binge.companion.seerr.notifications.seerrForwarding
+import com.cooper.binge.companion.seerr.notifications.testNotificationPrefs
 import com.google.protobuf.timestamp
 import io.grpc.Status
 import io.grpc.StatusException
@@ -32,7 +33,7 @@ class SeerrNotificationRpcsTest {
 
     private fun TestScope.rpcs(): SeerrNotificationRpcs {
         val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("n.preferences_pb") }
-        prefs = NotificationPrefs(store)
+        prefs = testNotificationPrefs(store)
         forwarding = seerrForwarding(store) { NOW }
         return SeerrNotificationRpcs(forwarding, prefs)
     }

@@ -13,10 +13,14 @@ import com.cooper.binge.companion.seerr.seerr.SeerrScanCommandBody
 import com.cooper.binge.companion.seerr.seerr.isMediaServerUnreachable
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.seerr.toServerFailure
+import com.cooper.binge.companion.seerr.telemetry.operationFailed
 import com.cooper.binge.companion.seerr.ui.users.settings.CommitFormViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SavedDraft
+import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.foundation.ServerFailure
+import com.cooper.homelab.core.telemetry.Analytics
+import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -44,9 +48,11 @@ class MediaServerViewModel
         private val connection: SeerrConnection,
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         savedState: SavedStateHandle = SavedStateHandle(),
+        private val analytics: Analytics = NoOpAnalytics,
     ) : CommitFormViewModel<MediaServerForm, MediaServerExtras>(
             MediaServerExtras(),
             dispatcher,
+            WriteReporting(analytics, connection, "media_server_save"),
             // A connection form, kept across the process being killed (#1246). The API key is not kept: the record's goes back
             // in. A draft of another media server's kind is dropped, since the server's kind is read, not chosen.
             SavedDraft(
@@ -91,8 +97,9 @@ class MediaServerViewModel
 
         override suspend fun write(draft: MediaServerForm): MediaServerForm =
             attempt { send(draft) }
-                .onFailure { if (it.isMediaServerUnreachable()) notify(PageEvent.Failed.from(it)) }
-                .getOrThrow()
+                .onFailure {
+                    if (it.isMediaServerUnreachable()) notify(PageEvent.Failed.from(it))
+                }.getOrThrow()
 
         override suspend fun classify(failure: Throwable): ServerFailure =
             if (failure.isMediaServerUnreachable()) MEDIA_SERVER_UNREACHABLE else failure.toServerFailure()
@@ -110,7 +117,7 @@ class MediaServerViewModel
                         }
                     }
                 else -> api.updateJellyfinSettings(draft.toJellyfinBody()).let { it.toForm(kind).also { _ -> setLibraries(it.libraries) } }
-            }
+            }.also { analytics.mediaServerChanged(kind, "settings_saved") }
         }
 
         override fun canSave(draft: MediaServerForm): Boolean = draft.valid
@@ -131,6 +138,7 @@ class MediaServerViewModel
                                 // A change to apply to the list as it stands when the answer lands, not a list built
                                 // from a snapshot: another toggle may have landed in between (#1024).
                                 val updated = api.setLibraryEnabled(kind.apiSegment, id, SeerrLibraryEnabledBody(enabled)).toLibrary()
+                                analytics.mediaServerChanged(kind, "library_toggled")
                                 val change: (List<MediaLibrary>) -> List<MediaLibrary> = { libraries ->
                                     libraries.map { if (it.id == updated.id) updated else it }
                                 }
@@ -156,7 +164,10 @@ class MediaServerViewModel
                             },
                         )
                     }
-                result.onFailure { failure -> notify(PageEvent.Failed.from(failure)) }
+                result.onFailure { failure ->
+                    analytics.operationFailed("library_toggle", failure, connection)
+                    notify(PageEvent.Failed.from(failure))
+                }
                 // Libraries and busyLibraryIds must land in the same emission: a collector observing
                 // libraries updated but the id still busy (or vice versa) is an inconsistent state.
                 editExtras {
@@ -203,9 +214,13 @@ class MediaServerViewModel
                         },
                     )
                 }.onSuccess { libraries ->
+                    analytics.mediaServerChanged(kind, "libraries_synced")
                     setLibraries(libraries)
                     notify(PageEvent.Notice(R.string.server_settings_libraries_synced))
-                }.onFailure { failure -> notify(PageEvent.Failed.from(failure)) }
+                }.onFailure { failure ->
+                    analytics.operationFailed("libraries_sync", failure, connection)
+                    notify(PageEvent.Failed.from(failure))
+                }
                 editExtras { it.copy(syncingLibraries = false) }
             }
         }
@@ -217,8 +232,13 @@ class MediaServerViewModel
         private fun command(body: SeerrScanCommandBody) {
             viewModelScope.launch(dispatcher) {
                 attempt { connection.api().scan(kind.apiSegment, body).toScan() }
-                    .onSuccess { applyScan(it) }
-                    .onFailure { failure -> notify(PageEvent.Failed.from(failure)) }
+                    .onSuccess {
+                        analytics.mediaServerChanged(kind, if (body.start == true) "scan_started" else "scan_cancelled")
+                        applyScan(it)
+                    }.onFailure { failure ->
+                        analytics.operationFailed("scan", failure, connection)
+                        notify(PageEvent.Failed.from(failure))
+                    }
             }
         }
 

@@ -39,8 +39,8 @@ import com.cooper.binge.companion.seerr.ui.tv.settings.TvHousehold
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvJobActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsSheet
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
-import com.cooper.binge.companion.seerr.ui.users.settings.toEditorUiState
+import com.cooper.binge.companion.seerr.ui.users.settings.toUi
+import com.cooper.homelab.core.presentation.editor.EditorState
 
 /** The settings sheet over Home, on the same view models as the phone's Settings. */
 @Composable
@@ -94,7 +94,7 @@ private fun TvAdminSettingsSheet(
     agentsViewModel: NotificationAgentsViewModel = hiltViewModel(),
 ) {
     val jobs by jobsViewModel.uiState.collectAsStateWithLifecycle()
-    val general by generalViewModel.uiState.collectAsStateWithLifecycle()
+    val general by generalViewModel.state.collectAsStateWithLifecycle()
     val agents by agentsViewModel.uiState.collectAsStateWithLifecycle()
     // Read on every arrival, as the phone's pages do: both view models outlive the sheet.
     LaunchedEffect(generalViewModel, agentsViewModel) {
@@ -115,10 +115,10 @@ private fun TvAdminSettingsSheet(
                 onConnectBinge = actions.onConnectBinge,
                 onOpenBingeListing = actions.onOpenBingeListing,
                 household =
-                    (general as? ExtrasEditorUiState.Ready)?.let {
+                    (general as? EditorState.Ready)?.let {
                         TvHousehold(
                             settings = it.draft,
-                            status = tvSaveStatus(it.saveStatus, it.saveRefusal),
+                            status = tvSaveStatus(it.saveStatus.toUi(), it.extras.refusal),
                             onChange = generalViewModel::edit,
                             onRetry = generalViewModel::save,
                             onLeave = generalViewModel::clearRefusal,
@@ -148,15 +148,16 @@ private fun ColumnScope.TvAgentPageEntry(
     ScopedViewModels("tv-agent-${agent.segment}") {
         val viewModel =
             hiltViewModel<NotificationAgentViewModel, NotificationAgentViewModel.Factory>(creationCallback = { it.create(agent) })
-        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val state by viewModel.state.collectAsStateWithLifecycle()
         // The list behind this page reads the agent's state when it was opened; it is read again as the page is left.
         DisposableEffect(viewModel) { onDispose(onChanged) }
         column.TvAgentPage(
             nav = nav,
             agent = agent,
-            state = state.toEditorUiState(),
+            state = state,
             onSetEnabled = viewModel::setEnabled,
             onRetry = viewModel::save,
+            onReload = viewModel::reload,
         )
     }
 }
@@ -167,11 +168,11 @@ internal fun TvEditConnectionOverlay(
     onDone: () -> Unit,
     viewModel: SharedSetupViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.connectUi.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.beginEdit() }
-    rememberEnteredEditingGuard(state, onDone)
+    rememberEnteredEditingGuard(state.state, onDone)
     BackHandler(onBack = onDone)
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TvSetupScreen(state = state, actions = viewModel.actions(tv = true, onDisconnect = null), offerHandOff = true)
+        TvSetupScreen(ui = state, actions = viewModel.actions(tv = true, onDisconnect = null), offerHandOff = true)
     }
 }

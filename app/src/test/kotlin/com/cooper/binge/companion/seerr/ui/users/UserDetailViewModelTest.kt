@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import okhttp3.Headers.Companion.headersOf
 import org.junit.After
@@ -152,6 +153,60 @@ class UserDetailViewModelTest {
 
     private suspend fun UserDetailViewModel.awaitReady(): UserDetailUiState.Ready =
         uiState.first { it is UserDetailUiState.Ready } as UserDetailUiState.Ready
+
+    /** The record is what tells an empty list from one whose rows are still on their way (#3028). */
+    @Test
+    fun `an empty request list records a refresh that wrote no rows`() =
+        runTest {
+            server(viewerId = 1, permissions = ADMIN)
+            serve("GET /api/v1/request", """{"pageInfo":{"pages":1,"results":0},"results":[]}""")
+            val vm = viewModel()
+
+            assertTrue(vm.requests.asSnapshot().isEmpty())
+
+            val refresh = vm.uiState.first { it is UserDetailUiState.Ready && it.requestsRefresh != null }
+            assertEquals(0, (refresh as UserDetailUiState.Ready).requestsRefresh?.rowsWritten)
+        }
+
+    @Test
+    fun `a request list with rows records a refresh that wrote them`() =
+        runTest {
+            server(viewerId = 1, permissions = ADMIN)
+            val vm = viewModel()
+
+            assertEquals(1, vm.requests.asSnapshot().size)
+
+            val refresh = vm.uiState.first { it is UserDetailUiState.Ready && it.requestsRefresh != null }
+            assertEquals(1, (refresh as UserDetailUiState.Ready).requestsRefresh?.rowsWritten)
+        }
+
+    /** The request list does not wait on the profile: a failed profile read leaves the record where the TV rows can read it (#3037). */
+    @Test
+    fun `a failed profile read still carries the request list's refresh`() =
+        runTest {
+            server(viewerId = 1, permissions = ADMIN)
+            serve("GET /api/v1/user/8", "", code = 503)
+            serve("GET /api/v1/request", """{"pageInfo":{"pages":1,"results":0},"results":[]}""")
+            val vm = viewModel()
+
+            assertTrue(vm.requests.asSnapshot().isEmpty())
+
+            val failed = vm.uiState.first { it is UserDetailUiState.Error && it.requestsRefresh != null }
+            assertEquals(0, failed.requestsRefresh?.rowsWritten)
+        }
+
+    @Test
+    fun `a failed profile read carries the refresh of a list with rows`() =
+        runTest {
+            server(viewerId = 1, permissions = ADMIN)
+            serve("GET /api/v1/user/8", "", code = 503)
+            val vm = viewModel()
+
+            assertEquals(1, vm.requests.asSnapshot().size)
+
+            val failed = vm.uiState.first { it is UserDetailUiState.Error && it.requestsRefresh != null }
+            assertEquals(1, failed.requestsRefresh?.rowsWritten)
+        }
 
     @Test
     fun `the page reads as the profile, the quota, the permissions, and the sections the server returned, titled`() =
@@ -490,6 +545,20 @@ class UserDetailViewModelTest {
 
             serve("GET /api/v1/auth/me", """{"id":1,"displayName":"Owner","permissions":$ADMIN}""")
             assertTrue(viewModel().awaitReady().detail.canDelete)
+        }
+
+    @Test
+    fun `a delete that finishes with no collector is delivered to the next one`() =
+        runTest {
+            server(viewerId = 1, permissions = ADMIN)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.deleteUser()
+            seerr.awaitIdle()
+            advanceUntilIdle()
+
+            assertEquals(UserDetailEvent.UserDeleted, vm.events.first())
         }
 
     @Test

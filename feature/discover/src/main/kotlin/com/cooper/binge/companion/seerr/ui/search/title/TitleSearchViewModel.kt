@@ -86,7 +86,8 @@ class TitleSearchViewModel
         private val lookups = combine(genreNames, browseAll, hasStudios) { genres, browse, studios -> Lookups(genres, browse, studios) }
 
         /** What surrounds the results: the trending rails with the genre names and the Browse all answer, which share one flow. */
-        private val around = combine(trending, lookups) { trending, lookups -> trending to lookups }
+        private val around =
+            combine(trending, lookups, history.recents) { trending, lookups, recents -> Around(trending, lookups, recents) }
 
         val uiState: StateFlow<TitleSearchUiState> =
             combine(
@@ -95,8 +96,9 @@ class TitleSearchViewModel
                 studioSearch.state,
                 type,
                 around,
-            ) { text, state, studios, type, (trending, lookups) ->
-                state.toUiState(text, type, trending, lookups.genres, lookups.browseAll, studios, lookups.studios)
+            ) { text, state, studios, type, around ->
+                val (trending, lookups, recents) = around
+                state.toUiState(text, type, trending, lookups.genres, lookups.browseAll, studios, lookups.studios, recents)
             }.stateIn(viewModelScope, SharingStarted.Lazily, TitleSearchUiState.Idle("", emptyList()))
 
         init {
@@ -207,6 +209,7 @@ fun QuerySearchState<TitleResult>.toUiState(
     browseAll: Boolean = true,
     studios: QuerySearchState<StudioResult> = QuerySearchState.Idle(emptyList()),
     hasStudios: Boolean = true,
+    recents: List<String> = emptyList(),
 ): TitleSearchUiState {
     val found = studios as? QuerySearchState.Results
     val studioRows = found?.items.orEmpty()
@@ -231,14 +234,22 @@ fun QuerySearchState<TitleResult>.toUiState(
         hasStudios = hasStudios,
         query = answered,
         pool = all,
+        recents = recents,
+        trending = trending,
     )
     return when (this) {
-        is QuerySearchState.Idle -> TitleSearchUiState.Idle(text, recents, trending)
-        is QuerySearchState.Loading -> TitleSearchUiState.Loading(text)
+        is QuerySearchState.Idle -> TitleSearchUiState.Idle(text, this.recents, trending)
+        is QuerySearchState.Loading -> TitleSearchUiState.Loading(text, recents, trending)
         is QuerySearchState.Results -> ready(items.distinctBy(TitleResult::key), this, query)
+        // Seerr's `/search` answers a failed TMDB call with an empty page, while `/search/company` reports the same failure as an
+        // error (#3051), so no titles beside a failed studio search is a failure with a Retry, not "No results".
         is QuerySearchState.NoResults ->
-            if (found != null) ready(emptyList(), null, query) else TitleSearchUiState.NoResults(text, query, type, browseAll, hasStudios)
-        is QuerySearchState.Failed -> TitleSearchUiState.Error(text, failure.toSeerrError())
+            when {
+                found != null -> ready(emptyList(), null, query)
+                studios is QuerySearchState.Failed -> TitleSearchUiState.Error(text, studios.failure.toSeerrError(), recents, trending)
+                else -> TitleSearchUiState.NoResults(text, query, type, browseAll, hasStudios, recents, trending)
+            }
+        is QuerySearchState.Failed -> TitleSearchUiState.Error(text, failure.toSeerrError(), recents, trending)
     }
 }
 
@@ -248,6 +259,13 @@ sealed interface TitleSearchEvent {
         val card: HubCard,
     ) : TitleSearchEvent
 }
+
+/** What surrounds the results, read together: the trending rails, the lookups and the recents. */
+private data class Around(
+    val trending: Trending,
+    val lookups: Lookups,
+    val recents: List<String>,
+)
 
 /** What the lists around the results are made from: the genre names, the Browse all answer and whether the server has company search. */
 private data class Lookups(

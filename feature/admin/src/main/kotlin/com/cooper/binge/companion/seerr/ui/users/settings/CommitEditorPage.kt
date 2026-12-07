@@ -15,7 +15,7 @@ import com.cooper.homelab.core.uiandroid.editor.rememberRefusalNoticeState
 import kotlinx.coroutines.flow.Flow
 
 /**
- * [EditorPage] for a page on the shared library's [com.cooper.homelab.core.presentation.editor.CommitForm]: it reads the form's own
+ * An editor page for a page on the shared library's [com.cooper.homelab.core.presentation.editor.CommitForm]: it reads the form's own
  * [CommitState] and [CommitEvent]s, so the page needs no adapter between them. A commit that goes through says Saved; a refusal is
  * the library's [com.cooper.homelab.core.presentation.editor.RefusalNotice] (a dialog with the server's reason, a snackbar with
  * none); any other failure is a snackbar, or a dialog for the two the user must read to act (a rejected session, a blocked local

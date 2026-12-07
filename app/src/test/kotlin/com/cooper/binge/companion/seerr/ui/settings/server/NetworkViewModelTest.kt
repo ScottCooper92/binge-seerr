@@ -1,15 +1,16 @@
 package com.cooper.binge.companion.seerr.ui.settings.server
 
 import androidx.lifecycle.ViewModelStore
-import com.binge.designsystem.SaveStatus
-import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
+import com.cooper.homelab.core.foundation.UiText
+import com.cooper.homelab.core.presentation.editor.EditorState
+import com.cooper.homelab.core.presentation.editor.RefusalNotice
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -60,18 +61,18 @@ class NetworkViewModelTest {
     private suspend fun TestScope.viewModel(): NetworkViewModel {
         val vm = NetworkViewModel(seerr.connection(this), mainDispatcherRule.dispatcher, backgroundScope)
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
+        backgroundScope.launch { vm.state.collect {} }
         return vm
     }
 
     private suspend fun NetworkViewModel.awaitReady(
-        where: (EditorUiState.Ready<NetworkForm>) -> Boolean = { true },
-    ): EditorUiState.Ready<NetworkForm> = uiState.first { it is EditorUiState.Ready && where(it) } as EditorUiState.Ready<NetworkForm>
+        where: (EditorState.Ready<NetworkForm, Unit>) -> Boolean = { true },
+    ): EditorState.Ready<NetworkForm, Unit> = state.first { it is EditorState.Ready && where(it) } as EditorState.Ready<NetworkForm, Unit>
 
     /** The page saves as it changes: the change goes out once the delay has passed, and the answer is adopted. */
     private suspend fun TestScope.awaitWritten(vm: NetworkViewModel) {
         advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
-        vm.awaitReady { !it.dirty && it.saveStatus == SaveStatus.Saved }
+        vm.awaitReady { !it.dirty && it.saveStatus == WriteStatus.Saved }
     }
 
     @Test
@@ -135,12 +136,13 @@ class NetworkViewModelTest {
             val vm = viewModel()
             vm.awaitReady()
 
-            val refused = awaitEvent(vm.events)
+            val refused = awaitEvent(vm.events) { it is PageEvent.Refused }
             vm.edit { it.copy(trustProxy = false) }
             advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
 
-            assertEquals(EditorEvent.Failed(SeerrError.Rejected, "bad value"), refused.await())
-            val ready = vm.awaitReady { !it.dirty && it.saveStatus == SaveStatus.Idle }
+            val notice = (refused.await() as PageEvent.Refused).notice
+            assertEquals(UiText.Verbatim("bad value"), (notice as RefusalNotice.Dialog).body)
+            val ready = vm.awaitReady { !it.dirty && it.saveStatus == WriteStatus.Idle }
             assertFalse(ready.saveFailed)
             assertTrue("back to the saved record", ready.draft.trustProxy)
             assertEquals(1, seerr.count("POST", "/api/v1/settings/network"))
@@ -160,7 +162,7 @@ class NetworkViewModelTest {
             runCurrent()
 
             assertEquals(0, seerr.count("POST", "/api/v1/settings/network"))
-            assertEquals(SaveStatus.Idle, vm.awaitReady().saveStatus)
+            assertEquals(WriteStatus.Idle, vm.awaitReady().saveStatus)
         }
 
     @Test

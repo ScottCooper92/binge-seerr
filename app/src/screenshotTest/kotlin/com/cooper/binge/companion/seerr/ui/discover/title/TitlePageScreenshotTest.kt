@@ -13,6 +13,7 @@ import com.cooper.binge.companion.seerr.preview.SeerrNarrowTabletPreview
 import com.cooper.binge.companion.seerr.preview.SeerrScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
 import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
+import com.cooper.binge.companion.seerr.preview.SeerrSystemFontPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTabletPanesPreview
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
@@ -52,6 +53,12 @@ class TitlePageScreenshotTest {
     @Composable
     fun requestable() = Frame(TitlePageUiState.Ready(fullMovie(), fullExtras()))
 
+    /** A requestable film in the device font, at the default and the largest font scale. */
+    @PreviewTest
+    @SeerrSystemFontPreviews
+    @Composable
+    fun requestableSystemFont() = Frame(TitlePageUiState.Ready(fullMovie(), fullExtras()))
+
     @PreviewTest
     @SeerrTabletPanesPreview
     @Composable
@@ -73,7 +80,7 @@ class TitlePageScreenshotTest {
     @Composable
     fun requestableExpandedLargeText() = Frame(TitlePageUiState.Ready(fullMovie(), fullExtras()))
 
-    /** Already in the library, with no request on file and no version open: the primary says Available and is drawn disabled, and Report joins Trailer. */
+    /** Already in the library, with no request on file and no version open: Watch is the primary, and Report joins Trailer. */
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
@@ -81,6 +88,18 @@ class TitlePageScreenshotTest {
         Frame(
             TitlePageUiState.Ready(
                 fullMovie(standard = VersionState(TitleAvailability.Available, mayRequest = false), fourK = null),
+                fullExtras(),
+            ),
+        )
+
+    /** In the library, but the server gave no link and no player answers: the status primary stands in for Watch, and Manage is not repeated. */
+    @PreviewTest
+    @SeerrScreenStatePreview
+    @Composable
+    fun availableNoWatchLink() =
+        Frame(
+            TitlePageUiState.Ready(
+                fullMovie(standard = VersionState(TitleAvailability.Available, mayRequest = false), fourK = null, watchUrl = null),
                 fullExtras(),
             ),
         )

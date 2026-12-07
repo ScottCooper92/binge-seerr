@@ -18,6 +18,8 @@ import com.cooper.binge.companion.seerr.ui.users.UserOrigin
 import com.cooper.binge.companion.seerr.ui.users.UserSettingsChanges
 import com.cooper.binge.companion.seerr.ui.users.toUserOrigin
 import com.cooper.binge.companion.seerr.ui.users.userRole
+import com.cooper.homelab.core.telemetry.Analytics
+import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -44,7 +46,13 @@ class GeneralSettingsViewModel
         @ApplicationScope appScope: CoroutineScope,
         @Assisted private val userId: Int,
         private val settingsChanges: UserSettingsChanges = UserSettingsChanges(),
-    ) : SaveAsMadeEditorWithExtrasViewModel<GeneralSettings, UserGeneralExtras>(UserGeneralExtras(), dispatcher, appScope) {
+        private val analytics: Analytics = NoOpAnalytics,
+    ) : SettingsEditorViewModel<GeneralSettings, UserGeneralExtras>(
+            UserGeneralExtras(),
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "user_general_save"),
+        ) {
         init {
             reload()
         }
@@ -79,8 +87,10 @@ class GeneralSettingsViewModel
 
         override suspend fun write(draft: GeneralSettings): GeneralSettings {
             connection.api().updateUserMainSettings(userId, draft.toDto())
+            analytics.userSettingChanged("general")
             settingsChanges.changed(userId)
-            return load()
+            // The server has the change by now: a failed re-read keeps the draft shown rather than reporting the save as failed.
+            return attempt { load() }.getOrElse { draft }
         }
 
         override fun canSave(draft: GeneralSettings): Boolean = draft.valid

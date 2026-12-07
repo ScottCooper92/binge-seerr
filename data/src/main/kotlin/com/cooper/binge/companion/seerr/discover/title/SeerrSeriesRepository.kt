@@ -126,6 +126,7 @@ class SeerrSeriesRepository(
                     airDate = it.airDate?.takeIf(String::isNotBlank),
                     stillUrl = it.stillPath?.toTmdbBackdropUrl(),
                     rating = it.voteAverage?.toFloat()?.takeIf { rating -> rating > 0f },
+                    voteCount = it.voteCount?.takeIf { votes -> votes > 0 },
                 )
             }
         }
@@ -279,6 +280,8 @@ private fun SeerrTvDetailsDto.seasonInfos(
                 airYear = season.airDate.toReleaseYear(),
                 standard = media.seasonAvailability(season.seasonNumber, is4k = false),
                 fourK = if (with4k) media.seasonAvailability(season.seasonNumber, is4k = true) else null,
+                posterUrl = season.posterPath?.toTmdbPosterUrl(),
+                overview = season.overview?.takeIf { it.isNotBlank() },
             )
         }
 

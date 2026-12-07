@@ -18,9 +18,21 @@ permissions:
   contents: read
 
 jobs:
-  bump:
-    uses: ScottCooper92/binge-ci/.github/workflows/submodule-bump.yml@de44a7c780434385c40ecf599b7f3ebd10e7fb76 # v1.0.59
+  # Picks the runner for the job below.
+  runner:
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
     with:
+      own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
+      pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      included_minutes: ${{ fromJSON(vars.ACTIONS_INCLUDED_MINUTES || '0') }}
+    secrets:
+      router_token: ${{ secrets.RUNNER_ROUTER_TOKEN }}
+
+  bump:
+    needs: runner
+    uses: ScottCooper92/binge-ci/.github/workflows/submodule-bump.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    with:
+      runner: ${{ needs.runner.outputs.runner }}
       submodule_path: homelab-core
       # Private, so the app token has to be able to read it.
       private_submodules: homelab-core

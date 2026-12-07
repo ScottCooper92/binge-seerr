@@ -10,8 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.binge.designsystem.component.DetailRoundAction
 import com.cooper.binge.companion.seerr.discover.TitleKind
-import com.cooper.binge.companion.seerr.flags.LocalWatchPlayer
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
+import com.cooper.binge.companion.seerr.seerr.isOpenableSite
+import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
+import com.cooper.binge.companion.seerr.telemetry.LocalAnalytics
 
 /** What a title page's actions are drawn from, whichever page it is. */
 class TitleChromeFacts(
@@ -29,6 +31,8 @@ class TitleChromeFacts(
     /** 4K, or the remaining seasons, may still be requested: Manage has a row even with no request of the viewer's. */
     val moreToRequest: Boolean,
     val requestCount: Int,
+    /** Whether the account may request this title; where it may not, the primary reads "Can't request" and is not the filled Request button. */
+    val canRequest: Boolean = true,
 )
 
 /** The page's primary, round buttons, bar actions and the sheets they open, for the film and series templates alike. */
@@ -52,21 +56,18 @@ fun rememberTitlePageSlots(
     actions: TitlePageActions,
 ): TitlePageSlots {
     val context = LocalContext.current
-    val player = LocalWatchPlayer.current
+    val analytics = LocalAnalytics.current
     var moreOpen by rememberSaveable { mutableStateOf(false) }
-    var chooserOpen by rememberSaveable { mutableStateOf(false) }
+    var watchSheetOpen by rememberSaveable { mutableStateOf(false) }
     val watch =
         rememberTitleWatch(
             actionsModel.primary.state,
             facts.watchUrl,
-            facts.mediaServerName,
             facts.mediaServer,
-            services,
             facts.kind,
             facts.tmdbId,
-            actions.onWatchInBinge,
-            actions.onOpenUrl,
         )
+    val openInBrowser: (() -> Unit)? = { actions.onOpenUrl(facts.webUrl) }.takeIf { isOpenableSite(facts.webUrl) }
     val manageHasContent = actionsModel.primary.tap is PrimaryTap.ManageRequest || facts.moreToRequest || facts.requestCount > 1
     val watchlist = WatchlistButton(facts.onWatchlist, actions.onToggleWatchlist).takeIf { facts.mayWatchlist }
     val onManage = actions.onRequest.takeIf { watch != null && manageHasContent }
@@ -82,25 +83,56 @@ fun rememberTitlePageSlots(
     return TitlePageSlots(
         primary = { modifier ->
             if (watch != null) {
-                WatchPrimary({ watch.play(context, player) { chooserOpen = true } }, modifier)
+                WatchPrimary(
+                    watch,
+                    {
+                        if (watch.asks) {
+                            watchSheetOpen = true
+                        } else {
+                            val choice = watch.choices.firstOrNull()
+                            analytics.event(AnalyticsEvents.WATCH_OPENED, watchParams(watch.analyticsAction(choice), chooser = false))
+                            watch.open(context, choice, actions.onOpenUrl)
+                        }
+                    },
+                    modifier,
+                )
             } else {
-                PrimaryAction(actionsModel.primary, actions.onRequest, modifier)
+                PrimaryAction(actionsModel.primary, facts.canRequest, actions.onRequest, modifier)
             }
         },
         roundActions = titleRoundActions(watchlist, onManage, onServices, spillRoundActions(spill, placement)),
         topBarActions = { glassAlpha ->
-            TitleTopBarActions(glassAlpha, placement.barReport(spill), ({ moreOpen = true }).takeIf { placement.hasMore(spill) })
+            TitleTopBarActions(
+                glassAlpha,
+                placement.barReport(spill),
+                ({ moreOpen = true }).takeIf {
+                    placement.hasMore(
+                        spill,
+                        openInBrowser != null,
+                    )
+                },
+            )
         },
         overlays = {
+            if (watchSheetOpen && watch != null) {
+                WatchChoiceSheet(
+                    choices = watch.choices,
+                    onPick = { choice ->
+                        analytics.event(AnalyticsEvents.WATCH_OPENED, watchParams(watch.analyticsAction(choice), chooser = true))
+                        watch.open(context, choice, actions.onOpenUrl)
+                    },
+                    onDismiss = { watchSheetOpen = false },
+                )
+            }
             if (moreOpen) {
                 TitleMoreSheet(
                     onTrailer = placement.moreTrailer(spill),
                     onShare = placement.moreShare(spill),
+                    onOpenInBrowser = openInBrowser,
                     onBlock = placement.moreBlock(spill),
                     onDismiss = { moreOpen = false },
                 )
             }
-            if (chooserOpen) watch?.let { WatchChoice(it) { chooserOpen = false } }
         },
     )
 }

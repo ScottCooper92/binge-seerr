@@ -10,8 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvConfirmDialog
+import com.binge.designsystem.tv.component.TvPhoneCode
 import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetNav
 import com.binge.designsystem.tv.component.TvSideSheetRow
@@ -21,7 +23,6 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetail
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
-import com.cooper.binge.companion.seerr.ui.tv.TvPhoneCode
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.ui.requests.labelRes as mediaTypeLabelRes
 
@@ -117,8 +118,15 @@ internal fun ColumnScope.TvIssuePhonePage(
     detail: IssueDetail,
     nav: TvSideSheetNav,
 ) {
-    TvSideSheetTitle(detail.item.title ?: stringResource(detail.item.mediaType.mediaTypeLabelRes()))
-    TvPhoneCode(url = detail.phoneUrl, body = stringResource(R.string.tv_issue_phone_body, detail.serverName), modifier = nav.row(KEY_CODE))
+    val body = stringResource(R.string.tv_issue_phone_body, detail.serverName)
+    TvPhoneCode(
+        title = detail.item.title ?: stringResource(detail.item.mediaType.mediaTypeLabelRes()),
+        body = body,
+        payload = detail.phoneUrl,
+        qrDescription = body,
+        modifier = nav.row(KEY_CODE),
+        qrSize = dimensionResource(R.dimen.tv_bug_report_code_size),
+    )
 }
 
 private val PARAGRAPH = Regex("\n\\s*\n")

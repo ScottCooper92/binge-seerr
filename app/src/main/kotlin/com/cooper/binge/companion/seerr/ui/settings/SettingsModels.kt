@@ -1,6 +1,5 @@
 package com.cooper.binge.companion.seerr.ui.settings
 
-import com.cooper.binge.companion.seerr.flags.WatchPlayer
 import com.cooper.binge.companion.seerr.notifications.DEFAULT_POLL_INTERVAL_MINUTES
 import com.cooper.binge.companion.seerr.notifications.NotificationSignal
 import com.cooper.binge.companion.seerr.seerr.SeerrDefaultAccess
@@ -119,12 +118,12 @@ data class AppSettings(
     val shakeToReport: Boolean,
     val shareUsageData: Boolean = false,
     val sendCrashReports: Boolean = true,
+    /** Whether the phone draws in the device's font in place of the app's. */
+    val systemFont: Boolean = false,
     /** The Discovery preference; null while the remote flag is off, which hides the row. */
     val discovery: Boolean? = null,
     /** Where Binge stands on this device, for the group's first row. */
     val binge: BingeStatus = BingeStatus.NotInstalled,
-    /** Where Watch on a title plays it: the title page follows this. */
-    val watchPlayer: WatchPlayer = WatchPlayer.Automatic,
 )
 
 sealed interface SettingsUiState {

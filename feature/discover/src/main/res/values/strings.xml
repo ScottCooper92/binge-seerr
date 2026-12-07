@@ -58,7 +58,11 @@
     </plurals>
     <string name="grid_filters_clear_all">Clear all</string>
     <string name="grid_filters_clear">Clear</string>
-    <string name="grid_filters_done">Done</string>
+    <string name="grid_filters_apply">Apply</string>
+    <string name="grid_filters_close">Close</string>
+    <string name="grid_filter_join_or">OR</string>
+    <string name="grid_filter_join_and">AND</string>
+    <string name="grid_filter_join_description">Match any or all of the genres</string>
     <string name="grid_filter_any">Any</string>
     <string name="grid_filter_release">Release date</string>
     <string name="grid_filter_rating">Rating</string>
@@ -68,6 +72,21 @@
     <string name="grid_filter_release_upcoming">Upcoming</string>
     <string name="grid_filter_release_this_year">This year</string>
     <string name="grid_filter_release_last_five">Last 5 years</string>
+    <string name="grid_filter_custom_range">Custom range</string>
+    <string name="grid_filter_any_date">Any date</string>
+    <string name="grid_filter_rating_start">Minimum rating</string>
+    <string name="grid_filter_rating_end">Maximum rating</string>
+    <string name="grid_filter_votes_start">Minimum votes</string>
+    <string name="grid_filter_votes_end">Maximum votes</string>
+    <string name="grid_filter_minutes_open">%1$d+ min</string>
+    <string name="grid_filter_votes_open" translatable="false">%1$s+</string>
+    <string name="grid_filter_hint_range">Drag either end to narrow the range. All the way to the right means no maximum.</string>
+    <string name="grid_filter_cert_max">Up to %1$s</string>
+    <string name="grid_filter_cert_min">%1$s and above</string>
+    <string name="grid_filter_cert_only">%1$s only</string>
+    <string name="grid_filter_cert_range" translatable="false">%1$s – %2$s</string>
+    <string name="grid_filter_cert_from_label">show titles from this rating upwards</string>
+    <string name="grid_filter_hint_cert">Tap a rating to show titles up to it. Long-press one to show titles from it upwards.</string>
     <string name="grid_filter_from">From</string>
     <string name="grid_filter_to">To</string>
     <string name="grid_filter_clear_from">Clear the start date</string>
@@ -75,8 +94,11 @@
     <string name="grid_filter_range" translatable="false">%1$s – %2$s</string>
     <string name="grid_filter_release_from">From %1$s</string>
     <string name="grid_filter_release_until">Until %1$s</string>
-    <string name="grid_filter_rating_value">%1$d or higher</string>
+    <string name="grid_filter_rating_value">%1$s or higher</string>
+    <string name="grid_filter_rating_max">Up to %1$s</string>
     <string name="grid_filter_votes_value">%1$s votes or more</string>
+    <string name="grid_filter_votes_max">Up to %1$s votes</string>
+    <string name="grid_filter_votes_between">%1$s to %2$s votes</string>
     <string name="grid_filter_runtime_between">%1$d to %2$d min</string>
     <string name="grid_filter_runtime_min">%1$d min or more</string>
     <string name="grid_filter_runtime_max">Up to %1$d min</string>
@@ -88,22 +110,19 @@
     <string name="grid_content_tv">TV shows</string>
     <string name="grid_filter_genres">Genres</string>
     <string name="grid_filter_where">Where to watch</string>
-    <string name="grid_filter_region">Region</string>
     <string name="grid_filter_providers_failed">Couldn’t load streaming services. Reopen this page to try again.</string>
     <string name="grid_filter_providers_none">No streaming services listed for this region.</string>
     <string name="grid_filter_cert">Content rating</string>
-    <string name="grid_filter_cert_country">Country</string>
-    <string name="grid_filter_cert_rating">Rating</string>
     <string name="grid_filter_keywords">Keywords</string>
     <string name="grid_filter_keywords_exclude">Excluded keywords</string>
-    <string name="grid_filter_providers_search">Search streaming services</string>
     <string name="grid_filter_providers_loading">Loading streaming services</string>
     <string name="grid_filter_language_search">Search languages</string>
-    <string name="grid_filter_region_search">Search countries</string>
-    <string name="grid_filter_search_none">Nothing matches that search.</string>
     <string name="grid_filter_keywords_search">Search keywords</string>
     <string name="grid_filter_keywords_none">No keywords found.</string>
     <string name="grid_filter_keywords_failed">Couldn’t search keywords. Try again.</string>
+    <string name="grid_filter_keywords_hint">Search for a keyword to include.</string>
+    <string name="grid_filter_keywords_exclude_hint">Search for a keyword to leave out.</string>
+    <string name="grid_filter_keywords_exclude_none">No keywords found to leave out.</string>
     <string name="grid_filter_status">Status</string>
     <string name="grid_filter_status_returning">Returning</string>
     <string name="grid_filter_status_planned">Planned</string>
@@ -113,9 +132,6 @@
     <string name="grid_filter_status_pilot">Pilot</string>
     <string name="grid_filter_pair" translatable="false">%1$s · %2$s</string>
     <string name="grid_filter_language">Original language</string>
-    <string name="grid_filter_match">Match</string>
-    <string name="grid_filter_match_all">All of them</string>
-    <string name="grid_filter_match_any">Any of them</string>
     <string name="grid_chip_upcoming">Upcoming</string>
     <string name="grid_chip_genre">Genre</string>
     <string name="grid_chip_company">Studio or network</string>
@@ -201,12 +217,9 @@
     <string name="grid_loading">Loading titles</string>
     <string name="hubs_loading_row">Loading a row</string>
     <string name="title_page_request">Request</string>
+    <string name="title_page_cannot_request">Can’t request</string>
     <string name="title_page_runtime">%1$dh %2$dm</string>
     <string name="title_page_request_4k">Request in 4K</string>
-    <string name="title_sheet_watch">Watch</string>
-    <string name="title_sheet_watch_on">Watch on %1$s</string>
-    <string name="title_sheet_watch_in_binge">Watch in Binge</string>
-    <string name="title_sheet_watch_in_ephyra">Watch in Ephyra</string>
     <string name="title_sheet_request_remaining">Request the remaining seasons</string>
     <string name="title_sheet_note_cannot_request">Your account can\'t request this title.</string>
     <string name="title_sheet_note_nothing_to_request">There is nothing to request for this title yet.</string>
@@ -224,6 +237,7 @@
     <string name="title_block_confirm_message">Nobody can request it until it is unblocked. You can unblock it from its page or the blocklist.</string>
     <string name="title_page_action_trailer">Trailer</string>
     <string name="title_page_action_share">Share</string>
+    <string name="title_page_action_open_browser">Open in browser</string>
     <string name="title_page_stat_released">Released</string>
     <string name="title_page_stat_runtime">Runtime</string>
     <string name="title_page_stat_rated">Rated</string>
@@ -285,6 +299,15 @@
     <string name="request_sheet_remaining_seasons">All remaining seasons</string>
     <string name="season_name">Season %1$d</string>
     <string name="season_specials">Specials</string>
+    <string name="episode_request_season">Request %1$s</string>
+    <string name="episode_page_number">S%1$02d · E%2$02d</string>
+    <string name="episode_page_aired">Aired</string>
+    <string name="episode_page_previous">Previous</string>
+    <string name="episode_page_up_next">Up next</string>
+    <string name="episode_page_view_show">View show</string>
+    <string name="episode_fact_show">Show</string>
+    <string name="episode_fact_season">Season</string>
+    <string name="episode_fact_air_date">Air date</string>
     <plurals name="season_episodes">
         <item quantity="one">%1$d episode</item>
         <item quantity="other">%1$d episodes</item>
@@ -358,7 +381,4 @@
     <string name="services_standard">Standard</string>
     <string name="title_page_action_manage">Manage</string>
     <string name="title_page_action_more">More options</string>
-    <string name="title_page_watch_chooser">Watch with</string>
-    <string name="title_page_watch_none_title">Nothing here can play this</string>
-    <string name="title_page_watch_none_body">The server gave no link to this title, and Ephyra isn\'t installed or is out of date. Install or update Ephyra, or watch it in your media server\'s own app.</string>
 </resources>

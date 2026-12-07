@@ -227,12 +227,15 @@ internal fun EntryProviderScope<NavKey>.serverSettingsEntries(
     }
     entry<DiscoverSliderRoute>(metadata = DetailPane + motion.tab) { route ->
         DetailPaneContent {
-            DiscoverSliderEntry(
-                route.id,
-                onBack = { backStack.popIfTop(route) },
-                onOpenKeywordPicker = { backStack.add(SliderKeywordPickerRoute(route.id)) },
-                onOpenStudioPicker = { backStack.add(SliderStudioPickerRoute(route.id)) },
-            )
+            val onBack: () -> Unit = { backStack.popIfTop(route) }
+            val onOpenKeywordPicker: () -> Unit = { backStack.add(SliderKeywordPickerRoute(route.id)) }
+            val onOpenStudioPicker: () -> Unit = { backStack.add(SliderStudioPickerRoute(route.id)) }
+            val id = route.id
+            if (id == null) {
+                NewSliderEntry(onBack, onOpenKeywordPicker, onOpenStudioPicker)
+            } else {
+                EditSliderEntry(id, onBack, onOpenKeywordPicker, onOpenStudioPicker)
+            }
         }
     }
     entry<NotificationAgentRoute>(metadata = DetailPane + motion.tab) { route ->
@@ -245,11 +248,14 @@ internal fun EntryProviderScope<NavKey>.serverSettingsEntries(
     }
     entry<OverrideRuleRoute>(metadata = DetailPane + motion.tab) { route ->
         DetailPaneContent {
-            OverrideRuleEntry(
-                route.id,
-                onBack = { backStack.popIfTop(route) },
-                onOpenKeywordPicker = { backStack.add(RuleKeywordPickerRoute(route.id)) },
-            )
+            val onBack: () -> Unit = { backStack.popIfTop(route) }
+            val onOpenKeywordPicker: () -> Unit = { backStack.add(RuleKeywordPickerRoute(route.id)) }
+            val id = route.id
+            if (id == null) {
+                NewOverrideRuleEntry(onBack, onOpenKeywordPicker)
+            } else {
+                EditOverrideRuleEntry(id, onBack, onOpenKeywordPicker)
+            }
         }
     }
     entry<SliderStudioPickerRoute>(metadata = DetailPane + motion.tab) { route ->

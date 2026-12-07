@@ -8,6 +8,7 @@ import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.FakeTitleDao
 import com.cooper.homelab.core.foundation.ServerId
+import com.cooper.homelab.core.notifications.DataStoreFeedCursorStore
 import com.cooper.homelab.core.notifications.PollScheduler
 import com.cooper.homelab.core.telemetry.NoOpCrashBreadcrumbs
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +85,12 @@ class SharedPollingReactionTest {
                 connection,
                 NotificationFeeds(connection, TitleCache(FakeTitleDao()), DiscardLogger),
                 notifier,
-                PrefsCursorFeeds(prefs),
+                SharedCursorFeeds(
+                    DataStoreFeedCursorStore(dataStore(), "feed_cursor"),
+                    { SERVER },
+                    PollUserStore(dataStore()),
+                    DiscardLogger,
+                ),
             )
         val reactor =
             SharedPollReactor(
@@ -101,7 +107,7 @@ class SharedPollingReactionTest {
     @Test
     fun `a clean run succeeds, records when it ran and leaves the schedule alone`() =
         runTest {
-            val prefs = NotificationPrefs(dataStore())
+            val prefs = testNotificationPrefs(dataStore())
             val poll = poll(prefs)
 
             assertEquals(PollOutcome.Succeed, poll.run())
@@ -114,7 +120,7 @@ class SharedPollingReactionTest {
     @Test
     fun `a failing server retries and touches nothing`() =
         runTest {
-            val prefs = NotificationPrefs(dataStore())
+            val prefs = testNotificationPrefs(dataStore())
             val poll = poll(prefs)
             seerr.serve("GET /api/v1/request", "", code = 500)
 
@@ -127,7 +133,7 @@ class SharedPollingReactionTest {
     @Test
     fun `a rejected credential posts the notice once, pauses the poll and cancels the schedule`() =
         runTest {
-            val prefs = NotificationPrefs(dataStore())
+            val prefs = testNotificationPrefs(dataStore())
             val poll = poll(prefs)
             seerr.serve("GET /api/v1/request", "", code = 401)
             seerr.serve("GET /api/v1/auth/me", "", code = 401)
@@ -142,7 +148,7 @@ class SharedPollingReactionTest {
     @Test
     fun `the planner schedules a connected enabled server, cancels a paused one, and clears the notice when it is not paused`() =
         runTest {
-            val prefs = NotificationPrefs(dataStore())
+            val prefs = testNotificationPrefs(dataStore())
             val connection = seerr.connection(this)
             val identity = ServerIdentity(dataStore())
             SharedPlanning(

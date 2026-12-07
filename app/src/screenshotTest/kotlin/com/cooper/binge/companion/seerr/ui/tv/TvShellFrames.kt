@@ -4,15 +4,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 
-/** The TV shell as a frame draws it: the bar over [content], on the start tab, with nothing open. */
+/** The TV shell as a frame draws it: the bar over [content], on [tab] (the start tab by default), with nothing open. */
 @Composable
 internal fun PreviewTabShell(
     account: TvTopBarAccount,
     tabs: List<TvTab> = listOf(TvTab.Requests, TvTab.Issues),
+    tab: TvTab = TvTab.Requests,
     content: @Composable () -> Unit,
 ) {
     TvTabShell(
-        tab = TvTab.Requests,
+        tab = tab,
         tabs = tabs,
         home = TvTab.Requests,
         onSelectTab = {},

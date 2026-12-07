@@ -44,7 +44,7 @@ import javax.inject.Inject
 
 /**
  * Setup on the shared connect machine: the one setup view model, for the phone's connect screen and the television's own screens.
- * It gives them a [SetupUiState] and [SetupActions]. The address and sign-in steps are the machine's; what is beside it is the
+ * It gives them a [SeerrConnectUi] and [SetupActions]. The address and sign-in steps are the machine's; what is beside it is the
  * app's own: the television's hand-off, the password reset and the notice. Plex and Quick Connect, which finish in another app,
  * run on the library's link flows ([links]).
  */
@@ -104,6 +104,9 @@ class SharedSetupViewModel
                 events = { it.report(analytics) },
             )
 
+        /** The stored connection, held hot so the hand-off's progress reads it whichever screen is collecting. */
+        private val saved = connection.credentials.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
         private val handed = SharedHandedSession(app, machine, connection, analytics, crashBreadcrumbs) { inspect() }
 
         private val handOff =
@@ -120,14 +123,11 @@ class SharedSetupViewModel
                     // hand-off failed: it would stop following a TV that goes on to sign in (#2428).
                     val waitingOnPermission = app.value.awaitingPermission && app.value.handedSession != null
                     val failed = (machine.draft.value.error != null && !waitingOnPermission) || app.value.handOffRejected
-                    uiState.value.toHandOffProgress(app.value.received, failed, app.value.attempts)
+                    // Read from the machine directly: the screens' flows only run while one collects them.
+                    links.view.value.state
+                        .toHandOffProgress(app.value.received, failed, app.value.attempts, saved = saved.value != null)
                 },
             )
-
-        val uiState: StateFlow<SetupUiState> =
-            combine(links.view, connection.credentials, app) { view, saved, beside ->
-                view.state.toSetupUiState(saved, beside, view.link)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SetupUiState.Loading)
 
         /** What the shared connect screen reads: the machine's step, and the two things beside it that are the app's own. */
         internal val connectUi: StateFlow<SeerrConnectUi> =
@@ -140,6 +140,9 @@ class SharedSetupViewModel
                     beside.resetBusy,
                     beside.resetError,
                     view.link,
+                    beside.handOff,
+                    beside.code,
+                    beside.handOffRejected,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SeerrConnectUi(ConnectState.Loading))
 
@@ -246,22 +249,19 @@ class SharedSetupViewModel
             machine.changeServer()
         }
 
-        fun editForm(transform: SignInForm.() -> SignInForm) {
-            val before =
-                machine.draft.value.form
-                    .toSetupForm()
-            val after = before.transform()
+        /** Picks the sign-in method. A change clears what the last attempt left on the page. */
+        fun selectMode(mode: SeerrSignInMode) {
             app.update { it.copy(notice = null, handOffRejected = false, resetError = null) }
-            if (after.mode != before.mode) after.mode.formMode()?.let(machine::selectMode)
-            val typed =
-                mapOf(
-                    FIELD_API_KEY to after.apiKey,
-                    FIELD_USERNAME to after.username,
-                    FIELD_EMAIL to after.email,
-                    FIELD_PASSWORD to after.password,
-                )
-            val changed = typed.filter { (id, value) -> value != before.field(id) }
-            if (changed.isNotEmpty()) machine.editForm { changed.entries.fold(this) { form, (id, value) -> form.with(id, value) } }
+            mode.formMode()?.let(machine::selectMode)
+        }
+
+        /** Types [value] into the field [id]. A change clears what the last attempt left on the page. */
+        fun editField(
+            id: String,
+            value: String,
+        ) {
+            app.update { it.copy(notice = null, handOffRejected = false, resetError = null) }
+            machine.editForm { with(id, value) }
         }
 
         /** A sign-in with fields runs on the machine; one with none (Plex, Quick Connect) asks for its code, a short one for a television. */

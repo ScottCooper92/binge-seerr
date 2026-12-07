@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * The pages under a user's settings. Each page takes its layout across the device matrix once, then
- * the states its draft can be in on the phone cell alone. Every page is an [EditorPage] but the
+ * the states its draft can be in on the phone cell alone. Every page is a `SettingsEditorPage` or a `CommitEditorPage`, except the
  * index and the linked accounts, so the loading and failed arms are framed on the pages with a
  * layout of their own rather than once for the shared frame.
  */
@@ -110,17 +110,19 @@ class UserGeneralSettingsScreenshotTest {
     @SeerrScreenStatePreview
     @Composable
     fun saving() =
-        GeneralFrame(ExtrasEditorUiState.Ready(draft = managerGeneral(), saved = managerGeneral(), extras = GENERAL_EXTRAS, saving = true))
+        GeneralFrame(
+            EditorState.Ready(draft = managerGeneral(), saved = managerGeneral(), extras = GENERAL_EXTRAS, saveStatus = WriteStatus.Saving),
+        )
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun loading() = GeneralFrame(ExtrasEditorUiState.Loading)
+    fun loading() = GeneralFrame(EditorState.Loading)
 
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun failed() = GeneralFrame(ExtrasEditorUiState.Error(SeerrError.Server))
+    fun failed() = GeneralFrame(EditorState.Failed(ServerFailure.ServerError))
 }
 
 class UserPasswordScreenshotTest {
@@ -352,8 +354,6 @@ class UserLinkedAccountsScreenshotTest {
     fun failed() = LinkedFrame(LinkedAccountsUiState.Error(SeerrError.Unreachable))
 }
 
-private fun <T> settled(form: T) = EditorUiState.Ready(draft = form, saved = form)
-
 private fun <T> settledEditor(form: T) = EditorState.Ready(draft = form, saved = form, extras = Unit)
 
 private fun <T> settledCommit(form: T) = CommitState.Ready(draft = form, saved = form, extras = Unit)
@@ -427,14 +427,14 @@ private fun IndexFrame(state: UserSettingsUiState) =
 
 private val GENERAL_EXTRAS = UserGeneralExtras(serverDefaults = ServerDiscoverDefaults(region = "GB"))
 
-private fun settledGeneral(form: GeneralSettings) = ExtrasEditorUiState.Ready(draft = form, saved = form, extras = GENERAL_EXTRAS)
+private fun settledGeneral(form: GeneralSettings) = EditorState.Ready(draft = form, saved = form, extras = GENERAL_EXTRAS)
 
 @Composable
 private fun GeneralFrame(
-    state: ExtrasEditorUiState<GeneralSettings, UserGeneralExtras>,
+    state: EditorState<GeneralSettings, UserGeneralExtras>,
     extras: UserGeneralExtras? = null,
 ) = GeneralSettingsScreen(
-    state = if (extras != null && state is ExtrasEditorUiState.Ready) state.copy(extras = extras) else state,
+    state = if (extras != null && state is EditorState.Ready) state.copy(extras = extras) else state,
     events = emptyFlow(),
     actions = noActions(),
 )

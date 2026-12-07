@@ -32,7 +32,6 @@ import com.cooper.binge.companion.seerr.ui.settings.server.ServerUsersSettings
 import com.cooper.binge.companion.seerr.ui.settings.server.TautulliForm
 import com.cooper.binge.companion.seerr.ui.settings.server.TautulliScreen
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import com.cooper.homelab.core.presentation.editor.CommitState
 import com.cooper.homelab.core.presentation.editor.EditorState
@@ -103,7 +102,7 @@ class ServerFormsClippingTest {
             )
         ServerGeneralScreen(
             state =
-                ExtrasEditorUiState.Ready(
+                EditorState.Ready(
                     draft = settings,
                     saved = settings,
                     extras =
@@ -180,7 +179,7 @@ class ServerFormsClippingTest {
             ServerUsersSettings(localLogin = true, mediaServerLogin = true, newMediaServerLogin = true, movieLimit = 5_000, movieDays = 365)
         ServerUsersScreen(
             state =
-                ExtrasEditorUiState.Ready(
+                EditorState.Ready(
                     draft = settings,
                     saved = settings,
                     extras =

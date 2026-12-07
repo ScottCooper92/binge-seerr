@@ -1,0 +1,37 @@
+package com.cooper.binge.companion.seerr.ui.tv.discover
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cooper.binge.companion.seerr.discover.sliders.HubTab
+import com.cooper.binge.companion.seerr.discover.sliders.seeAll
+import com.cooper.binge.companion.seerr.discover.sliders.tileGrid
+import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
+import com.cooper.binge.companion.seerr.ui.hubs.HubViewModel
+
+/**
+ * A discovery tab: the hub the phone's tab of the same kind shows, on its own view model per [tab], so the two load and refresh apart.
+ * A card opens its title's page through [onOpenTitle], and a genre, studio or network tile, or the See all card ending a row, its filtered grid through [onOpenGrid]; all are
+ * pages on the overlay stack over the shell, which owns Back and the return of focus to the card.
+ */
+@Composable
+internal fun TvHubEntry(
+    tab: HubTab,
+    onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenGrid: (DiscoverGridRoute) -> Unit,
+) {
+    val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = "tv-hub-$tab", creationCallback = { it.create(tab) })
+    val state by model.uiState.collectAsStateWithLifecycle()
+    TvDiscoverHub(
+        tab = tab,
+        state = state,
+        onRetry = model::refresh,
+        onOpenTitle = { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) },
+        onOpenTile = { row, tile -> row.tileGrid(tile)?.let { onOpenGrid(DiscoverGridRoute(it.kind, it.preset, tile.name)) } },
+        onSeeAll = { row, title -> row.seeAll()?.let { onOpenGrid(DiscoverGridRoute(it.kind, it.preset, title)) } },
+        onLoadMore = model::loadMore,
+        onRetryMore = model::retryMore,
+        loadExtras = model::titleExtras,
+    )
+}

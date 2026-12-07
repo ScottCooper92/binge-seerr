@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
 import com.binge.designsystem.tv.focus.TvOverlayCloser
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
@@ -55,7 +56,7 @@ class TvShellHandOffTest {
         // Down from Heat, as the remote reaches the second row: the board remembers the card it is left on.
         card(HEAT).requestFocus()
         composeTestRule.waitForIdle()
-        composeTestRule.press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         card(BEAR).assertIsFocused()
         topLayerOpen = true
         composeTestRule.waitForIdle()
@@ -89,7 +90,7 @@ class TvShellHandOffTest {
         // Down from Heat, as the remote reaches the second row: the board remembers the card it is left on.
         card(HEAT).requestFocus()
         composeTestRule.waitForIdle()
-        composeTestRule.press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         card(BEAR).assertIsFocused()
         topLayerOpen = true
         composeTestRule.waitForIdle()
@@ -107,9 +108,9 @@ class TvShellHandOffTest {
         card(HEAT).requestFocus()
         composeTestRule.waitForIdle()
 
-        composeTestRule.press(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
         focusedTopRowButton().assertExists()
-        composeTestRule.press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         card(HEAT).assertIsFocused()
     }

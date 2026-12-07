@@ -7,6 +7,8 @@ import com.cooper.binge.companion.seerr.notifications.ApplicationScope
 import com.cooper.binge.companion.seerr.seerr.SeerrNotificationTypesDto
 import com.cooper.binge.companion.seerr.seerr.SeerrUserNotificationSettingsDto
 import com.cooper.binge.companion.seerr.seerr.toPermissions
+import com.cooper.homelab.core.telemetry.Analytics
+import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -31,7 +33,13 @@ class NotificationsViewModel
         @IoDispatcher dispatcher: CoroutineDispatcher,
         @ApplicationScope appScope: CoroutineScope,
         @Assisted private val userId: Int,
-    ) : SettingsEditorViewModel<NotificationSettings, Unit>(Unit, dispatcher, appScope) {
+        private val analytics: Analytics = NoOpAnalytics,
+    ) : SettingsEditorViewModel<NotificationSettings, Unit>(
+            Unit,
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "user_notifications_save"),
+        ) {
         init {
             reload()
         }
@@ -66,7 +74,9 @@ class NotificationsViewModel
         /** The endpoint assigns every field it is sent, so each write carries the whole record (#930). */
         override suspend fun write(draft: NotificationSettings): NotificationSettings {
             connection.api().updateUserNotificationSettings(userId, draft.toDto())
-            return load()
+            analytics.userSettingChanged("notifications")
+            // The server has the change by now: a failed re-read keeps the draft shown rather than reporting the save as failed.
+            return attempt { load() }.getOrElse { draft }
         }
 
         override fun canSave(draft: NotificationSettings): Boolean = draft.valid

@@ -4,7 +4,6 @@ import com.cooper.binge.companion.seerr.handoff.AddressCandidate
 import com.cooper.binge.companion.seerr.handoff.addressLocality
 import com.cooper.binge.companion.seerr.handoff.normaliseServerAddress
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.homelab.core.server.network.AddressLocality
 
 /** The phone's confirmation before it sends a server address to a television (#323). */
@@ -60,6 +59,8 @@ sealed interface SendAddressUiState {
 
     data class Sent(
         val tv: String,
+        /** The link was not scanned in the app, so signing the TV in needs its code scanned from here. */
+        val scanToSignIn: Boolean = false,
     ) : SendAddressUiState
 
     /**
@@ -115,7 +116,7 @@ sealed interface SignInStep {
     data class Form(
         val server: String,
         val modes: List<SeerrSignInMode>,
-        val form: SignInForm,
+        val form: SendCredentialsForm,
         val isSending: Boolean = false,
         val rejected: Boolean = false,
         val awaiting: Int? = null,
@@ -150,4 +151,25 @@ sealed interface SignInStep {
      * the network may have rewritten the address on its way, so nothing more is sent.
      */
     data object Redirected : SignInStep
+}
+
+/**
+ * What the phone's sign-in sheet holds for the TV: the mode, then what that mode asks for. Nothing leaves the phone until the user
+ * taps send, and the secrets live here only until then.
+ */
+data class SendCredentialsForm(
+    val mode: SeerrSignInMode,
+    val apiKey: String = "",
+    val username: String = "",
+    val email: String = "",
+    val password: String = "",
+) {
+    val canSubmit: Boolean
+        get() =
+            when (mode) {
+                SeerrSignInMode.ApiKey -> apiKey.isNotBlank()
+                SeerrSignInMode.Local -> email.isNotBlank() && password.isNotBlank()
+                SeerrSignInMode.Jellyfin, SeerrSignInMode.Emby -> username.isNotBlank() && password.isNotBlank()
+                SeerrSignInMode.Plex, SeerrSignInMode.QuickConnect -> true
+            }
 }

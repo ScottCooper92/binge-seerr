@@ -15,6 +15,7 @@ import com.cooper.binge.companion.seerr.ui.DetailPaneContent
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.NavMotionSpecs
 import com.cooper.binge.companion.seerr.ui.PersonDetailRoute
+import com.cooper.binge.companion.seerr.ui.SeriesEpisodeRoute
 import com.cooper.binge.companion.seerr.ui.SeriesEpisodesRoute
 import com.cooper.binge.companion.seerr.ui.ServerSettingsPageRoute
 import com.cooper.binge.companion.seerr.ui.TitleCreditsRoute
@@ -23,6 +24,7 @@ import com.cooper.binge.companion.seerr.ui.UserDetailRoute
 import com.cooper.binge.companion.seerr.ui.discover.collection.CollectionPageEntry
 import com.cooper.binge.companion.seerr.ui.discover.person.PersonEntry
 import com.cooper.binge.companion.seerr.ui.discover.title.credits.TitleCreditsEntry
+import com.cooper.binge.companion.seerr.ui.discover.title.season.SeriesEpisodeEntry
 import com.cooper.binge.companion.seerr.ui.discover.title.season.SeriesEpisodesEntry
 import com.cooper.binge.companion.seerr.ui.openTitle
 import com.cooper.binge.companion.seerr.ui.popIfTop
@@ -64,11 +66,42 @@ internal fun EntryProviderScope<NavKey>.titleEntries(
     }
     entry<SeriesEpisodesRoute>(metadata = DetailPane + motion.detail) { route ->
         DetailPaneContent {
-            SeriesEpisodesEntry(route.tmdbId, route.seriesName, route.seasonNumber, onBack = { backStack.popIfTop(route) })
+            SeriesEpisodesEntry(
+                route.tmdbId,
+                route.seriesName,
+                route.seasonNumber,
+                onEpisode = { season, episode -> backStack.add(SeriesEpisodeRoute(route.tmdbId, route.seriesName, season, episode)) },
+                onBack = { backStack.popIfTop(route) },
+            )
+        }
+    }
+    entry<SeriesEpisodeRoute>(metadata = DetailPane + motion.detail) { route ->
+        DetailPaneContent {
+            SeriesEpisodeEntry(
+                route.tmdbId,
+                route.seasonNumber,
+                route.episodeNumber,
+                onBack = { backStack.popIfTop(route) },
+                onOpenShow = { backStack.openShow(route.tmdbId) },
+                onOpenEpisode = { season, episode -> backStack.add(SeriesEpisodeRoute(route.tmdbId, route.seriesName, season, episode)) },
+            )
         }
     }
     entry<TitleCreditsRoute>(metadata = DetailPane + motion.detail) { route ->
         DetailPaneContent { TitleCreditsEntry(route.kind, route.tmdbId, onBack = { backStack.popIfTop(route) }) }
+    }
+}
+
+/**
+ * The show's page from one of its episodes: back to it where it is already open below, so the stack never holds the same page
+ * twice and the page keeps where it was; otherwise pushed.
+ */
+internal fun NavBackStack<NavKey>.openShow(tmdbId: Int) {
+    val at = indexOfLast { it is TitleDetailRoute && it.kind == TitleKind.Series && it.tmdbId == tmdbId }
+    if (at < 0) {
+        add(TitleDetailRoute(TitleKind.Series, tmdbId))
+    } else {
+        while (lastIndex > at) removeAt(lastIndex)
     }
 }
 

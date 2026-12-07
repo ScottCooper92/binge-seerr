@@ -27,7 +27,7 @@ private val SampleRequests =
 
 /**
  * The television requests hub: the rows over the backdrop at rest, alone and under the app's top bar, the empty arm, the loading and failed-load
- * pages, and the failed-scope pages. A request's own moderation is framed on `TvRequestDetailScreenshotTest`.
+ * pages, and the failed-scope pages. A request's own page and its decision sheet are framed on `TvRequestSheetScreenshotTest` and `TvRequestDecisionSheetScreenshotTest`.
  * Mirrors the states sketched in `TvBoardPreviewData.kt`.
  */
 class TvRequestsScreenshotTest {
@@ -125,6 +125,19 @@ class TvRequestsScreenshotTest {
         TvRequestsRowsBoard(
             state = requestsReady().copy(counts = RequestCounts(total = 57, pending = 57, approved = 0, processing = 0, available = 0)),
             rowsFor = { filter -> if (filter == RequestFilter.Pending) rows(SampleRequests) else rows(emptyList()) },
+            actions = NoRequestsActions,
+        )
+    }
+
+    /** An account with no requests at all: every filter and its own row have answered with nothing, so the page says so (#3028). */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun EmptyWithYourRequestsSettled() {
+        TvRequestsRowsBoard(
+            state = requestsReady(),
+            rowsFor = { rows(emptyList()) },
+            mine = TvMyRequests(rows = rows(emptyList()), count = 0, onSeeAll = {}),
             actions = NoRequestsActions,
         )
     }

@@ -5,7 +5,7 @@ import com.binge.companion.sdk.ServerUnreachable
 import com.binge.companion.sdk.attempt
 import com.binge.companion.sdk.serverUnreachableOf
 import com.cooper.binge.companion.seerr.auth.NotConnectedException
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.homelab.core.server.network.LocalNetworkDeniedException
 import io.grpc.Status
 import kotlinx.coroutines.CancellationException
@@ -93,21 +93,21 @@ class SeerrErrorsTest {
 
     @Test
     fun `a media server that cannot be reached is named, not blamed on the server (#1880)`() {
-        val failed = EditorEvent.Failed.from(http(502, """{"errorMessage":"INVALID_URL","status":502}"""))
+        val failed = PageEvent.Failed.from(http(502, """{"errorMessage":"INVALID_URL","status":502}"""))
         assertEquals(SeerrError.Server, failed.error)
         assertEquals(AdminR.string.server_settings_media_server_unreachable, failed.messageRes)
-        assertNull(EditorEvent.Failed.from(http(502)).messageRes)
+        assertNull(PageEvent.Failed.from(http(502)).messageRes)
     }
 
     /** The one way an editor builds its failure from a throwable, so no call site can leave the reason out (#1841). */
     @Test
     fun `an editor failure carries the error and, for a rejection, the server's reason`() {
         assertEquals(
-            EditorEvent.Failed(SeerrError.Rejected, "name is taken"),
-            EditorEvent.Failed.from(http(400, """{"message":"name is taken"}""")),
+            PageEvent.Failed(SeerrError.Rejected, "name is taken"),
+            PageEvent.Failed.from(http(400, """{"message":"name is taken"}""")),
         )
-        assertEquals(EditorEvent.Failed(SeerrError.Server, null), EditorEvent.Failed.from(http(500, """{"message":"boom"}""")))
-        assertEquals(EditorEvent.Failed(SeerrError.Unreachable, null), EditorEvent.Failed.from(IOException("down")))
+        assertEquals(PageEvent.Failed(SeerrError.Server, null), PageEvent.Failed.from(http(500, """{"message":"boom"}""")))
+        assertEquals(PageEvent.Failed(SeerrError.Unreachable, null), PageEvent.Failed.from(IOException("down")))
     }
 
     @Test

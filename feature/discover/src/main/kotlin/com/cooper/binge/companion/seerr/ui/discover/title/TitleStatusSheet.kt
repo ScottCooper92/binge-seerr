@@ -96,7 +96,7 @@ fun TitleStatusSheetContent(
         )
     if (requestRows.isNotEmpty()) {
         Column(modifier) {
-            header?.let { TitleSheetHeader(it, stringResource(state.labelRes())) }
+            header?.let { TitleSheetHeader(it, stringResource(state.labelRes(canRequest))) }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 ActionSheetGroup(
                     rows = requestRows,
@@ -111,7 +111,7 @@ fun TitleStatusSheetContent(
                     horizontal = dimensionResource(DesR.dimen.padding_m),
                 ).padding(bottom = dimensionResource(DesR.dimen.padding_l)),
         ) {
-            Text(stringResource(state.labelRes()), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(state.labelRes(canRequest)), style = MaterialTheme.typography.titleMedium)
             Text(
                 stringResource(state.noteRes(canRequest)),
                 style = MaterialTheme.typography.bodyMedium,
@@ -128,8 +128,9 @@ fun TitleStatusSheetContent(
     }
 }
 
+/** What the status sheet says of a state in a sentence, and why a request is not on offer where it is not. */
 @StringRes
-private fun TitleState.noteRes(canRequest: Boolean) =
+fun TitleState.noteRes(canRequest: Boolean) =
     when (this) {
         TitleState.Request -> if (canRequest) R.string.title_sheet_note_nothing_to_request else R.string.title_sheet_note_cannot_request
         TitleState.Declined -> R.string.title_sheet_note_declined

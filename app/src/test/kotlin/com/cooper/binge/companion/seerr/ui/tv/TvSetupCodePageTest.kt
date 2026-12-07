@@ -15,11 +15,11 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.binge.companion.seerr.ui.AddressHandOff
+import com.cooper.binge.companion.seerr.ui.SeerrConnectUi
 import com.cooper.binge.companion.seerr.ui.SetupActions
 import com.cooper.binge.companion.seerr.ui.SetupNotice
 import com.cooper.binge.companion.seerr.ui.SetupServer
-import com.cooper.binge.companion.seerr.ui.SetupUiState
-import com.cooper.binge.companion.seerr.ui.SignInForm
+import com.cooper.binge.companion.seerr.ui.signInForm
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.isFocusableLeaf
 import com.cooper.binge.companion.seerr.util.string
@@ -52,7 +52,7 @@ class TvSetupCodePageTest {
 
     @Test
     fun leavingTheAppStopsTheAddressStepsListener() {
-        setPage(SetupUiState.Address(serverUrl = "", insecure = false, isInspecting = false, error = null, handOff = code, code = code))
+        setPage(setupAddress().copy(handOff = code, code = code))
 
         assertEquals(0, cancelledHandOff)
         composeTestRule.runOnUiThread { lifecycle.registry.currentState = Lifecycle.State.CREATED }
@@ -63,14 +63,14 @@ class TvSetupCodePageTest {
 
     @Test
     fun theLineUnderTheCodeSaysWhenTheTvIsCheckingTheAddress() {
-        setPage(SetupUiState.Address(serverUrl = "http://seerr.lan:5055", insecure = false, isInspecting = true, error = null, code = code))
+        setPage(setupAddress(serverUrl = "http://seerr.lan:5055", isInspecting = true).copy(code = code))
 
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_checking)).assertExists()
     }
 
     @Test
     fun theLineUnderTheCodeNamesTheServerWhileSigningIn() {
-        setPage(signIn().copy(isConnecting = true, code = code))
+        setPage(signIn(isConnecting = true).copy(code = code))
 
         composeTestRule.onNodeWithText(string(R.string.tv_setup_status_signing_in, SERVER)).assertExists()
     }
@@ -93,7 +93,7 @@ class TvSetupCodePageTest {
     /** #810: the server rejected the saved session, so the page says so and offers leaving the server. */
     @Test
     fun aRejectedSessionSaysSoAndOffersDisconnect() {
-        setPage(signIn().copy(code = code, notice = SetupNotice.SessionRejected), onDisconnect = { disconnected++ })
+        setPage(signIn(notice = SetupNotice.SessionRejected).copy(code = code), onDisconnect = { disconnected++ })
 
         composeTestRule.onNodeWithText(string(R.string.hub_unauthorized_headline)).assertExists()
         button(R.string.hub_disconnect).performClick()
@@ -103,7 +103,7 @@ class TvSetupCodePageTest {
     }
 
     private fun setPage(
-        state: SetupUiState,
+        ui: SeerrConnectUi,
         onDisconnect: (() -> Unit)? = null,
     ) {
         val actions =
@@ -111,7 +111,8 @@ class TvSetupCodePageTest {
                 onEditAddress = {},
                 onInspect = {},
                 onChangeServer = {},
-                onEditForm = {},
+                onSelectMode = {},
+                onEditField = { _, _ -> },
                 onConnect = {},
                 onPlexLaunched = {},
                 onCancelLink = {},
@@ -122,7 +123,7 @@ class TvSetupCodePageTest {
         composeTestRule.runOnUiThread { lifecycle.registry.currentState = Lifecycle.State.RESUMED }
         composeTestRule.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) {
-                BingeTvTheme { TvSetupScreen(state = state, actions = actions, offerHandOff = true) }
+                BingeTvTheme { TvSetupScreen(ui = ui, actions = actions, offerHandOff = true) }
             }
         }
         composeTestRule.waitForIdle()
@@ -131,25 +132,25 @@ class TvSetupCodePageTest {
     private fun button(label: Int) =
         composeTestRule.onNode((hasText(string(label)) or hasAnyDescendant(hasText(string(label)))) and isFocusableLeaf())
 
-    private fun signIn() =
-        SetupUiState.SignIn(
-            server =
-                SetupServer(
-                    baseUrl = "http://seerr.lan:5055",
-                    title = SERVER,
-                    variant = SeerrVariant.Jellyseerr,
-                    versionLabel = "2.7.2",
-                    mediaServerName = null,
-                    modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.Local),
-                    canResetPassword = false,
-                    backdropUrl = null,
-                ),
-            form = SignInForm(mode = SeerrSignInMode.Jellyfin),
-            isConnecting = false,
-            link = null,
-            error = null,
-            notice = null,
-        )
+    private fun signIn(
+        isConnecting: Boolean = false,
+        notice: SetupNotice? = null,
+    ) = setupSignIn(
+        form = signInForm(mode = SeerrSignInMode.Jellyfin),
+        server =
+            SetupServer(
+                baseUrl = "http://seerr.lan:5055",
+                title = SERVER,
+                variant = SeerrVariant.Jellyseerr,
+                versionLabel = "2.7.2",
+                mediaServerName = null,
+                modes = listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.Local),
+                canResetPassword = false,
+                backdropUrl = null,
+            ),
+        isConnecting = isConnecting,
+        notice = notice,
+    )
 }
 
 private class TestLifecycle : LifecycleOwner {

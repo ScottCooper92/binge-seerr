@@ -11,11 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import com.binge.designsystem.testing.TakeDownAndroidComposeRule
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 
@@ -92,11 +88,6 @@ internal fun StandInPage(
 
 internal fun TakeDownAndroidComposeRule<*>.pressBack() {
     runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
-    waitForIdle()
-}
-
-internal fun TakeDownAndroidComposeRule<*>.press(key: Key) {
-    onRoot().performKeyInput { pressKey(key) }
     waitForIdle()
 }
 

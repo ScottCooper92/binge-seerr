@@ -60,6 +60,8 @@
     <string name="issue_report_title">Report an issue</string>
     <string name="issue_report_message">What is wrong?</string>
     <string name="issue_report_send">Send report</string>
+    <string name="issue_report_send_failed">Couldn\'t send the report</string>
+    <string name="issue_report_sending">Sending…</string>
     <string name="issue_report_sent">Reported</string>
     <string name="issue_report_failed">The report could not be sent. Try again.</string>
     <string name="issue_message_placeholder">Describe what is wrong with this title in as much detail as you can.</string>
@@ -85,6 +87,11 @@
     <string name="media_client_radarr" translatable="false">Radarr</string>
     <string name="media_client_sonarr" translatable="false">Sonarr</string>
     <string name="open_in_named">Open in %1$s</string>
+    <!-- The Watch button and its sheet: a verb alone where several apps share it, "Watch" where they differ. -->
+    <string name="watch_play">Play</string>
+    <string name="watch_open">Open</string>
+    <string name="watch_watch">Watch</string>
+    <string name="watch_play_in_named">Play in %1$s</string>
     <plurals name="requests_seasons">
         <item quantity="one">Season %1$s</item>
         <item quantity="other">Seasons %1$s</item>

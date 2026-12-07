@@ -15,8 +15,9 @@ Android TV. It is also becoming a discovery client on the phone: Movies and TV h
 and title, person and collection pages, with requesting as the primary action on every title page.
 Seerr's API is the only data source for it. An earlier decision said browsing for titles was
 Binge's job or the server's web client's (#26, and the closed #34). That decision was reversed on
-purpose, because this app is used more than Binge is; the epic is #2039. Until the discovery
-feature flag is on, the app is exactly as it was.
+purpose, because this app is used more than Binge is; the epic is #2039. The discovery flag
+defaults to on, so a first run shows discovery. A fetched `false` from Remote Config, or the user's
+own Discovery setting, turns it off, and the app is then exactly as it was.
 
 As a companion, it is what Binge talks to. Binge ships as a plain TMDB client with zero
 bundled providers; a companion app is a separate APK that exports a bound Android Service
@@ -32,10 +33,12 @@ binge-companions, and this repository consumes the result.
 Status is pre-alpha, at contract parity: the exported Service serves every REQUEST v1
 operation against the connected server, the capability set is derived from the signed-in
 user's permissions and the server's profile, the console covers the server end to end, release
-builds are shrunk, signed from a tag and proven on a device lane, and the app ships in English
-and Spanish. A release build admits Binge through its published Play App Signing certificate. Not
-yet released: the on-device check of that handshake is still open (#85), and the Play listing under
-`docs/listing/` waits on its screenshots.
+builds are shrunk and signed from a tag, and the app ships in English and Spanish. The device lane
+runs a minified debug build, not the release variant, so it proves the release keep rules hold
+across a real Binder and nothing more (`docs/device-smoke.md`). A release build admits Binge through
+its published Play App Signing certificate. Versions are tagged, attached to GitHub Releases and
+uploaded to Play's internal testing track; moving one on is done in the Play Console. The Play listing
+under `docs/listing/` waits on its screenshots.
 
 The contracts, the SDK and the companion kit are consumed as source: `binge-companions/` is a git
 submodule of the binge-companions repository, and `settings.gradle.kts` includes it as a composite build. So is the
@@ -172,12 +175,16 @@ one-shot stream, and one-shot events. Anything else — a version counter, a "de
 refresh tick — is either state or an event, and belongs in one of the two.
 
 Events use a per-screen sealed type, held as a private `MutableSharedFlow(extraBufferCapacity = 1)`
-and exposed with `asSharedFlow()`. Editors inherit `EditorViewModel`'s `uiState` and `events`.
+and exposed with `asSharedFlow()`.
 Never expose a `MutableStateFlow`. Collect with `collectAsStateWithLifecycle`.
 
 An editor page on the shared library's editor (`SettingsEditorViewModel`, `CommitFormViewModel`) holds its events in a `Channel`
 instead, read as one `Flow<PageEvent>`: the library's own events and the page's are one stream, each delivered once to the one
 collector, and one that arrives before it is kept for it. It is still one state flow and one event flow.
+
+A screen whose result must outlive a rotation may hold its events in a buffered `Channel` too, read as `receiveAsFlow()`. A
+channel hands each event to one collector, so such a screen has exactly one: an entry that also passes the flow to a child
+folds both uses into one flow with `onEach`, and never collects it twice.
 
 That flow has no replay, so **a test subscribes before the action, through `awaitEvent`**
 (`core/testing/src/main/.../util/AwaitEvent.kt`). `act(); vm.events.first()` is a race the test loses by
@@ -239,8 +246,7 @@ has no snackbars.) The design system's `docs/messages.md` has the worked example
 
 **Where the code does not follow this**, it is an open issue rather than a line here: a list of
 departures in this file goes stale faster than it is read. There is no standing exception to the
-stream rule: the DVR instance and override rule editors fold their pickers' choices into `uiState`
-through `ExtrasEditorUiState`.
+stream rule: an editor's pickers' choices are its state's extras (`EditorState` or `CommitState`).
 
 ## The demo
 
@@ -306,6 +312,10 @@ touching `ci.yml`, because that job excludes tasks rather than listing them.
   resolved to a version other than the catalog's `grpc`. The SDK brings `grpc-binder` at
   binge-companions' catalog version, so a `grpc` bump here needs the `binge-companions` submodule
   bumped to a revision on the same release, in a commit of its own.
+- `checkIncludedBuildAlignment` — a library that resolves on `releaseRuntimeClasspath` to a different major version than an
+  included build's own catalog compiled against (`design-system`, `homelab-core`, `binge-companions`). The included build's code can
+  call methods the resolved version no longer has, and nothing else fails until it runs. A BOM is not held. Bump the included
+  build's submodule to a revision on the same major, in a commit of its own, before moving the version here.
 - `checkModuleRules` — a module that depends on what its row in `buildSrc/src/main/kotlin/ModuleRules.kt` does not
   allow: another module off its list, or a forbidden library anywhere on its resolved classpath (for `:data`: Compose,
   Activity, navigation, the design system, Hilt, Dagger or a vendor SDK). A module with no row fails too. It runs in

@@ -25,7 +25,10 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailEvent
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
+import com.cooper.binge.companion.seerr.ui.tv.TvWatchChoicePage
+import com.cooper.binge.companion.seerr.ui.tv.TvWatchHandOff
 import com.cooper.binge.companion.seerr.ui.tv.rememberTvActionRun
+import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
@@ -38,8 +41,8 @@ internal class TvIssueSheetActions(
     val onToggleStatus: () -> Unit,
     val onDeleteIssue: () -> Unit,
     val onDeleteComment: (commentId: Int) -> Unit,
-    /** Opens the title in the media server's TV app; null where there is no app to open it, or it is not installed. */
-    val onOpenInMediaServer: (() -> Unit)? = null,
+    /** The apps that show the title; null where none is installed, which hides the button. */
+    val onOpenInMediaServer: TvWatchHandOff? = null,
     /** Opens the title in Binge; null where Binge would not answer, since there is no browser to fall back to. */
     val onOpenInBinge: (() -> Unit)? = null,
 )
@@ -49,6 +52,7 @@ internal const val ISSUE_PAGE_THREAD = "thread"
 
 /** The page that hands replying or editing to the phone, as a code it scans. */
 internal const val ISSUE_PAGE_PHONE = "phone"
+internal const val ISSUE_PAGE_WATCH = "watch"
 
 /** A card's page is named for the card that opened it, so the page knows what it shows. */
 internal fun issueCardPage(cardKey: String) = "page:$cardKey"
@@ -110,6 +114,8 @@ private fun ColumnScope.IssuePages(
     val page = nav.page
     when {
         page == ISSUE_PAGE_PHONE -> TvIssuePhonePage(state.detail, nav)
+        page == ISSUE_PAGE_WATCH && actions.onOpenInMediaServer != null ->
+            TvWatchChoicePage(actions.onOpenInMediaServer, nav.toSheetRows())
         page.startsWith(issueCardPage("")) ->
             TvIssueCardPage(
                 state = state,

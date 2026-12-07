@@ -85,8 +85,9 @@ internal fun DiscoverGridEntry(
                     onKindSwitched()
                     backStack.replaceTop(route, route.carriedTo(kind, sort, filters))
                 },
-                loads = FilterLoads(model::onProvidersNeeded, model::onKeywordQuery, model::onKeywordsNeeded),
+                loads = FilterLoads(model::onProvidersNeeded, model::onKeywordQuery, model::onKeywordsNeeded, model::onFilterSheetOpened),
                 onResetFilters = model::onResetFilters,
+                onVisitEnded = model::onVisitEnded,
             ),
     )
 }

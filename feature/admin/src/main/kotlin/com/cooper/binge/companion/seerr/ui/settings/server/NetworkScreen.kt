@@ -27,15 +27,15 @@ import com.cooper.binge.companion.seerr.ui.search.SettingRows
 import com.cooper.binge.companion.seerr.ui.users.settings.AddressKeyboard
 import com.cooper.binge.companion.seerr.ui.users.settings.DecimalKeyboard
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorPage
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.GroupMessage
 import com.cooper.binge.companion.seerr.ui.users.settings.NumberKeyboard
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorPage
 import com.cooper.binge.companion.seerr.ui.users.settings.VerbatimKeyboard
 import com.cooper.binge.companion.seerr.ui.users.settings.editorToggle
 import com.cooper.binge.companion.seerr.ui.users.settings.joined
 import com.cooper.binge.companion.seerr.ui.users.settings.textSettingItem
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.Flow
 import java.text.DecimalFormatSymbols
 
@@ -48,17 +48,16 @@ import java.text.DecimalFormatSymbols
  */
 @Composable
 fun NetworkScreen(
-    state: EditorUiState<NetworkForm>,
-    events: Flow<EditorEvent>,
+    state: EditorState<NetworkForm, Unit>,
+    events: Flow<PageEvent>,
     actions: EditorActions<NetworkForm>,
 ) {
-    EditorPage(
+    SettingsEditorPage(
         title = stringResource(R.string.server_settings_network),
         state = state,
         events = events,
         actions = actions,
         canSave = { it.valid },
-        saveAsMade = true,
     ) { draft, enabled ->
         ItemGroup(
             title = stringResource(R.string.settings_group_general),

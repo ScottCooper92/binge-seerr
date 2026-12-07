@@ -16,6 +16,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,7 +31,6 @@ import com.binge.designsystem.component.DiscoverEntryRow
 import com.binge.designsystem.component.HeroCarousel
 import com.binge.designsystem.component.LogoTile
 import com.binge.designsystem.component.MediaCard
-import com.binge.designsystem.component.MediaCardStatus
 import com.binge.designsystem.component.MediaCarousel
 import com.binge.designsystem.component.ScrollToTopOnTabReselect
 import com.binge.designsystem.component.StatusBarScrim
@@ -41,7 +41,6 @@ import com.binge.designsystem.navOverlayEnd
 import com.binge.designsystem.navOverlayPadding
 import com.binge.designsystem.navOverlayStart
 import com.binge.designsystem.resolvedContentInset
-import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubGrid
@@ -54,7 +53,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.tileGrid
 import com.cooper.binge.companion.seerr.discover.sliders.titleKind
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
 import com.cooper.binge.companion.seerr.feature.discover.R
-import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
+import com.cooper.binge.companion.seerr.ui.discover.title.cardStatus
 import com.cooper.binge.companion.seerr.ui.shell.showDiscoverTab
 import com.cooper.binge.companion.seerr.ui.state.EmptyScreen
 import com.cooper.binge.companion.seerr.ui.state.ErrorScreen
@@ -247,7 +246,7 @@ private fun CardRow(
             rating = card.rating,
             onClick = { onOpenTitle(card) },
             modifier = Modifier.width(dimensionResource(DesR.dimen.card_width)),
-            status = card.availability.toStatus(),
+            status = card.availability.cardStatus(LocalResources.current),
         )
     }
 }
@@ -288,9 +287,9 @@ private fun Hero(
     )
 }
 
-/** A custom slider's own title, else the built-in row's name in the user's language. */
+/** A custom slider's own title, else the built-in row's name in the user's language. The phone and the television hubs title rows alike. */
 @Composable
-private fun HubRow.title(tab: HubTab): String =
+fun HubRow.title(tab: HubTab): String =
     this.title?.takeIf { it.isNotBlank() } ?: stringResource(
         when (this) {
             is HubRow.Trending -> R.string.hubs_row_trending
@@ -305,7 +304,3 @@ private fun HubRow.title(tab: HubTab): String =
             else -> R.string.hubs_row_custom
         },
     )
-
-/** The one status chip a title's availability shows, on a hub card and in a search row alike; nothing when the server holds nothing of it. */
-@Composable
-fun TitleAvailability.toStatus(): MediaCardStatus? = statusStyle()?.let { MediaCardStatus(stringResource(it.label), it.sentiment) }

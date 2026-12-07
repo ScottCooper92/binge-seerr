@@ -11,18 +11,21 @@ import com.cooper.binge.companion.seerr.seerr.SeerrJobDto
 import com.cooper.binge.companion.seerr.seerr.SeerrJobScheduleBody
 import com.cooper.binge.companion.seerr.seerr.isTransient
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
+import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
+import com.cooper.binge.companion.seerr.telemetry.operationFailed
 import com.cooper.binge.companion.seerr.ui.Ticker
 import com.cooper.binge.companion.seerr.ui.minuteClock
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvents
+import com.cooper.homelab.core.telemetry.Analytics
+import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -53,6 +56,7 @@ class JobsViewModel
         private val connection: SeerrConnection,
         @IoDispatcher dispatcher: CoroutineDispatcher,
         private val minuteTicker: Ticker = Ticker(),
+        private val analytics: Analytics = NoOpAnalytics,
     ) : ViewModel() {
         /**
          * Where every coroutine here runs: the IO dispatcher, one at a time (#947). The jobs below and [awaiting] are plain
@@ -66,8 +70,8 @@ class JobsViewModel
         private val state = MutableStateFlow<JobsUiState>(JobsUiState.Loading)
         val uiState: StateFlow<JobsUiState> = state.asStateFlow()
 
-        private val eventFlow = MutableSharedFlow<EditorEvent>(extraBufferCapacity = 1)
-        val events: SharedFlow<EditorEvent> = eventFlow.asSharedFlow()
+        private val page = PageEvents()
+        val events: Flow<PageEvent> = page.flow
 
         var runningRefreshMillis = RUNNING_REFRESH_MILLIS
         private var refresh: Job? = null
@@ -114,7 +118,7 @@ class JobsViewModel
                     .onSuccess { jobs -> setJobs(jobs) }
                     .onFailure { failure ->
                         state.update { current -> (current as? JobsUiState.Ready)?.copy(isRefreshing = false) ?: current }
-                        eventFlow.emit(EditorEvent.Failed.from(failure))
+                        page.send(PageEvent.Failed.from(failure))
                     }
             }
         }
@@ -128,7 +132,7 @@ class JobsViewModel
             }
         }
 
-        fun run(id: String) = act(id, trackRun = true) { api -> api.runJob(id) }
+        fun run(id: String) = act(id, trackRun = true, action = "run") { api -> api.runJob(id) }
 
         /**
          * Same as [run], but for a caller whose first tap can land before the one-shot [reload] in [init]
@@ -146,7 +150,7 @@ class JobsViewModel
                     when (val settled = state.first { it !is JobsUiState.Loading }) {
                         JobsUiState.Loading -> Unit
                         is JobsUiState.Ready -> run(id)
-                        is JobsUiState.Error -> eventFlow.emit(EditorEvent.Failed(settled.error))
+                        is JobsUiState.Error -> page.send(PageEvent.Failed(settled.error))
                     }
                 }
         }
@@ -154,7 +158,7 @@ class JobsViewModel
         fun cancel(id: String) {
             // On [dispatcher], with the fields' other readers; queued ahead of the cancel itself.
             viewModelScope.launch(dispatcher) { awaiting.remove(id) }
-            act(id) { api -> api.cancelJob(id) }
+            act(id, action = "cancelled") { api -> api.cancelJob(id) }
         }
 
         /**
@@ -162,7 +166,7 @@ class JobsViewModel
          * fails [transiently][isTransient] is kept as the unsent schedule, which the page's Retry sends here again, and stays
          * until a schedule write succeeds. A write the server refuses
          * (a cron it rejects, or a permission it withholds) is not kept, since sending it again cannot succeed: it is
-         * reported once, with its reason, as an [EditorEvent.Failed]. One status and one unsent slot serve every job, so
+         * reported once, with its reason, as an [PageEvent.Failed]. One status and one unsent slot serve every job, so
          * two schedules in flight at once share them; the dialog makes that hard to reach, and it is deliberate.
          */
         fun schedule(
@@ -178,7 +182,10 @@ class JobsViewModel
             if (!claimed) return
             viewModelScope.launch(dispatcher) {
                 val outcome = attempt { connection.api().scheduleJob(id, SeerrJobScheduleBody(cron.trim())).toServerJob() }
-                outcome.onSuccess { updated -> setJobs(jobs().map { if (it.id == updated.id) updated else it }) }
+                outcome.onSuccess { updated ->
+                    analytics.event(AnalyticsEvents.JOB_CHANGED, mapOf(AnalyticsEvents.PARAM_ACTION to "scheduled"))
+                    setJobs(jobs().map { if (it.id == updated.id) updated else it })
+                }
                 val failure = outcome.exceptionOrNull()
                 val retryable = failure?.toSeerrError()?.isTransient == true
                 state.update { current ->
@@ -193,13 +200,14 @@ class JobsViewModel
                             },
                     ) ?: current
                 }
-                if (failure != null && !retryable) eventFlow.emit(EditorEvent.Failed.from(failure))
+                if (failure != null && !retryable) page.send(PageEvent.Failed.from(failure))
             }
         }
 
         private fun act(
             id: String,
             trackRun: Boolean = false,
+            action: String,
             call: suspend (SeerrApi) -> SeerrJobDto,
         ) {
             // One compare-and-set, so a poll or an outcome-clear landing from the dispatcher meanwhile is kept, not
@@ -214,6 +222,7 @@ class JobsViewModel
             viewModelScope.launch(dispatcher) {
                 val outcome = attempt { call(connection.api()).toServerJob() }
                 outcome.onSuccess { updated ->
+                    analytics.event(AnalyticsEvents.JOB_CHANGED, mapOf(AnalyticsEvents.PARAM_ACTION to action))
                     setJobs(jobs().map { if (it.id == updated.id) updated else it })
                     if (trackRun) {
                         if (updated.running) {
@@ -228,7 +237,10 @@ class JobsViewModel
                 // effect, so anything reacting to one sees the job already released rather than a
                 // state that still says busy for however long the emitting coroutine takes to resume.
                 state.update { current -> (current as? JobsUiState.Ready)?.releasing(id, failed = outcome.isFailure) ?: current }
-                outcome.onFailure { failure -> eventFlow.emit(EditorEvent.Failed.from(failure)) }
+                outcome.onFailure { failure ->
+                    analytics.operationFailed("job_action", failure, connection)
+                    page.send(PageEvent.Failed.from(failure))
+                }
             }
         }
 

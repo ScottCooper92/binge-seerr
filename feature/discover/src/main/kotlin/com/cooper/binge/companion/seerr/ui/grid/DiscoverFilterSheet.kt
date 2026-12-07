@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -13,15 +14,17 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.BingeAdaptiveSheet
 import com.binge.designsystem.component.BingeSheetKind
-import com.binge.designsystem.component.BingeSheetNav
+import com.binge.designsystem.isExpandedLayout
 import com.binge.designsystem.template.FilterControlUi
 import com.binge.designsystem.template.FilterOptionUi
 import com.binge.designsystem.template.FilterRowUi
+import com.binge.designsystem.template.FilterSectionContent
 import com.binge.designsystem.template.FilterSectionUi
 import com.binge.designsystem.template.FilterSheetContent
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
+import com.cooper.binge.companion.seerr.discover.grid.cleared
 import com.cooper.binge.companion.seerr.discover.grid.setGroups
 import com.cooper.binge.companion.seerr.feature.discover.R
 import java.time.LocalDate
@@ -43,35 +46,90 @@ fun DiscoverFilterSheet(
     onDismiss: () -> Unit,
 ) {
     var draft by rememberSaveable(stateSaver = DiscoverFilterDraft.Saver) { mutableStateOf(DiscoverFilterDraft(kind, sort, filters)) }
-    var choosing by rememberSaveable { mutableStateOf<FilterChoosing?>(null) }
+    // Whether the sheet is the side sheet, which draws its own Back bar over a pushed page; a bottom sheet draws none, so a page brings its own.
+    val expanded = isExpandedLayout()
     val words = if (draft.kind == kind) vocabulary else vocabulary.forOtherKind()
+    LaunchedEffect(Unit) { loads.onOpened() }
     BingeAdaptiveSheet(
         kind = BingeSheetKind.Task,
         onDismissRequest = onDismiss,
         opensPartWay = true,
+        // A filter and a pick are pages of this sheet in both forms, never a second sheet over it.
         stackPagesWhenCompact = true,
         backLabel = { null },
     ) { nav ->
+        val picking = FilterChoosing.entries.firstOrNull { CHOICE_PAGE_PREFIX + it.name == nav.page }
         val section = DiscoverFilterSection.entries.firstOrNull { it.name == nav.page }
-        if (section == null) {
-            RowsPage(draft, words, today, nav, { choosing = FilterChoosing.Language }, { draft = it }) {
-                onApply(draft.kind, draft.sort, draft.filters)
-                onDismiss()
-            }
-        } else {
-            DiscoverSectionPage(
-                section = section,
-                filters = draft.filters,
-                vocabulary = words,
-                today = today,
-                loads = loads,
-                onOpenRegion = { choosing = FilterChoosing.Region },
-                onChange = { draft = draft.copy(filters = it) },
-                onDone = nav::pop,
-            )
+        val onBack = if (expanded) null else nav::pop
+        when {
+            picking != null ->
+                FilterChoicePage(
+                    spec = filterChoiceSpec(picking, draft.filters, words),
+                    onSelect = {
+                        draft = draft.copy(filters = draft.filters.picked(picking, it))
+                        nav.pop()
+                    },
+                    onBack = onBack,
+                )
+            section != null ->
+                SectionPage(
+                    section,
+                    draft.filters,
+                    words,
+                    today,
+                    loads,
+                    { draft = draft.copy(filters = it) },
+                    onDone = nav::pop,
+                    onBack = onBack,
+                )
+            else ->
+                RowsPage(
+                    draft,
+                    words,
+                    today,
+                    onOpenSection = { nav.push(it.name) },
+                    onChooseLanguage = { nav.push(CHOICE_PAGE_PREFIX + FilterChoosing.Language.name) },
+                    onChange = { draft = it },
+                ) {
+                    onApply(draft.kind, draft.sort, draft.filters)
+                    onDismiss()
+                }
         }
     }
-    choosing?.let { FilterChoiceSheet(it, draft.filters, words, { draft = draft.copy(filters = it) }) { choosing = null } }
+}
+
+/** What a long-list pick's page is named inside the sheet, so it cannot be taken for a filter's page. */
+private const val CHOICE_PAGE_PREFIX = "choice:"
+
+/** A filter's page of the sheet. A null [onBack] is the side sheet, which draws the Back bar itself, so a second arrow would sit under it. */
+@Composable
+private fun ColumnScope.SectionPage(
+    section: DiscoverFilterSection,
+    filters: DiscoverFilters,
+    vocabulary: FilterVocabulary,
+    today: LocalDate,
+    loads: FilterLoads,
+    onChange: (DiscoverFilters) -> Unit,
+    onDone: () -> Unit,
+    onBack: (() -> Unit)?,
+) {
+    val spec = section.spec(filters, vocabulary, today, onChange)
+    if (spec != null) {
+        FilterSectionContent(
+            section = spec.ui,
+            clearLabel = stringResource(R.string.grid_filters_clear),
+            clearEnabled = spec.active,
+            doneLabel = stringResource(if (spec.active) R.string.grid_filters_apply else R.string.grid_filters_close),
+            onClear = { onChange(filters.cleared(section.group)) },
+            onDone = onDone,
+            hint = spec.hint,
+            handlers = spec.handlers,
+            onBack = onBack,
+            footerAccessory = spec.accessory,
+        )
+    } else {
+        DiscoverSectionPage(section, filters, vocabulary, loads, onChange, onDone = onDone, onBack = onBack)
+    }
 }
 
 @Composable
@@ -79,7 +137,7 @@ private fun ColumnScope.RowsPage(
     draft: DiscoverFilterDraft,
     vocabulary: FilterVocabulary,
     today: LocalDate,
-    nav: BingeSheetNav,
+    onOpenSection: (DiscoverFilterSection) -> Unit,
     onChooseLanguage: () -> Unit,
     onChange: (DiscoverFilterDraft) -> Unit,
     onApply: () -> Unit,
@@ -90,7 +148,7 @@ private fun ColumnScope.RowsPage(
         today = today,
         onKind = { onChange(draft.withKind(it)) },
         onSort = { onChange(draft.withSort(it)) },
-        onOpen = { if (it == DiscoverFilterSection.Language) onChooseLanguage() else nav.push(it.name) },
+        onOpen = { if (it == DiscoverFilterSection.Language) onChooseLanguage() else onOpenSection(it) },
         onClearAll = { onChange(draft.cleared()) },
         onApply = onApply,
     )
@@ -179,11 +237,15 @@ private const val SORT_SECTION = "sort"
 
 private fun TitleKind.contentLabel(): Int = if (this == TitleKind.Series) R.string.grid_content_tv else R.string.grid_content_movies
 
-/** What the sheet asks its view model to load as a page opens or a keyword is typed. */
+/**
+ * What the sheet asks its view model to load as a page opens or a keyword is typed. [onOpened] runs once each time the sheet
+ * opens, so a filter list that failed while the titles loaded is asked for again.
+ */
 class FilterLoads(
     val onProviders: (String) -> Unit,
     val onKeywordQuery: (String) -> Unit,
     val onNameKeywords: (Set<Int>) -> Unit,
+    val onOpened: () -> Unit = {},
 )
 
 /**
@@ -191,4 +253,4 @@ class FilterLoads(
  * providers and ratings are another set. The lists both kinds share stay.
  */
 private fun FilterVocabulary.forOtherKind() =
-    copy(genres = emptyList(), regions = emptyList(), providers = emptyMap(), certifications = emptyMap())
+    copy(genres = emptyList(), defaultRegion = null, providers = emptyMap(), certifications = emptyMap())

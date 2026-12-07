@@ -3,11 +3,12 @@ package com.cooper.binge.companion.seerr.ui.discover.title
 import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
-import com.cooper.binge.companion.seerr.flags.WatchPlayer
-import com.cooper.binge.companion.seerr.ui.requests.OpenTarget
-import com.cooper.binge.companion.seerr.ui.requests.ServiceApp
+import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
+import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,61 +34,43 @@ class TitleWatchTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    private val ephyra = OpenTarget.App(ServiceApp("Ephyra") { emptyList() }, Intent("test.OPEN_EPHYRA"))
+    private val play = WatchChoice("Ephyra", WatchVerb.Play, Intent("test.PLAY_EPHYRA"))
+    private val open = WatchChoice("Jellyfin", WatchVerb.Open, Intent("test.OPEN_JELLYFIN"))
 
-    /** What opened, in order: "ephyra", or the label of a row that was clicked, or "chooser". */
-    private fun play(
-        player: WatchPlayer,
-        withEphyra: Boolean = true,
-        rows: List<WatchPlayer> = listOf(WatchPlayer.Binge, WatchPlayer.MediaServer),
-    ): String? {
+    @Test
+    fun `open launches the app that was picked`() {
         val opened = mutableListOf<String>()
-        val watch =
-            TitleWatch(
-                ephyra = ephyra.takeIf { withEphyra },
-                options = rows.map { way -> WatchRow(way, way.name) { opened += way.name } },
-            )
-        watch.play(context, player) { opened += "chooser" }
-        shadowOf(context as android.app.Application).nextStartedActivity?.let { opened += "ephyra" }
-        return opened.singleOrNull()
+
+        TitleWatch(listOf(play, open), "https://jf.example/web/").open(context, open) { opened += it }
+
+        val started = shadowOf(context as android.app.Application).nextStartedActivity
+        assertEquals("test.OPEN_JELLYFIN", started?.action)
+        assertEquals(emptyList<String>(), opened)
     }
 
     @Test
-    fun `automatic opens Ephyra where it answers`() = assertEquals("ephyra", play(WatchPlayer.Automatic))
+    fun `open uses the server's web page where no app answers`() {
+        val opened = mutableListOf<String>()
 
-    @Test
-    fun `automatic with no Ephyra and two ways offers the chooser`() =
-        assertEquals("chooser", play(WatchPlayer.Automatic, withEphyra = false))
+        TitleWatch(emptyList(), "https://jf.example/web/#/details?id=abc").open(context, null) { opened += it }
 
-    @Test
-    fun `automatic with no Ephyra and one way opens it`() =
-        assertEquals("MediaServer", play(WatchPlayer.Automatic, withEphyra = false, rows = listOf(WatchPlayer.MediaServer)))
-
-    @Test
-    fun `ask offers the chooser even where Ephyra answers`() = assertEquals("chooser", play(WatchPlayer.Ask))
-
-    @Test
-    fun `a named way opens at once`() {
-        assertEquals("Binge", play(WatchPlayer.Binge))
-        assertEquals("MediaServer", play(WatchPlayer.MediaServer))
-        assertEquals("ephyra", play(WatchPlayer.Ephyra))
+        assertEquals(listOf("https://jf.example/web/#/details?id=abc"), opened)
+        assertNull(shadowOf(context as android.app.Application).nextStartedActivity)
     }
 
     @Test
-    fun `a named way that does not answer falls back to what Watch always did`() {
-        // Ephyra uninstalled: two ways left, so the chooser.
-        assertEquals("chooser", play(WatchPlayer.Ephyra, withEphyra = false))
-        // Binge does not answer the link: Ephyra answers.
-        assertEquals("ephyra", play(WatchPlayer.Binge, rows = listOf(WatchPlayer.MediaServer)))
+    fun `one app opens at once and several ask, always`() {
+        assertFalse(TitleWatch(listOf(play), null).asks)
+        assertFalse(TitleWatch(emptyList(), "https://jf.example/").asks)
+        assertTrue(TitleWatch(listOf(play, open), null).asks)
     }
 
     @Test
-    fun `nothing to watch it with is the chooser, which says why`() =
-        assertEquals("chooser", play(WatchPlayer.Ephyra, withEphyra = false, rows = emptyList()))
+    fun `the analytics action is the verb or web`() {
+        val watch = TitleWatch(listOf(play, open), null)
 
-    @Test
-    fun `the chooser lists Ephyra first, then the rest`() {
-        val watch = TitleWatch(ephyra, listOf(WatchRow(WatchPlayer.Binge, "b") {}))
-        assertEquals(listOf(WatchPlayer.Ephyra, WatchPlayer.Binge), watch.ways(context).map { it.way })
+        assertEquals("play", watch.analyticsAction(play))
+        assertEquals("open", watch.analyticsAction(open))
+        assertEquals("web", watch.analyticsAction(null))
     }
 }

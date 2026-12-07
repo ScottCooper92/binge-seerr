@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.binge.designsystem.theme.BingeExpressiveTheme
 import com.cooper.binge.companion.seerr.ui.users.UserOrigin
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +42,7 @@ private fun General(
 ) = BingeExpressiveTheme(dynamicColor = false) {
     var draft by remember { mutableStateOf(initial) }
     GeneralSettingsScreen(
-        state = ExtrasEditorUiState.Ready(draft = draft, saved = MANAGED, extras = EXTRAS),
+        state = EditorState.Ready(draft = draft, saved = MANAGED, extras = EXTRAS),
         events = emptyFlow(),
         actions = EditorActions(onBack = {}, onRetry = {}, onEdit = { draft = it(draft) }, onSave = onSave),
     )

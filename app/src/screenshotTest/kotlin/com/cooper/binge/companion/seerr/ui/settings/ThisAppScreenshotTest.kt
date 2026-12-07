@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.preview.SeerrFontScalePreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
 import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
+import com.cooper.binge.companion.seerr.preview.SeerrSystemFontPreviews
 import com.cooper.binge.companion.seerr.ui.hub.BingeStatus
 import com.cooper.homelab.core.presentation.tip.TipState
 
@@ -49,6 +50,12 @@ class ThisAppScreenshotTest {
                     ),
                 ),
         )
+
+    /** The Appearance group's "Use system font" row, off by default, and on, in the device font (Roboto in the renderer). */
+    @PreviewTest
+    @SeerrSystemFontPreviews
+    @Composable
+    fun systemFont() = ThisAppFrame(ThisAppUiState.Ready(SampleApp.copy(systemFont = true), notifications()))
 
     /** Without Play, or before the products are live, there is no tip row. */
     @PreviewTest

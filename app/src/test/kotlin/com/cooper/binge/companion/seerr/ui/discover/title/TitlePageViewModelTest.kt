@@ -193,6 +193,16 @@ class TitlePageViewModelTest {
     }
 
     @Test
+    fun `opening the status sheet directly does not open the request form where the primary would`() {
+        val vm = TitlePageViewModel(FakeTitles(), 603)
+
+        vm.openStatusSheet()
+
+        assertTrue(vm.ready().statusSheetOpen)
+        assertFalse(vm.ready().requestSheetOpen)
+    }
+
+    @Test
     fun `the report sheet opens and closes`() {
         val vm = TitlePageViewModel(FakeTitles(), 603)
 

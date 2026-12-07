@@ -3,8 +3,6 @@ package com.cooper.binge.companion.seerr.notifications
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
 import com.cooper.binge.companion.seerr.seerr.TitleCache
 import com.cooper.binge.companion.seerr.telemetry.DiscardLogger
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
@@ -70,7 +68,7 @@ class SharedPollingTest {
         val prefs = NotificationPrefs(data, SharedCursorReset(store, { SERVER }, pollUser))
         val connection = seerr.connection(this)
         val feeds = NotificationFeeds(connection, TitleCache(FakeTitleDao()), DiscardLogger)
-        val cursors = SharedCursorFeeds(prefs, store, { SERVER }, pollUser, DiscardLogger)
+        val cursors = SharedCursorFeeds(store, { SERVER }, pollUser, DiscardLogger)
         return Wiring(data, prefs, store, NotificationsChecker(prefs, connection, feeds, notifier, cursors))
     }
 
@@ -90,23 +88,6 @@ class SharedPollingTest {
 
             seerr.serve("GET /api/v1/request", requestsPage(listOf(5, 4, 3)))
             assertEquals(CheckResult.Ok, w.checker.check())
-            assertEquals(listOf(listOf(5, 4)), notifier.newRequests)
-            assertEquals("5", w.store.get(PENDING_KEY))
-            assertNull(w.prefs.cursor(NotificationSignal.PendingRequests))
-        }
-
-    @Test
-    fun `the cursor the released app wrote is read once, so nothing is announced twice or missed`() =
-        runTest {
-            val data = newStore()
-            data.edit { it[intPreferencesKey("signal_pending_requests_cursor")] = 3 }
-            val w = wiring(data)
-            w.prefs.setEnabled(NotificationSignal.PendingRequests, true)
-            data.edit { it[intPreferencesKey("signal_pending_requests_cursor")] = 3 }
-            seerr.serve("GET /api/v1/request", requestsPage(listOf(5, 4, 3)))
-
-            assertEquals(CheckResult.Ok, w.checker.check())
-
             assertEquals(listOf(listOf(5, 4)), notifier.newRequests)
             assertEquals("5", w.store.get(PENDING_KEY))
         }

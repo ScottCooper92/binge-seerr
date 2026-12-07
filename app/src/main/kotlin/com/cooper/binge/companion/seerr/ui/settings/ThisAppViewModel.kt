@@ -2,12 +2,12 @@ package com.cooper.binge.companion.seerr.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cooper.binge.companion.seerr.appearance.SystemFontSetting
 import com.cooper.binge.companion.seerr.auth.BingeConnectionStore
 import com.cooper.binge.companion.seerr.auth.NoBingeConnectionStore
 import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.feedback.BugReportLinks
 import com.cooper.binge.companion.seerr.feedback.ShakeToReportSetting
-import com.cooper.binge.companion.seerr.flags.WatchPlayer
 import com.cooper.binge.companion.seerr.notifications.NotificationPrefs
 import com.cooper.binge.companion.seerr.notifications.NotificationScheduler
 import com.cooper.binge.companion.seerr.notifications.NotificationSignal
@@ -78,7 +78,7 @@ class ThisAppViewModel
         featureFlags: FeatureFlags = FixedFeatureFlags(Flags.of(SharedFlags.BingePromotion to true, SharedFlags.ReviewPrompt to true)),
         private val minuteTicker: Ticker = Ticker(),
         discoveryGate: PreferenceGate = NoPreferenceGate,
-        watchPlayer: WatchPlayerSetting = FixedWatchPlayerSetting(),
+        @SystemFontSetting systemFontPrefs: BooleanPreference? = null,
     ) : ViewModel() {
         internal var clock: () -> Long = System::currentTimeMillis
 
@@ -98,7 +98,7 @@ class ThisAppViewModel
                 viewModelScope,
                 dispatcher,
                 discoveryGate,
-                watchPlayer,
+                systemFontPrefs,
             )
 
         private val poll =
@@ -133,9 +133,9 @@ class ThisAppViewModel
 
         fun setDiscovery(enabled: Boolean) = source.setDiscovery(enabled)
 
-        fun setWatchPlayer(player: WatchPlayer) = source.setWatchPlayer(player)
-
         fun setShakeToReport(enabled: Boolean) = source.setShakeToReport(enabled)
+
+        fun setSystemFont(enabled: Boolean) = source.setSystemFont(enabled)
 
         fun setShareUsageData(enabled: Boolean) = source.setShareUsageData(enabled)
 

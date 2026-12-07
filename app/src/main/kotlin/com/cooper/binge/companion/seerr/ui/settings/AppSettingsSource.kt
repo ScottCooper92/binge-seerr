@@ -2,7 +2,6 @@ package com.cooper.binge.companion.seerr.ui.settings
 
 import com.cooper.binge.companion.seerr.auth.BingeConnectionStore
 import com.cooper.binge.companion.seerr.feedback.BugReportLinks
-import com.cooper.binge.companion.seerr.flags.WatchPlayer
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.ui.hub.BingeInstallCheck
 import com.cooper.binge.companion.seerr.ui.hub.bingeStatusOf
@@ -18,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /**
@@ -35,7 +35,7 @@ internal class AppSettingsSource(
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
     private val discoveryGate: PreferenceGate = NoPreferenceGate,
-    private val watchPlayer: WatchPlayerSetting = FixedWatchPlayerSetting(),
+    private val systemFontPreference: BooleanPreference? = null,
 ) {
     /** Re-read on every arrival, so Binge installed while this screen was away shows on return. */
     private val bingeInstalled = MutableStateFlow(bingeInstallCheck.isInstalled())
@@ -48,10 +48,10 @@ internal class AppSettingsSource(
             combine(bingeInstalled, bingeConnection.hasConnected, featureFlags.flags, ::bingeStatusOf),
             combine(
                 combine(discoveryGate.offered, discoveryGate.preference) { offered, pref -> pref.takeIf { offered } },
-                watchPlayer.value,
+                systemFontPreference?.value ?: flowOf(false),
                 ::Pair,
             ),
-        ) { shake, consent, crashes, binge, (discovery, player) ->
+        ) { shake, consent, crashes, binge, (discovery, systemFont) ->
             AppSettings(
                 bugReportUrl = bugReportLinks.url(),
                 shakeToReport = shake,
@@ -59,7 +59,7 @@ internal class AppSettingsSource(
                 sendCrashReports = crashes,
                 binge = binge,
                 discovery = discovery,
-                watchPlayer = player,
+                systemFont = systemFont,
             )
         }
 
@@ -72,8 +72,9 @@ internal class AppSettingsSource(
         scope.launch(dispatcher) { discoveryGate.setPreference(enabled) }
     }
 
-    fun setWatchPlayer(player: WatchPlayer) {
-        scope.launch(dispatcher) { watchPlayer.set(player) }
+    fun setSystemFont(enabled: Boolean) {
+        analytics.event(AnalyticsEvents.SYSTEM_FONT_CHANGED, mapOf(AnalyticsEvents.PARAM_ENABLED to enabled))
+        scope.launch(dispatcher) { systemFontPreference?.set(enabled) }
     }
 
     fun setShakeToReport(enabled: Boolean) {

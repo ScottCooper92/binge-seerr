@@ -1,5 +1,8 @@
 package com.cooper.binge.companion.seerr.ui.grid
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitlePage
@@ -17,9 +20,11 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubMediaSource
 import com.cooper.binge.companion.seerr.seerr.HydratedTitle
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestMediaDto
+import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.presentation.search.QUERY_DEBOUNCE_MS
+import com.cooper.homelab.core.testing.RecordingAnalytics
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -50,12 +55,22 @@ class DiscoverGridViewModelTest {
         var answer: (GridRequest, Int) -> TitlePage = { _, page -> TitlePage(listOf(title(page), title(page + 10)), page, 2) },
     ) : DiscoverGridRepository {
         val requests = mutableListOf<Pair<GridRequest, Int>>()
+        var failGenres = false
+        var failLanguages = false
+        var genresCalls = 0
 
         override suspend fun canRefine(preset: GridPreset) = refinable
 
-        override suspend fun genres(kind: TitleKind) = listOf(FilterOption("18", "Drama"), FilterOption("35", "Comedy"))
+        override suspend fun genres(kind: TitleKind): List<FilterOption> {
+            genresCalls++
+            if (failGenres) throw IOException("down")
+            return listOf(FilterOption("18", "Drama"), FilterOption("35", "Comedy"))
+        }
 
-        override suspend fun languages() = listOf(FilterOption("ja", "Japanese"))
+        override suspend fun languages(): List<FilterOption> {
+            if (failLanguages) throw IOException("down")
+            return listOf(FilterOption("ja", "Japanese"))
+        }
 
         override suspend fun load(
             request: GridRequest,
@@ -74,9 +89,9 @@ class DiscoverGridViewModelTest {
 
         override suspend fun capabilities() = capabilities
 
-        override suspend fun regions() = listOf(FilterOption("GB", "United Kingdom"), FilterOption("US", "United States"))
+        var defaultRegion: String? = "GB"
 
-        override suspend fun defaultRegion() = "GB"
+        override suspend fun defaultRegion() = defaultRegion
 
         override suspend fun providers(
             kind: TitleKind,
@@ -355,6 +370,73 @@ class DiscoverGridViewModelTest {
     }
 
     @Test
+    fun `retrying the grid also asks again for the filter lists that failed to load`() {
+        grid.failGenres = true
+        runVm { vm ->
+            assertEquals(
+                emptyList<String>(),
+                vm.uiState.value.controls.vocabulary.genres
+                    .map { it.name },
+            )
+            grid.failGenres = false
+            vm.onRetry()
+            advanceUntilIdle()
+            assertEquals(
+                listOf("Drama", "Comedy"),
+                vm.uiState.value.controls.vocabulary.genres
+                    .map { it.name },
+            )
+        }
+    }
+
+    @Test
+    fun `a retry that fails a list which had loaded keeps the list`() {
+        grid.failGenres = true
+        runVm { vm ->
+            val loaded = vm.uiState.value.controls.vocabulary
+            assertEquals(listOf("Japanese"), loaded.languages.map { it.name })
+            grid.failGenres = false
+            grid.failLanguages = true
+            vm.onFilterSheetOpened()
+            advanceUntilIdle()
+            val vocabulary = vm.uiState.value.controls.vocabulary
+            assertEquals(listOf("Drama", "Comedy"), vocabulary.genres.map { it.name })
+            assertEquals("the language row that had loaded is not emptied", listOf("Japanese"), vocabulary.languages.map { it.name })
+        }
+    }
+
+    @Test
+    fun `opening the filter sheet asks again for a filter list that failed while the titles loaded`() {
+        grid.failGenres = true
+        runVm { vm ->
+            assertTrue(vm.uiState.value is DiscoverGridUiState.Ready)
+            assertEquals(
+                emptyList<String>(),
+                vm.uiState.value.controls.vocabulary.genres
+                    .map { it.name },
+            )
+            grid.failGenres = false
+            vm.onFilterSheetOpened()
+            advanceUntilIdle()
+            assertEquals(
+                listOf("Drama", "Comedy"),
+                vm.uiState.value.controls.vocabulary.genres
+                    .map { it.name },
+            )
+        }
+    }
+
+    @Test
+    fun `opening the filter sheet when every list loaded asks for nothing again`() =
+        runVm { vm ->
+            val genres = vm.uiState.value.controls.vocabulary.genres
+            vm.onFilterSheetOpened()
+            advanceUntilIdle()
+            assertEquals(genres, vm.uiState.value.controls.vocabulary.genres)
+            assertEquals(1, grid.genresCalls)
+        }
+
+    @Test
     fun `opening a card sends it with the server's page`() =
         runVm { vm ->
             val event = awaitEvent(vm.events)
@@ -394,6 +476,21 @@ class DiscoverGridViewModelTest {
             val state = vm.uiState.value as DiscoverGridUiState.Ready
             assertEquals(listOf(1, 2, 3), state.cards.map { it.tmdbId })
             assertTrue(!state.hasMore)
+        }
+    }
+
+    @Test
+    fun `with no region to read services in, the sheet has no default region and the row is not offered`() {
+        lookups.defaultRegion = null
+        runVm { vm ->
+            val words = (vm.uiState.value as DiscoverGridUiState.Ready).controls.vocabulary
+            assertTrue(words.capabilities.watch)
+            assertEquals(null, words.defaultRegion)
+            assertFalse(DiscoverFilterSection.WhereToWatch.isOffered(words, TitleKind.Movie))
+            assertTrue(
+                vm.uiState.value.controls.vocabulary.providers
+                    .isEmpty(),
+            )
         }
     }
 
@@ -483,7 +580,7 @@ class DiscoverGridViewModelTest {
             advanceUntilIdle()
             val words = (bare.uiState.value as DiscoverGridUiState.Ready).controls.vocabulary
             assertEquals(FilterCapabilities(), words.capabilities)
-            assertTrue(words.regions.isEmpty() && words.certifications.isEmpty())
+            assertTrue(words.certifications.isEmpty())
             collector.cancel()
         }
 
@@ -573,5 +670,115 @@ class DiscoverGridViewModelTest {
             assertEquals(setOf(337), filters.providers)
             assertEquals("GB", filters.region)
             collector.cancel()
+        }
+
+    private fun visitVm(
+        analytics: RecordingAnalytics,
+        store: ViewModelStore,
+    ): DiscoverGridViewModel =
+        ViewModelProvider(
+            store,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    DiscoverGridViewModel(
+                        grid,
+                        lookups,
+                        media,
+                        TitleKind.Movie,
+                        GridPreset.Genre(18),
+                        "Drama",
+                        "2026-11-19",
+                        null,
+                        null,
+                        analytics = analytics,
+                    ) as T
+            },
+        )[DiscoverGridViewModel::class.java]
+
+    @Test
+    fun `a visit reports once, when cleared, with the deepest point of every leave`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+            vm.onLoadMore()
+            advanceUntilIdle()
+
+            vm.onVisitEnded(deepestIndex = 1)
+            assertTrue("leaving the page is not the end of the visit", analytics.events.isEmpty())
+            vm.onVisitEnded(deepestIndex = 3)
+            vm.onVisitEnded(deepestIndex = 2)
+            store.clear()
+            collector.cancel()
+
+            val (name, params) = analytics.events.single()
+            assertEquals(AnalyticsEvents.GRID_VISIT_ENDED, name)
+            assertEquals(
+                mapOf(
+                    AnalyticsEvents.PARAM_TYPE to "movie",
+                    AnalyticsEvents.PARAM_PRESET to "genre",
+                    AnalyticsEvents.PARAM_PAGES to 2,
+                    AnalyticsEvents.PARAM_LOADED to 4,
+                    AnalyticsEvents.PARAM_DEPTH to 4,
+                ),
+                params,
+            )
+        }
+
+    @Test
+    fun `a visit the view model ends by being cleared reports without a depth`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            store.clear()
+            collector.cancel()
+
+            val (_, params) = analytics.events.single()
+            assertEquals(1, params[AnalyticsEvents.PARAM_PAGES])
+            assertEquals(2, params[AnalyticsEvents.PARAM_LOADED])
+            assertFalse(params.containsKey(AnalyticsEvents.PARAM_DEPTH))
+        }
+
+    @Test
+    fun `a depth one past the last item, from the footer, is held to the items loaded`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            vm.onVisitEnded(deepestIndex = 2)
+            store.clear()
+            collector.cancel()
+
+            val (_, params) = analytics.events.single()
+            assertEquals(2, params[AnalyticsEvents.PARAM_LOADED])
+            assertEquals(2, params[AnalyticsEvents.PARAM_DEPTH])
+        }
+
+    @Test
+    fun `a visit with no items reports nothing`() =
+        runTest {
+            grid.answer = { _, page -> TitlePage(emptyList(), page, 1) }
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            vm.onVisitEnded(deepestIndex = null)
+            assertTrue(analytics.events.isEmpty())
+            store.clear()
+            collector.cancel()
+
+            assertTrue(analytics.events.isEmpty())
         }
 }

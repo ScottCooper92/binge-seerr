@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.ui.users.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
+import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.seerr.toServerFailure
 import com.cooper.homelab.core.foundation.ServerFailure
@@ -33,6 +34,7 @@ internal fun <T, X> seerrSettingsEditor(
     load: suspend () -> T,
     write: suspend (T) -> T,
     canSave: (T) -> Boolean = { true },
+    onWriteFailure: (Throwable) -> Unit = {},
 ): SettingsEditor<T, X> {
     // The throwable behind a read that failed, so the classifier below can tell it from a write's.
     val loadFailure = AtomicReference<Throwable?>(null)
@@ -43,7 +45,14 @@ internal fun <T, X> seerrSettingsEditor(
         dispatcher = dispatcher,
         load = { attempt { load() }.onFailure { loadFailure.set(it) }.getOrThrow() },
         write = write,
-        classify = { failure -> if (failure === loadFailure.get()) failure.toServerFailure() else failure.toEngineFailure() },
+        classify = { failure ->
+            if (failure === loadFailure.get()) {
+                failure.toServerFailure()
+            } else {
+                onWriteFailure(failure)
+                failure.toEngineFailure()
+            }
+        },
         canSave = canSave,
     )
 }
@@ -57,10 +66,26 @@ abstract class SettingsEditorViewModel<T, X>(
     initialExtras: X,
     dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
+    reporting: WriteReporting,
 ) : ViewModel() {
     private val page = PageEvents()
 
-    private val editor = seerrSettingsEditor(initialExtras, viewModelScope, appScope, dispatcher, ::load, ::write, ::canSave)
+    /** The throwable the last write ended in, for the refusal an event that follows it reports: the library's failure keeps no exception. */
+    @Volatile private var lastWriteFailure: Throwable? = null
+
+    /** Whether a refusal is held, so the next change tells the page it has moved past it. */
+    @Volatile private var refused = false
+
+    private val editor =
+        seerrSettingsEditor(
+            initialExtras,
+            viewModelScope,
+            appScope,
+            dispatcher,
+            ::load,
+            reporting.around(::write),
+            ::canSave,
+        ) { lastWriteFailure = it }
 
     /** What the screen shows: the editor's own state. */
     val state: StateFlow<EditorState<T, X>> = editor.state
@@ -70,9 +95,23 @@ abstract class SettingsEditorViewModel<T, X>(
 
     init {
         viewModelScope.launch(dispatcher) {
-            editor.events.collect { page.send(it.toPageEvent()) }
+            editor.events.collect { event ->
+                if (event is LibraryEditorEvent.Refused) {
+                    lastWriteFailure?.let {
+                        refused = true
+                        refusal(it.toSeerrError())
+                    }
+                }
+                page.send(event.toPageEvent())
+            }
         }
     }
+
+    /**
+     * Whether the server refused the last change, which was put back: [error] says how, or is null once a change moves past it. A page
+     * that shows the refusal in place beside the form, where it has no snackbar (the TV), keeps it in its extras from here.
+     */
+    protected open fun refusal(error: SeerrError?) {}
 
     protected abstract suspend fun load(): T
 
@@ -85,7 +124,13 @@ abstract class SettingsEditorViewModel<T, X>(
     /** Reads the record again, sending a change still waiting first. */
     fun reload() = editor.reload()
 
-    fun edit(transform: (T) -> T) = editor.change(transform)
+    fun edit(transform: (T) -> T) {
+        editor.change(transform)
+        if (refused) {
+            refused = false
+            refusal(null)
+        }
+    }
 
     /** The retry after a write that failed to reach the server. */
     fun save() = editor.retry()
@@ -98,8 +143,17 @@ abstract class SettingsEditorViewModel<T, X>(
     /** Updates extras alone, leaving the draft untouched: a test's answer, a picked choice, a poll tick. */
     protected fun editExtras(transform: (X) -> X) = editor.changeExtras(transform)
 
+    /** Changes the saved record and the draft together, by the same function: a page whose record another page wrote part of. */
+    protected fun editSaved(transform: (T) -> T) = editor.changeSaved(transform)
+
     /** Drops a change not yet on the server instead of sending it: the page is about to replace the record from elsewhere. */
     protected fun discardUnsent() = editor.discardUnsent()
+
+    /**
+     * Puts back a change [discardUnsent] dropped: the editor's draft stays dirty after a discard but nothing will send it, so the
+     * change is sent again, at once.
+     */
+    protected fun resendDiscarded(change: T) = editor.send { change }
 
     /** Tells the screen something once, beside the form. */
     protected fun notify(event: PageEvent) = page.send(event)
@@ -117,6 +171,7 @@ abstract class SettingsEditorViewModel<T, X>(
 abstract class CommitFormViewModel<T, X>(
     initialExtras: X,
     dispatcher: CoroutineDispatcher,
+    reporting: WriteReporting,
     draftKeeper: DraftKeeper<T>? = null,
 ) : ViewModel() {
     private val page = PageEvents()
@@ -127,7 +182,7 @@ abstract class CommitFormViewModel<T, X>(
             scope = viewModelScope,
             dispatcher = dispatcher,
             load = { attempt { load() }.getOrThrow() },
-            write = ::write,
+            write = reporting.around(::write),
             classify = ::classify,
             canCommit = ::canSave,
             draftKeeper = draftKeeper,

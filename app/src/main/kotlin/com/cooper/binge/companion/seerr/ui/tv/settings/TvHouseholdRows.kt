@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -25,13 +26,15 @@ import com.binge.designsystem.tv.template.TvPaneOption
 import com.binge.designsystem.tv.template.TvPaneRow
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.settings.onOffRes
+import com.cooper.binge.companion.seerr.ui.settings.server.AgentExtras
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentForm
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentsUiState
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerAgent
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerGeneralSettings
 import com.cooper.binge.companion.seerr.ui.settings.server.labelRes
 import com.cooper.binge.companion.seerr.ui.tv.tvSaveStatus
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
+import com.cooper.binge.companion.seerr.ui.users.settings.toUi
+import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -39,6 +42,7 @@ internal const val KEY_HOUSEHOLD_PREFIX = "household:"
 internal const val KEY_AGENT_PREFIX = "agent:"
 private const val PAGE_AGENT_PREFIX = "agent-page:"
 private const val KEY_AGENT_TOGGLE = "agent-toggle"
+private const val KEY_AGENT_RELOAD = "agent-reload"
 
 /** The page an agent opens, named by its segment. */
 internal fun agentPage(agent: ServerAgent): String = PAGE_AGENT_PREFIX + agent.segment
@@ -156,22 +160,33 @@ internal fun agentsGroup(agents: TvAgents): TvPaneGroup? {
 }
 
 /**
- * One agent's page: whether it is on, as a switch, saved as it is pressed. Back is the way out. An agent that cannot send without a setting
+ * One agent's page: whether it is on, as a switch, saved as it is pressed. Back is the way out. A page that could not be read has Try again. An agent that cannot send without a setting
  * still blank cannot be switched on from here, and one already on without it is held unsent; both say so, since typing is the phone's.
  */
 @Composable
 internal fun ColumnScope.TvAgentPage(
     nav: TvSideSheetNav,
     agent: ServerAgent,
-    state: EditorUiState<AgentForm>,
+    state: EditorState<AgentForm, AgentExtras>,
     onSetEnabled: (Boolean) -> Unit,
     onRetry: () -> Unit,
+    onReload: () -> Unit = {},
 ) {
     TvSideSheetTitle(stringResource(agent.labelRes()))
     when (state) {
-        EditorUiState.Loading -> TvSideSheetBody(stringResource(AdminR.string.tv_loading))
-        is EditorUiState.Error -> TvSideSheetBody(stringResource(R.string.tv_settings_agent_unavailable))
-        is EditorUiState.Ready -> {
+        EditorState.Loading -> TvSideSheetBody(stringResource(AdminR.string.tv_loading))
+        is EditorState.Failed -> {
+            TvSideSheetBody(stringResource(R.string.tv_settings_agent_unavailable))
+            TvSideSheetRows {
+                TvSideSheetRow(
+                    label = stringResource(UiR.string.action_try_again),
+                    icon = Icons.Filled.Refresh,
+                    onClick = onReload,
+                    modifier = nav.row(KEY_AGENT_RELOAD),
+                )
+            }
+        }
+        is EditorState.Ready -> {
             val form = state.draft
             val blocked = !form.valid || (!form.enabled && !form.copy(enabled = true).valid)
             TvSideSheetBody(stringResource(if (blocked) R.string.tv_settings_agent_setup_first else R.string.tv_settings_agent_body))
@@ -185,7 +200,7 @@ internal fun ColumnScope.TvAgentPage(
                     role = Role.Switch,
                 ) { isFocused -> TvSwitch(checked = form.enabled, isFocused = isFocused) }
             }
-            TvSaveStatus(status = tvSaveStatus(state.saveStatus, state.saveRefusal), onRetry = onRetry)
+            TvSaveStatus(status = tvSaveStatus(state.saveStatus.toUi(), state.extras.refusal), onRetry = onRetry)
         }
     }
 }

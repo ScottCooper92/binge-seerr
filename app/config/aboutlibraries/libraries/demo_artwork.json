@@ -1,0 +1,9 @@
+{
+  "uniqueId": "seerr:demo-artwork",
+  "artifactVersion": "",
+  "name": "Demo artwork, (c) Blender Foundation | www.blender.org",
+  "description": "The TV setup's picture of the demo shows the posters of Big Buck Bunny, Sintel and Tears of Steel, and a still from Sintel: (c) Blender Foundation | www.blender.org, under CC BY 3.0. It also shows the posters of Night of the Living Dead and Nosferatu, which are in the public domain.",
+  "website": "https://www.blender.org",
+  "developers": [{ "name": "Blender Foundation" }],
+  "licenses": ["CC-BY-3.0", "Public-Domain"]
+}

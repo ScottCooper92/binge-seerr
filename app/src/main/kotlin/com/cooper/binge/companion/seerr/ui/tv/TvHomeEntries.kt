@@ -7,32 +7,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.cooper.binge.companion.seerr.ui.bingeTitleHandOff
 import com.cooper.binge.companion.seerr.ui.hub.ConnectionHealth
 import com.cooper.binge.companion.seerr.ui.hub.HubUiState
 import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
 import com.cooper.binge.companion.seerr.ui.hub.isProblem
-import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
-import com.cooper.binge.companion.seerr.ui.requests.RequestDetailViewModel
 import com.cooper.binge.companion.seerr.ui.requests.RequestFilter
+import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.RequestsUiState
 import com.cooper.binge.companion.seerr.ui.requests.RequestsViewModel
 import com.cooper.binge.companion.seerr.ui.tv.hub.TvHubActions
 import com.cooper.binge.companion.seerr.ui.tv.hub.TvHubBoard
 import com.cooper.binge.companion.seerr.ui.tv.requests.RequestRowFilters
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailScreen
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestEditActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsGrid
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsRowsBoard
-import com.cooper.homelab.core.flags.bingePromotion
-import com.cooper.homelab.core.uiandroid.flags.LocalFlags
 
 /**
  * Home: the server's problem when it cannot be reached or the session was rejected — the same panel, with the same
@@ -42,7 +34,7 @@ import com.cooper.homelab.core.uiandroid.flags.LocalFlags
 @Composable
 internal fun TvHomeEntry(
     onReconnect: () -> Unit,
-    onOpenRequest: (Int) -> Unit,
+    onOpenRequest: (RequestItem) -> Unit,
     onSeeAll: (RequestFilter) -> Unit,
     onSeeAllMine: () -> Unit,
     hubViewModel: HubViewModel = hiltViewModel(),
@@ -103,7 +95,7 @@ private fun TvHubEntry(
 
 @Composable
 private fun TvRequestsEntry(
-    onOpenRequest: (Int) -> Unit,
+    onOpenRequest: (RequestItem) -> Unit,
     onSeeAll: (RequestFilter) -> Unit,
     accountId: Int?,
     onSeeAllMine: () -> Unit,
@@ -134,7 +126,7 @@ private fun TvRequestsEntry(
         mine = mine,
         actions =
             TvRequestsActions(
-                onOpenDetail = { item -> onOpenRequest(item.id) },
+                onOpenDetail = onOpenRequest,
                 onSeeAll = onSeeAll,
                 onRetryLoad = { pagers.values.forEach { it.retry() } },
                 onRetryScope = viewModel::retry,
@@ -147,7 +139,7 @@ private fun TvRequestsEntry(
 internal fun TvRequestsGridOverlay(
     filter: RequestFilter,
     detailOpen: Boolean,
-    onOpenRequest: (Int) -> Unit,
+    onOpenRequest: (RequestItem) -> Unit,
     onDone: () -> Unit,
     viewModel: RequestsViewModel = hiltViewModel(),
 ) {
@@ -160,58 +152,8 @@ internal fun TvRequestsGridOverlay(
         rows = lazyItems.toRows(ready?.refreshes?.get(filter)) { it.id },
         detailOpen = detailOpen,
         now = ready?.now ?: System.currentTimeMillis(),
-        onOpenDetail = { onOpenRequest(it.id) },
+        onOpenDetail = onOpenRequest,
         onRetryLoad = { lazyItems.retry() },
         onBack = onDone,
-    )
-}
-
-/**
- * A request's page, above Home exactly as the connection form is: the same
- * [RequestDetailViewModel] the phone's `RequestDetailEntry` binds. The shell gives each opening its own view-model
- * scope, so the view model is this request's and is gone when the page closes. Open in Binge checks whether Binge
- * would answer the link once per detail load — this surface has no browser to fall back to, so the button is hidden
- * rather than tried and abandoned. Open in the media server's TV app is offered the same way: only when that app is here.
- */
-@Composable
-internal fun TvRequestDetailOverlay(
-    requestId: Int,
-    onDone: () -> Unit,
-    viewModel: RequestDetailViewModel =
-        hiltViewModel<RequestDetailViewModel, RequestDetailViewModel.Factory>(creationCallback = { factory -> factory.create(requestId) }),
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    DisposableEffect(viewModel) {
-        viewModel.setScreenVisible(true)
-        onDispose { viewModel.setScreenVisible(false) }
-    }
-    val context = LocalContext.current
-    val promoted = LocalFlags.current.bingePromotion
-    val detail = (state as? RequestDetailUiState.Ready)?.detail
-    val onOpenInBinge =
-        remember(context, detail, promoted) {
-            detail?.let { context.bingeTitleHandOff(promoted, it.item.mediaType, it.item.tmdbId) }
-        }
-    val onOpenInMediaServer = remember(context, detail) { context.mediaServerHandOff(detail?.mediaServerItem) }
-    TvRequestDetailScreen(
-        state = state,
-        events = viewModel.events,
-        actions =
-            TvRequestDetailActions(
-                onBack = onDone,
-                onRetry = viewModel::reload,
-                onOpenInBinge = onOpenInBinge,
-                onOpenInMediaServer = onOpenInMediaServer,
-                onApprove = { viewModel.moderation.approve(requestId) },
-                onRetryRequest = { viewModel.moderation.retry(requestId) },
-                onDecline = { block -> detail?.let { viewModel.moderation.decline(it.item, block) } },
-                onRemove = { block -> detail?.let { viewModel.moderation.remove(it.item, block) } },
-                onBlock = { detail?.let { viewModel.moderation.blockTitle(it.item) } },
-                onSetMediaStatus = { mediaId, status, is4k ->
-                    viewModel.moderation.setMediaStatus(requestId, mediaId, status, is4k, detail?.seasons?.map { it.number }.orEmpty())
-                },
-                edit = TvRequestEditActions(onStart = viewModel::startEdit, controls = viewModel.editor),
-                onManageOpened = viewModel::onManageOpened,
-            ),
     )
 }

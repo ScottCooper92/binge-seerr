@@ -8,14 +8,12 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import com.binge.designsystem.tv.template.TvListPaneBoard
 import com.binge.designsystem.tv.template.TvPaneGroup
 import com.binge.designsystem.tv.template.TvPaneOption
 import com.binge.designsystem.tv.template.TvPaneRow
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import org.junit.Assert.assertEquals
@@ -115,14 +113,9 @@ class TvListPaneFocusTest {
 
     private fun option() = composeTestRule.onNode(hasText(OPTION_DISCONNECT) and isFocusable())
 
-    private fun pressRight() = press(Key.DirectionRight)
+    private fun pressRight() = composeTestRule.pressOnRoot(Key.DirectionRight)
 
-    private fun pressLeft() = press(Key.DirectionLeft)
+    private fun pressLeft() = composeTestRule.pressOnRoot(Key.DirectionLeft)
 
-    private fun pressOk() = press(Key.DirectionCenter)
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
+    private fun pressOk() = composeTestRule.pressOnRoot(Key.DirectionCenter)
 }

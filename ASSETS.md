@@ -23,3 +23,11 @@ redistribute them. See [TRADEMARKS.md](TRADEMARKS.md) for the name.
 
 The Outfit font bundled by the design system is under the SIL Open Font License 1.1. Its own
 licence file travels with it. Dependencies keep their own licences.
+
+The TV setup's picture of the demo, `app/src/main/res/drawable-nodpi/tv_setup_demo_preview.webp`, is a
+screenshot of the demo's home. It shows artwork from these films:
+
+- *Big Buck Bunny* (2008), *Sintel* (2010) and *Tears of Steel* (2012), (c) Blender Foundation,
+  www.blender.org, under the [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/)
+  licence. The screenshot shows their posters and a still from *Sintel*, scaled down.
+- *Night of the Living Dead* (1968) and *Nosferatu* (1922), which are in the public domain.

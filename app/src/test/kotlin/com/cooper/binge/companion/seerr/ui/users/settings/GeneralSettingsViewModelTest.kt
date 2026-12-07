@@ -5,7 +5,9 @@ import com.cooper.binge.companion.seerr.ui.settings.server.ServerListCatalog
 import com.cooper.binge.companion.seerr.ui.users.UserOrigin
 import com.cooper.binge.companion.seerr.ui.users.UserSettingsChanges
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
+import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -70,17 +72,19 @@ class GeneralSettingsViewModelTest {
                 settingsChanges = settingsChanges,
             )
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
+        backgroundScope.launch { vm.state.collect {} }
         return vm
     }
 
-    private suspend fun GeneralSettingsViewModel.awaitReady(): ExtrasEditorUiState.Ready<GeneralSettings, UserGeneralExtras> =
-        uiState.first { it is ExtrasEditorUiState.Ready && !it.saving } as ExtrasEditorUiState.Ready<GeneralSettings, UserGeneralExtras>
+    private suspend fun GeneralSettingsViewModel.awaitReady(): EditorState.Ready<GeneralSettings, UserGeneralExtras> =
+        state.first {
+            it is EditorState.Ready && it.saveStatus != WriteStatus.Saving
+        } as EditorState.Ready<GeneralSettings, UserGeneralExtras>
 
     /** A user's General saves as it changes: the change goes out once the delay has passed, and the re-read is adopted. */
     private suspend fun TestScope.awaitWritten(vm: GeneralSettingsViewModel) {
         advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
-        vm.uiState.first { it is ExtrasEditorUiState.Ready && !it.dirty }
+        vm.state.first { it is EditorState.Ready && !it.dirty }
     }
 
     @Test
@@ -193,6 +197,23 @@ class GeneralSettingsViewModelTest {
             val ready = vm.awaitReady()
             assertEquals("Ana B", ready.saved.displayName)
             assertTrue(ready.saved.tvQuotaOverride)
+            assertFalse(ready.dirty)
+        }
+
+    @Test
+    fun `a write the server took is not reported as failed when the re-read after it fails`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(displayName = "Ana B") }
+            seerr.serve("GET /api/v1/user/8/settings/main", code = 500)
+            awaitWritten(vm)
+
+            val ready = vm.awaitReady()
+            assertFalse(ready.saveFailed)
+            assertEquals("Ana B", ready.saved.displayName)
             assertFalse(ready.dirty)
         }
 

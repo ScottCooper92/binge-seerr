@@ -10,6 +10,8 @@ import com.cooper.binge.companion.seerr.discover.title.SeriesDetailsRepository
 import com.cooper.binge.companion.seerr.discover.title.TitleExtras
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
+import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
+import com.cooper.binge.companion.seerr.telemetry.operationFailed
 import com.cooper.binge.companion.seerr.ui.requests.SheetScope
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
@@ -17,7 +19,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -148,7 +149,10 @@ class SeriesPageViewModel
                         val extrasLoad = async { attempt { repository.extras(tmdbId) }.getOrNull() }
                         val extras = withTimeoutOrNull(HERO_SETTLE_MS) { extrasLoad.await() }
                         state.value = SeriesPageUiState.Ready(series, selectedSeason = first, extras = extras)
-                        if (extras == null) loadLateExtras(extrasLoad)
+                        if (extras == null) {
+                            // Extras that missed the wait fill the rails but not the hero's scores, which would move the copy the page already shows.
+                            launch { extrasLoad.await()?.let { late -> updateReady { it.copy(extras = late.copy(ratings = null)) } } }
+                        }
                         first?.let(::loadEpisodes)
                     },
                     onFailure = { state.value = SeriesPageUiState.Error(it.toSeerrError()) },
@@ -192,6 +196,9 @@ class SeriesPageViewModel
                 }
             }
 
+        /** Opens the status sheet whatever the primary would do, for a link to one request. */
+        fun openStatusSheet() = updateReady { it.copy(statusSheetOpen = true) }
+
         /** The request's sheet closed. The id stays, and a change made in it reloads the page through the sheet's own `onChanged`. */
         fun closeSheet(sheet: TitleSheet) =
             updateReady {
@@ -209,9 +216,19 @@ class SeriesPageViewModel
             updateReady { it.copy(series = it.series.copy(onWatchlist = target), watchlistBusy = true) }
             viewModelScope.launch {
                 attempt { repository.setWatchlist(tmdbId, ready.series.name, target) }.fold(
-                    onSuccess = { updateReady { it.copy(watchlistBusy = false) } },
+                    onSuccess = {
+                        analytics.event(
+                            AnalyticsEvents.WATCHLIST_CHANGED,
+                            mapOf(
+                                AnalyticsEvents.PARAM_ACTION to if (target) "added" else "removed",
+                                AnalyticsEvents.PARAM_TYPE to "series",
+                            ),
+                        )
+                        updateReady { it.copy(watchlistBusy = false) }
+                    },
                     onFailure = { failure ->
                         updateReady { it.copy(series = it.series.copy(onWatchlist = !target), watchlistBusy = false) }
+                        analytics.operationFailed("watchlist", failure, repository.serverProfile())
                         eventFlow.tryEmit(SeriesPageEvent.WatchlistFailed(failure.toSeerrError()))
                     },
                 )
@@ -301,14 +318,6 @@ class SeriesPageViewModel
         }
 
         private val ready: SeriesPageUiState.Ready? get() = state.value as? SeriesPageUiState.Ready
-
-        /** Extras that missed the wait fill the rails but not the hero's scores, which would move the copy the page already shows. */
-        private fun loadLateExtras(load: Deferred<TitleExtras?>) {
-            viewModelScope.launch {
-                val late = load.await() ?: return@launch
-                updateReady { it.copy(extras = late.copy(ratings = null)) }
-            }
-        }
 
         fun updateReady(transform: (SeriesPageUiState.Ready) -> SeriesPageUiState.Ready) =
             state.update { (it as? SeriesPageUiState.Ready)?.let(transform) ?: it }

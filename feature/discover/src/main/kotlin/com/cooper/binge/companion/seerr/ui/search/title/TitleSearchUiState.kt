@@ -8,15 +8,23 @@ import com.cooper.binge.companion.seerr.seerr.SeerrError
 sealed interface TitleSearchUiState {
     val text: String
 
+    /** The queries searched before, newest first, in every state: the television keeps its suggestions up while a query is typed. */
+    val recents: List<String>
+
+    /** What is trending, in every state, for the same reason. */
+    val trending: Trending
+
     /** Nothing searched yet, or too little typed: the queries searched before, newest first, and what is trending. */
     data class Idle(
         override val text: String,
-        val recents: List<String>,
-        val trending: Trending = Trending.Loading,
+        override val recents: List<String>,
+        override val trending: Trending = Trending.Loading,
     ) : TitleSearchUiState
 
     data class Loading(
         override val text: String,
+        override val recents: List<String> = emptyList(),
+        override val trending: Trending = Trending.Loading,
     ) : TitleSearchUiState
 
     data class Ready(
@@ -38,6 +46,8 @@ sealed interface TitleSearchUiState {
         val query: String? = null,
         /** Every title the search found, whatever [type] is chosen: each page of the pager lists its own type from this, not from [results]. */
         val pool: List<TitleResult> = results,
+        override val recents: List<String> = emptyList(),
+        override val trending: Trending = Trending.Loading,
     ) : TitleSearchUiState
 
     /**
@@ -50,11 +60,15 @@ sealed interface TitleSearchUiState {
         val type: SearchType,
         val browseAll: Boolean = true,
         val hasStudios: Boolean = true,
+        override val recents: List<String> = emptyList(),
+        override val trending: Trending = Trending.Loading,
     ) : TitleSearchUiState
 
     data class Error(
         override val text: String,
         val error: SeerrError,
+        override val recents: List<String> = emptyList(),
+        override val trending: Trending = Trending.Loading,
     ) : TitleSearchUiState
 }
 

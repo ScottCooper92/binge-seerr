@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cooper.binge.companion.seerr.appearance.SystemFontSetting
 import com.cooper.binge.companion.seerr.auth.BingeConnectionStore
 import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.feedback.BugReportLinks
@@ -34,6 +35,7 @@ internal class DeviceSwitch(
 internal val deviceSwitches: Map<String, DeviceSwitch> =
     mapOf(
         SettingRows.APP_SHAKE_TO_REPORT to DeviceSwitch({ it.shakeToReport }, AppSettingsSource::setShakeToReport),
+        SettingRows.APP_SYSTEM_FONT to DeviceSwitch({ it.systemFont }, AppSettingsSource::setSystemFont),
         SettingRows.APP_SHARE_USAGE_DATA to DeviceSwitch({ it.shareUsageData }, AppSettingsSource::setShareUsageData),
         SettingRows.APP_SEND_CRASH_REPORTS to DeviceSwitch({ it.sendCrashReports }, AppSettingsSource::setSendCrashReports),
     )
@@ -60,6 +62,7 @@ internal class AppSwitchesViewModel
         featureFlags: FeatureFlags,
         analytics: Analytics,
         @IoDispatcher dispatcher: CoroutineDispatcher,
+        @SystemFontSetting systemFontPrefs: BooleanPreference? = null,
     ) : ViewModel() {
         private val source =
             AppSettingsSource(
@@ -72,6 +75,7 @@ internal class AppSwitchesViewModel
                 analytics,
                 viewModelScope,
                 dispatcher,
+                systemFontPreference = systemFontPrefs,
             )
 
         /** The page's own settings, or null until the first read, while a row stays a plain navigation row. */

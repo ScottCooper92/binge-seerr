@@ -10,9 +10,13 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubHeroLoader
 import com.cooper.binge.companion.seerr.discover.sliders.HubMediaSource
 import com.cooper.binge.companion.seerr.discover.sliders.HubScoreSource
 import com.cooper.binge.companion.seerr.discover.sliders.HubTileLoader
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtrasSource
 import com.cooper.binge.companion.seerr.discover.sliders.SeerrHubFirstFrames
 import com.cooper.binge.companion.seerr.discover.sliders.SeerrHubMediaSource
 import com.cooper.binge.companion.seerr.discover.sliders.SeerrHubScoreSource
+import com.cooper.binge.companion.seerr.discover.sliders.SeerrHubTitleExtras
+import com.cooper.binge.companion.seerr.discover.title.SeriesDetailsRepository
+import com.cooper.binge.companion.seerr.discover.title.TitleDetailsRepository
 import com.cooper.binge.companion.seerr.seerr.TitleCache
 import dagger.Module
 import dagger.Provides
@@ -75,6 +79,12 @@ object HubsModule {
         media: HubMediaSource,
         scores: HubScoreSource,
     ): HubHeroLoader = HubHeroLoader(titles, media, scores)
+
+    @Provides
+    fun hubTitleExtras(
+        movies: TitleDetailsRepository,
+        series: SeriesDetailsRepository,
+    ): HubTitleExtrasSource = SeerrHubTitleExtras(movies, series)
 
     @Provides
     fun hubTileLoader(titles: TitleListRepository): HubTileLoader = HubTileLoader(titles)

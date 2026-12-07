@@ -1,0 +1,352 @@
+package com.cooper.binge.companion.seerr.ui.tv.discover
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.binge.designsystem.tv.component.TvSideSheetStack
+import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
+import com.binge.designsystem.tv.template.TvPageHosting
+import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.request.RequestResult
+import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
+import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
+import com.cooper.binge.companion.seerr.ui.discover.title.BlocklistStep
+import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
+import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageViewModel
+import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
+import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageViewModel
+import com.cooper.binge.companion.seerr.ui.discover.title.TitleSheet
+import com.cooper.binge.companion.seerr.ui.discover.title.titleActionsModel
+import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
+import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
+
+/**
+ * A title's page, a film's or a show's, over the phone's view model for it: loading, failed in place with Retry, or ready. It is an entry
+ * on the overlay stack, so its view models are the entry's own and end with it, and Back is the surface's.
+ */
+@Composable
+internal fun TvTitleEntry(
+    ref: TvTitleRef,
+    onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenPerson: (TvPersonRef) -> Unit,
+    onOpenCollection: (TvCollectionRef) -> Unit,
+    onOpenGrid: (DiscoverGridRoute) -> Unit,
+) {
+    when (ref.kind) {
+        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenGrid)
+        else -> TvMovieEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenCollection, onOpenGrid)
+    }
+}
+
+@Composable
+private fun TvMovieEntry(
+    tmdbId: Int,
+    openRequestId: Int?,
+    onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenPerson: (TvPersonRef) -> Unit,
+    onOpenCollection: (TvCollectionRef) -> Unit,
+    onOpenGrid: (DiscoverGridRoute) -> Unit,
+) {
+    val viewModel =
+        hiltViewModel<TitlePageViewModel, TitlePageViewModel.Factory>(key = "tv-movie-$tmdbId", creationCallback = { it.create(tmdbId) })
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val actionsFocus = remember { FocusRequester() }
+    var failure by remember { mutableStateOf<TvCallFailure?>(null) }
+    LaunchedEffect(viewModel) { viewModel.events.collect { failure = it.toFailure(failure) } }
+    when (val current = state) {
+        TitlePageUiState.Loading -> TvTitleLoadingPage(actionsFocus)
+        is TitlePageUiState.Error -> TvSeerrErrorPage(current.error, viewModel::load, hosting = TvPageHosting.Overlay)
+        is TitlePageUiState.Ready -> {
+            val notice =
+                failure.toNotice(
+                    onReload = {
+                        failure = null
+                        viewModel.reload()
+                    },
+                    onUnblock = {
+                        failure = null
+                        viewModel.blocklist(BlocklistStep.Unblock)
+                    },
+                    onWatchlist = {
+                        failure = null
+                        viewModel.toggleWatchlist()
+                    },
+                    onBlock = {
+                        failure = null
+                        viewModel.blocklist(BlocklistStep.Block)
+                    },
+                )
+            TvTitlePage(
+                view = current.toTvView(tvDetailLinks(TitleKind.Movie, onOpenPerson, onOpenGrid)),
+                actions =
+                    TvTitlePageActions(
+                        onRequest = { viewModel.requestFromSheet(it.fourK) },
+                        onOpenTitle = onOpenTitle,
+                        onOpenPerson = onOpenPerson,
+                        onStatus = viewModel::onPrimary,
+                        onOpenCollection = onOpenCollection,
+                        onToggleWatchlist = {
+                            failure = null
+                            viewModel.toggleWatchlist()
+                        },
+                        onBlock = { viewModel.blocklist(BlocklistStep.Ask) },
+                    ),
+                actionsFocus = actionsFocus,
+                notice = notice,
+            )
+            OpenRequestOnce(openRequestId) { viewModel.openStatusSheet() }
+            TvMovieSheets(current, viewModel, actionsFocus, openRequestId)
+        }
+    }
+}
+
+/** The sheets a film's page opens: where it stands, its request and Block's confirm. The first two hand focus back to the primary as they close. */
+@Composable
+private fun TvMovieSheets(
+    current: TitlePageUiState.Ready,
+    viewModel: TitlePageViewModel,
+    actionsFocus: FocusRequester,
+    openRequestId: Int?,
+) {
+    val movie = current.movie
+    val actionsModel = titleActionsModel(movie.standard, movie.fourK, movie.requests, movie.mayReport)
+    if (current.blockConfirmOpen) {
+        TvBlockConfirm(
+            title = movie.title,
+            onBlock = { viewModel.blocklist(BlocklistStep.Block) },
+            onCancel = { viewModel.blocklist(BlocklistStep.Cancel) },
+        )
+    }
+    if (current.statusSheetOpen || current.manageSheetOpen) {
+        TvStatusOverlay(
+            facts =
+                TvStatusFacts(
+                    title = movie.title,
+                    state = actionsModel.primary.state,
+                    canRequest = movie.canRequest,
+                    requestCount = movie.requests.size,
+                    requests = rememberStatusRequests(movie.requests),
+                    fourKOpen = movie.fourK?.mayRequest == true,
+                    remainingOpen = false,
+                    mayUnblock = movie.mayUnblock,
+                    report = TvReportTarget("movie", movie.tmdbId).takeIf { actionsModel.canReport },
+                ),
+            restoreTo = actionsFocus,
+            onRow = { row -> viewModel.onStatusRow(row) },
+            onChanged = viewModel::reload,
+            startRequestId = openRequestId,
+            onClosed = {
+                viewModel.closeSheet(TitleSheet.Status)
+                viewModel.closeSheet(TitleSheet.Manage)
+            },
+        )
+    }
+    if (current.requestSheetOpen) {
+        TvRequestOverlay(
+            target =
+                RequestSheetTarget(
+                    kind = TitleKind.Movie,
+                    tmdbId = movie.tmdbId,
+                    title = movie.title,
+                    standardOpen = movie.standard.mayRequest && !current.requestSheetFourK,
+                    fourKOpen = movie.fourK?.mayRequest == true,
+                    posterUrl = movie.posterUrl,
+                    meta = movie.year,
+                ),
+            restoreTo = actionsFocus,
+            onClosed = { result -> if (result != null) viewModel.requested(result) else viewModel.closeRequestSheet() },
+        )
+    }
+}
+
+@Composable
+private fun TvSeriesEntry(
+    tmdbId: Int,
+    openRequestId: Int?,
+    onOpenTitle: (TvTitleRef) -> Unit,
+    onOpenPerson: (TvPersonRef) -> Unit,
+    onOpenGrid: (DiscoverGridRoute) -> Unit,
+) {
+    val viewModel =
+        hiltViewModel<SeriesPageViewModel, SeriesPageViewModel.Factory>(key = "tv-series-$tmdbId", creationCallback = { it.create(tmdbId) })
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val actionsFocus = remember { FocusRequester() }
+    val episodesFocus = remember { FocusRequester() }
+    var requestFromEpisode by rememberSaveable { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<TvCallFailure?>(null) }
+    LaunchedEffect(viewModel) { viewModel.events.collect { failure = it.toFailure(failure) } }
+    when (val current = state) {
+        SeriesPageUiState.Loading -> TvTitleLoadingPage(actionsFocus)
+        is SeriesPageUiState.Error -> TvSeerrErrorPage(current.error, viewModel::load, hosting = TvPageHosting.Overlay)
+        is SeriesPageUiState.Ready -> {
+            val notice =
+                failure.toNotice(
+                    onReload = {
+                        failure = null
+                        viewModel.reload()
+                    },
+                    onUnblock = {
+                        failure = null
+                        viewModel.blocklist(BlocklistStep.Unblock)
+                    },
+                    onWatchlist = {
+                        failure = null
+                        viewModel.toggleWatchlist()
+                    },
+                    onBlock = {
+                        failure = null
+                        viewModel.blocklist(BlocklistStep.Block)
+                    },
+                )
+            TvTitlePage(
+                view = current.toTvView(tvDetailLinks(TitleKind.Series, onOpenPerson, onOpenGrid)),
+                actions =
+                    TvTitlePageActions(
+                        onRequest = {
+                            requestFromEpisode = false
+                            viewModel.requestFromSheet(it.fourK)
+                        },
+                        onRequestFromEpisode = {
+                            requestFromEpisode = true
+                            viewModel.requestFromSheet(it.fourK)
+                        },
+                        onOpenTitle = onOpenTitle,
+                        onOpenPerson = onOpenPerson,
+                        onSelectSeason = viewModel::selectSeason,
+                        onRetryEpisodes = viewModel::retryEpisodes,
+                        onStatus = viewModel::onPrimary,
+                        onToggleWatchlist = {
+                            failure = null
+                            viewModel.toggleWatchlist()
+                        },
+                        onBlock = { viewModel.blocklist(BlocklistStep.Ask) },
+                    ),
+                actionsFocus = actionsFocus,
+                notice = notice,
+                episodesFocus = episodesFocus,
+            )
+            OpenRequestOnce(openRequestId) { viewModel.openStatusSheet() }
+            val requestRestoreTo = if (requestFromEpisode) episodesFocus else actionsFocus
+            TvSeriesSheets(current, viewModel, actionsFocus, openRequestId, requestRestoreTo) { requestFromEpisode = false }
+        }
+    }
+}
+
+/** The sheets a show's page opens: where it stands, its request and Block's confirm. The first two hand focus back to the primary as they close. */
+@Composable
+private fun TvSeriesSheets(
+    current: SeriesPageUiState.Ready,
+    viewModel: SeriesPageViewModel,
+    actionsFocus: FocusRequester,
+    openRequestId: Int?,
+    requestRestoreTo: FocusRequester,
+    onRequestClosed: () -> Unit,
+) {
+    val series = current.series
+    val actionsModel = titleActionsModel(series.standard, series.fourK, series.requests, series.mayReport)
+    if (current.blockConfirmOpen) {
+        TvBlockConfirm(
+            title = series.name,
+            onBlock = { viewModel.blocklist(BlocklistStep.Block) },
+            onCancel = { viewModel.blocklist(BlocklistStep.Cancel) },
+        )
+    }
+    if (current.statusSheetOpen || current.manageSheetOpen) {
+        TvStatusOverlay(
+            facts =
+                TvStatusFacts(
+                    title = series.name,
+                    state = actionsModel.primary.state,
+                    canRequest = series.canRequest,
+                    requestCount = series.requests.size,
+                    requests = rememberStatusRequests(series.requests),
+                    fourKOpen = series.fourK?.mayRequest == true,
+                    remainingOpen = series.standard.mayRequest,
+                    mayUnblock = series.mayUnblock,
+                    report = TvReportTarget("tv", series.tmdbId).takeIf { actionsModel.canReport },
+                ),
+            restoreTo = actionsFocus,
+            onRow = { row -> viewModel.onStatusRow(row) },
+            onChanged = viewModel::reload,
+            startRequestId = openRequestId,
+            onClosed = {
+                viewModel.closeSheet(TitleSheet.Status)
+                viewModel.closeSheet(TitleSheet.Manage)
+            },
+        )
+    }
+    if (current.requestSheetOpen) {
+        TvRequestOverlay(
+            target =
+                RequestSheetTarget(
+                    kind = TitleKind.Series,
+                    tmdbId = series.tmdbId,
+                    title = series.name,
+                    standardOpen = series.standard.mayRequest && !current.requestSheetFourK,
+                    fourKOpen = series.fourK?.mayRequest == true,
+                    seasonChoices = series.seasonChoices,
+                    partialRequests = series.partialRequests,
+                    posterUrl = series.posterUrl,
+                    meta = series.firstAirYear,
+                ),
+            restoreTo = requestRestoreTo,
+            onClosed = { result ->
+                // The hand-back to an episode belongs to the one sheet an episode opened, not to the next one opened another way.
+                onRequestClosed()
+                if (result != null) viewModel.requested(result) else viewModel.closeRequestSheet()
+            },
+        )
+    }
+}
+
+/** The request sheet's one page. */
+private const val REQUEST_PAGE_ROOT = "request"
+
+/**
+ * The request's side sheet. It closes through its closer, so focus goes back to the page's primary, and says how it closed: with the
+ * server's answer where the request was sent, or null where the viewer backed out.
+ */
+@Composable
+private fun TvRequestOverlay(
+    target: RequestSheetTarget,
+    restoreTo: FocusRequester,
+    onClosed: (RequestResult?) -> Unit,
+) {
+    var answer by remember { mutableStateOf<RequestResult?>(null) }
+    val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = { onClosed(answer) })
+    TvSideSheetStack(root = REQUEST_PAGE_ROOT, onDismissRequest = closer::close, closer = closer) { nav ->
+        TvTitleRequestSheet(
+            target = target,
+            rows = nav.toSheetRows(),
+            onResult = {
+                answer = it
+                closer.close()
+            },
+        )
+    }
+}
+
+/**
+ * Opens the page's request sheet once when the page was opened for the request [id], and not again after a rotation. The sheet is the one
+ * the status sheet, opened directly rather than through the primary, which can be the request form, and it opens on that request's page.
+ */
+@Composable
+private fun OpenRequestOnce(
+    id: Int?,
+    open: () -> Unit,
+) {
+    var done by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        if (id != null && !done) {
+            done = true
+            open()
+        }
+    }
+}

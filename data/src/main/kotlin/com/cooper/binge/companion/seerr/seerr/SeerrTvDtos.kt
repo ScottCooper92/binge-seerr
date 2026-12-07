@@ -76,4 +76,5 @@ data class SeerrEpisodeDto(
     @SerialName("seasonNumber") val seasonNumber: Int = 0,
     @SerialName("stillPath") val stillPath: String? = null,
     @SerialName("voteAverage") val voteAverage: Double? = null,
+    @SerialName("voteCount") val voteCount: Int? = null,
 )

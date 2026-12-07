@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import com.binge.designsystem.R as DesR
-import com.cooper.homelab.core.uiglue.R as CoreR
+import com.cooper.homelab.core.uiglue.R as GlueR
 
 /**
  * The problem page stays through a re-probe, rather than blinking to loading and dropping the remote (#796). The view
@@ -59,7 +59,7 @@ class TvHubProblemHoldTest {
             BingeTvTheme { TvHubBoard(state = HubUiState.Error(ConnectionHealth.LocalNetworkDenied), actions = TvHubActions({}, {}, {})) }
         }
 
-        rule.onNode(hasText(string(CoreR.string.connect_local_network_allow_short))).assertExists()
+        rule.onNode(hasText(string(GlueR.string.connect_local_network_allow_short))).assertExists()
         rule.onNode(hasText(string(DesR.string.error_kind_retry))).assertDoesNotExist()
         rule.onNode(hasText(string(R.string.hub_disconnect))).assertExists()
     }
@@ -80,7 +80,33 @@ class TvHubProblemHoldTest {
         }
         rule.waitForIdle()
 
-        rule.onNode(hasText(string(CoreR.string.connect_local_network_allow_short)) and isFocusable()).assertIsFocused()
+        rule.onNode(hasText(string(GlueR.string.connect_local_network_allow_short)) and isFocusable()).assertIsFocused()
+    }
+
+    /** The plate's target is a different node once the problem changes in place, so focus is placed on it again. */
+    @Test
+    fun `focus follows the problem when it changes in place`() {
+        rule.setContent { BingeTvTheme { TvHubBoard(state = state, actions = TvHubActions({}, {}, {})) } }
+        rule.waitForIdle()
+        rule.onNode(hasText(string(DesR.string.error_kind_retry)) and isFocusable()).assertIsFocused()
+
+        state = ready(ConnectionHealth.CertificateRefused)
+        rule.waitForIdle()
+
+        rule.onNode(hasText(string(R.string.settings_edit_connection)) and isFocusable()).assertIsFocused()
+    }
+
+    /** Try again is removed and the permission takes its place, so focus must not stay on a sibling in the same plate. */
+    @Test
+    fun `focus moves to the permission when the problem becomes a refused local network`() {
+        rule.setContent { BingeTvTheme { TvHubBoard(state = state, actions = TvHubActions({}, {}, {})) } }
+        rule.waitForIdle()
+        rule.onNode(hasText(string(DesR.string.error_kind_retry)) and isFocusable()).assertIsFocused()
+
+        state = ready(ConnectionHealth.LocalNetworkDenied)
+        rule.waitForIdle()
+
+        rule.onNode(hasText(string(GlueR.string.connect_local_network_allow_short)) and isFocusable()).assertIsFocused()
     }
 
     private fun ready(health: ConnectionHealth) =

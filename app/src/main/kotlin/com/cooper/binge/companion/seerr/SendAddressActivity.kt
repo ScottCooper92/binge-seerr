@@ -9,14 +9,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cooper.binge.companion.seerr.appearance.SystemFontSetting
 import com.cooper.binge.companion.seerr.handoff.TvHandOffLinks
 import com.cooper.binge.companion.seerr.handoff.TvHandOffTarget
 import com.cooper.binge.companion.seerr.theme.SeerrTheme
 import com.cooper.binge.companion.seerr.ui.handoff.SendAddressActions
 import com.cooper.binge.companion.seerr.ui.handoff.SendAddressSheet
 import com.cooper.binge.companion.seerr.ui.handoff.SendAddressViewModel
+import com.cooper.homelab.core.flags.BooleanPreference
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.withCreationCallback
+import javax.inject.Inject
 
 /**
  * The phone's end of the TV address hand-off (#323): the TV's page links here with
@@ -29,6 +32,10 @@ import dagger.hilt.android.lifecycle.withCreationCallback
  */
 @AndroidEntryPoint
 open class SendAddressActivity : ComponentActivity() {
+    @Inject
+    @field:SystemFontSetting
+    lateinit var systemFontPrefs: BooleanPreference
+
     /** Whether the sheet was opened by this app's own scan, the only route that may offer the phone's session. */
     protected open val scanned: Boolean = false
 
@@ -42,7 +49,9 @@ open class SendAddressActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            SeerrTheme {
+            // Read here too, so these sheets follow the switch like every screen behind them.
+            val systemFont by systemFontPrefs.value.collectAsStateWithLifecycle(initialValue = false)
+            SeerrTheme(systemFont = systemFont) {
                 SendAddressSheet(
                     state = state,
                     actions =

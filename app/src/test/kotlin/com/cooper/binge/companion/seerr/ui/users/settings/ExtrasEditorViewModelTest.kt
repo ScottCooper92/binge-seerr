@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.users.settings
 
 import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
+import com.cooper.homelab.core.presentation.editor.CommitState
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -13,10 +14,10 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** A minimal [DualModeEditorViewModel] (committing) whose extras are a plain counter, for driving [editExtras] directly. */
+/** A minimal [CommitFormViewModel] whose extras are a plain counter, for driving [editExtras] directly. */
 private class CounterEditorViewModel(
     dispatcher: CoroutineDispatcher,
-) : DualModeEditorViewModel<Unit, Int>(initialExtras = 0, dispatcher = dispatcher, appScope = null) {
+) : CommitFormViewModel<Unit, Int>(initialExtras = 0, dispatcher = dispatcher, reporting = WriteReporting {}) {
     override suspend fun load() = Unit
 
     override suspend fun write(draft: Unit) = draft
@@ -35,7 +36,7 @@ private const val EXPECTED_TOTAL = THREAD_COUNT * INCREMENTS_PER_THREAD
  * `Dispatchers.IO` threads at the same moment could both read the same starting value and the
  * later write would silently discard the earlier one. Coroutines alone can't reproduce that —
  * `runTest`'s scheduler is cooperative and never runs two bodies at once — so this drives
- * [DualModeEditorViewModel.editExtras] from a real thread pool instead, at enough concurrency that
+ * [CommitFormViewModel.editExtras] from a real thread pool instead, at enough concurrency that
  * the old `var`-based implementation would reliably lose some of the total.
  */
 class ExtrasEditorViewModelTest {
@@ -81,8 +82,8 @@ class ExtrasEditorViewModelTest {
 
         // The internal accumulator every editExtras call folds into...
         assertEquals(EXPECTED_TOTAL, vm.count())
-        // ...and the copy published on uiState, which is what a screen actually renders, must agree.
-        val ready = vm.uiState.value as ExtrasEditorUiState.Ready<Unit, Int>
+        // ...and the copy published on state, which is what a screen actually renders, must agree.
+        val ready = vm.state.value as CommitState.Ready<Unit, Int>
         assertEquals(EXPECTED_TOTAL, ready.extras)
     }
 }

@@ -115,9 +115,14 @@ class DeviceSwitchTest {
         }
 
     @Test
-    fun `only the three plain on and off rows are switches`() {
+    fun `only the four plain on and off rows are switches`() {
         assertEquals(
-            setOf(SettingRows.APP_SHAKE_TO_REPORT, SettingRows.APP_SHARE_USAGE_DATA, SettingRows.APP_SEND_CRASH_REPORTS),
+            setOf(
+                SettingRows.APP_SHAKE_TO_REPORT,
+                SettingRows.APP_SYSTEM_FONT,
+                SettingRows.APP_SHARE_USAGE_DATA,
+                SettingRows.APP_SEND_CRASH_REPORTS,
+            ),
             deviceSwitches.keys,
         )
     }

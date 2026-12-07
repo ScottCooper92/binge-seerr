@@ -9,7 +9,6 @@ import androidx.compose.ui.test.performClick
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.SetupActions
-import com.cooper.binge.companion.seerr.ui.SetupUiState
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.isFocusableLeaf
 import com.cooper.binge.companion.seerr.util.string
@@ -37,7 +36,8 @@ class TvSetupAddressPageTest {
             onEditAddress = { calls += "edit" },
             onInspect = { calls += "inspect" },
             onChangeServer = {},
-            onEditForm = {},
+            onSelectMode = {},
+            onEditField = { _, _ -> },
             onConnect = {},
             onPlexLaunched = {},
             onCancelLink = {},
@@ -84,8 +84,8 @@ class TvSetupAddressPageTest {
     }
 
     private fun setPage(offerHandOff: Boolean = false) {
-        val state = SetupUiState.Address("http://seerr.lan:5055", insecure = false, isInspecting = false, error = null, canTryDemo = true)
-        composeTestRule.setContent { BingeTvTheme { TvSetupScreen(state = state, actions = actions, offerHandOff = offerHandOff) } }
+        val state = setupAddress(serverUrl = "http://seerr.lan:5055", canTryDemo = true)
+        composeTestRule.setContent { BingeTvTheme { TvSetupScreen(ui = state, actions = actions, offerHandOff = offerHandOff) } }
         composeTestRule.waitForIdle()
     }
 

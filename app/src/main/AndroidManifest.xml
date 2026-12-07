@@ -49,6 +49,10 @@
         <intent>
             <action android:name="com.cooper.homelab.ephyra.action.OPEN_ITEM" />
         </intent>
+        <!-- Ephyra's play contract, so an Ephyra that answers it is offered as Play and one that does not as Open. -->
+        <intent>
+            <action android:name="com.cooper.homelab.ephyra.action.PLAY_ITEM" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="binge" />
@@ -67,6 +71,8 @@
         <package android:name="com.cooper.binge.app" />
         <!-- The media servers' TV apps, so a TV page can offer to open a title in the one installed. -->
         <package android:name="org.jellyfin.androidtv" />
+        <!-- The official Jellyfin phone app, which has no item link and is only opened at its home. -->
+        <package android:name="org.jellyfin.mobile" />
         <package android:name="tv.emby.embyatv" />
     </queries>
 
@@ -113,6 +119,12 @@
         <!--
             The launch theme is the splash one; installSplashScreen() swaps in Theme.Seerr as it
             hands over, so Theme.Seerr stays the activity's real theme.
+
+            Exported for the launcher, so another app can start it by name with a link in its data. It has no
+            intent filter for a link, so a web page cannot. What such a link opens is a page of the user's own
+            server (a request, an issue, a user, Settings) or the sign-in, never a credential step, and the
+            pages read that server with the phone's own session. ViewRequestHandOffActivity's check of the
+            caller is for the host's hand-off, not a guard on these links.
         -->
         <activity
             android:name=".MainActivity"

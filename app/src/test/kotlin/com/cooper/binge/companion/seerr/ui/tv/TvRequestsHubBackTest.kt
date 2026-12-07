@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.ui.requests.ModerationScope
@@ -65,7 +66,7 @@ class TvRequestsHubBackTest {
     fun backFromACardBelowTheFirstRowLandsOnThatCardAndASecondBackOnTheHomeTab() {
         setBoard()
         enterAt(OPENED_ROW, OPENED_COLUMN)
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals(listOf(idOf(OPENED_ROW, OPENED_COLUMN)), opened)
         composeTestRule.onNodeWithTag(TOP_LAYER_TAG).assertIsFocused()
 
@@ -82,9 +83,9 @@ class TvRequestsHubBackTest {
     fun backFromASeeAllGridBelowTheFirstRowLandsOnItsTileAndASecondBackOnTheHomeTab() {
         setBoard(longRow = RequestRowFilters[SEE_ALL_ROW])
         enterAt(SEE_ALL_ROW, CARDS_PER_ROW - 1)
-        composeTestRule.press(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
         seeAllTile().assertIsFocused()
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals(listOf(RequestRowFilters[SEE_ALL_ROW]), seeAll)
         composeTestRule.onNodeWithTag(OVERLAY_TAG).assertIsFocused()
 
@@ -102,9 +103,9 @@ class TvRequestsHubBackTest {
     fun backFromMyRequestsSeeAllLandsOnItsTileAndASecondBackOnTheHomeTab() {
         setBoard(mineLong = true)
         enterAt(RequestRowFilters.size, CARDS_PER_ROW - 1)
-        composeTestRule.press(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
         seeAllTile().assertIsFocused()
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals(1, seeAllMine)
         composeTestRule.onNodeWithTag(OVERLAY_TAG).assertIsFocused()
 
@@ -186,8 +187,8 @@ class TvRequestsHubBackTest {
     ) {
         card(0, 0).requestFocus()
         composeTestRule.waitForIdle()
-        repeat(row) { composeTestRule.press(Key.DirectionDown) }
-        repeat(column) { composeTestRule.press(Key.DirectionRight) }
+        repeat(row) { composeTestRule.pressOnRoot(Key.DirectionDown) }
+        repeat(column) { composeTestRule.pressOnRoot(Key.DirectionRight) }
         card(row, column).assertIsFocused()
     }
 

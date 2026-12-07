@@ -22,9 +22,6 @@ data class FilterCapabilities(
 interface FilterLookups {
     suspend fun capabilities(): FilterCapabilities
 
-    /** The countries TMDB has streaming providers for. */
-    suspend fun regions(): List<FilterOption>
-
     /** The region the title page reads providers in: the user's own, then the server's. Null where there is none. */
     suspend fun defaultRegion(): String?
 
@@ -60,14 +57,6 @@ class SeerrFilterLookups(
                 excludeKeywords = it.hasDiscoverExcludeKeywords,
                 status = it.hasDiscoverStatusFilter,
             )
-        }
-
-    override suspend fun regions(): List<FilterOption> =
-        withContext(io) {
-            api()
-                .watchProviderRegions()
-                .mapNotNull { region -> region.englishName?.takeIf { it.isNotBlank() }?.let { FilterOption(region.code, it) } }
-                .sortedBy { it.name }
         }
 
     override suspend fun defaultRegion(): String? = withContext(io) { streamingRegion(api(), viewer(), profile(), deviceRegion()) }

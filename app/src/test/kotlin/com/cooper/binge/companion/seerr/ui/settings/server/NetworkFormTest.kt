@@ -26,9 +26,9 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.AnnotatedString
 import com.binge.designsystem.theme.BingeExpressiveTheme
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,7 +43,7 @@ private val ALL_OFF = NetworkForm(forceIpv4First = false, proxy = ProxyForm(), d
 private fun Network(draft: NetworkForm) =
     BingeExpressiveTheme(dynamicColor = false) {
         NetworkScreen(
-            state = EditorUiState.Ready(draft = draft, saved = ALL_OFF),
+            state = EditorState.Ready(draft = draft, saved = ALL_OFF, extras = Unit),
             events = emptyFlow(),
             actions = EditorActions(onBack = {}, onRetry = {}, onEdit = {}, onSave = {}),
         )
@@ -57,7 +57,7 @@ private fun EditableNetwork(
     var draft by remember { mutableStateOf(initial) }
     BingeExpressiveTheme(dynamicColor = false) {
         NetworkScreen(
-            state = EditorUiState.Ready(draft = draft, saved = ALL_OFF),
+            state = EditorState.Ready(draft = draft, saved = ALL_OFF, extras = Unit),
             events = emptyFlow(),
             actions =
                 EditorActions(

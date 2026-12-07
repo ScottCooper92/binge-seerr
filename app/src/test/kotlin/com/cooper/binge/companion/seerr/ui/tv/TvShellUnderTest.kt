@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import com.binge.designsystem.tv.focus.TvOverlayCloser
+import com.binge.designsystem.tv.nav.TvPageWithOverlay
 
 /**
  * The real [TvTabShell] with the old home shell's call shape, so the hand-off, top-layer, sheet and clipping tests that were written against

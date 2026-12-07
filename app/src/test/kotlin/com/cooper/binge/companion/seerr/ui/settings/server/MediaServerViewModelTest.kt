@@ -26,6 +26,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private const val PLEX =
     """{"name":"Home","machineId":"m1","ip":"plex.local","port":32400,"useSsl":true,"webAppUrl":"https://app.plex.tv",
@@ -159,6 +160,22 @@ class MediaServerViewModelTest {
         }
 
     @Test
+    fun `a cleared web app url is sent as empty, so the server drops the saved one`() =
+        runTest {
+            plexServer()
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(externalUrl = "") }
+            val saved = awaitEvent(vm.events)
+            vm.save()
+            assertEquals(PageEvent.Committed, saved.await())
+
+            val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/settings/plex")).jsonObject
+            assertEquals("", sent.getValue("webAppUrl").jsonPrimitive.content)
+        }
+
+    @Test
     fun `saving into a media server that cannot be reached tells the page to show the unreachable dialog`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
@@ -271,6 +288,34 @@ class MediaServerViewModelTest {
 
             assertEquals(0, seerr.count("GET", "/api/v1/settings/plex/library"))
             assertEquals(listOf("1", "3"), extras.libraries.map { it.id })
+        }
+
+    @Test
+    fun `a library re-read tells the page, on the sync route`() =
+        runTest {
+            plexServer()
+            seerr.serve("POST /api/v1/settings/plex/library/sync", """[{"id":"1","name":"Movies","enabled":true,"type":"movie"}]""")
+            val vm = viewModel()
+            vm.awaitReady { it.extras.libraries.isNotEmpty() }
+            val notice = awaitEvent(vm.events)
+
+            vm.syncLibraries()
+
+            assertEquals(PageEvent.Notice(AdminR.string.server_settings_libraries_synced), notice.await())
+        }
+
+    @Test
+    fun `a library re-read tells the page, on the released server's query too`() =
+        runTest {
+            plexServer()
+            seerr.serveFrom("GET /api/v1/settings/plex/library") { request -> libraryRoute(request) }
+            val vm = viewModel()
+            vm.awaitReady { it.extras.libraries.isNotEmpty() }
+            val notice = awaitEvent(vm.events)
+
+            vm.syncLibraries()
+
+            assertEquals(PageEvent.Notice(AdminR.string.server_settings_libraries_synced), notice.await())
         }
 
     /**

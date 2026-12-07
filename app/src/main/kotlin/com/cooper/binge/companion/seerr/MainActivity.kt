@@ -20,6 +20,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import com.binge.companion.kit.isTelevision
 import com.binge.companion.sdk.attempt
 import com.binge.designsystem.shell.KeepPlaceOnGateChange
+import com.cooper.binge.companion.seerr.appearance.SystemFontSetting
 import com.cooper.binge.companion.seerr.auth.ConnectionRestore
 import com.cooper.binge.companion.seerr.auth.ForegroundUserRefresh
 import com.cooper.binge.companion.seerr.discover.sliders.DiscoverSliderRepository
@@ -27,8 +28,6 @@ import com.cooper.binge.companion.seerr.feedback.BugReportLinks
 import com.cooper.binge.companion.seerr.feedback.SeerrShakeToReportPrompt
 import com.cooper.binge.companion.seerr.feedback.ShakeToReportSetting
 import com.cooper.binge.companion.seerr.flags.LocalDiscoveryEnabled
-import com.cooper.binge.companion.seerr.flags.LocalWatchPlayer
-import com.cooper.binge.companion.seerr.flags.WatchPlayer
 import com.cooper.binge.companion.seerr.telemetry.LocalAnalytics
 import com.cooper.binge.companion.seerr.telemetry.screenNames
 import com.cooper.binge.companion.seerr.theme.SeerrTheme
@@ -37,7 +36,6 @@ import com.cooper.binge.companion.seerr.ui.HomeRoute
 import com.cooper.binge.companion.seerr.ui.SeerrNavHost
 import com.cooper.binge.companion.seerr.ui.consent.ConsentGate
 import com.cooper.binge.companion.seerr.ui.linkedRequestId
-import com.cooper.binge.companion.seerr.ui.settings.WatchPlayerSetting
 import com.cooper.binge.companion.seerr.ui.shell.SeerrTab
 import com.cooper.binge.companion.seerr.ui.shell.openLink
 import com.cooper.binge.companion.seerr.ui.shell.rememberSeerrTabs
@@ -74,6 +72,10 @@ class MainActivity : ComponentActivity() {
     lateinit var feedbackPrefs: BooleanPreference
 
     @Inject
+    @field:SystemFontSetting
+    lateinit var systemFontPrefs: BooleanPreference
+
+    @Inject
     lateinit var bugReportLinks: BugReportLinks
 
     @Inject
@@ -87,9 +89,6 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var discoveryGate: PreferenceGate
-
-    @Inject
-    lateinit var watchPlayerSetting: WatchPlayerSetting
 
     @Inject
     lateinit var discoverSliders: DiscoverSliderRepository
@@ -125,7 +124,6 @@ class MainActivity : ComponentActivity() {
             val backStack = rememberNavBackStack(HomeRoute)
             val resolved by discoveryGate.resolved.collectAsStateWithLifecycle()
             val discovery = resolved ?: discoveryGate.fallback
-            val watchPlayer by watchPlayerSetting.value.collectAsStateWithLifecycle(initialValue = WatchPlayer.Automatic)
             val tabs = rememberSeerrTabs(discovery = discovery)
             KeepPlaceOnGateChange(resolved, tabs, offTab = SeerrTab.Settings)
             LaunchedEffect(backStack) {
@@ -137,12 +135,14 @@ class MainActivity : ComponentActivity() {
             }
             // Phone only: a television has no accelerometer, and reports a bug from Settings instead.
             val shakeToReport by feedbackPrefs.value.collectAsStateWithLifecycle(initialValue = false)
+            // Read here so a flip in Settings repaints the running app at once, with no restart.
+            val systemFont by systemFontPrefs.value.collectAsStateWithLifecycle(initialValue = false)
             CompositionLocalProvider(
+                LocalAnalytics provides analytics,
                 LocalFlags provides flags,
                 LocalDiscoveryEnabled provides discovery,
-                LocalWatchPlayer provides watchPlayer,
             ) {
-                SeerrTheme {
+                SeerrTheme(systemFont = systemFont) {
                     SeerrShakeToReportPrompt(enabled = shakeToReport, bugReportUrl = bugReportLinks::url)
                     // The window's own background (the platform default, since Theme.Seerr sets none)
                     // doesn't match this, so a two-pane gutter would otherwise show through as a

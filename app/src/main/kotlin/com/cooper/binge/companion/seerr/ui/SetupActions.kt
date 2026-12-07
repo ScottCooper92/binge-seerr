@@ -1,11 +1,16 @@
 package com.cooper.binge.companion.seerr.ui
 
+import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
+
 /** Everything the setup screen can ask of its ViewModel, in one place so the entry stays a wiring. */
 class SetupActions(
     val onEditAddress: (String) -> Unit,
     val onInspect: () -> Unit,
     val onChangeServer: () -> Unit,
-    val onEditForm: (SignInForm.() -> SignInForm) -> Unit,
+    /** Picks the sign-in method the form shows. */
+    val onSelectMode: (SeerrSignInMode) -> Unit,
+    /** Types [value] into the field named by the id (`FIELD_*`) of the sign-in form. */
+    val onEditField: (id: String, value: String) -> Unit,
     val onConnect: () -> Unit,
     val onPlexLaunched: () -> Unit,
     val onCancelLink: () -> Unit,

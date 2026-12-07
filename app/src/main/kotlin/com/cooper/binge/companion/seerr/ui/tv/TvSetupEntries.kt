@@ -11,8 +11,8 @@ import com.cooper.binge.companion.seerr.ui.actions
 
 @Composable
 internal fun TvSetupEntry(source: SharedSetupViewModel = hiltViewModel()) {
-    val state by source.uiState.collectAsStateWithLifecycle()
-    TvSetupScreen(state = state, actions = source.actions(tv = true, onDisconnect = null), offerHandOff = true)
+    val state by source.connectUi.collectAsStateWithLifecycle()
+    TvSetupScreen(ui = state, actions = source.actions(tv = true, onDisconnect = null), offerHandOff = true, backStepsToAddress = true)
 }
 
 /**
@@ -25,7 +25,7 @@ internal fun TvReconnectEntry(
     onDisconnect: () -> Unit,
     source: SharedSetupViewModel = hiltViewModel(),
 ) {
-    val state by source.uiState.collectAsStateWithLifecycle()
+    val state by source.connectUi.collectAsStateWithLifecycle()
     LaunchedEffect(source) { source.beginEdit(notice = SetupNotice.SessionRejected) }
-    TvSetupScreen(state = state, actions = source.actions(tv = true, onDisconnect = onDisconnect), offerHandOff = true)
+    TvSetupScreen(ui = state, actions = source.actions(tv = true, onDisconnect = onDisconnect), offerHandOff = true)
 }

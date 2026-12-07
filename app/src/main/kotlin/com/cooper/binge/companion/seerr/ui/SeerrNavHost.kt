@@ -17,7 +17,6 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import com.binge.designsystem.PaneContent
 import com.binge.designsystem.PaneEdge
-import com.binge.designsystem.component.OnTabReselect
 import com.binge.designsystem.shell.RestartOnSessionEnd
 import com.binge.designsystem.shell.TabShellState
 import com.binge.designsystem.shell.nothingOpenBeside
@@ -37,6 +36,7 @@ import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubEntry
 import com.cooper.binge.companion.seerr.ui.requests.LocalRequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailFromViewModel
 import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchEntry
+import com.cooper.binge.companion.seerr.ui.shell.KeepDiscoverAcrossFold
 import com.cooper.binge.companion.seerr.ui.shell.SeerrTab
 import com.cooper.binge.companion.seerr.ui.shell.SeerrTabShell
 import com.cooper.binge.companion.seerr.ui.state.LoadingScreen
@@ -69,9 +69,11 @@ fun SeerrNavHost(
     val root = backStack.firstOrNull()
     // The tab bar is for every window with the flag on. A wide one draws a section beside the hub in the Settings tab.
     val shell = tabs != null && LocalDiscoveryEnabled.current
-    LaunchedEffect(connected, root, shell) { backStack.settleHome(connected, shell) }
+    // And on the stack's size: a link rooted on the same HomeRoute changes neither of the others, and signed out its pages are dropped.
+    LaunchedEffect(connected, root, shell, backStack.size) { backStack.settleHome(connected, shell) }
     // A page parked on a hidden tab belongs to the session it was opened in: a sign-out starts the shell over, so the next one does not open it.
     if (tabs != null) RestartOnSessionEnd(connected, tabs, backStack)
+    if (tabs != null) KeepDiscoverAcrossFold(tabs, backStack)
     // The default section is off the stack, so Back from it leaves; the host's own Back shares the once-only exit.
     val exit = rememberExitOnce(onExit)
     // A disconnect still waiting on the server is not a connection to ask a review of: its card would show as the user leaves.
@@ -163,8 +165,9 @@ private fun EntryProviderScope<NavKey>.homeEntries(
                 grid = {
                     DiscoverTabEntry(tabs.stack(SeerrTab.Discover))
                 },
+                // The shell pops the tab's own stack; what the tab opened sits on the app's, so Settings closes it here.
+                onReselect = { if (it == SeerrTab.Settings) backStack.popToRoot() },
                 settings = {
-                    OnTabReselect(SeerrTab.Settings) { backStack.popToRoot() }
                     if (panes.hubBeside()) {
                         SettingsPanes(
                             hub = {

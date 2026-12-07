@@ -1,6 +1,8 @@
 package com.cooper.binge.companion.seerr.ui.discover.title
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
+import com.binge.designsystem.component.MediaCardStatus
 import com.binge.designsystem.theme.BingeSentiment
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.feature.discover.R
@@ -24,6 +26,10 @@ fun TitleAvailability.statusStyle(): StatusStyle? =
         TitleAvailability.Available -> StatusStyle(R.string.hubs_card_available, BingeSentiment.Positive)
         TitleAvailability.Blocklisted -> StatusStyle(R.string.hubs_card_blocklisted, BingeSentiment.Negative)
     }
+
+/** The status a poster draws, worded from [resources], for code that is not composing; null where [statusStyle] is. */
+fun TitleAvailability.cardStatus(resources: Resources): MediaCardStatus? =
+    statusStyle()?.let { MediaCardStatus(resources.getString(it.label), it.sentiment) }
 
 /** The title page primary's state as the availability it stands for; a title not yet requested is [TitleAvailability.None]. */
 fun TitleState.toAvailability(): TitleAvailability =

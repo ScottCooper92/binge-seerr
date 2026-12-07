@@ -5,17 +5,16 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.tv.material3.Text
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.ui.consent.ConsentViewModel
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import com.cooper.binge.companion.seerr.util.string
 import com.cooper.homelab.core.telemetry.AnalyticsConsent
 import com.cooper.homelab.core.telemetry.TelemetryPrefs
+import com.cooper.homelab.core.uitv.consent.TvConsentScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,7 +29,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import com.cooper.homelab.core.uiglue.R as CoreR
+import com.cooper.homelab.core.uiglue.R as GlueR
 
 private const val CONTENT = "Setup goes on"
 private const val WAIT_MILLIS = 5_000L
@@ -58,8 +57,8 @@ class TvConsentGateTest {
         composeTestRule.setContent { BingeTvTheme { TvConsentScreen(onChoice = { choices += it }) } }
         composeTestRule.waitForIdle()
 
-        answer(CoreR.string.consent_accept).assertIsFocused()
-        press(Key.DirectionCenter)
+        answer(GlueR.string.consent_accept).assertIsFocused()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(true), choices)
     }
@@ -70,9 +69,9 @@ class TvConsentGateTest {
         composeTestRule.setContent { BingeTvTheme { TvConsentScreen(onChoice = { choices += it }) } }
         composeTestRule.waitForIdle()
 
-        press(Key.DirectionRight)
-        answer(CoreR.string.consent_decline).assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        answer(GlueR.string.consent_decline).assertIsFocused()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(false), choices)
     }
@@ -86,12 +85,12 @@ class TvConsentGateTest {
                 crashReportingDefault = false,
             )
         val viewModel = ConsentViewModel(prefs, Dispatchers.IO)
-        composeTestRule.setContent { BingeTvTheme { TvConsentGate(viewModel = viewModel) { Text(CONTENT) } } }
+        composeTestRule.setContent { BingeTvTheme { TvAppConsentGate(viewModel = viewModel) { Text(CONTENT) } } }
 
-        composeTestRule.waitUntil(WAIT_MILLIS) { answerExists(CoreR.string.consent_decline) }
+        composeTestRule.waitUntil(WAIT_MILLIS) { answerExists(GlueR.string.consent_decline) }
         composeTestRule.onNodeWithText(CONTENT).assertDoesNotExist()
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         composeTestRule.waitUntil(WAIT_MILLIS) { composeTestRule.onAllNodes(hasText(CONTENT)).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(AnalyticsConsent.DENIED, runBlocking { prefs.analyticsConsent.first() })
@@ -101,9 +100,4 @@ class TvConsentGateTest {
     private fun answer(id: Int) = composeTestRule.onNode(hasText(string(id)) and isFocusable())
 
     private fun answerExists(id: Int) = composeTestRule.onAllNodes(hasText(string(id)) and isFocusable()).fetchSemanticsNodes().isNotEmpty()
-
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
 }

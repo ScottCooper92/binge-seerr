@@ -119,6 +119,7 @@ private fun ReadySeriesPage(
                 mayBlock = series.mayBlock,
                 moreToRequest = series.fourK?.mayRequest == true || series.standard.mayRequest,
                 requestCount = series.requests.size,
+                canRequest = series.canRequest,
             ),
             actionsModel,
             servicesContent,

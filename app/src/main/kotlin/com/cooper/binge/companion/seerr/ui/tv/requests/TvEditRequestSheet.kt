@@ -12,8 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -25,7 +23,6 @@ import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.binge.designsystem.tv.component.TvSideSheetTitle
-import com.binge.designsystem.tv.focus.TvOverlayArrivalFocusEffect
 import com.cooper.binge.companion.seerr.ui.DestinationChoices
 import com.cooper.binge.companion.seerr.ui.DestinationIcons
 import com.cooper.binge.companion.seerr.ui.requests.EditState
@@ -33,11 +30,20 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestEditorControls
 import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.SeasonChoice
 import com.cooper.binge.companion.seerr.ui.state.stateLabel
+import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
+import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 /** What the sheet shows: the form, or one destination field's choices in its place. */
 internal enum class EditStep { Form, Server, Profile, RootFolder }
+
+/** The keys of the rows focus can land on: a season, the Server field, Save, and a picker's Done or choices. */
+private const val SEASON_ROW_PREFIX = "season-"
+private const val SERVER_ROW = "server"
+private const val SAVE_ROW = "save"
+private const val DONE_ROW = "done"
+private const val CHOICE_ROW_PREFIX = "choice-"
 
 /**
  * The request's editor as a side sheet, the TV form of the phone's `EditRequestSheet`: a show's seasons as a checklist,
@@ -51,7 +57,7 @@ internal fun ColumnScope.TvEditRequestSheet(
     edit: EditState?,
     controls: RequestEditorControls,
     onClosed: () -> Unit,
-    entryFocus: FocusRequester,
+    rows: TvSheetRows,
     initialStep: EditStep = EditStep.Form,
 ) {
     // A null edit on the first frame is the editor still opening; only one that has been open and is gone is a landed save.
@@ -69,13 +75,12 @@ internal fun ColumnScope.TvEditRequestSheet(
     val destination = edit.destination
     if (step != EditStep.Form && destination != null) {
         BackHandler { step = EditStep.Form }
-        TvDestinationPickerStep(step, destination, controls, entryFocus) { step = EditStep.Form }
+        TvDestinationPickerStep(step, destination, controls, rows) { step = EditStep.Form }
         return
     }
     TvSideSheetTitle(stringResource(AdminR.string.request_edit_title))
     item.title?.let { TvSideSheetBody(it) }
-    TvEditForm(edit, controls, entryFocus, onOpen = { field -> if (!edit.saving) step = field })
-    TvOverlayArrivalFocusEffect(entryFocus)
+    TvEditForm(edit, controls, rows, onOpen = { field -> if (!edit.saving) step = field })
 }
 
 /** The form: the seasons, the destination rows, how the last save went, and Save. */
@@ -83,7 +88,7 @@ internal fun ColumnScope.TvEditRequestSheet(
 private fun ColumnScope.TvEditForm(
     edit: EditState,
     controls: RequestEditorControls,
-    entryFocus: FocusRequester,
+    rows: TvSheetRows,
     onOpen: (EditStep) -> Unit,
 ) {
     val entry = edit.entryTarget()
@@ -93,26 +98,27 @@ private fun ColumnScope.TvEditForm(
             TvSeasonCheckbox(
                 season = season,
                 onToggle = { if (!edit.saving) controls.toggleSeason(season.number) },
-                modifier =
-                    if (entry == EditEntry.Season &&
-                        season.number == firstOpenSeason
-                    ) {
-                        Modifier.focusRequester(entryFocus)
-                    } else {
-                        Modifier
-                    },
+                modifier = rows.modifier(SEASON_ROW_PREFIX + season.number),
             )
         }
-        edit.destination?.let { TvDestinationRows(it, entryFocus.takeIf { entry == EditEntry.Destination }, onOpen) }
+        edit.destination?.let { TvDestinationRows(it, rows.modifier(SERVER_ROW), onOpen) }
         TvSaveStatus(status = edit.saveStatus(), onRetry = controls::save)
         // Kept focusable while it saves, so focus is not dropped from under the press; the editor ignores a second save.
         TvSideSheetRow(
             label = stringResource(AdminR.string.request_edit_save),
             onClick = { if (edit.canSave) controls.save() },
             enabled = edit.canSave || edit.saving,
-            modifier = if (entry == EditEntry.Save) Modifier.focusRequester(entryFocus) else Modifier,
+            modifier = rows.modifier(SAVE_ROW),
         )
     }
+    ArriveOnRows(
+        rows,
+        when (entry) {
+            EditEntry.Season -> SEASON_ROW_PREFIX + firstOpenSeason
+            EditEntry.Destination -> SERVER_ROW
+            EditEntry.Save -> SAVE_ROW
+        },
+    )
 }
 
 /** Which of the form's controls the sheet lands on: the first the user can change. */
@@ -160,7 +166,7 @@ private fun TvSeasonCheckbox(
 @Composable
 private fun TvDestinationRows(
     destination: DestinationChoices,
-    entryFocus: FocusRequester?,
+    serverModifier: Modifier,
     onOpen: (EditStep) -> Unit,
 ) {
     val loading = stringResource(AdminR.string.tv_loading).takeIf { destination.loadingChoices }
@@ -170,7 +176,7 @@ private fun TvDestinationRows(
         icon = DestinationIcons.server,
         onClick = { onOpen(EditStep.Server) },
         opensPage = true,
-        modifier = entryFocus?.let { Modifier.focusRequester(it) } ?: Modifier,
+        modifier = serverModifier,
     )
     TvSideSheetRow(
         label = stringResource(UiR.string.advanced_profile),
@@ -194,7 +200,7 @@ private fun ColumnScope.TvDestinationPickerStep(
     step: EditStep,
     destination: DestinationChoices,
     controls: RequestEditorControls,
-    entryFocus: FocusRequester,
+    rows: TvSheetRows,
     onBack: () -> Unit,
 ) {
     when (step) {
@@ -205,7 +211,7 @@ private fun ColumnScope.TvDestinationPickerStep(
                 selected = destination.serverId,
                 icon = DestinationIcons.server,
                 onSelect = controls::selectServer,
-                entryFocus = entryFocus,
+                rows = rows,
                 onBack = onBack,
             )
         EditStep.Profile ->
@@ -215,7 +221,7 @@ private fun ColumnScope.TvDestinationPickerStep(
                 selected = destination.profileId,
                 icon = DestinationIcons.profile,
                 onSelect = controls::selectProfile,
-                entryFocus = entryFocus,
+                rows = rows,
                 onBack = onBack,
             )
         EditStep.RootFolder ->
@@ -225,7 +231,7 @@ private fun ColumnScope.TvDestinationPickerStep(
                 selected = destination.rootFolder,
                 icon = DestinationIcons.rootFolder,
                 onSelect = controls::selectRootFolder,
-                entryFocus = entryFocus,
+                rows = rows,
                 onBack = onBack,
             )
         EditStep.Form -> Unit
@@ -240,7 +246,7 @@ private fun <T> ColumnScope.TvPickerStep(
     selected: T?,
     icon: ImageVector,
     onSelect: (T) -> Unit,
-    entryFocus: FocusRequester,
+    rows: TvSheetRows,
     onBack: () -> Unit,
 ) {
     TvSideSheetTitle(title)
@@ -250,9 +256,10 @@ private fun <T> ColumnScope.TvPickerStep(
             TvSideSheetRow(
                 label = stringResource(AdminR.string.editor_done),
                 onClick = onBack,
-                modifier = Modifier.focusRequester(entryFocus),
+                modifier = rows.modifier(DONE_ROW),
             )
         }
+        ArriveOnRows(rows, DONE_ROW)
     } else {
         TvSideSheetRows {
             choices.forEachIndexed { index, (key, label) ->
@@ -264,10 +271,10 @@ private fun <T> ColumnScope.TvPickerStep(
                         if (key != selected) onSelect(key)
                         onBack()
                     },
-                    modifier = if (index == 0) Modifier.focusRequester(entryFocus) else Modifier,
+                    modifier = rows.modifier(CHOICE_ROW_PREFIX + index),
                 )
             }
         }
+        ArriveOnRows(rows, CHOICE_ROW_PREFIX + 0)
     }
-    TvOverlayArrivalFocusEffect(entryFocus)
 }

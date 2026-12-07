@@ -57,6 +57,21 @@ permissions:
   checks: write
 
 jobs:
+  # Picks the runner for the job below, carrying the same `if:` so a skipped job costs no router run.
+  runner:
+    if: >-
+      !startsWith(github.event.comment.body, '<!-- to-coordinator') &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.event != 'schedule') &&
+      (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) &&
+      (!github.event.workflow_run || github.event.workflow_run.head_repository.full_name == github.repository)
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    with:
+      own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
+      pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      included_minutes: ${{ fromJSON(vars.ACTIONS_INCLUDED_MINUTES || '0') }}
+    secrets:
+      router_token: ${{ secrets.RUNNER_ROUTER_TOKEN }}
+
   review:
     # Skip the scheduled canary run of CI: it has no PR to review, fix or rebase.
     #
@@ -68,8 +83,10 @@ jobs:
       (github.event_name != 'workflow_run' || github.event.workflow_run.event != 'schedule') &&
       (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) &&
       (!github.event.workflow_run || github.event.workflow_run.head_repository.full_name == github.repository)
-    uses: ScottCooper92/binge-ci/.github/workflows/bot-review.yml@de44a7c780434385c40ecf599b7f3ebd10e7fb76 # v1.0.59
+    needs: runner
+    uses: ScottCooper92/binge-ci/.github/workflows/bot-review.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
     with:
+      runner: ${{ needs.runner.outputs.runner }}
       dispatch_pr: ${{ inputs.pr }}
       private_submodules: homelab-core,binge-design-system,binge-ci
       auto_merge: true
