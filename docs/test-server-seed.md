@@ -83,4 +83,7 @@ The checks used a build of `main` on a Pixel.
 ### Not checked yet
 
 - The hand-off to the Emby TV app, which needs that app on a device.
-- Whether the demo should show an Emby server.
+
+### The demo
+
+The demo shows a Jellyfin server and has no Emby variant. Emby runs the same code, and what differs was checked on this pair, so a reviewer gains nothing from a second hand-written server model.
