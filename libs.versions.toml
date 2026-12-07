@@ -24,7 +24,7 @@ kover = "0.9.11"
 # Must agree with binge-companions' catalog: the SDK brings grpc-binder at its version, and the
 # in-process transport the tests use has to be the same release or the two disagree on internals.
 # `checkGrpcAlignment` enforces it on the resolved classpaths.
-grpc = "1.85.1"
+grpc = "1.86.0"
 kotlinxCoroutines = "1.11.0"
 # KSP is the Hilt compiler's host; the pair is the one Binge builds with at this Kotlin.
 ksp = "2.3.11"
@@ -43,7 +43,7 @@ datastore = "1.3.0"
 firebaseBom = "35.2.0"
 firebaseCrashlytics = "3.0.8"
 googleServices = "4.6.0"
-posthog = "3.77.1"
+posthog = "4.2.4"
 # Play Services, for Block Store only: it is the one carrier that survives a device transfer,
 # and the app degrades to "sign in again" wherever Play Services is not there.
 blockstore = "16.4.0"
