@@ -16,7 +16,9 @@ room {
 
 android {
     namespace = "com.cooper.binge.companion.seerr.data"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig { minSdk = 26 }
     testOptions {
         // The Room and DataStore tests need a real Context, which Robolectric supplies.

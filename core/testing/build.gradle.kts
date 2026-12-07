@@ -8,7 +8,9 @@ plugins {
 // coverage; it is held to the same lint and ktlint as the rest (detekt is the one gate it does not have: see the note at the end).
 android {
     namespace = "com.cooper.binge.companion.seerr.testing"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig { minSdk = 26 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

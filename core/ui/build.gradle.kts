@@ -15,7 +15,9 @@ plugins {
 // that source set compiles against :app's classpath, which includes this module.
 android {
     namespace = "com.cooper.binge.companion.seerr.core.ui"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig { minSdk = 26 }
     buildFeatures {
         compose = true
