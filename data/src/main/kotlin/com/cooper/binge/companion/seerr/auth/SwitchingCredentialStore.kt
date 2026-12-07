@@ -10,11 +10,9 @@ import kotlinx.coroutines.sync.withLock
 /**
  * The saved connection, held by the registry once the user has moved there and by the file the released versions wrote until then.
  *
- * The choice is made once, on first use, and kept for the life of the process, so a flag that changes while the app runs
- * never moves a signed-in user between stores. The registry is chosen when [registryRequested] says so, or when
- * [migrated] says the registry has already taken the connection: it is sticky, so a flag that later reads off does not
- * land the user on a stale old file and sign them out. The old file is left as it is, so a rollback to a build without the
- * registry still finds the connection as it was at the move.
+ * The choice is made once, on first use, and kept for the life of the process. The registry is chosen when [registryRequested] says
+ * so, or when [migrated] says it already holds the connection, which is sticky so a flag that later reads off does not sign the user
+ * out. The old file is left alone, so a rollback still finds the connection, except on Disconnect: [clear] on the registry empties it too.
  */
 class SwitchingCredentialStore(
     private val legacy: CredentialStore,
@@ -43,7 +41,11 @@ class SwitchingCredentialStore(
 
     override suspend fun save(credentials: SeerrCredentials): Boolean = store().save(credentials)
 
-    override suspend fun clear() = store().clear()
+    override suspend fun clear() {
+        val chosen = store()
+        chosen.clear()
+        if (chosen === registry) legacy.clear()
+    }
 
     override suspend fun signOut() = store().signOut()
 }

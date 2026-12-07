@@ -1,8 +1,13 @@
 package com.cooper.binge.companion.seerr.auth
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.seerr.SeerrCredentials
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
+import com.cooper.homelab.core.server.connection.SecretCipher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -10,10 +15,15 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** Which store holds the saved connection, and that the choice is made once. */
 class SwitchingCredentialStoreTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val old = SeerrCredentials("https://old.example.com/", SeerrAuth.ApiKey("a"), SeerrVariant.Seerr)
     private val new = SeerrCredentials("https://new.example.com/", SeerrAuth.ApiKey("b"), SeerrVariant.Seerr)
 
@@ -84,19 +94,73 @@ class SwitchingCredentialStoreTest {
         }
 
     @Test
-    fun `sign out and clear reach only the chosen store`() =
+    fun `sign out reaches only the chosen store, and leaves the old file alone`() =
         runTest {
             requested = true
             val store = store()
 
             store.signOut()
+
             assertNull(registry.saved.value)
             assertEquals("https://new.example.com/", store.signedOutServer.first())
             assertEquals(old, legacy.saved.value)
-
-            registry.saved.value = new
-            store.clear()
-            assertNull(registry.saved.value)
-            assertTrue(legacy.saved.value == old)
         }
+
+    @Test
+    fun `disconnect on the registry also empties the old file, so a rollback does not sign the user back in`() =
+        runTest {
+            requested = true
+            val store = store()
+
+            store.clear()
+
+            assertNull(registry.saved.value)
+            assertNull(legacy.saved.value)
+        }
+
+    @Test
+    fun `disconnect on a user the registry already holds empties the old file when the flag reads off`() =
+        runTest {
+            migrated = true
+            val store = store()
+
+            store.clear()
+
+            assertNull(registry.saved.value)
+            assertNull(legacy.saved.value)
+        }
+
+    @Test
+    fun `disconnect on the old store clears only that store`() =
+        runTest {
+            val store = store()
+
+            store.clear()
+
+            assertNull(legacy.saved.value)
+            assertEquals(new, registry.saved.value)
+        }
+
+    @Test
+    fun `disconnect on the registry leaves no address or secret in the real old file`() =
+        runTest {
+            val file = PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("seerr_credentials.preferences_pb") }
+            val cipher =
+                object : SecretCipher {
+                    override fun encrypt(plaintext: String) = plaintext.reversed()
+
+                    override fun decrypt(ciphertext: String): String? = ciphertext.reversed()
+                }
+            val released = LegacyCredentialStore(file, cipher, Dispatchers.Unconfined)
+            released.save(old)
+            assertTrue(file.entries().isNotEmpty())
+            requested = true
+
+            SwitchingCredentialStore(released, registry, { requested }, { migrated }).clear()
+
+            assertTrue(file.entries().isEmpty())
+        }
+
+    /** What the file holds right now, key by key. */
+    private suspend fun DataStore<Preferences>.entries() = data.first().asMap()
 }
