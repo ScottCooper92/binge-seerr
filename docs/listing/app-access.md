@@ -23,7 +23,7 @@ images.
 | Issues | One open issue with a short thread, one more open, one resolved. Comment, resolve, reopen, report a new one. |
 | Users | Three users. Open one, change permissions and settings, add a user, import a sample account. |
 | Blocklist | One blocked title. Block another from a request, unblock it. |
-| Settings | The server's pages: General, Jellyfin, Services, Network, Metadata, Notifications, Logs, Jobs and cache, About, and the Discover sliders. Saving keeps the change. |
+| Settings | The server's pages (the demo's server is a Jellyfin one): General, Jellyfin, Services, Network, Metadata, Notifications, Logs, Jobs and cache, About, and the Discover sliders. Saving keeps the change. |
 | Binge | The handshake, a request for any title, its status, and a report on an available title. |
 
 On a television the same screens run with the remote, and **Try the demo** is at the bottom of the setup page.
