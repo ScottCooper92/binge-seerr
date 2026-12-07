@@ -6,6 +6,7 @@ import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.MapProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
@@ -23,8 +24,13 @@ import org.gradle.work.DisableCachingByDefault
  *
  * An included build exposes no configurations to this one, so "compiled against" is read from its version catalog: every
  * library entry that names a version, by `version.ref` or directly. The comparison is on the major version only, because a
- * minor or patch bump keeps the API a caller was compiled against. Entries with no version, such as BOM-managed libraries,
- * are not held, and neither is a BOM: it carries no bytecode, and its own version number says nothing about its libraries' majors.
+ * minor or patch bump keeps the API a caller was compiled against. A BOM is not held itself: it carries no bytecode, and its own
+ * version number says nothing about its libraries' majors.
+ *
+ * A library with no version in the catalog is managed by a BOM, and is held through it: [bomGraphs] holds, for each BOM of a
+ * catalog, the graph of that BOM at the catalog's version with the libraries it manages there (see [bomPlatforms]). Each library
+ * the graph selects is compared with what the app resolves, as a versioned entry is. A BOM that a build script applies without
+ * a catalog entry, or a library it manages that has no entry of its own, is not seen.
  */
 @DisableCachingByDefault(because = "Reads catalogs and resolved graphs; cheap, and not worth caching.")
 abstract class CheckIncludedBuildAlignmentTask : DefaultTask() {
@@ -36,6 +42,13 @@ abstract class CheckIncludedBuildAlignmentTask : DefaultTask() {
     /** The root of each runtime classpath to check, from `incoming.resolutionResult.rootComponent`. */
     @get:Input
     abstract val graphs: ListProperty<ResolvedComponentResult>
+
+    /**
+     * The graph of each BOM of an included build's catalog, at the version that catalog names, with the libraries the catalog lists
+     * for it: the versions the included build compiled against. The key says where it came from, for the failure message.
+     */
+    @get:Input
+    abstract val bomGraphs: MapProperty<String, ResolvedComponentResult>
 
     /** The directory the catalogs' names in a failure are shown relative to. */
     @get:Internal
@@ -57,15 +70,33 @@ abstract class CheckIncludedBuildAlignmentTask : DefaultTask() {
                     }
                 }
             }
-        if (breaks.isNotEmpty()) {
+        val bomBreaks =
+            bomGraphs.get().flatMap { (source, graph) ->
+                graph.managedLibraries().mapNotNull { (module, compiled) ->
+                    val drifted = resolved[module].orEmpty().filter { major(it) != null && major(it) != major(compiled) }.distinct()
+                    if (major(compiled) == null || drifted.isEmpty()) {
+                        null
+                    } else {
+                        "$module: $source manages it at $compiled, but the app resolves ${drifted.sorted().joinToString(" and ")}"
+                    }
+                }
+            }
+        val all = breaks + bomBreaks
+        if (all.isNotEmpty()) {
             throw GradleException(
                 "A library resolves on a different major version than an included build compiled against:\n" +
-                    breaks.distinct().sorted().joinToString("\n") { "  - $it" } +
+                    all.distinct().sorted().joinToString("\n") { "  - $it" } +
                     "\nThe included build's code can call methods that the resolved version no longer has. Bump the included " +
                     "build's submodule to a revision on the same major, in a commit of its own, before moving the version here.",
             )
         }
     }
+
+    /** The libraries a BOM graph selected for its root's own dependencies, which are the ones the catalog listed, and not the BOM. */
+    private fun ResolvedComponentResult.managedLibraries(): List<Pair<String, String>> =
+        dependencies.filterIsInstance<ResolvedDependencyResult>().mapNotNull { (it.selected.id as? ModuleComponentIdentifier) }
+            .map { "${it.group}:${it.module}" to it.version }
+            .filterNot { isBom(it.first) }
 
     private fun ResolvedComponentResult.libraryVersions(): List<Pair<String, String>> {
         val seen = mutableSetOf<ResolvedComponentResult>()
@@ -85,11 +116,38 @@ internal fun isBom(module: String): Boolean = module.substringAfter(':').let { i
 /** The leading number of a version, or null where it has none. */
 internal fun major(version: String): Int? = Regex("^\\d+").find(version)?.value?.toInt()
 
+/** A BOM of a catalog at the version the catalog names, and the libraries the catalog lists with no version of their own in its group. */
+class BomPlatform(
+    val bom: String,
+    val version: String,
+    val members: List<String>,
+)
+
+/**
+ * The BOMs of a version catalog that manage a library the same catalog lists. A library with no version belongs to the BOM whose
+ * group it is in, or is a subgroup of: Firebase's artifacts sit in `com.google.firebase`, and Compose's in `androidx.compose.ui`
+ * and the like, under `androidx.compose`. One in no BOM's group is left out.
+ */
+fun bomPlatforms(toml: String): List<BomPlatform> {
+    val libraries = parseCatalogLibraries(toml)
+    val unversioned = libraries.filterValues { it == null }.keys
+    return libraries.mapNotNull { (module, version) ->
+        if (version == null || !isBom(module)) return@mapNotNull null
+        val group = module.substringBefore(':')
+        val members = unversioned.filter { it.substringBefore(':').let { owner -> owner == group || owner.startsWith("$group.") } }
+        if (members.isEmpty()) null else BomPlatform(module, version, members)
+    }
+}
+
 /**
  * The version each library of a version catalog names, as `group:name` to version. It reads the `[versions]` and `[libraries]`
  * tables and the one-line inline form this repository's catalogs use. A library with no version, or a version that is a range, is left out.
  */
-internal fun parseCatalogVersions(toml: String): Map<String, String> {
+internal fun parseCatalogVersions(toml: String): Map<String, String> =
+    parseCatalogLibraries(toml).mapNotNull { (module, version) -> version?.let { module to it } }.toMap()
+
+/** Every library of a catalog, as `group:name` to its version, or to null where it names none. */
+internal fun parseCatalogLibraries(toml: String): Map<String, String?> {
     val versions = mutableMapOf<String, String>()
     val libraries = mutableListOf<String>()
     var table = ""
@@ -112,6 +170,6 @@ internal fun parseCatalogVersions(toml: String): Map<String, String> {
         val version =
             Regex("\\bversion\\.ref\\s*=\\s*\"([^\"]+)\"").find(body)?.let { versions[it.groupValues[1]] }
                 ?: Regex("\\bversion\\s*=\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1)
-        if (module == null || version == null) null else module to version
+        module?.let { it to version }
     }.toMap()
 }

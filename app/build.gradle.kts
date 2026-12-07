@@ -1,3 +1,4 @@
+import org.gradle.api.attributes.Attribute
 import java.util.Properties
 
 plugins {
@@ -249,16 +250,42 @@ val checkGrpcAlignment =
 
 // An included build compiles against the versions in its own catalog and runs on what the app resolves. A library on another
 // major version in the APK is a NoSuchMethodError that nothing in the build reaches (#3067).
+val includedCatalogs =
+    listOf(
+        rootProject.file("design-system/libs.versions.toml"),
+        rootProject.file("homelab-core/libs.versions.toml"),
+        rootProject.file("binge-companions/gradle/libs.versions.toml"),
+    )
 val checkIncludedBuildAlignment =
     tasks.register<CheckIncludedBuildAlignmentTask>("checkIncludedBuildAlignment") {
         group = "verification"
         description = "Checks that no library resolves on another major version than an included build compiled against."
-        catalogs.from(
-            rootProject.file("design-system/libs.versions.toml"),
-            rootProject.file("homelab-core/libs.versions.toml"),
-            rootProject.file("binge-companions/gradle/libs.versions.toml"),
-        )
+        catalogs.from(includedCatalogs)
         graphs.add(configurations.named("releaseRuntimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent })
+        // A library a catalog lists with no version is managed by its BOM (Firebase's, Compose's). The catalog's BOM, at the version
+        // the catalog names, is resolved here with the libraries it manages, so that what it picks is compared like a pinned version.
+        includedCatalogs.filter { it.isFile }.forEach { catalog ->
+            bomPlatforms(catalog.readText()).forEach { platform ->
+                val name = "includedBom-${catalog.parentFile.name}-${platform.bom.substringAfter(':')}"
+                val bomName = platform.bom.substringAfter(':')
+                val catalogPath = catalog.relativeTo(rootProject.projectDir).invariantSeparatorsPath
+                val source = "$catalogPath ($bomName ${platform.version})"
+                val graph =
+                    configurations.register(name) {
+                        isCanBeConsumed = false
+                        isCanBeResolved = true
+                        // The same variant of each library as the APK takes, or Gradle cannot pick between an api and a runtime one.
+                        val release = configurations.getByName("releaseRuntimeClasspath")
+                        release.attributes.keySet().forEach { key ->
+                            @Suppress("UNCHECKED_CAST")
+                            attributes.attribute(key as Attribute<Any>, release.attributes.getAttribute(key)!!)
+                        }
+                        dependencies.add(project.dependencies.platform("${platform.bom}:${platform.version}"))
+                        platform.members.forEach { dependencies.add(project.dependencies.create(it)) }
+                    }
+                bomGraphs.put(source, graph.flatMap { it.incoming.resolutionResult.rootComponent })
+            }
+        }
         rootDir.set(rootProject.layout.projectDirectory)
     }
 

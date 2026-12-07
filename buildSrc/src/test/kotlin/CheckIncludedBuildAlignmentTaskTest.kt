@@ -52,6 +52,52 @@ class CheckIncludedBuildAlignmentTaskTest {
     }
 
     @Test
+    fun `holds a library a BOM manages through the BOM's own graph`() {
+        pom("com.google.firebase", "firebase-config", "23.1.0")
+        pom("com.google.firebase", "firebase-config", "24.0.1")
+
+        val failure = assertThrows(GradleException::class.java) { checkBom("23.1.0", "com.google.firebase:firebase-config:24.0.1") }
+
+        assertEquals(
+            listOf("com.google.firebase:firebase-config: libs (firebase-bom 34) manages it at 23.1.0, but the app resolves 24.0.1"),
+            failure.message!!.lines().filter { it.startsWith("  - ") }.map { it.removePrefix("  - ") },
+        )
+    }
+
+    @Test
+    fun `passes a managed library on the same major, or one the app does not resolve`() {
+        pom("com.google.firebase", "firebase-config", "23.1.0")
+        pom("com.google.firebase", "firebase-config", "23.4.0")
+
+        checkBom("23.1.0", "com.google.firebase:firebase-config:23.4.0")
+        checkBom("23.1.0", "com.posthog:posthog-android:4.2.3")
+    }
+
+    @Test
+    fun `the BOM platforms of a catalog are the BOMs with a library in their group or a subgroup`() {
+        val platforms =
+            bomPlatforms(
+                """
+                [versions]
+                f = "34.19.0"
+                c = "2026.09.00"
+                [libraries]
+                firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "f" }
+                firebase-config = { module = "com.google.firebase:firebase-config" }
+                compose-bom = { module = "androidx.compose:compose-bom", version.ref = "c" }
+                compose-ui = { module = "androidx.compose.ui:ui" }
+                compose-lookalike = { module = "androidx.composex:other" }
+                lonely-bom = { module = "org.example:lonely-bom", version = "1.0" }
+                project = { module = "com.cooper.homelab:app-services-firebase" }
+                """.trimIndent(),
+            )
+
+        assertEquals(listOf("com.google.firebase:firebase-bom", "androidx.compose:compose-bom"), platforms.map { it.bom })
+        assertEquals(listOf("34.19.0", "2026.09.00"), platforms.map { it.version })
+        assertEquals(listOf(listOf("com.google.firebase:firebase-config"), listOf("androidx.compose.ui:ui")), platforms.map { it.members })
+    }
+
+    @Test
     fun `holds a library named with a direct version and with group and name`() {
         val file =
             catalogText(
@@ -103,6 +149,26 @@ class CheckIncludedBuildAlignmentTaskTest {
         project.tasks.register("checkIncludedBuildAlignment", CheckIncludedBuildAlignmentTask::class.java) {
             catalogs.from(catalog)
             graphs.add(project.configurations.getByName("runtime").incoming.resolutionResult.rootComponent)
+            rootDir.set(folder.root)
+        }.get().check()
+    }
+
+    /**
+     * The graph the build resolves for a BOM: the libraries it manages as direct dependencies of the root, at the versions the BOM picks.
+     * The BOM's own constraints are Gradle's to apply, so here the version the BOM would pick is written on the dependency.
+     */
+    private fun checkBom(
+        compiled: String,
+        vararg appCoordinates: String,
+    ) {
+        val project = project()
+        project.configurations.create("runtime")
+        appCoordinates.forEach { project.dependencies.add("runtime", it) }
+        val bom = project.configurations.create("bom")
+        bom.dependencies.add(project.dependencies.create("com.google.firebase:firebase-config:$compiled"))
+        project.tasks.register("checkIncludedBuildAlignment", CheckIncludedBuildAlignmentTask::class.java) {
+            graphs.add(project.configurations.getByName("runtime").incoming.resolutionResult.rootComponent)
+            bomGraphs.put("libs (firebase-bom 34)", bom.incoming.resolutionResult.rootComponent)
             rootDir.set(folder.root)
         }.get().check()
     }
