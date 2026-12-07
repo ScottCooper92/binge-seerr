@@ -129,4 +129,4 @@ internal fun ColumnScope.TvIssuePhonePage(
     )
 }
 
-private val PARAGRAPH = Regex("\n\\s*\n")
+private val PARAGRAPH = Regex("""\n\s*\n""")
