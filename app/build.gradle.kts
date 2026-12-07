@@ -64,7 +64,7 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
 
-    // What makes AGP create the screenshotTest source set. The matching flag is in gradle.properties;
+    // What makes AGP create the screenshots test suite. The matching flag is in gradle.properties;
     // both have to be present or the frames compile nowhere and the task does not exist.
 
     testOptions {
@@ -411,7 +411,8 @@ tasks.withType<Test>().configureEach {
     // The screenshot render and validate tasks are Test tasks too, and they discover no JUnit tests:
     // the plugin renders @Preview functions rather than executing test code. The plugin also warns
     // unless it has the fork to itself.
-    if (name.contains("ScreenshotTest")) {
+    if (name.endsWith("ScreenshotsDefaultTestSuite")) {
+        maxHeapSize = "3g"
         failOnNoDiscoveredTests = false
         maxParallelForks = 1
     } else {
@@ -428,7 +429,7 @@ tasks.withType<Test>().configureEach {
         // Inputs for TvFocusSeedFramesTest, which reads these directories with java.io.File. Gradle
         // cannot see that, so without them a change to a frame alone is an UP-TO-DATE or cached pass.
         inputs
-            .dir("src/screenshotTest/kotlin")
+            .dir("src/screenshots/kotlin")
             .withPropertyName("tvFocusSeedFrames")
             .withPathSensitivity(PathSensitivity.RELATIVE)
         inputs
@@ -456,7 +457,7 @@ tasks.withType<Test>().configureEach {
 // task `build` reaches through this line. Named here rather than in ci.yml so a local build and a
 // CI build answer the same question (#146).
 tasks.named("check") {
-    dependsOn("validateDebugScreenshotTest")
+    dependsOn("testDebugScreenshotsDefaultTestSuite")
 }
 
 // Nothing in `check` compiles the instrumentation tests, so a contract change that broke one was found
