@@ -60,16 +60,27 @@ jobs:
   # shared workflow reads the label with: a reusable workflow cannot hold more than its caller.
   submodule-pins:
     if: github.event.pull_request.draft == false && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    needs: runner-light
     permissions:
       contents: read
       pull-requests: read
     uses: ScottCooper92/binge-ci/.github/workflows/submodule-pins.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
     with:
       private_submodules: homelab-core,binge-design-system,binge-ci
-      runner: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      runner: ${{ needs.runner-light.outputs.runner }}
     secrets:
       REVIEWER_APP_ID: ${{ secrets.REVIEWER_APP_ID }}
       REVIEWER_APP_PRIVATE_KEY: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
+
+  # Picks the runner for the light jobs: the classifier, the gate, actionlint, the pin check and the nightly report.
+  runner-light:
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    with:
+      own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
+      pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      included_minutes: ${{ fromJSON(vars.ACTIONS_INCLUDED_MINUTES || '0') }}
+    secrets:
+      router_token: ${{ secrets.RUNNER_ROUTER_TOKEN }}
 
   # Decides which of the jobs below a pull request can affect, so a docs-only diff, a test-only one or a
   # follow-up that moves no frame does not pay for the whole suite. The jobs it gates are skipped
@@ -79,7 +90,8 @@ jobs:
   # .github/scripts/classify-changes.sh, which this job tests before it uses it.
   changes:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
+    needs: runner-light
+    runs-on: ${{ fromJSON(needs.runner-light.outputs.runner) }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -481,8 +493,8 @@ jobs:
   # the merge step instead of skipping this job, which would read as "not run" rather than red.
   build:
     if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
-    needs: [submodule-pins, actionlint, changes, checks, tests, screenshots, release]
-    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
+    needs: [submodule-pins, actionlint, changes, checks, tests, screenshots, release, runner-light]
+    runs-on: ${{ fromJSON(needs.runner-light.outputs.runner || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     steps:
       # The four jobs' reports as the one artifact author-ci-fix downloads by name. Artifact names
@@ -540,7 +552,8 @@ jobs:
   # permissions are still proved by running them.
   actionlint:
     if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
+    needs: runner-light
+    runs-on: ${{ fromJSON(needs.runner-light.outputs.runner) }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -556,8 +569,8 @@ jobs:
   # nightly has its own concurrency group, so nothing else supersedes it.
   nightly-report:
     if: ${{ always() && github.event_name == 'schedule' }}
-    needs: build
-    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
+    needs: [build, runner-light]
+    runs-on: ${{ fromJSON(needs.runner-light.outputs.runner || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     permissions:
       issues: write

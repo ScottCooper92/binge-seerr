@@ -84,6 +84,17 @@ jobs:
       REVIEWER_APP_ID: ${{ secrets.REVIEWER_APP_ID }}
       REVIEWER_APP_PRIVATE_KEY: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
 
+  # Picks the runner for the scheduled report below. It runs only on the schedule, like the job it feeds.
+  runner-light:
+    if: github.event_name == 'schedule'
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    with:
+      own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
+      pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      included_minutes: ${{ fromJSON(vars.ACTIONS_INCLUDED_MINUTES || '0') }}
+    secrets:
+      router_token: ${{ secrets.RUNNER_ROUTER_TOKEN }}
+
   # The weekly run is the backstop for what changes with time rather than with a diff (the runner
   # image, the system image), and it has no PR or push to carry a failure, so without this a red
   # one is a mark in the Actions tab that nothing points at. One issue stays open while the
@@ -92,8 +103,8 @@ jobs:
   # with its own issue.
   scheduled-report:
     if: ${{ always() && github.event_name == 'schedule' }}
-    needs: companion-smoke
-    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
+    needs: [companion-smoke, runner-light]
+    runs-on: ${{ fromJSON(needs.runner-light.outputs.runner) }}
     timeout-minutes: 5
     permissions:
       issues: write
