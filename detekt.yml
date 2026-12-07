@@ -224,8 +224,6 @@ style:
   AbstractClassCanBeInterface:
     active: true
     ignoreAnnotated: ['Module']
-  UseOrEmpty:
-    active: false
   # 1.x's UnusedPrivateMember, which 2.x split by member kind; a preview is a function.
   # Off: in 2.0.0-alpha.6 it reports a constructor property as unused when its only reads sit inside nested lambdas or
   # are a callable reference, `titles::get` say. All 14 of its findings here were that shape and none was real.
@@ -236,6 +234,11 @@ style:
     # detekt sees them as unused. Exempt preview annotations (false positives), the
     # same idea as the FunctionNaming Composable exemption above.
     ignoreAnnotated: ['Preview', 'PreviewParameter']
+
+# UseOrEmpty moved here from `style` in 2.0.0-alpha.7, which rejects it under the old set.
+standard-library:
+  UseOrEmpty:
+    active: false
 
 # Binge's comment rules, from this repository's own copy in detekt-rules/ (the gate's
 # `customRulesProject` in app/build.gradle.kts). binge-companions#39 decided each repository copies the
