@@ -521,3 +521,10 @@ kover {
         }
     }
 }
+
+// ktlint finds the Kotlin to lint through AGP's source sets, and the screenshots suite is not one of them, so the frames would go
+// unchecked. They are handed to the debug source set's check and format tasks. The plugin's classes are not on this script's
+// classpath, so the tasks are matched by name and `source` is called dynamically.
+tasks
+    .matching { it.name == "runKtlintCheckOverDebugSourceSet" || it.name == "runKtlintFormatOverDebugSourceSet" }
+    .configureEach { withGroovyBuilder { "source"(fileTree("src/screenshots") { include("**/*.kt") }) } }
