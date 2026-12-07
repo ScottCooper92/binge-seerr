@@ -11,7 +11,6 @@ plugins {
     id("binge.gates.detekt")
     id("binge.gates.baseline-staleness")
     alias(libs.plugins.kover)
-    alias(libs.plugins.screenshot)
     id("binge.gates.translation-staleness")
     id("binge.gates.tv-material-separation")
 }
@@ -67,7 +66,18 @@ android {
 
     // What makes AGP create the screenshotTest source set. The matching flag is in gradle.properties;
     // both have to be present or the frames compile nowhere and the task does not exist.
-    experimentalProperties["android.experimental.enableScreenshotTest"] = true
+
+    testOptions {
+        screenshotTests.create("screenshots") {
+            engineVersion = libs.versions.screenshot.get()
+            targetVariants.add("debug")
+            dependencies {
+                implementation(project.dependencies.platform(libs.compose.bom))
+                implementation(libs.compose.ui.tooling)
+                implementation(libs.screenshot.validation.api)
+            }
+        }
+    }
 
     defaultConfig {
         applicationId = "com.cooper.binge.companion.seerr"
@@ -361,9 +371,6 @@ dependencies {
 
     // The frames render against the same Compose the app ships, and the validation API is what
     // @PreviewTest resolves to.
-    screenshotTestImplementation(platform(libs.compose.bom))
-    screenshotTestImplementation(libs.compose.ui.tooling)
-    screenshotTestImplementation(libs.screenshot.validation.api)
 
     // The device lane (#86): one instrumentation test that binds the exported Service over a real
     // Binder on the minified build and completes a handshake and a status call against a mock server.
