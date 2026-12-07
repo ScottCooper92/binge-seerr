@@ -62,7 +62,9 @@ fun telemetryValue(
 
 android {
     namespace = "com.cooper.binge.companion.seerr"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     // What makes AGP create the screenshotTest source set. The matching flag is in gradle.properties;
     // both have to be present or the frames compile nowhere and the task does not exist.
