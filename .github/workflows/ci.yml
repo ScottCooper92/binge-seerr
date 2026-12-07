@@ -432,6 +432,7 @@ jobs:
           name: build-reports-screenshots-${{ matrix.shard }}
           path: |
             **/build/reports/tests/testDebugScreenshotsDefaultTestSuite/**
+            **/build/intermediates/debug/testDebugScreenshotsDefaultTestSuite/results/diffs/**
           if-no-files-found: ignore
           retention-days: 1
 
