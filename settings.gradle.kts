@@ -91,5 +91,3 @@ include(":core:ui")
 include(":feature:discover")
 // The admin console: requests, issues, users, the blocklist and the server's settings pages.
 include(":feature:admin")
-// The binge: detekt comment rules, copied from binge-companions per binge-companions#39 and loaded by :app's detekt run.
-include(":detekt-rules")

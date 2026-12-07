@@ -212,9 +212,8 @@ in `values-es` — the Gates section covers what happens if it does not.
 
 **Structure.** A screen composable orchestrates and delegates to focused children. About 300 lines
 is the signal to split a file by concern, and 400 is too long. Route entries live in `*Entries.kt`
-files by area. There is no automated length gate here. Binge's custom detekt rules are copied per
-repository rather than published (binge-companions#39), and this repository's copy holds only the
-comment rules. `FileLength` has not been shared at all, so length is held in review. One file is
+files by area. There is no automated length gate here. Binge's custom detekt rules are not all shared:
+binge-ci ships only the four comment rules, and `FileLength` is not among them, so length is held in review. One file is
 exempt: `seerr/SeerrApi.kt`, the Retrofit interface. It holds one declaration per Seerr endpoint, so
 its length is the server's API. Binge makes the same call with its `FileLength` baseline entry.
 
@@ -308,10 +307,13 @@ touching `ci.yml`, because that job excludes tasks rather than listing them.
 - `compileDebugAndroidTestKotlin` — the instrumentation tests no longer compile against the code and the
   contracts. The device lane runs them on `main`, so without this a break there is found five commits late.
   It compiles them and runs none.
-- `checkGrpcAlignment` — an `io.grpc` module on the release or unit-test runtime classpath that
+- `checkGrpcAlignment` — the catalog's `grpc` is not the one `binge-companions`' own catalog sets. It compares the two
+  catalog files, at the root.
+- `checkGrpcResolved` — an `io.grpc` module on the release or unit-test runtime classpath that
   resolved to a version other than the catalog's `grpc`. The SDK brings `grpc-binder` at
   binge-companions' catalog version, so a `grpc` bump here needs the `binge-companions` submodule
-  bumped to a revision on the same release, in a commit of its own.
+  bumped to a revision on the same release, in a commit of its own. This one is this repository's own code, because the
+  shared check reads files and not the resolved graph.
 - `checkIncludedBuildAlignment` — a library that resolves on `releaseRuntimeClasspath` to a different major version than an
   included build's own catalog compiled against (`design-system`, `homelab-core`, `binge-companions`). The included build's code can
   call methods the resolved version no longer has, and nothing else fails until it runs. A BOM is not held itself, but the libraries it
@@ -320,7 +322,8 @@ touching `ci.yml`, because that job excludes tasks rather than listing them.
 - `checkModuleRules` — a module that depends on what its row in `buildSrc/src/main/kotlin/ModuleRules.kt` does not
   allow: another module off its list, or a forbidden library anywhere on its resolved classpath (for `:data`: Compose,
   Activity, navigation, the design system, Hilt, Dagger or a vendor SDK). A module with no row fails too. It runs in
-  every module's `check`, and the failure names the dependency to remove.
+  every module's `check`, and the failure names the dependency to remove. This is this repository's own code: binge-ci's
+  `binge.gates.module-rules` resolves every project's classpaths from the root, which fails under `org.gradle.parallel`.
 - `checkBaselineStaleness` — an entry in `detekt-baseline.xml` that the code no longer produces.
   An orphaned entry reads as debt still owed and absorbs the next real finding of that rule in
   that file. Delete the entry.
@@ -328,10 +331,10 @@ touching `ci.yml`, because that job excludes tasks rather than listing them.
   else. The two libraries share simple names, so the wrong import compiles. `theme/SeerrTheme.kt`, in
   `:core:ui`, which runs the gate itself, is the one allowed crossing: it projects the colour schemes into tv-material's.
 
-Four of these are binge-ci's shared gates rather than this repository's own code: the detekt wiring,
-`checkTranslationStaleness`, `checkBaselineStaleness` and `checkTvMaterialSeparation`. They come from
+Five of these are binge-ci's shared gates rather than this repository's own code: the detekt wiring (comment rules
+included), `checkTranslationStaleness`, `checkBaselineStaleness`, `checkTvMaterialSeparation` and `checkGrpcAlignment`. They come from
 `binge-ci/gradle-plugins`, a submodule pinned to the same binge-ci release as the workflows, and
-`app/build.gradle.kts` only configures them. Move the submodule and the workflow pins together.
+the build files only configure them. Move the submodule and the workflow pins together.
 
 `build` depends on `check`, which is what pulls everything after the compile and the tests in.
 The device lane (`device-smoke.yml`) is not part of it: it runs on `main`, weekly and on request,
@@ -360,14 +363,12 @@ system's and set `SeerrBrand`. Keep a cell's spec the design system's own, so it
 
 Config is the root `detekt.yml`, with `buildUponDefaultConfig = true`, so it records only
 deviations from detekt's defaults. It is Binge's config minus everything that does not transfer.
-The custom `binge:` rules are not published: each repository that wants them carries its own copy
-(binge-companions#39). This repository's copy is the `detekt-rules` module, taken from binge-companions'
-own, and `detektGate` loads it as `customRulesProject`. It holds the four comment rules, all active:
-`BannerComment` bans ruler comments, `ConsecutiveInlineComments` caps a run of `//` lines at three,
-`DeclarationCommentShouldBeKDoc` makes a declaration's doc a KDoc, and `KDocLength` caps a KDoc at six
-lines of prose, block tags not counted. A longer explanation belongs in `docs/`. A change to a rule is
-made here; it does not follow binge-companions on its own. The community Compose ruleset is tuned per-file
-to Binge's own composables, so adopting it is a measurement pass rather than a port.
+The four comment rules come from binge-ci: `detektGate { commentRules = true }` loads them in every module, and their
+thresholds are the shared ones, which `detekt.yml` repeats under `binge:`. `BannerComment` bans ruler comments,
+`ConsecutiveInlineComments` caps a run of `//` lines at three, `DeclarationCommentShouldBeKDoc` makes a declaration's doc a
+KDoc, and `KDocLength` caps a KDoc at six lines of prose, block tags not counted. A longer explanation belongs in `docs/`. A
+change to a rule is made in binge-ci. The community Compose ruleset is tuned per-file to Binge's own composables, so adopting
+it is a measurement pass rather than a port.
 
 detekt is 2.x, the version the shared gate applies, so `detekt.yml` and the baseline use 2.x's rule and key names.
 It runs on production `src/main` only, and **with type resolution** — `binge.gates.detekt` wires
