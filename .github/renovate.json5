@@ -53,6 +53,7 @@
         "/^com\\.google\\.devtools\\.ksp/",
         "/^com\\.android\\.(tools\\.build|application|library)/",
         "/^com\\.android\\.compose\\.screenshot/",
+        "/^com\\.android\\.tools\\.screenshot/",
         "/^androidx\\.compose\\./",
       ],
       groupName: "toolchain (coordinate with consumers)",
