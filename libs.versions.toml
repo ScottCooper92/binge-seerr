@@ -23,7 +23,7 @@ detekt = "2.0.0-alpha.6"
 kover = "0.9.11"
 # Must agree with binge-companions' catalog: the SDK brings grpc-binder at its version, and the
 # in-process transport the tests use has to be the same release or the two disagree on internals.
-# `checkGrpcAlignment` enforces it on the resolved classpaths.
+# `checkGrpcAlignment` compares this with binge-companions' catalog, and `checkGrpcResolved` enforces it on the resolved classpaths.
 grpc = "1.86.0"
 kotlinxCoroutines = "1.11.0"
 # KSP is the Hilt compiler's host; the pair is the one Binge builds with at this Kotlin.
