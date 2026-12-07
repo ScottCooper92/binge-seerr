@@ -166,7 +166,7 @@ jobs:
   canary-report:
     if: ${{ always() && github.event_name == 'schedule' }}
     needs: [canary, runner-light]
-    runs-on: ${{ fromJSON(needs.runner-light.outputs.runner) }}
+    runs-on: ${{ fromJSON(needs.runner-light.outputs.runner || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     permissions:
       issues: write

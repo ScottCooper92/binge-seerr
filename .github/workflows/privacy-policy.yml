@@ -35,7 +35,7 @@ permissions:
   contents: read
 
 jobs:
-  # Picks the runner for the job below, carrying the same `if:` so a skipped job costs no router run.
+  # Picks the runner for the job below.
   runner:
     uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
     with:

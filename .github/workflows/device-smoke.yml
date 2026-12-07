@@ -104,7 +104,7 @@ jobs:
   scheduled-report:
     if: ${{ always() && github.event_name == 'schedule' }}
     needs: [companion-smoke, runner-light]
-    runs-on: ${{ fromJSON(needs.runner-light.outputs.runner) }}
+    runs-on: ${{ fromJSON(needs.runner-light.outputs.runner || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     permissions:
       issues: write
