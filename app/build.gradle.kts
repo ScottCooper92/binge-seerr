@@ -233,10 +233,11 @@ tvMaterialSeparation {
     themeTypeNames.addAll("SeerrDarkColorScheme", "SeerrLightColorScheme")
 }
 
-// The catalog's grpc must be what both the APK and the unit tests actually run (#702): the SDK brings
-// grpc-binder at binge-companions' version, so a bump here without a submodule bump moves nothing.
-val checkGrpcAlignment =
-    tasks.register<CheckGrpcAlignmentTask>("checkGrpcAlignment") {
+// The catalog's grpc must be what both the APK and the unit tests actually run (#702). binge-ci's root checkGrpcAlignment compares
+// two catalogs and cannot see this: the SDK brings grpc-binder at binge-companions' version, so a bump here without a submodule
+// bump moves nothing.
+val checkGrpcResolved =
+    tasks.register<CheckGrpcResolvedTask>("checkGrpcResolved") {
         group = "verification"
         description = "Checks that every io.grpc module resolves to the catalog's grpc version."
         expectedVersion.set(libs.versions.grpc)
@@ -260,7 +261,7 @@ val checkIncludedBuildAlignment =
         rootDir.set(rootProject.layout.projectDirectory)
     }
 
-tasks.named("check") { dependsOn(checkGrpcAlignment, checkIncludedBuildAlignment) }
+tasks.named("check") { dependsOn(checkGrpcResolved, checkIncludedBuildAlignment) }
 
 dependencies {
     implementation(project(":data"))
@@ -376,10 +377,10 @@ dependencies {
 // detekt is binge-ci's gate: production `src/main` only, *PreviewData.kt dropped as preview tooling,
 // type resolution against the debug compilation, and this repository's baseline. Its companion,
 // binge.gates.baseline-staleness, fails `check` on a baseline entry the code no longer produces (#283).
-// The binge: comment rules load from this repository's own copy in :detekt-rules (binge-companions#39).
+// `commentRules` loads the shared binge: comment rules (BannerComment and the other three) and turns them on.
 detektGate {
     baselineFile = layout.settingsDirectory.file("detekt-baseline.xml")
-    customRulesProject = ":detekt-rules"
+    commentRules = true
     // detekt 2.0.0-alpha.6 crashed twice with an array index error in its per-file futures (#2179); one file at a time.
     parallel = false
 }
