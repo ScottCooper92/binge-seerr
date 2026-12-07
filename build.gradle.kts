@@ -1,13 +1,14 @@
 // Root build file — plugin declarations only, matching Binge's layout. Configuration lives
-// in the module that needs it: :app, and :detekt-rules, which holds the binge: detekt rules.
+// in the module that needs it: :app and the modules under it.
 plugins {
+    // binge-ci's comparison of this catalog's grpc with binge-companions'.
+    id("binge.gates.grpc-alignment")
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.aboutlibraries.android) apply false
     // Declared and never applied: this is what puts Kotlin 2.4.21 on the build classpath for AGP's
     // built-in Kotlin support to use. See the note on `kotlin` in libs.versions.toml.
     alias(libs.plugins.kotlin.android) apply false
-    alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.kover) apply false
@@ -51,4 +52,13 @@ subprojects {
             }
         module.tasks.findByName("check")?.dependsOn(check)
     }
+}
+
+// The catalog's grpc must be the one binge-companions' build compiles the stubs with (#702): the SDK brings grpc-binder at that
+// version, so a bump here without a submodule bump moves nothing. :app's `checkGrpcResolved` holds what the APK and the unit tests
+// actually resolve, which this comparison of the two catalogs cannot see.
+grpcAlignment {
+    contractsCatalog = layout.settingsDirectory.file("binge-companions/gradle/libs.versions.toml")
+    // The catalog is at the repository root, not under gradle/ (see CLAUDE.md).
+    catalog = layout.settingsDirectory.file("libs.versions.toml")
 }

@@ -1,3 +1,4 @@
+import org.gradle.api.attributes.Attribute
 import java.util.Properties
 
 plugins {
@@ -61,7 +62,9 @@ fun telemetryValue(
 
 android {
     namespace = "com.cooper.binge.companion.seerr"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     // What makes AGP create the screenshotTest source set. The matching flag is in gradle.properties;
     // both have to be present or the frames compile nowhere and the task does not exist.
@@ -233,10 +236,11 @@ tvMaterialSeparation {
     themeTypeNames.addAll("SeerrDarkColorScheme", "SeerrLightColorScheme")
 }
 
-// The catalog's grpc must be what both the APK and the unit tests actually run (#702): the SDK brings
-// grpc-binder at binge-companions' version, so a bump here without a submodule bump moves nothing.
-val checkGrpcAlignment =
-    tasks.register<CheckGrpcAlignmentTask>("checkGrpcAlignment") {
+// The catalog's grpc must be what both the APK and the unit tests actually run (#702). binge-ci's root checkGrpcAlignment compares
+// two catalogs and cannot see this: the SDK brings grpc-binder at binge-companions' version, so a bump here without a submodule
+// bump moves nothing.
+val checkGrpcResolved =
+    tasks.register<CheckGrpcResolvedTask>("checkGrpcResolved") {
         group = "verification"
         description = "Checks that every io.grpc module resolves to the catalog's grpc version."
         expectedVersion.set(libs.versions.grpc)
@@ -245,7 +249,48 @@ val checkGrpcAlignment =
         }
     }
 
-tasks.named("check") { dependsOn(checkGrpcAlignment) }
+// An included build compiles against the versions in its own catalog and runs on what the app resolves. A library on another
+// major version in the APK is a NoSuchMethodError that nothing in the build reaches (#3067).
+val includedCatalogs =
+    listOf(
+        rootProject.file("design-system/libs.versions.toml"),
+        rootProject.file("homelab-core/libs.versions.toml"),
+        rootProject.file("binge-companions/gradle/libs.versions.toml"),
+    )
+val checkIncludedBuildAlignment =
+    tasks.register<CheckIncludedBuildAlignmentTask>("checkIncludedBuildAlignment") {
+        group = "verification"
+        description = "Checks that no library resolves on another major version than an included build compiled against."
+        catalogs.from(includedCatalogs)
+        graphs.add(configurations.named("releaseRuntimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent })
+        // A library a catalog lists with no version is managed by its BOM (Firebase's, Compose's). The catalog's BOM, at the version
+        // the catalog names, is resolved here with the libraries it manages, so that what it picks is compared like a pinned version.
+        includedCatalogs.filter { it.isFile }.forEach { catalog ->
+            bomPlatforms(catalog.readText()).forEach { platform ->
+                val name = "includedBom-${catalog.parentFile.name}-${platform.bom.substringAfter(':')}"
+                val bomName = platform.bom.substringAfter(':')
+                val catalogPath = catalog.relativeTo(rootProject.projectDir).invariantSeparatorsPath
+                val source = "$catalogPath ($bomName ${platform.version})"
+                val graph =
+                    configurations.register(name) {
+                        isCanBeConsumed = false
+                        isCanBeResolved = true
+                        // The same variant of each library as the APK takes, or Gradle cannot pick between an api and a runtime one.
+                        val release = configurations.getByName("releaseRuntimeClasspath")
+                        release.attributes.keySet().forEach { key ->
+                            @Suppress("UNCHECKED_CAST")
+                            attributes.attribute(key as Attribute<Any>, release.attributes.getAttribute(key)!!)
+                        }
+                        dependencies.add(project.dependencies.platform("${platform.bom}:${platform.version}"))
+                        platform.members.forEach { dependencies.add(project.dependencies.create(it)) }
+                    }
+                bomGraphs.put(source, graph.flatMap { it.incoming.resolutionResult.rootComponent })
+            }
+        }
+        rootDir.set(rootProject.layout.projectDirectory)
+    }
+
+tasks.named("check") { dependsOn(checkGrpcResolved, checkIncludedBuildAlignment) }
 
 dependencies {
     implementation(project(":data"))
@@ -361,10 +406,10 @@ dependencies {
 // detekt is binge-ci's gate: production `src/main` only, *PreviewData.kt dropped as preview tooling,
 // type resolution against the debug compilation, and this repository's baseline. Its companion,
 // binge.gates.baseline-staleness, fails `check` on a baseline entry the code no longer produces (#283).
-// The binge: comment rules load from this repository's own copy in :detekt-rules (binge-companions#39).
+// `commentRules` loads the shared binge: comment rules (BannerComment and the other three) and turns them on.
 detektGate {
     baselineFile = layout.settingsDirectory.file("detekt-baseline.xml")
-    customRulesProject = ":detekt-rules"
+    commentRules = true
     // detekt 2.0.0-alpha.6 crashed twice with an array index error in its per-file futures (#2179); one file at a time.
     parallel = false
 }

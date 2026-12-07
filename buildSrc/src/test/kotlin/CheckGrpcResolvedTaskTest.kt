@@ -16,7 +16,7 @@ import java.io.File
  * a temporary folder, as POMs with no jars, so resolution needs no network and the graph walk is the
  * one the build runs.
  */
-class CheckGrpcAlignmentTaskTest {
+class CheckGrpcResolvedTaskTest {
     @get:Rule
     val folder = TemporaryFolder()
 
@@ -76,7 +76,7 @@ class CheckGrpcAlignmentTaskTest {
         pom("io.grpc", "grpc-kotlin-stub", "1.5.0", "io.grpc:grpc-api:1.76.3")
     }
 
-    private fun taskResolving(vararg coordinates: String): CheckGrpcAlignmentTask {
+    private fun taskResolving(vararg coordinates: String): CheckGrpcResolvedTask {
         val project = project()
         return project.alignmentTask(project.graphOf("runtime", *coordinates))
     }
@@ -96,7 +96,7 @@ class CheckGrpcAlignmentTaskTest {
     }
 
     private fun Project.alignmentTask(vararg graphs: Provider<ResolvedComponentResult>) =
-        tasks.register("checkGrpcAlignment", CheckGrpcAlignmentTask::class.java) {
+        tasks.register("checkGrpcResolved", CheckGrpcResolvedTask::class.java) {
             expectedVersion.set("1.76.3")
             graphs.forEach(this.graphs::add)
         }.get()

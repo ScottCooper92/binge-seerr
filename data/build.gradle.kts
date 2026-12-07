@@ -16,7 +16,9 @@ room {
 
 android {
     namespace = "com.cooper.binge.companion.seerr.data"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig { minSdk = 26 }
     testOptions {
         // The Room and DataStore tests need a real Context, which Robolectric supplies.
@@ -85,10 +87,10 @@ kotlin.target.compilations.configureEach {
 }
 
 // binge-ci's detekt gate, as :app runs it, with this module's own baseline: its one entry is for a file that lives here, and the
-// baseline-staleness check would call it stale from any other module. The binge: comment rules load from :detekt-rules.
+// baseline-staleness check would call it stale from any other module. The shared binge: comment rules are on through `commentRules`.
 detektGate {
     baselineFile = layout.projectDirectory.file("detekt-baseline.xml")
-    customRulesProject = ":detekt-rules"
+    commentRules = true
     // detekt 2.0.0-alpha.6 crashed twice with an array index error in its per-file futures (#2179); one file at a time.
     parallel = false
 }

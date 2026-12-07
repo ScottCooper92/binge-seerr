@@ -8,6 +8,6 @@
 - [ ] `./gradlew ktlintCheck detekt`
 - [ ] `./gradlew checkTranslationStaleness :app:lint` (after any string change, `updateTranslationHashes`, with each translation re-read)
 - [ ] `./gradlew :app:testDebugUnitTest koverVerify`
-- [ ] `./gradlew checkGrpcAlignment`, if a dependency or a submodule pin moved
+- [ ] `./gradlew checkGrpcAlignment :app:checkGrpcResolved`, if a dependency or a submodule pin moved
 - [ ] Re-recorded screenshots viewed: all of them, or every one checked by script and a sample by eye (say which)
 - [ ] Left to CI, and why: <!-- e.g. the full validateDebugScreenshotTest runs out of memory locally -->

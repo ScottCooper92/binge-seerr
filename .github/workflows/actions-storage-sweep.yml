@@ -20,9 +20,20 @@ permissions:
   actions: write
 
 jobs:
+  # Picks the runner for the job below.
+  runner:
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    with:
+      own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
+      pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      included_minutes: ${{ fromJSON(vars.ACTIONS_INCLUDED_MINUTES || '0') }}
+    secrets:
+      router_token: ${{ secrets.RUNNER_ROUTER_TOKEN }}
+
   sweep:
+    needs: runner
     uses: ScottCooper92/binge-ci/.github/workflows/actions-storage-sweep.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
     with:
-      runner: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      runner: ${{ needs.runner.outputs.runner }}
       max_age_days: 7
       dry_run: ${{ inputs.dry_run == true }}

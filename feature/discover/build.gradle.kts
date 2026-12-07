@@ -17,7 +17,9 @@ plugins {
 // against :app's classpath, and that includes this module.
 android {
     namespace = "com.cooper.binge.companion.seerr.feature.discover"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig { minSdk = 26 }
     buildFeatures { compose = true }
     compileOptions {
@@ -74,7 +76,7 @@ dependencies {
 
 detektGate {
     baselineFile = layout.projectDirectory.file("detekt-baseline.xml")
-    customRulesProject = ":detekt-rules"
+    commentRules = true
     // detekt 2.0.0-alpha.6 crashed twice with an array index error in its per-file futures (#2179); one file at a time.
     parallel = false
 }

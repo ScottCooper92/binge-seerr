@@ -20,7 +20,7 @@ import org.gradle.work.DisableCachingByDefault
  * grpc-kotlin is versioned separately from grpc, so its modules are not held to this.
  */
 @DisableCachingByDefault(because = "Inspects resolved dependency graphs; cheap, and not worth caching.")
-abstract class CheckGrpcAlignmentTask : DefaultTask() {
+abstract class CheckGrpcResolvedTask : DefaultTask() {
     @get:Input
     abstract val expectedVersion: Property<String>
 

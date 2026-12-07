@@ -28,6 +28,11 @@ class TitleWatchTest {
     }
 
     @Test
+    fun `an Emby web link names its item`() {
+        assertEquals("15", itemIdOf("https://emby.example/web/index.html#!/item?id=15&serverId=s1"))
+    }
+
+    @Test
     fun `a link with no id names nothing`() {
         assertNull(itemIdOf("https://app.plex.tv/desktop#!/server/x/details?key=%2Flibrary%2Fmetadata%2F1"))
     }

@@ -104,11 +104,6 @@ val MODULE_RULES: List<ModuleRule> =
             projects = setOf(":data"),
             reason = "What the tests of every module share: it reaches the code under test, which is :data, and nothing above it.",
         ),
-        ModuleRule(
-            path = ":detekt-rules",
-            projects = emptySet(),
-            reason = "The comment rules detekt loads: a build tool, which depends on no module of the app.",
-        ),
     )
 
 fun ModuleRule.forbids(coordinate: String): Boolean =
