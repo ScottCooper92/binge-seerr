@@ -203,7 +203,9 @@ Seerr 3.5.2 on Emby 4.10.2.0 was checked on a phone. It shares Jellyfin's API, s
 - The user import.
 - Watch. Seerr's Emby link opens the Emby web page in a custom tab, and `itemIdOf` reads the item id from it.
 
-Not checked yet: the hand-off to the Emby TV app, and demo mode. The test pair is described in [`test-server-seed.md`](test-server-seed.md).
+The demo shows a Jellyfin server and has no Emby variant. Emby runs the same code, and the Emby wording and paths above were checked on a real server.
+
+Not checked yet: the hand-off to the Emby TV app. The test pair is described in [`test-server-seed.md`](test-server-seed.md).
 
 ## TLS and self-signed servers
 
