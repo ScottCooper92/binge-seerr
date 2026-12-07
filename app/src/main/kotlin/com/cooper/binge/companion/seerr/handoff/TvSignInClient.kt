@@ -7,7 +7,6 @@ import com.cooper.homelab.core.foundation.Logger
 import com.cooper.homelab.core.foundation.warn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.FormBody
 import okhttp3.OkHttpClient

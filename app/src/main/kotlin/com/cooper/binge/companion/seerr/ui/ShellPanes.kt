@@ -65,8 +65,8 @@ internal object ShellPanesStrategy : SceneStrategy<NavKey> {
 
 private class ShellPanesScene(
     override val entries: List<NavEntry<NavKey>>,
-    private val shell: NavEntry<NavKey>,
-    private val detail: ShellDetail,
+    shell: NavEntry<NavKey>,
+    detail: ShellDetail,
 ) : Scene<NavKey> {
     /** One key for every stack, so opening or closing a section swaps a pane's content rather than animating a new scene in. */
     override val key: Any = ShellPanesScene::class

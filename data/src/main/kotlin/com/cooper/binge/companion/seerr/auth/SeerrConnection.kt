@@ -53,7 +53,7 @@ class SeerrConnection(
     private val store: CredentialStore,
     private val apis: SeerrApiFactory,
     private val healthMonitor: SeerrHealth = SeerrHealth.standalone(),
-    private val quickConnectPollInterval: Duration = 2.seconds,
+    quickConnectPollInterval: Duration = 2.seconds,
     /** The off-device copy, kept in step with the store so a new device has something to restore from. */
     private val carrier: ConnectionCarrier = NoConnectionCarrier,
     /** Runs after the saved server changes or is forgotten, for the caches keyed to one server. */

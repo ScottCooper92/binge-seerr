@@ -369,6 +369,14 @@ detektGate {
     parallel = false
 }
 
+// Stopgap: detekt 2.0.0-alpha.7 renamed the task's `classpath` to `libraries` and reads only the new name, while the shared gate
+// still fills `classpath`. Without this the type-resolved rules (the `!!` and `runCatching` bans) silently never fire.
+// Remove it once the gate sets `libraries` itself (#3078).
+// The script compiles against the gate's detekt, which still has `classpath` only, so `libraries` is reached by name.
+tasks.matching { it.javaClass.name.startsWith("dev.detekt.gradle.Detekt") }.configureEach {
+    (property("libraries") as ConfigurableFileCollection).from(property("classpath"))
+}
+
 /**
  * The exception on a failed test, into the console and so into CI's own log. Gradle's default
  * renderer prints the exception's class and location and not its message, which is the hole

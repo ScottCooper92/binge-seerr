@@ -12,7 +12,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.binge.designsystem.component.ProvideRowFocus
 import com.cooper.binge.companion.seerr.R
-import com.cooper.binge.companion.seerr.ui.openInBrowser
 import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.settings.server.AboutScreen
 import com.cooper.binge.companion.seerr.ui.settings.server.AboutViewModel

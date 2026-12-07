@@ -103,7 +103,7 @@ class SettingsViewModel
     @Inject
     constructor(
         private val connection: SeerrConnection,
-        private val loader: SettingsLoader,
+        loader: SettingsLoader,
         private val cache: SettingsReadCache,
         @ShakeToReportSetting feedbackPrefs: BooleanPreference,
         telemetryPrefs: TelemetryPrefs,

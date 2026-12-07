@@ -53,10 +53,10 @@ class HubViewModel
         private val loader: HubOverviewLoader,
         private val cache: HubOverviewCache,
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
-        private val pollerTicker: Ticker = Ticker(),
+        pollerTicker: Ticker = Ticker(),
         private val installCheck: BingeInstallCheck = NoBingeInstallCheck,
         private val bingeConnection: BingeConnectionStore = NoBingeConnectionStore,
-        private val localNetwork: LocalNetworkPermission = LocalNetworkPermission.AlwaysGranted,
+        localNetwork: LocalNetworkPermission = LocalNetworkPermission.AlwaysGranted,
         featureFlags: FeatureFlags = FixedFeatureFlags(Flags.of(SharedFlags.BingePromotion to true, SharedFlags.ReviewPrompt to true)),
     ) : ViewModel() {
         private val recheckTrigger = MutableStateFlow(0)
