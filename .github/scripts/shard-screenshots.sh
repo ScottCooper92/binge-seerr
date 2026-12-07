@@ -14,8 +14,8 @@ set -euo pipefail
 
 shards="${1:?shards}"
 index="${2:?index}"
-tests="${3:-app/src/screenshotTest}"
-refs="${4:-app/src/screenshotTestDebug/reference}"
+tests="${3:-app/src/screenshots}"
+refs="${4:-app/src/screenshotsDefaultDebug/reference}"
 
 # Fail closed: a frame no shard names is a frame nothing validates, and CI would stay green.
 # A class may carry modifiers; a `@PreviewTest` outside a class, or in a file with no matched class, is an error.

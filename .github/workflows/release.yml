@@ -101,10 +101,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
       # The screenshot comparison is left out: ci.yml has already run it on the tagged commit, and on a
-      # hosted runner it runs out of memory (v0.1.0's run was cancelled in validateDebugScreenshotTest).
+      # hosted runner it runs out of memory (v0.1.0's run was cancelled in testDebugScreenshotsDefaultTestSuite).
       # Lint, the unit tests, coverage and the instrumentation-test compile stay.
       - name: Verify
-        run: ./gradlew build -x validateDebugScreenshotTest
+        run: ./gradlew build -x testDebugScreenshotsDefaultTestSuite
 
       - name: Derive the version from the tag
         shell: bash

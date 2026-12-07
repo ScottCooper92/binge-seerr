@@ -76,7 +76,7 @@ jobs:
         `./gradlew updateTranslationHashes`.
 
         A conflict in a screenshot baseline PNG under
-        app/src/screenshotTestDebug/reference/ cannot be merged at all:
+        app/src/screenshotsDefaultDebug/reference/ cannot be merged at all:
         picking a side means choosing which rendering is correct, which is a
         human's call. Leave it unresolved and say so in note.md rather than
         guessing.

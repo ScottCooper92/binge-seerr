@@ -8,7 +8,7 @@ description: Whole-codebase (or package-scoped) sweep of binge-seerr for bugs, c
 CI runs the tasks of `./gradlew build`, split across four parallel jobs, a submodule-pin check on a PR and one
 aggregate `build` job (`.github/workflows/ci.yml`): compile, the unit tests of every module (`:app`, `:data`, `:core:testing`), ktlint, detekt (type-resolved, zero new
 against `detekt-baseline.xml`), Android lint (translation checks and `UnusedResources` pinned to
-error), `checkTranslationStaleness`, `koverVerify` (84%), `validateDebugScreenshotTest` and the R8 release build. Do not
+error), `checkTranslationStaleness`, `koverVerify` (84%), `testDebugScreenshotsDefaultTestSuite` and the R8 release build. Do not
 re-report anything that set decides. The audit's value is what it *doesn't* gate: conventions held
 "in review or nowhere" (`CLAUDE.md` > Screens and ViewModels), the one-rule-everything-serves
 ("this app is the reference implementation of a companion"), server-gating, the exported Service, and doc drift.
@@ -21,7 +21,7 @@ repos and audits) and `build/`.
 **Three disciplines make this useful rather than noisy:**
 
 1. **Exemptions first.** Check every hit against the exemption for that rule (below). Recurring
-   ones: `src/test`, `src/androidTest`, `src/screenshotTest`, `*PreviewData*`, `@Preview` bodies,
+   ones: `src/test`, `src/androidTest`, `src/screenshots`, `*PreviewData*`, `@Preview` bodies,
    `LogsUiState` and `BlocklistDetailUiState` (flat state, documented), and generated/DI code under `di/`.
 2. **Verify before reporting.** Re-read every candidate in context; label it **confirmed**
    (`file:line` and the exact violation or failure scenario) or **plausible** (needs a repro or a
@@ -133,8 +133,8 @@ a screen reads the *gate*, not the raw facts. Cross-check `docs/server-compatibi
 
 ## Dimension 6 — screenshot coverage gaps
 
-`validateDebugScreenshotTest` guards only what has a frame. For each screen, enumerate the
-sealed/enum cases its composables `when` over and diff against `app/src/screenshotTest` +
+`testDebugScreenshotsDefaultTestSuite` guards only what has a frame. For each screen, enumerate the
+sealed/enum cases its composables `when` over and diff against `app/src/screenshots` +
 `*PreviewData*`: every unrendered state or new visual branch is zero-coverage. Also check: frames
 pin the locale (unpinned frames render pseudolocale en-XA accented — see the design system's `SOURCE_LOCALE`, applied in `SeerrPreviewMatrices.kt`); TV
 screens have `@TvPreviews`-equivalent frames and focused states; previews rendering blank/empty
