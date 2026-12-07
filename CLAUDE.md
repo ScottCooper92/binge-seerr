@@ -312,6 +312,10 @@ touching `ci.yml`, because that job excludes tasks rather than listing them.
   resolved to a version other than the catalog's `grpc`. The SDK brings `grpc-binder` at
   binge-companions' catalog version, so a `grpc` bump here needs the `binge-companions` submodule
   bumped to a revision on the same release, in a commit of its own.
+- `checkIncludedBuildAlignment` — a library that resolves on `releaseRuntimeClasspath` to a different major version than an
+  included build's own catalog compiled against (`design-system`, `homelab-core`, `binge-companions`). The included build's code can
+  call methods the resolved version no longer has, and nothing else fails until it runs. A BOM is not held. Bump the included
+  build's submodule to a revision on the same major, in a commit of its own, before moving the version here.
 - `checkModuleRules` — a module that depends on what its row in `buildSrc/src/main/kotlin/ModuleRules.kt` does not
   allow: another module off its list, or a forbidden library anywhere on its resolved classpath (for `:data`: Compose,
   Activity, navigation, the design system, Hilt, Dagger or a vendor SDK). A module with no row fails too. It runs in
