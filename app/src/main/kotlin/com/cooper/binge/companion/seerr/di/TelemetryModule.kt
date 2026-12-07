@@ -67,7 +67,7 @@ object TelemetryModule {
     fun postHog(
         @ApplicationContext context: Context,
         config: PostHogAndroidConfig?,
-    ): AnalyticsClient? = config?.let { PostHogClient(create = { PostHogAndroid.with(context, it) }) }
+    ): AnalyticsClient? = config?.let { cfg -> PostHogClient { PostHogAndroid.with(context, cfg) } }
 
     @Provides
     @Singleton
