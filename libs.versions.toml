@@ -51,9 +51,8 @@ blockstore = "16.4.0"
 androidxTestRunner = "1.7.0"
 androidxTestJunit = "1.3.0"
 composeBom = "2026.12.00"
-# Pinned ahead of the BOM to the version binge-design-system pins: its expressive theme reads
-# material3 APIs the BOM's stable line does not have, and a consumer that includes that build has
-# to agree with it or resolution silently picks one of the two.
+# The BOM's own material3 since 2026.12.00, kept explicit because binge-design-system pins the same version and a
+# consumer that includes that build has to agree with it, or resolution silently picks one of the two.
 material3 = "1.5.0"
 activityCompose = "1.13.0"
 lifecycle = "2.11.1"
