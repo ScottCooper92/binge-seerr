@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Proxy
 
-/** The app builds its PostHog client from a factory, so the SDK is not set up until the user agrees. */
+/** `PostHogClient` given a factory does not set up the SDK until the user agrees. This does not test the app's own wiring. */
 class PostHogConsentTest {
     private val calls = mutableListOf<String>()
     private var created = 0
