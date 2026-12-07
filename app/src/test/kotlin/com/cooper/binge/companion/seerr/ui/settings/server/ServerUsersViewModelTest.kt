@@ -4,9 +4,9 @@ import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.seerr.ManageablePermission
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
+import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -58,16 +58,16 @@ class ServerUsersViewModelTest {
     private suspend fun TestScope.viewModel(): ServerUsersViewModel {
         val vm = ServerUsersViewModel(seerr.connection(this), mainDispatcherRule.dispatcher, backgroundScope)
         viewModels.put(vm.hashCode().toString(), vm)
-        backgroundScope.launch { vm.uiState.collect {} }
+        backgroundScope.launch { vm.state.collect {} }
         return vm
     }
 
     private suspend fun ServerUsersViewModel.awaitReady(
-        where: (ExtrasEditorUiState.Ready<ServerUsersSettings, ServerUsersExtras>) -> Boolean = { true },
-    ): ExtrasEditorUiState.Ready<ServerUsersSettings, ServerUsersExtras> =
-        uiState.first {
-            it is ExtrasEditorUiState.Ready && !it.saving && where(it)
-        } as ExtrasEditorUiState.Ready<ServerUsersSettings, ServerUsersExtras>
+        where: (EditorState.Ready<ServerUsersSettings, ServerUsersExtras>) -> Boolean = { true },
+    ): EditorState.Ready<ServerUsersSettings, ServerUsersExtras> =
+        state.first {
+            it is EditorState.Ready && where(it)
+        } as EditorState.Ready<ServerUsersSettings, ServerUsersExtras>
 
     @Test
     fun `the jellyseerr lineage has its media server switch and its limits`() =

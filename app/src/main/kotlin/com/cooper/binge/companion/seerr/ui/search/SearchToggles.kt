@@ -6,15 +6,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.binge.designsystem.SaveStatus
 import com.cooper.binge.companion.seerr.ui.settings.server.NetworkViewModel
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerGeneralViewModel
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerSettingsPage
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerUsersViewModel
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEventSnackbarEffect
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
-import com.cooper.binge.companion.seerr.ui.users.settings.SaveAsMadeEditorWithExtrasViewModel
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEventSnackbarEffect
+import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewModel
+import com.cooper.homelab.core.presentation.editor.EditorState
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import com.cooper.homelab.core.presentation.search.SettingEntry
 import com.cooper.homelab.core.uiandroid.search.SearchToggle
 
@@ -51,9 +50,7 @@ internal fun searchToggle(
         ServerSettingsPage.Network ->
             networkSwitches[row]?.let { switch ->
                 val vm = hiltViewModel<NetworkViewModel>()
-                val state by vm.uiState.collectAsStateWithLifecycle()
-                Used { onUsed(SwitchPage.Network) }
-                (state as? EditorUiState.Ready)?.let { switch.toggle(it.draft, it.saveStatus == SaveStatus.Saving, mayChange, vm::edit) }
+                ExtrasSwitch(vm, switch, mayChange) { onUsed(SwitchPage.Network) }
             }
         else -> null
     }
@@ -70,14 +67,14 @@ private fun deviceToggle(row: String): SearchToggle? {
 
 @Composable
 private fun <T, X> ExtrasSwitch(
-    vm: SaveAsMadeEditorWithExtrasViewModel<T, X>,
+    vm: SettingsEditorViewModel<T, X>,
     switch: SearchSwitch<T>,
     mayChange: Boolean,
     used: () -> Unit,
 ): SearchToggle? {
-    val state by vm.uiState.collectAsStateWithLifecycle()
+    val state by vm.state.collectAsStateWithLifecycle()
     Used(used)
-    return (state as? ExtrasEditorUiState.Ready)?.let { switch.toggle(it.draft, it.saveStatus == SaveStatus.Saving, mayChange, vm::edit) }
+    return (state as? EditorState.Ready)?.let { switch.toggle(it.draft, it.saveStatus == WriteStatus.Saving, mayChange, vm::edit) }
 }
 
 /** Tells the entry, once, that a page's editor is in use. */
@@ -101,5 +98,5 @@ internal fun SwitchPageEvents(
             SwitchPage.Network -> hiltViewModel<NetworkViewModel>().events
             SwitchPage.Users -> hiltViewModel<ServerUsersViewModel>().events
         }
-    EditorEventSnackbarEffect(events, snackbarHostState)
+    PageEventSnackbarEffect(events, snackbarHostState)
 }

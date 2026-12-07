@@ -1,0 +1,113 @@
+package com.cooper.binge.companion.seerr.ui.tv.discover
+
+import com.binge.designsystem.tv.component.TvInfoGroup
+import com.binge.designsystem.tv.template.TvDetailEpisode
+import com.binge.designsystem.tv.template.TvDetailSeason
+import com.binge.designsystem.tv.template.TvDetailTitle
+import com.cooper.binge.companion.seerr.discover.TitleAvailability
+import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.title.TitlePerson
+import com.cooper.binge.companion.seerr.seerr.SeerrError
+
+internal const val PREVIEW_TITLE_NAME = "Hero Movie"
+internal const val PREVIEW_SIMILAR_ID = 7
+internal const val PREVIEW_COLLECTION_ID = 900
+internal const val PREVIEW_COLLECTION_FIRST_ID = 301
+internal const val PREVIEW_COLLECTION_FILMS = 3
+private const val PREVIEW_CAST = 4
+private const val PREVIEW_SIMILAR = 3
+private const val PREVIEW_SEASONS = 2
+private const val PREVIEW_EPISODES = 3
+private val PREVIEW_SEASON_STATES = listOf("Available", "Requested")
+
+/** A title with every field the page draws, as a frame or a test has it with no server. */
+internal fun previewTitleView(
+    request: TvRequestAction? = TvRequestAction("Request", fourK = false),
+    seasons: TvSeasonsView? = null,
+    withPeople: Boolean = true,
+    status: TvStatusAction? = null,
+    facts: List<String> = listOf("Available", "2024", "2h 11m"),
+    collection: TvCollectionView? = null,
+    similarAvailability: TitleAvailability = TitleAvailability.None,
+    withRatings: Boolean = false,
+    watchlist: TvWatchlistAction? = null,
+    canBlock: Boolean = false,
+    links: List<TvInfoGroup> = emptyList(),
+) = TvTitleView(
+    detail =
+        TvDetailTitle(
+            title = PREVIEW_TITLE_NAME,
+            logoUrl = null,
+            backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop.jpg",
+            overview = "A washed-up bounty hunter takes one last job, and the job takes the rest of what he had left to lose.",
+            genres = listOf("Drama", "Thriller"),
+            facts = facts,
+            rating = 8.1f,
+            certification = "12A",
+        ),
+    info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")) + previewRatings(withRatings) + links,
+    cast = if (withPeople) List(PREVIEW_CAST) { TitlePerson(it, "Actor $it", "Role $it", null) } else emptyList(),
+    similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it, similarAvailability) } else emptyList(),
+    request = request,
+    seasons = seasons,
+    status = status,
+    collection = collection,
+    watchlist = watchlist,
+    canBlock = canBlock,
+)
+
+/** A title the list gave nothing but its name for, with nothing to request: the page keeps its name and tabs. */
+internal fun previewBareTitleView() =
+    TvTitleView(
+        detail = TvDetailTitle(PREVIEW_TITLE_NAME, null, null, "", emptyList(), emptyList(), null, null),
+        info = emptyList(),
+        cast = emptyList(),
+        similar = emptyList(),
+        request = null,
+    )
+
+/** A film's collection of [PREVIEW_COLLECTION_FILMS] films, the first of them [PREVIEW_COLLECTION_FIRST_ID]. */
+internal fun previewCollectionView() =
+    TvCollectionView(
+        id = PREVIEW_COLLECTION_ID,
+        name = PREVIEW_COLLECTION_NAME,
+        parts = List(PREVIEW_COLLECTION_FILMS) { previewSimilar(PREVIEW_COLLECTION_FIRST_ID + it) },
+    )
+
+internal fun previewSimilar(
+    id: Int,
+    availability: TitleAvailability = TitleAvailability.None,
+) = TitleResult(TitleKind.Movie, id, "Movie $id", "2023", null, null, null, 7.0, availability, null)
+
+/** A show's seasons with the first one's episodes read. */
+internal fun previewSeasons(
+    failed: SeerrError? = null,
+    withStates: Boolean = false,
+) = TvSeasonsView(
+    seasons =
+        List(PREVIEW_SEASONS) {
+            val state = if (withStates) " · ${PREVIEW_SEASON_STATES[it % PREVIEW_SEASON_STATES.size]}" else ""
+            TvDetailSeason(it + 1, "Season ${it + 1}", "$PREVIEW_EPISODES episodes$state")
+        },
+    current = "1",
+    episodes =
+        List(PREVIEW_EPISODES) {
+            TvDetailEpisode(
+                key = "1-${it + 1}",
+                seasonKey = "1",
+                episodeNumber = it + 1,
+                stillUrl = null,
+                badge = "${it + 1}",
+                focusedBadge = "S1 E${it + 1}",
+                title = "Episode ${it + 1}",
+                overview = "A washed-up bounty hunter takes one last job.",
+                rating = 7.5f,
+                facts = if (withStates) listOf("2024", PREVIEW_SEASON_STATES.first()) else listOf("2024"),
+            )
+        },
+    failed = failed,
+)
+
+private fun previewRatings(present: Boolean) =
+    if (present) listOf(TvInfoGroup("Rating", "Critics 92 percent · Audience 88 percent · IMDb 7.9 out of 10")) else emptyList()

@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -25,6 +27,8 @@ import com.cooper.binge.companion.seerr.ui.issues.IssueItem
 import com.cooper.binge.companion.seerr.ui.issues.IssueStatus
 import com.cooper.binge.companion.seerr.ui.requests.IssueType
 import com.cooper.binge.companion.seerr.ui.requests.RequestMediaType
+import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
+import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
 import com.cooper.binge.companion.seerr.ui.tv.issues.TvIssueSheet
 import com.cooper.binge.companion.seerr.ui.tv.issues.TvIssueSheetActions
 import com.cooper.binge.companion.seerr.ui.tv.issues.sampleIssueSheetState
@@ -62,6 +66,7 @@ class TvIssueSheetFocusTest {
     private var toggles = 0
     private var issueDeletes = 0
     private var opened = 0
+    private val openChoice = WatchChoice("Jellyfin", WatchVerb.Open, Intent("test.OPEN"))
     private var openedInBinge = 0
     private var retries = 0
     private val commentDeletes = mutableListOf<Int>()
@@ -103,7 +108,7 @@ class TvIssueSheetFocusTest {
         composeTestRule.settleShellHandOff()
 
         row(UiR.string.action_try_again).assertIsFocused()
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals(1, retries)
     }
 
@@ -113,15 +118,15 @@ class TvIssueSheetFocusTest {
         button(AdminR.string.issue_delete).requestFocus()
         composeTestRule.waitForIdle()
 
-        composeTestRule.press(Key.DirectionLeft)
+        composeTestRule.pressOnRoot(Key.DirectionLeft)
         button(AdminR.string.request_open_binge).assertIsFocused()
-        composeTestRule.press(Key.DirectionLeft)
+        composeTestRule.pressOnRoot(Key.DirectionLeft)
         button(openInJellyfin()).assertIsFocused()
-        composeTestRule.press(Key.DirectionLeft)
+        composeTestRule.pressOnRoot(Key.DirectionLeft)
         button(AdminR.string.issue_action_resolve).assertIsFocused()
         assertEquals(0, dismissals)
 
-        composeTestRule.press(Key.DirectionLeft)
+        composeTestRule.pressOnRoot(Key.DirectionLeft)
 
         assertEquals(1, dismissals)
     }
@@ -131,7 +136,7 @@ class TvIssueSheetFocusTest {
         setSheet()
         card(REPORT).assertIsFocused()
 
-        composeTestRule.press(Key.DirectionLeft)
+        composeTestRule.pressOnRoot(Key.DirectionLeft)
 
         assertEquals(1, dismissals)
     }
@@ -140,7 +145,7 @@ class TvIssueSheetFocusTest {
     fun theReportOpensItsPageAndBackReturnsToIt() {
         setSheet()
 
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         row(R.string.tv_issue_edit_on_phone).assertExists()
         composeTestRule.pressBack()
         composeTestRule.settleShellHandOff()
@@ -153,7 +158,7 @@ class TvIssueSheetFocusTest {
         setSheet()
         row(R.string.tv_issue_reply_on_phone).requestFocus()
 
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNode(hasText(string(R.string.tv_issue_phone_body, "Seerr"))).assertExists()
         composeTestRule.pressBack()
         composeTestRule.settleShellHandOff()
@@ -166,9 +171,9 @@ class TvIssueSheetFocusTest {
     fun editingACommentOnThePhoneComesBackToTheRowThenTheCard() {
         setSheet()
         card(MINE).requestFocus()
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         row(R.string.tv_issue_edit_on_phone).requestFocus()
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         composeTestRule.pressBack()
         composeTestRule.settleShellHandOff()
@@ -202,7 +207,7 @@ class TvIssueSheetFocusTest {
         setSheet()
         button(AdminR.string.issue_delete).requestFocus()
 
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals(0, issueDeletes)
         confirm(AdminR.string.issue_delete)
 
@@ -214,7 +219,7 @@ class TvIssueSheetFocusTest {
         setSheet()
         button(AdminR.string.issue_action_resolve).requestFocus()
 
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, toggles)
     }
@@ -224,7 +229,7 @@ class TvIssueSheetFocusTest {
         setSheet()
         button(openInJellyfin()).requestFocus()
 
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, opened)
     }
@@ -234,7 +239,7 @@ class TvIssueSheetFocusTest {
         setSheet(bingeAnswers = true)
         button(AdminR.string.request_open_binge).requestFocus()
 
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, openedInBinge)
     }
@@ -261,9 +266,9 @@ class TvIssueSheetFocusTest {
     ) {
         setSheet()
         card(card).requestFocus()
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         row(AdminR.string.issue_delete_comment).requestFocus()
-        composeTestRule.press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         confirm(AdminR.string.issue_delete_comment)
         assertEquals(listOf(commentId), commentDeletes)
 
@@ -290,7 +295,7 @@ class TvIssueSheetFocusTest {
                             onToggleStatus = { toggles++ },
                             onDeleteIssue = { issueDeletes++ },
                             onDeleteComment = { commentDeletes += it },
-                            onOpenInMediaServer = if (appInstalled) ({ opened++ }) else null,
+                            onOpenInMediaServer = if (appInstalled) tvWatchHandOff(listOf(openChoice)) { opened++ } else null,
                             onOpenInBinge = if (bingeAnswers) ({ openedInBinge++ }) else null,
                         ),
                 )

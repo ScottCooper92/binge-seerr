@@ -26,6 +26,7 @@ class DiscoverGridActions(
     val onSwitchKind: (TitleKind, DiscoverSort, DiscoverFilters) -> Unit,
     val loads: FilterLoads,
     val onResetFilters: () -> Unit = {},
+    val onVisitEnded: (deepestIndex: Int?) -> Unit = {},
 )
 
 /**
@@ -60,6 +61,7 @@ fun DiscoverGridScreen(
         filterBar = controls.toFilterBar(remember { LocalDate.now() }),
         reselectKey = reselectKey,
         firstVisibleIndex = firstVisibleIndex,
+        onVisitEnded = actions.onVisitEnded,
         loadingLabel = stringResource(R.string.grid_loading),
         moreFailedLabel = stringResource(R.string.grid_more_failed),
         failedContent = error?.let { failure -> { modifier -> ErrorScreen(failure, modifier, onRetry = actions.onRetry) } },

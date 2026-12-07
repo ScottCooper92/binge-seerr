@@ -168,6 +168,9 @@ class TitlePageViewModel
                 }
             }
 
+        /** Opens the status sheet whatever the primary would do, for a link to one request. */
+        fun openStatusSheet() = updateReady { it.copy(statusSheetOpen = true) }
+
         /** The request's sheet closed. The id stays, and a change made in it reloads the page through the sheet's own `onChanged`. */
         fun closeSheet(sheet: TitleSheet) =
             updateReady {

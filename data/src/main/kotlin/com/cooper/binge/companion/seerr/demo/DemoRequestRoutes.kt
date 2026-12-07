@@ -60,6 +60,7 @@ private fun DemoData.create(body: String): DemoAnswer {
     val title = titleFor(asked.mediaType, asked.mediaId)
     return when {
         mediaStatus(title) == SeerrMediaStatusCode.Blocklisted -> demoBlocklisted
+        title.tmdbId == DEMO_REFUSED_TMDB_ID -> demoRequestRefused
         title.isMovie && requests.any { it.title == title && it.is4k == asked.is4k } -> demoAlreadyRequested
         else -> {
             val request =

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsActions
@@ -85,11 +86,11 @@ class TvOverlayCloserWiringTest {
     fun `the settings sheet closes through the closer and focus returns to the gear`() {
         setShell()
         composeTestRule.onNodeWithTag(FIRST).requestFocus()
-        composeTestRule.press(Key.DirectionUp)
-        repeat(TvDestination.entries.size) { composeTestRule.press(Key.DirectionRight) }
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        repeat(TvDestination.entries.size) { composeTestRule.pressOnRoot(Key.DirectionRight) }
         opener(TvDestination.Settings).assertIsFocused()
 
-        composeTestRule.press(Key.Enter)
+        composeTestRule.pressOnRoot(Key.Enter)
         composeTestRule.pressBack()
         composeTestRule.settleShellHandOff()
 

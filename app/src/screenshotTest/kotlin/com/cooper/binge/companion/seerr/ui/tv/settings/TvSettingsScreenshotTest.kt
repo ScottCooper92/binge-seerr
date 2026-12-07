@@ -23,6 +23,7 @@ import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.settings.SystemInfo
+import com.cooper.binge.companion.seerr.ui.settings.server.AgentExtras
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentForm
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentOption
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentSummary
@@ -37,7 +38,8 @@ import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.tv.SampleSettings
 import com.cooper.binge.companion.seerr.ui.tv.SampleSettingsAdmin
 import com.cooper.binge.companion.seerr.ui.tv.SampleSettingsWithApp
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
+import com.cooper.homelab.core.presentation.editor.EditorState
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -401,7 +403,13 @@ class TvSettingsScreenshotTest {
                                     emptyMap()
                                 },
                         )
-                    val ready = EditorUiState.Ready(draft = form, saved = form, saveStatus = SaveStatus.Saved, saveRefusal = refusal)
+                    val ready =
+                        EditorState.Ready(
+                            draft = form,
+                            saved = form,
+                            extras = AgentExtras(refusal = refusal),
+                            saveStatus = WriteStatus.Saved,
+                        )
                     TvAgentPage(nav, agent, ready, {}, {})
                 },
             ),

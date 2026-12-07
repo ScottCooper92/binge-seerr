@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
@@ -13,14 +14,17 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestCounts
 import com.cooper.binge.companion.seerr.ui.requests.RequestFilter
 import com.cooper.binge.companion.seerr.ui.requests.RequestSort
 import com.cooper.binge.companion.seerr.ui.requests.RequestsUiState
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvMyRequests
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsRowsBoard
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
+import com.cooper.binge.companion.seerr.util.string
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private const val HEAT = "Heat"
 private const val BEAR = "The Bear"
@@ -103,7 +107,18 @@ class TvRequestsRowsRevealTest {
         card(HEAT).assertExists()
     }
 
-    private fun setBoard() {
+    @Test
+    fun anAccountWithNoRequestsShowsTheEmptyPageNotTheLoadingPage() {
+        setBoard(empty = true)
+        // Every row, and the own-requests row, has settled empty: the state the view model's refresh record produces for it.
+        composeTestRule.mainClock.advanceTimeBy(TV_ROWS_REVEAL_TIMEOUT_MS + 100)
+        settle()
+
+        composeTestRule.onNode(hasText(string(AdminR.string.requests_empty_all))).assertExists()
+        composeTestRule.onNode(hasContentDescription(string(AdminR.string.tv_loading))).assertDoesNotExist()
+    }
+
+    private fun setBoard(empty: Boolean = false) {
         // The timeout is the only thing the clock may not run ahead of: it is advanced by hand.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
@@ -123,15 +138,22 @@ class TvRequestsRowsRevealTest {
                             listVersion = 0,
                         ),
                     rowsFor = { filter ->
-                        when (filter) {
-                            RequestFilter.Pending ->
+                        when {
+                            empty -> TvPagedRows(count = 0, at = { null }, refresh = TvLoadPhase.Idle)
+                            filter == RequestFilter.Pending ->
                                 TvPagedRows(count = pendingItems.size, at = { pendingItems.getOrNull(it) }, refresh = pendingRefresh)
-                            RequestFilter.Approved ->
+                            filter == RequestFilter.Approved ->
                                 TvPagedRows(count = approvedItems.size, at = { approvedItems.getOrNull(it) }, refresh = approvedRefresh)
                             else -> TvPagedRows(count = 0, at = { null }, refresh = TvLoadPhase.Idle)
                         }
                     },
                     actions = TvRequestsActions(onOpenDetail = {}, onSeeAll = {}, onRetryLoad = {}, onRetryScope = {}),
+                    mine =
+                        TvMyRequests(
+                            rows = TvPagedRows(count = 0, at = { null }, refresh = TvLoadPhase.Idle),
+                            count = 0,
+                            onSeeAll = {},
+                        ).takeIf { empty },
                 )
             }
         }

@@ -7,6 +7,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.binge.designsystem.tv.focus.TvUserMovesHost
 import com.cooper.binge.companion.seerr.theme.SeerrTvTheme
 import com.cooper.binge.companion.seerr.ui.ScopedViewModels
+import com.cooper.binge.companion.seerr.ui.consent.ConsentViewModel
+import com.cooper.homelab.core.uitv.consent.TvConsentGate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -24,7 +26,7 @@ internal fun TvSeerrShell(
         // The one wrapper that notes the user's D-pad presses, so an arrival whose target attaches late (the setup and
         // home pages each have one) never pulls focus back from where the user has moved.
         TvUserMovesHost {
-            TvConsentGate {
+            TvAppConsentGate {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 when (state) {
                     TvHomeUiState.Loading -> TvLoadingPlate()
@@ -36,4 +38,14 @@ internal fun TvSeerrShell(
             }
         }
     }
+}
+
+/** The shared consent gate on this app's [ConsentViewModel]: the stored answer in, the user's answer out. */
+@Composable
+internal fun TvAppConsentGate(
+    viewModel: ConsentViewModel = hiltViewModel(),
+    content: @Composable () -> Unit,
+) {
+    val consent by viewModel.consent.collectAsStateWithLifecycle()
+    TvConsentGate(consent = consent, onAnswer = viewModel::answer, content = content)
 }

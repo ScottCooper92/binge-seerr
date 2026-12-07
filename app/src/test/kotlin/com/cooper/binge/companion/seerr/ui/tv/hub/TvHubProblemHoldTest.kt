@@ -83,6 +83,32 @@ class TvHubProblemHoldTest {
         rule.onNode(hasText(string(GlueR.string.connect_local_network_allow_short)) and isFocusable()).assertIsFocused()
     }
 
+    /** The plate's target is a different node once the problem changes in place, so focus is placed on it again. */
+    @Test
+    fun `focus follows the problem when it changes in place`() {
+        rule.setContent { BingeTvTheme { TvHubBoard(state = state, actions = TvHubActions({}, {}, {})) } }
+        rule.waitForIdle()
+        rule.onNode(hasText(string(DesR.string.error_kind_retry)) and isFocusable()).assertIsFocused()
+
+        state = ready(ConnectionHealth.CertificateRefused)
+        rule.waitForIdle()
+
+        rule.onNode(hasText(string(R.string.settings_edit_connection)) and isFocusable()).assertIsFocused()
+    }
+
+    /** Try again is removed and the permission takes its place, so focus must not stay on a sibling in the same plate. */
+    @Test
+    fun `focus moves to the permission when the problem becomes a refused local network`() {
+        rule.setContent { BingeTvTheme { TvHubBoard(state = state, actions = TvHubActions({}, {}, {})) } }
+        rule.waitForIdle()
+        rule.onNode(hasText(string(DesR.string.error_kind_retry)) and isFocusable()).assertIsFocused()
+
+        state = ready(ConnectionHealth.LocalNetworkDenied)
+        rule.waitForIdle()
+
+        rule.onNode(hasText(string(GlueR.string.connect_local_network_allow_short)) and isFocusable()).assertIsFocused()
+    }
+
     private fun ready(health: ConnectionHealth) =
         HubUiState.Ready(
             server = HubServer("https://seerr.test", "Seerr", SeerrVariant.Seerr, null, false, 0),

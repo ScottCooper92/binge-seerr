@@ -11,6 +11,8 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
 import com.binge.companion.sdk.attempt
+import com.binge.companion.sdk.paging.ListRefresh
+import com.binge.companion.sdk.paging.ListRefreshes
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.data.RequestListQuery
 import com.cooper.binge.companion.seerr.data.RequestStore
@@ -55,8 +57,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
@@ -64,6 +66,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -102,7 +105,12 @@ class UserDetailViewModel
         private val statuses: TitleStatusStore = TitleStatusStore(),
     ) : ViewModel() {
         private val state = MutableStateFlow<UserDetailUiState>(UserDetailUiState.Loading)
-        val uiState: StateFlow<UserDetailUiState> = state.asStateFlow()
+
+        private val refreshes = ListRefreshes<Unit>()
+
+        val uiState: StateFlow<UserDetailUiState> =
+            combine(state, refreshes.latest) { current, latest -> current.withRequestsRefresh(latest[Unit]) }
+                .stateIn(viewModelScope, SharingStarted.Lazily, UserDetailUiState.Loading)
 
         /** The wall clock the page's relative times count from; a test pins it. */
         var clock: () -> Long = System::currentTimeMillis
@@ -128,6 +136,7 @@ class UserDetailViewModel
                                     api = connection::api,
                                     store = requestStore,
                                     statuses = statuses,
+                                    onRefresh = { rows -> refreshes.record(Unit, rows) },
                                 ) { dto, api, key, index ->
                                     dto.toRequestEntity(api, titles::get, key, index, System.currentTimeMillis())
                                 },
@@ -226,8 +235,9 @@ class UserDetailViewModel
             viewModelScope.launch(dispatcher) {
                 seedFromCache()
                 attempt { load() }
-                    .onSuccess { detail -> state.value = UserDetailUiState.Ready(detail, now = now.value) }
-                    .onFailure { failure ->
+                    .onSuccess { detail ->
+                        state.value = UserDetailUiState.Ready(detail, now = now.value)
+                    }.onFailure { failure ->
                         state.update { current ->
                             when (current) {
                                 is UserDetailUiState.Ready -> current
@@ -239,11 +249,25 @@ class UserDetailViewModel
             }
         }
 
+        private fun UserDetailUiState.withRequestsRefresh(refresh: ListRefresh?): UserDetailUiState =
+            when (this) {
+                is UserDetailUiState.Ready -> copy(requestsRefresh = refresh)
+                is UserDetailUiState.Seeded -> copy(requestsRefresh = refresh)
+                is UserDetailUiState.Error -> copy(requestsRefresh = refresh)
+                UserDetailUiState.Loading -> this
+            }
+
         /** Shows the cached row's profile in place of the skeleton, if a list has the user and nothing has landed yet. */
         private suspend fun seedFromCache() {
             if (state.value !is UserDetailUiState.Loading) return
             val item = attempt { store.byId(userId)?.toUserItem() }.getOrNull() ?: return
-            state.update { current -> if (current is UserDetailUiState.Loading) UserDetailUiState.Seeded(item) else current }
+            state.update { current ->
+                if (current is UserDetailUiState.Loading) {
+                    UserDetailUiState.Seeded(item)
+                } else {
+                    current
+                }
+            }
         }
 
         /** Removes the user; the cached row goes too, and the page pops. */

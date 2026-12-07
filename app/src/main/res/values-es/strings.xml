@@ -177,7 +177,6 @@
     <string name="hub_couldnt_load_body">El servidor respondió, pero el panel aún no se pudo cargar. Puede pasar en el primer arranque mientras la conexión se asienta. Reintentando automáticamente.</string>
     <string name="tv_setup_headline">Conectar con tu servidor</string>
     <string name="tv_setup_checking">Comprobando el servidor…</string>
-    <string name="tv_setup_code_headline">Configura Seerr</string>
     <string name="tv_setup_type_address">Escribir la dirección</string>
     <string name="tv_setup_status_preparing">Preparando un código…</string>
     <string name="tv_setup_status_waiting">Esperando a tu móvil…</string>
@@ -297,6 +296,10 @@
     <string name="settings_report_bug">Informar de un error</string>
     <string name="settings_discovery">Descubrir</string>
     <string name="settings_discovery_caption">Explora, busca y solicita títulos en la app</string>
+    <string name="settings_group_appearance">Apariencia</string>
+    <string name="settings_system_font">Usar la fuente del sistema</string>
+    <string name="settings_system_font_caption">Usa la fuente de tu teléfono</string>
+    <string name="search_kw_system_font">fuente tipografía texto legibilidad samsung pantalla apariencia</string>
     <string name="settings_shake_to_report">Agitar para informar</string>
     <string name="tv_settings_report_bug_show_code">Mostrar código</string>
     <string name="tv_settings_report_bug_scan">Escanéalo con la cámara del móvil. El informe se abre con la versión de la aplicación y los datos de este televisor ya rellenados.</string>
@@ -304,9 +307,6 @@
     <string name="tv_sheet_close">Cerrar</string>
     <string name="settings_share_usage_data">Compartir datos de uso</string>
     <string name="settings_send_crash_reports">Enviar informes de fallos</string>
-    <string name="tv_consent_point_change_title">Se desactiva con una pulsación</string>
-    <string name="tv_consent_point_change_detail">Cambia de opinión cuando quieras en Ajustes, en Esta aplicación.</string>
-    <string name="tv_consent_reassurance">No se recoge nada a menos que elijas Compartir.</string>
     <string name="tv_detail_approve">Aprobar</string>
     <string name="tv_detail_edit">Editar</string>
     <string name="tv_detail_decline">Rechazar</string>
@@ -316,11 +316,9 @@
     <string name="request_block_confirm_message">El título no se podrá volver a solicitar. Esta petición se queda como está.</string>
     <string name="tv_detail_info_requested">Solicitado</string>
     <string name="tv_detail_info_status">Estado</string>
-    <string name="tv_detail_manage">Gestionar</string>
     <string name="tv_detail_report_version_4k">Versión 4K</string>
     <string name="tv_detail_report_scan_hint">En la app de Seerr de tu móvil, abre Ajustes y elige Escanear código del televisor.</string>
     <string name="tv_detail_report_on_phone">Escanea el código con el móvil para abrir este título en %1$s e informar de la incidencia allí.</string>
-    <string name="tv_detail_details">Detalles</string>
     <string name="settings_group_server_settings">Ajustes del servidor</string>
     <string name="settings_section_general_detail">Título, dirección y Descubrir</string>
     <string name="settings_section_services">Servicios</string>
@@ -371,6 +369,9 @@
     <string name="settings_group_about">Acerca de</string>
     <string name="licences_title">Licencias de código abierto</string>
     <string name="setup_not_set_up_message">Este servidor aún no está configurado. Termina de configurarlo en la página web de Seerr y vuelve a comprobarlo.</string>
+    <string name="setup_open_server_page">Abrir la página de configuración del servidor</string>
+    <string name="setup_not_set_up_scan">Escanea con la cámara del móvil para abrir la página de configuración del servidor.</string>
+    <string name="setup_not_set_up_qr_description">Código que abre la página de configuración del servidor en un móvil.</string>
     <string name="setup_check_again">Comprobar de nuevo</string>
     <string name="setup_not_encrypted">Sin cifrar</string>
     <string name="search_section_account">Tu cuenta</string>
@@ -414,4 +415,43 @@
     <string name="tv_settings_release_notes_scan">Escanéalo con la cámara del móvil para ver qué cambia en la nueva versión, o ve a %1$s</string>
     <string name="tv_settings_release_notes_code_description">Código QR que abre las notas de la versión del servidor</string>
     <string name="person_refresh_failed">No se pudo actualizar esta página</string>
+    <string name="tv_setup_step_address">Configuración · Paso 1 de 2</string>
+    <string name="tv_setup_step_sign_in">Inicio de sesión · Paso 2 de 2</string>
+    <string name="tv_setup_address_headline">Conéctate a tu servidor de Seerr</string>
+    <string name="tv_setup_address_body">Funciona con Seerr, Jellyseerr y Overseerr. Elige cómo darle la dirección a este televisor.</string>
+    <string name="tv_setup_send_from_phone_hint">Escanea el código. El móvil lo escribe.</string>
+    <string name="tv_setup_type_address_hint">Usa el mando a distancia.</string>
+    <string name="tv_setup_try_demo_hint">Datos de ejemplo, sin servidor.</string>
+    <string name="tv_setup_scan_instruction">Escanea con la cámara del móvil o con la app de Seerr y escribe el PIN.</string>
+    <string name="tv_setup_demo_preview_description">La pantalla de inicio de la demo, con solicitudes pendientes de aprobación</string>
+    <string name="tv_setup_methods_label_address">Elige cómo añadir tu servidor</string>
+    <string name="tv_setup_methods_label_sign_in">Elige cómo iniciar sesión</string>
+    <string name="tv_grid_no_filters">Sin filtros</string>
+    <string name="tv_grid_preset_filter">%1$s: %2$s</string>
+    <plurals name="tv_grid_filter_count">
+        <item quantity="one">%1$d filtro</item>
+        <item quantity="many">%1$d filtros</item>
+        <item quantity="other">%1$d filtros</item>
+    </plurals>
+    <string name="tv_grid_none_selected">Ninguno seleccionado</string>
+    <plurals name="tv_grid_selected_count">
+        <item quantity="one">%1$d seleccionado</item>
+        <item quantity="many">%1$d seleccionados</item>
+        <item quantity="other">%1$d seleccionados</item>
+    </plurals>
+    <string name="tv_grid_match_all">Coincidir con todos los géneros</string>
+    <string name="tv_grid_excluded">no %1$s</string>
+    <string name="tv_grid_minimum">Mínimo</string>
+    <string name="tv_grid_maximum">Máximo</string>
+    <string name="tv_grid_stale">No se pudieron cargar más títulos.</string>
+    <string name="tv_collection_loading">Cargando esta colección</string>
+    <string name="tv_collection_parts">En esta colección</string>
+    <string name="tv_collection_no_parts">No hay películas en esta colección.</string>
+    <string name="tv_title_collection">Colección</string>
+    <string name="tv_person_loading">Cargando a esta persona</string>
+    <string name="tv_person_no_credits">No hay títulos de esta persona.</string>
+    <string name="tv_person_credits">Aparece en</string>
+    <string name="tv_person_movies">Películas</string>
+    <string name="tv_person_series">Series</string>
+    <string name="tv_person_credits_failed">No se pudieron cargar sus títulos.</string>
 </resources>

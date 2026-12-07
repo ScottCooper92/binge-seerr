@@ -118,6 +118,8 @@ data class AppSettings(
     val shakeToReport: Boolean,
     val shareUsageData: Boolean = false,
     val sendCrashReports: Boolean = true,
+    /** Whether the phone draws in the device's font in place of the app's. */
+    val systemFont: Boolean = false,
     /** The Discovery preference; null while the remote flag is off, which hides the row. */
     val discovery: Boolean? = null,
     /** Where Binge stands on this device, for the group's first row. */

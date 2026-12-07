@@ -13,17 +13,16 @@ import com.binge.designsystem.component.ListItem
 import com.binge.designsystem.component.ListItemDestination
 import com.cooper.binge.companion.seerr.feature.admin.R
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorPage
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationType
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationTypeGroups
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorPage
 import com.cooper.binge.companion.seerr.ui.users.settings.choiceSettingItem
 import com.cooper.binge.companion.seerr.ui.users.settings.defaultFirstChoiceItem
 import com.cooper.binge.companion.seerr.ui.users.settings.editorToggle
 import com.cooper.binge.companion.seerr.ui.users.settings.labelRes
 import com.cooper.binge.companion.seerr.ui.users.settings.textSettingItem
-import com.cooper.binge.companion.seerr.ui.users.settings.toEditorUiState
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.Flow
 
 /** What the agent page does beside the editor: change a field, the switch or a type, and send a test. */
@@ -43,20 +42,19 @@ class AgentActions(
  */
 @Composable
 fun NotificationAgentScreen(
-    state: ExtrasEditorUiState<AgentForm, AgentExtras>,
-    events: Flow<EditorEvent>,
+    state: EditorState<AgentForm, AgentExtras>,
+    events: Flow<PageEvent>,
     actions: EditorActions<AgentForm>,
     agentActions: AgentActions,
     agent: ServerAgent,
 ) {
-    val extras = (state as? ExtrasEditorUiState.Ready<AgentForm, AgentExtras>)?.extras ?: AgentExtras()
-    EditorPage(
+    val extras = (state as? EditorState.Ready<AgentForm, AgentExtras>)?.extras ?: AgentExtras()
+    SettingsEditorPage(
         title = stringResource(agent.labelRes()),
-        state = state.toEditorUiState(),
+        state = state,
         events = events,
         actions = actions,
         canSave = { it.valid },
-        saveAsMade = true,
     ) { draft, enabled ->
         ItemGroup(
             title = null,

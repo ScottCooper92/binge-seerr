@@ -14,8 +14,9 @@ import com.binge.designsystem.theme.BingeExpressiveTheme
 import com.cooper.binge.companion.seerr.ui.Choice
 import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
+import com.cooper.homelab.core.presentation.editor.CommitState
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -47,13 +48,22 @@ class OverrideRuleFormTest {
         saveAsMade: Boolean = false,
     ) = rule.setContent {
         BingeExpressiveTheme(dynamicColor = false) {
-            OverrideRuleScreen(
-                state = ExtrasEditorUiState.Ready(draft = draft, saved = OverrideRuleForm(), extras = extras),
-                events = emptyFlow(),
-                actions = EditorActions(onBack = {}, onRetry = {}, onEdit = {}, onSave = { saves++ }),
-                ruleActions = ruleActions(onToggleUser = { users += it }),
-                saveAsMade = saveAsMade,
-            )
+            val actions = EditorActions<OverrideRuleForm>(onBack = {}, onRetry = {}, onEdit = {}, onSave = { saves++ })
+            if (saveAsMade) {
+                EditOverrideRuleScreen(
+                    state = EditorState.Ready(draft = draft, saved = OverrideRuleForm(), extras = extras),
+                    events = emptyFlow(),
+                    actions = actions,
+                    ruleActions = ruleActions(onToggleUser = { users += it }),
+                )
+            } else {
+                NewOverrideRuleScreen(
+                    state = CommitState.Ready(draft = draft, saved = OverrideRuleForm(), extras = extras),
+                    events = emptyFlow(),
+                    actions = actions,
+                    ruleActions = ruleActions(onToggleUser = { users += it }),
+                )
+            }
         }
     }
 

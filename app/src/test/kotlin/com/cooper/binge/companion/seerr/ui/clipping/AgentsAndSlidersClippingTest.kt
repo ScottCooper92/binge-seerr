@@ -1,6 +1,9 @@
 package com.cooper.binge.companion.seerr.ui.clipping
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.text.TextLayoutResult
 import com.cooper.binge.companion.seerr.ui.Choice
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentActions
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentExtras
@@ -10,8 +13,8 @@ import com.cooper.binge.companion.seerr.ui.settings.server.AgentSummary
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentsActions
 import com.cooper.binge.companion.seerr.ui.settings.server.AgentsUiState
 import com.cooper.binge.companion.seerr.ui.settings.server.DiscoverSlider
-import com.cooper.binge.companion.seerr.ui.settings.server.DiscoverSliderScreen
 import com.cooper.binge.companion.seerr.ui.settings.server.DiscoverSlidersScreen
+import com.cooper.binge.companion.seerr.ui.settings.server.EditSliderScreen
 import com.cooper.binge.companion.seerr.ui.settings.server.GenreChoices
 import com.cooper.binge.companion.seerr.ui.settings.server.KeywordSearch
 import com.cooper.binge.companion.seerr.ui.settings.server.NotificationAgentScreen
@@ -25,11 +28,12 @@ import com.cooper.binge.companion.seerr.ui.settings.server.SliderNames
 import com.cooper.binge.companion.seerr.ui.settings.server.SliderType
 import com.cooper.binge.companion.seerr.ui.settings.server.SlidersActions
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationType
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.emptyFlow
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +80,17 @@ class AgentsAndSlidersClippingTest {
     @Test fun `a keyword slider at 2_0`() = rule.assertNoClippingAt(FONT_SCALE_20) { Slider(keywordSlider(), keywordExtras()) }
 
     @Test fun `a streaming slider at 2_0`() = rule.assertNoClippingAt(FONT_SCALE_20) { Slider(streamingSlider(), streamingExtras()) }
+
+    @Test fun `a slider caption is shown whole at 2_0`() {
+        rule.assertNoClippingAt(FONT_SCALE_20) { SlidersList() }
+        val caption = rule.onNode(hasText("Movies on a streaming service", substring = true), useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        val getLayout = caption.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult]
+        getLayout.action?.invoke(layouts)
+        val layout = layouts.single()
+        assertFalse("the caption ends in an ellipsis", layout.isLineEllipsized(layout.lineCount - 1))
+        assertTrue("the caption took ${layout.lineCount} lines", layout.lineCount > 1)
+    }
 
     private fun <T> actions() = EditorActions<T>(onBack = {}, onRetry = {}, onEdit = {}, onSave = {})
 
@@ -139,7 +154,7 @@ class AgentsAndSlidersClippingTest {
         form: AgentForm,
         agent: ServerAgent,
     ) = NotificationAgentScreen(
-        state = ExtrasEditorUiState.Ready(draft = form, saved = form, extras = AgentExtras()),
+        state = EditorState.Ready(draft = form, saved = form, extras = AgentExtras()),
         events = emptyFlow(),
         actions = actions(),
         agentActions = agentActions(),
@@ -178,9 +193,9 @@ class AgentsAndSlidersClippingTest {
     private fun Slider(
         form: SliderForm,
         extras: SliderExtras,
-    ) = DiscoverSliderScreen(
+    ) = EditSliderScreen(
         state =
-            ExtrasEditorUiState.Ready(
+            EditorState.Ready(
                 draft = form,
                 saved = form,
                 extras = extras.copy(genres = GenreChoices.Ready(listOf(Choice(28, "Action")))),

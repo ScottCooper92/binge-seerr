@@ -63,9 +63,10 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: ScottCooper92/binge-ci/.github/workflows/submodule-pins.yml@de44a7c780434385c40ecf599b7f3ebd10e7fb76 # v1.0.59
+    uses: ScottCooper92/binge-ci/.github/workflows/submodule-pins.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
     with:
       private_submodules: homelab-core,binge-design-system,binge-ci
+      runner: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
     secrets:
       REVIEWER_APP_ID: ${{ secrets.REVIEWER_APP_ID }}
       REVIEWER_APP_PRIVATE_KEY: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
@@ -78,7 +79,7 @@ jobs:
   # .github/scripts/classify-changes.sh, which this job tests before it uses it.
   changes:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -174,6 +175,31 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Chooses the runner for the Gradle jobs `checks`, `tests` and `release`. It waits for `changes` so a skipped job costs no router run.
+  runner:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.changes.outputs.product == 'true' || needs.changes.outputs.release == 'true') }}
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    with:
+      own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
+      pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      included_minutes: ${{ fromJSON(vars.ACTIONS_INCLUDED_MINUTES || '0') }}
+    secrets:
+      router_token: ${{ secrets.RUNNER_ROUTER_TOKEN }}
+
+  # Frames are validated on our own runners: hosted machines render them differently.
+  runner-own:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.screens == 'true' }}
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    with:
+      own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
+      pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
+      pin_own: true
+      included_minutes: ${{ fromJSON(vars.ACTIONS_INCLUDED_MINUTES || '0') }}
+    secrets:
+      router_token: ${{ secrets.RUNNER_ROUTER_TOKEN }}
+
   # `build` minus what the three jobs below own. Everything else `check` pulls in lands here:
   # compile, lint, detekt and its baseline-staleness check, ktlint, the translation, tv-material and gRPC gates,
   # and the debug assemble.
@@ -182,9 +208,9 @@ jobs:
     # without each queued run preempting the last. Push events to main always run — `pull_request`
     # is null there. Every job below carries the same condition, so a draft's `build` reports
     # "skipped", which author-ci-fix and bot-review both already treat as "not green".
-    needs: changes
+    needs: [changes, runner]
     if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.product == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(needs.runner.outputs.runner) }}
     timeout-minutes: 30
     steps:
       # The contracts and SDK are a submodule (see settings.gradle.kts); without this the
@@ -255,9 +281,9 @@ jobs:
 
   # The unit tests and the coverage floor read from them.
   tests:
-    needs: changes
+    needs: [changes, runner]
     if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.product == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(needs.runner.outputs.runner) }}
     timeout-minutes: 30
     steps:
       # The submodules are private to the author: the default token reads this repository only. This one is read-only.
@@ -338,9 +364,9 @@ jobs:
   # `screenshots`. A shard normally takes about 5 minutes; one that has not finished in 20 has stalled. Only :app has
   # frames, so this is the one task still named with its project.
   screenshots:
-    needs: changes
+    needs: [changes, runner-own]
     if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.screens == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(needs.runner-own.outputs.runner) }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -404,9 +430,9 @@ jobs:
   # the nightly, so a break the filter missed turns main red right after the merge, not at the next tag.
   # A skipped job counts as passed in `build`, as `changes` decided.
   release:
-    needs: changes
+    needs: [changes, runner]
     if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.release == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(needs.runner.outputs.runner) }}
     timeout-minutes: 30
     steps:
       # The submodules are private to the author: the default token reads this repository only. This one is read-only.
@@ -456,7 +482,7 @@ jobs:
   build:
     if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     needs: [submodule-pins, actionlint, changes, checks, tests, screenshots, release]
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     steps:
       # The four jobs' reports as the one artifact author-ci-fix downloads by name. Artifact names
@@ -514,14 +540,14 @@ jobs:
   # permissions are still proved by running them.
   actionlint:
     if: github.event_name != 'schedule' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # binge-ci's shared step: a pinned release verified against its published checksum, with
       # shellcheck at warning severity.
-      - uses: ScottCooper92/binge-ci/.github/actions/actionlint@de44a7c780434385c40ecf599b7f3ebd10e7fb76 # v1.0.59
+      - uses: ScottCooper92/binge-ci/.github/actions/actionlint@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
 
   # A red nightly has no PR or push to carry it, so without this it is a red mark in the
   # Actions tab that nothing points at. One issue stays open while the canary is red and
@@ -531,12 +557,12 @@ jobs:
   nightly-report:
     if: ${{ always() && github.event_name == 'schedule' }}
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     permissions:
       issues: write
     steps:
-      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@de44a7c780434385c40ecf599b7f3ebd10e7fb76 # v1.0.59
+      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
         with:
           result: ${{ needs.build.result }}
           title: Nightly CI is failing on main

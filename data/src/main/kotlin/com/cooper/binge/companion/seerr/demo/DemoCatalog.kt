@@ -150,6 +150,9 @@ internal val DEMO_TITLES =
         DemoTitle(12, 900_001, MOVIE, "Elephants Dream", 2006, "Two men explore a strange machine that is more than it seems.", ""),
         DemoTitle(13, 900_002, MOVIE, "Caminandes", 2013, "A llama tries to reach the berries behind a fence.", ""),
         DemoTitle(14, 900_003, TV, "Dune", 2021, "Three houses fight over a desert planet and the spice it grows.", "", seasons = 2),
+        // The next two are the refused send and the spent series quota, found by searching their names (DemoTvTitleStates.kt).
+        DemoTitle(15, DEMO_REFUSED_TMDB_ID, MOVIE, "Cold Storage", 2014, "A reel is filed away, and the vault will not take it.", ""),
+        DemoTitle(16, DEMO_QUOTA_TMDB_ID, TV, "Slow Burn", 2019, "Two seasons of a fuse that takes its time.", "", seasons = 2),
     )
 
 internal const val TV_TYPE = TV

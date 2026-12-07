@@ -31,7 +31,6 @@ import com.binge.designsystem.component.BingeSheetKind
 import com.binge.designsystem.component.ItemGroup
 import com.binge.designsystem.component.ListItem
 import com.cooper.binge.companion.seerr.R
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.binge.designsystem.R as DesR
 
 /** The confirmation as a sheet; dismissing it is closing it, and nothing is sent. */
@@ -51,7 +50,7 @@ internal data class SendAddressActions(
     val onEdit: (String) -> Unit = {},
     val onChooseSignIn: (Boolean) -> Unit = {},
     val onSend: () -> Unit = {},
-    val onEditSignIn: ((SignInForm.() -> SignInForm) -> Unit) = {},
+    val onEditSignIn: ((SendCredentialsForm.() -> SendCredentialsForm) -> Unit) = {},
     val onSendSignIn: () -> Unit = {},
     val onSendSession: () -> Unit = {},
     val onAnswerSessionConfirm: (Boolean) -> Unit = {},

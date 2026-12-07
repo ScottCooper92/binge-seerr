@@ -21,29 +21,33 @@ class WatchlistButton(
 )
 
 /**
- * The state as the design system's status button: Request, filled with its icon, where nothing is held, and otherwise the state with
- * its status dot, tonal. It is enabled in every state, because a tap always opens a sheet.
+ * The state as the design system's status button: Request, filled with its icon, where nothing is held and the account may request,
+ * and otherwise the state with its status dot, tonal. An account that may not request reads "Can't request", tonal and without the
+ * icon, as on the TV. It is enabled in every state, because a tap always opens a sheet.
  */
 @Composable
 fun PrimaryAction(
     primary: TitlePrimary,
+    canRequest: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    val label = stringResource(primary.label())
-    val request = primary.state == TitleState.Request
+    val label = stringResource(primary.label(canRequest))
+    // An account that may not request gets the neutral tonal button, as on the TV, and not the filled one that asks to request.
+    val request = primary.state == TitleState.Request && canRequest
     BingeStatusButton(
         label = label,
         onClick = onClick,
         sentiment = primary.state.sentiment(),
         modifier = modifier.fillMaxWidth(),
-        icon = primary.state.icon(),
+        icon = primary.state.icon().takeIf { request },
         emphasis = if (request) BingeStatusButtonEmphasis.Filled else BingeStatusButtonEmphasis.Tonal,
     )
 }
 
 @StringRes
-private fun TitlePrimary.label() = if (state == TitleState.Request && fourKOnly) R.string.title_page_request_4k else state.labelRes()
+private fun TitlePrimary.label(canRequest: Boolean) =
+    if (state == TitleState.Request && fourKOnly && canRequest) R.string.title_page_request_4k else state.labelRes(canRequest)
 
 /** Only Request carries an icon; every other state says itself with its status dot. */
 fun TitleState.icon(): ImageVector? = if (this == TitleState.Request) Icons.Filled.Add else null
@@ -54,6 +58,10 @@ fun TitleState.sentiment() =
         TitleState.Declined -> BingeSentiment.Negative
         else -> toAvailability().statusStyle()?.sentiment ?: BingeSentiment.Neutral
     }
+
+/** [labelRes], but a title the account may not request reads as that rather than as "Request", which a button would then not do. */
+fun TitleState.labelRes(canRequest: Boolean) =
+    if (this == TitleState.Request && !canRequest) R.string.title_page_cannot_request else labelRes()
 
 fun TitleState.labelRes() =
     when (this) {

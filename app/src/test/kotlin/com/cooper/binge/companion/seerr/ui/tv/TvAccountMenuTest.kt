@@ -17,6 +17,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -26,7 +27,6 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.binge.designsystem.tv.focus.tvShellArrivalTarget
+import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -55,6 +56,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -87,14 +89,45 @@ class TvAccountMenuTest {
             ).assertExists()
     }
 
+    /** One quota line under the header, which already names the account: the name is not said again, nor an email under it. */
     @Test
-    fun theMenuShowsTheContactLineAndEachQuota() {
+    fun theMenuShowsOneQuotaLineAndNoRepeatedName() {
         setBar(detail = UserDetailUiState.Ready(detail()))
         focusAvatar()
 
-        composeTestRule.onNodeWithText("scott@example.com · scott").assertExists()
-        composeTestRule.onNode(hasText("7 of 10 left", substring = true)).assertExists()
-        composeTestRule.onNode(hasText(string(UiR.string.hub_quota_unlimited), substring = true)).assertExists()
+        composeTestRule.onAllNodes(hasText("Scott"), useUnmergedTree = true).assertCountEquals(1)
+        composeTestRule.onNodeWithText("scott@example.com · scott").assertDoesNotExist()
+        composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).assertTextEquals(
+            string(UiR.string.hub_quota_movies) + " · 7 of 10 left",
+        )
+        composeTestRule.onAllNodes(hasText(string(UiR.string.hub_quota_tv) + " ·", substring = true)).assertCountEquals(0)
+    }
+
+    /** With neither type metered the one line says so in the phone's words. */
+    @Test
+    fun unmeteredQuotaReadsUnlimitedInOneLine() {
+        setBar(detail = UserDetailUiState.Ready(detail(HubQuota(movie = null, tv = null))))
+        focusAvatar()
+
+        composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).assertTextEquals(
+            string(UiR.string.hub_quota_title) + " · " + string(UiR.string.hub_quota_unlimited),
+        )
+    }
+
+    /** A spent bucket says None left, and the type nearest its limit is the one named. */
+    @Test
+    fun theTightestTypeIsTheOneNamed() {
+        val quota =
+            HubQuota(
+                movie = HubQuotaBucket(limit = 10, remaining = 7, days = 7),
+                tv = HubQuotaBucket(limit = 5, remaining = 0, days = 7),
+            )
+        setBar(detail = UserDetailUiState.Ready(detail(quota)))
+        focusAvatar()
+
+        composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).assertTextEquals(
+            string(UiR.string.hub_quota_tv) + " · " + string(R.string.tv_hub_quota_none_left),
+        )
     }
 
     /** The hook for what is marked visible only while the menu is open is composed then, and not before. */
@@ -113,7 +146,7 @@ class TvAccountMenuTest {
         setBar(detail = UserDetailUiState.Seeded(user()))
         focusAvatar()
         val loading = composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).getUnclippedBoundsInRoot()
-        composeTestRule.onAllNodes(hasText(string(R.string.hub_stat_placeholder), substring = true)).assertCountEquals(2)
+        composeTestRule.onAllNodes(hasText(string(R.string.hub_stat_placeholder), substring = true)).assertCountEquals(1)
 
         detail = UserDetailUiState.Ready(detail())
         composeTestRule.waitForIdle()
@@ -122,7 +155,7 @@ class TvAccountMenuTest {
         assertEquals(loading.height, loaded.height)
     }
 
-    /** Before the account's own read has answered nothing is known of it but a dash, in the same three lines. */
+    /** Before the account's own read has answered nothing is known of it but a dash, in the same one line. */
     @Test
     fun anUnreadAccountHoldsTheSameHeightAsALoadedOne() {
         setBar(detail = UserDetailUiState.Loading)
@@ -139,10 +172,10 @@ class TvAccountMenuTest {
     fun aFailedReadOffersRetry() {
         setBar(detail = UserDetailUiState.Error(SeerrError.Unreachable))
         focusAvatar()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         retryRow().assertIsFocused()
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, retries)
     }
@@ -152,13 +185,13 @@ class TvAccountMenuTest {
     fun accountIsTheFirstRowAboveSignOut() {
         setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
         focusAvatar()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         accountRow().assertIsFocused()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         signOutRow().assertIsFocused()
-        press(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(1, accountOpens)
     }
@@ -176,10 +209,10 @@ class TvAccountMenuTest {
     fun signOutIsLastAndAsksFirst() {
         setBar(detail = UserDetailUiState.Ready(detail()))
         focusAvatar()
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         signOutRow().assertIsFocused()
 
-        press(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
         composeTestRule.onNodeWithText(string(R.string.tv_account_sign_out_title)).assertExists()
         assertEquals(0, signOuts)
 
@@ -193,6 +226,37 @@ class TvAccountMenuTest {
         assertEquals(1, signOuts)
     }
 
+    /** Down walks the menu to Sign out, Select asks first, and each Back undoes one layer: the dialog onto its row, then the menu onto the avatar. */
+    @Test
+    fun theMenuAndItsConfirmReturnFocusOneLayerAtATime() {
+        setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
+        focusAvatar()
+        avatar().assertIsFocused()
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        accountRow().assertIsFocused()
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        signOutRow().assertIsFocused()
+
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.onNodeWithText(string(R.string.tv_account_sign_out_title)).assertExists()
+        assertEquals(0, signOuts)
+
+        // A Robolectric dialog window takes no Back key, so Cancel stands in: it runs the same dismiss request Back does.
+        composeTestRule
+            .onAllNodes(hasText(string(DesR.string.action_cancel)) and isFocusable())
+            .filterToOne(hasAnyAncestor(isDialog()))
+            .requestFocus()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(string(R.string.tv_account_sign_out_title)).assertDoesNotExist()
+        signOutRow().assertIsFocused()
+        assertEquals(0, signOuts)
+
+        pressBack()
+        avatar().assertIsFocused()
+        composeTestRule.onAllNodes(hasText(string(R.string.tv_account_sign_out)) and isFocusable()).assertCountEquals(0)
+    }
+
     @Test
     fun withTheMenuClosedDownFromTheAvatarReachesThePage() {
         setBar(detail = UserDetailUiState.Ready(detail()))
@@ -200,18 +264,18 @@ class TvAccountMenuTest {
         pressBack()
         avatar().assertIsFocused()
 
-        press(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         composeTestRule.onNodeWithTag(PAGE).assertIsFocused()
     }
 
     /** The menu is open while the avatar is focused, with no Select: the remote's arrival alone opens it, as in the other TV app. */
     @Test
-    fun arrivingOnTheAvatarFromTheFirstTabOpensTheMenu() {
+    fun arrivingOnTheAvatarFromTheLastTabOpensTheMenu() {
         setBar(detail = UserDetailUiState.Ready(detail()), tabs = listOf(TvTab.Requests, TvTab.Issues))
         composeTestRule.onNode(hasContentDescription(string(AdminR.string.hub_section_requests)) and isFocusable()).requestFocus()
         composeTestRule.waitForIdle()
-        press(Key.DirectionLeft)
+        repeat(2) { composeTestRule.pressOnRoot(Key.DirectionRight) }
 
         avatar().assertIsFocused()
         composeTestRule.onNodeWithText("Scott", useUnmergedTree = true).assertExists()
@@ -266,10 +330,10 @@ class TvAccountMenuTest {
 
     private fun avatar() = composeTestRule.onNode(hasContentDescription(string(R.string.tv_account)) and isFocusable())
 
-    /** Reaches the avatar as the remote does, Up out of the page to the first tab and Left to the avatar: a request into the bar is routed to its entry tab. */
+    /** Reaches the avatar as the remote does: Up out of the page to the only tab, then Right to the avatar at the bar's end. */
     private fun focusAvatar() {
-        press(Key.DirectionUp)
-        press(Key.DirectionLeft)
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.pressOnRoot(Key.DirectionRight)
     }
 
     private fun accountRow() =
@@ -288,11 +352,6 @@ class TvAccountMenuTest {
         composeTestRule.waitForIdle()
     }
 
-    private fun press(key: Key) {
-        composeTestRule.onRoot().performKeyInput { pressKey(key) }
-        composeTestRule.waitForIdle()
-    }
-
     private fun user() =
         UserItem(
             id = 7,
@@ -306,11 +365,11 @@ class TvAccountMenuTest {
             createdAtMillis = null,
         )
 
-    private fun detail() =
+    private fun detail(quota: HubQuota = HubQuota(movie = HubQuotaBucket(limit = 10, remaining = 7, days = 7), tv = null)) =
         UserDetail(
             item = user(),
             permissions = emptySet(),
-            quota = HubQuota(movie = HubQuotaBucket(limit = 10, remaining = 7, days = 7), tv = null),
+            quota = quota,
             watch = null,
             watchlist = emptyList(),
             isSelf = true,

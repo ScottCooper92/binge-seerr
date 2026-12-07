@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cooper.binge.companion.seerr.appearance.SystemFontSetting
 import com.cooper.binge.companion.seerr.auth.BingeConnectionStore
 import com.cooper.binge.companion.seerr.auth.NoBingeConnectionStore
 import com.cooper.binge.companion.seerr.di.IoDispatcher
@@ -77,6 +78,7 @@ class ThisAppViewModel
         featureFlags: FeatureFlags = FixedFeatureFlags(Flags.of(SharedFlags.BingePromotion to true, SharedFlags.ReviewPrompt to true)),
         private val minuteTicker: Ticker = Ticker(),
         discoveryGate: PreferenceGate = NoPreferenceGate,
+        @SystemFontSetting systemFontPrefs: BooleanPreference? = null,
     ) : ViewModel() {
         internal var clock: () -> Long = System::currentTimeMillis
 
@@ -96,6 +98,7 @@ class ThisAppViewModel
                 viewModelScope,
                 dispatcher,
                 discoveryGate,
+                systemFontPrefs,
             )
 
         private val poll =
@@ -131,6 +134,8 @@ class ThisAppViewModel
         fun setDiscovery(enabled: Boolean) = source.setDiscovery(enabled)
 
         fun setShakeToReport(enabled: Boolean) = source.setShakeToReport(enabled)
+
+        fun setSystemFont(enabled: Boolean) = source.setSystemFont(enabled)
 
         fun setShareUsageData(enabled: Boolean) = source.setShareUsageData(enabled)
 

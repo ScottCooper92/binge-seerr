@@ -8,7 +8,9 @@ import com.binge.designsystem.preview.FOLDABLE_PORTRAIT_SPEC
 import com.binge.designsystem.preview.PHONE_LANDSCAPE_SPEC
 import com.binge.designsystem.preview.PHONE_PORTRAIT_SPEC
 import com.binge.designsystem.preview.SOURCE_LOCALE
+import com.binge.designsystem.preview.STANDARD_PHONE_WIDTH_DP
 import com.binge.designsystem.preview.ScreenshotThemeWrapper
+import com.binge.designsystem.preview.SystemFontScreenshotThemeWrapper
 import com.binge.designsystem.preview.TABLET_LANDSCAPE_SPEC
 import com.binge.designsystem.preview.TALL_COMPONENT_HEIGHT_DP
 import com.binge.designsystem.theme.BingeBrand
@@ -37,6 +39,17 @@ import com.cooper.binge.companion.seerr.theme.SeerrBrand
 class SeerrScreenshotThemeWrapper : ScreenshotThemeWrapper() {
     override val brand: BingeBrand = SeerrBrand
 }
+
+/** [SeerrScreenshotThemeWrapper] with the system font on. */
+class SeerrSystemFontThemeWrapper : SystemFontScreenshotThemeWrapper() {
+    override val brand: BingeBrand = SeerrBrand
+}
+
+/** The design system's `SystemFontPreviews` wearing [SeerrBrand]: the device font at font scales 1.0 and 2.0, dark. */
+@PreviewWrapper(SeerrSystemFontThemeWrapper::class)
+@Preview(name = "sysfont10", widthDp = STANDARD_PHONE_WIDTH_DP, fontScale = 1.0f, uiMode = UI_MODE_NIGHT_YES, locale = SOURCE_LOCALE)
+@Preview(name = "sysfont20", widthDp = STANDARD_PHONE_WIDTH_DP, fontScale = 2.0f, uiMode = UI_MODE_NIGHT_YES, locale = SOURCE_LOCALE)
+annotation class SeerrSystemFontPreviews
 
 /** The TV harness painting the theme's `background`, for a component. */
 class SeerrTvScreenshotThemeWrapper : TvScreenshotThemeWrapper() {
@@ -166,3 +179,8 @@ annotation class SeerrTvSpanishScreenPreviews
 @PreviewWrapper(SeerrTvScreenshotThemeOnBlackWrapper::class)
 @Preview(name = "tv-font15", device = TV_PREVIEW_SPEC, fontScale = 1.5f, uiMode = UI_MODE_NIGHT_YES, locale = SOURCE_LOCALE)
 annotation class SeerrTvFontScaleScreenPreviews
+
+/** [SeerrTvFontScaleScreenPreviews] at the largest font scale a user can set, 2.0, for a screen whose copy has to survive it without being cut. */
+@PreviewWrapper(SeerrTvScreenshotThemeOnBlackWrapper::class)
+@Preview(name = "tv-font20", device = TV_PREVIEW_SPEC, fontScale = 2f, uiMode = UI_MODE_NIGHT_YES, locale = SOURCE_LOCALE)
+annotation class SeerrTvLargestFontScreenPreviews

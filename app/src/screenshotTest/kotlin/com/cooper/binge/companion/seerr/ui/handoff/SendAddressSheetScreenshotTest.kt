@@ -8,7 +8,6 @@ import com.cooper.binge.companion.seerr.preview.SeerrComponentPreviews
 import com.cooper.binge.companion.seerr.preview.SheetFrame
 import com.cooper.binge.companion.seerr.preview.SideSheetFrame
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
-import com.cooper.binge.companion.seerr.ui.SignInForm
 import com.cooper.homelab.core.server.network.AddressLocality
 
 /**
@@ -68,7 +67,7 @@ class SendAddressSheetScreenshotTest {
                 SignInStep.Form(
                     "Living room",
                     listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.Local),
-                    SignInForm(mode = SeerrSignInMode.Jellyfin),
+                    SendCredentialsForm(mode = SeerrSignInMode.Jellyfin),
                     sessionOffer = SignInOffer(userName = "Ana"),
                 ),
             ),
@@ -85,7 +84,7 @@ class SendAddressSheetScreenshotTest {
                 SignInStep.Form(
                     "Living room",
                     listOf(SeerrSignInMode.Local),
-                    SignInForm(mode = SeerrSignInMode.Local),
+                    SendCredentialsForm(mode = SeerrSignInMode.Local),
                     address = "http://192.168.1.66:5055/",
                 ),
             ),
@@ -124,7 +123,7 @@ class SendAddressSheetScreenshotTest {
                 SignInStep.Form(
                     "Living room",
                     listOf(SeerrSignInMode.Jellyfin, SeerrSignInMode.Local),
-                    SignInForm(mode = SeerrSignInMode.Local, email = "ana@example.com", password = "secret"),
+                    SendCredentialsForm(mode = SeerrSignInMode.Local, email = "ana@example.com", password = "secret"),
                 ),
             ),
         )
@@ -139,7 +138,7 @@ class SendAddressSheetScreenshotTest {
                 SignInStep.Form(
                     "Living room",
                     listOf(SeerrSignInMode.Jellyfin),
-                    SignInForm(mode = SeerrSignInMode.Jellyfin, username = "ana"),
+                    SendCredentialsForm(mode = SeerrSignInMode.Jellyfin, username = "ana"),
                     rejected = true,
                 ),
             ),

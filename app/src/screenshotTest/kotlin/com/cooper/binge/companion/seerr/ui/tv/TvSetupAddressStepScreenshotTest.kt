@@ -3,7 +3,6 @@ package com.cooper.binge.companion.seerr.ui.tv
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
-import com.cooper.binge.companion.seerr.ui.SetupUiState
 
 /**
  * The address step's body copy (#323): it used to describe typing as the only route to a server
@@ -16,7 +15,7 @@ class TvSetupAddressStepScreenshotTest {
     @Composable
     fun address() =
         TvSetupScreen(
-            state = SetupUiState.Address(serverUrl = "", insecure = false, isInspecting = false, error = null),
+            ui = setupAddress(),
             actions = NoSetupActions,
         )
 
@@ -26,14 +25,8 @@ class TvSetupAddressStepScreenshotTest {
     @Composable
     fun addressNeedsLocalNetwork() =
         TvSetupScreen(
-            state =
-                SetupUiState.Address(
-                    serverUrl = "http://192.168.1.20:5055",
-                    insecure = false,
-                    isInspecting = false,
-                    error = null,
-                    needsLocalNetwork = true,
-                ),
+            ui =
+                setupAddress(serverUrl = "http://192.168.1.20:5055", needsLocalNetwork = true),
             actions = NoSetupActions,
         )
 }

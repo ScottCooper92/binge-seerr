@@ -20,8 +20,8 @@ import com.cooper.binge.companion.seerr.ui.settings.server.NetworkScreen
 import com.cooper.binge.companion.seerr.ui.settings.server.ProxyForm
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerJob
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorUiState
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.Test
@@ -76,7 +76,7 @@ class ServerPagesClippingTest {
                 dnsCache = DnsCacheForm(enabled = true, minTtl = "5", maxTtl = "60"),
             )
         NetworkScreen(
-            state = EditorUiState.Ready(draft = form, saved = form),
+            state = EditorState.Ready(draft = form, saved = form, extras = Unit),
             events = emptyFlow(),
             actions = EditorActions(onBack = {}, onRetry = {}, onEdit = {}, onSave = {}),
         )

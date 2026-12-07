@@ -13,8 +13,9 @@ import com.binge.designsystem.template.FormSaveStatus
 import com.binge.designsystem.template.FormSaveStatusText
 import com.binge.designsystem.template.ScreenBar
 import com.binge.designsystem.template.ScreenBody
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEventSnackbarEffect
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEventEffect
+import com.cooper.homelab.core.uiandroid.editor.rememberRefusalNoticeState
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -29,13 +30,13 @@ import kotlinx.coroutines.flow.Flow
 @Composable
 fun ServerActionPage(
     title: String,
-    events: Flow<EditorEvent>,
+    events: Flow<PageEvent>,
     onBack: () -> Unit,
     saveStatus: FormSaveStatus? = null,
     content: @Composable BoxScope.(contentPadding: PaddingValues) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    EditorEventSnackbarEffect(events, snackbarHostState)
+    PageEventEffect(events, snackbarHostState, rememberRefusalNoticeState(snackbarHostState))
     saveStatus?.let { FormSaveFailureSnackbar(it, snackbarHostState) }
     BingeScreenScaffold(
         title = title,

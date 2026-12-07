@@ -34,18 +34,18 @@ How each gate is applied is in [`server-compatibility.md`](server-compatibility.
 
 | Endpoint | What it does | Overseerr since | Jellyseerr / Seerr since | Today | Note |
 |---|---|---|---|---|---|
-| `POST /auth/jellyfin` | Sign in using a Jellyfin username and password | — | v1.0.0 | yes | In place today. |
+| `POST /auth/jellyfin` | Sign in using a Jellyfin username and password | — | v1.0.0 | yes | In place today. Checked on Emby 4.10.2.0 (`serverType` 3). |
 | `POST /auth/local` | Sign in using a local account | v1.17.0 | v1.0.0 | yes | In place today. |
 | `GET /auth/me` | Get logged-in user | v1.0.0 | v1.0.0 | yes | Server profile: variant, version, media server, sign-in modes, permissions. |
-| `GET /movie/{movieId}` | Get movie details | v1.0.0 | v1.0.0 | yes | The status lookup the Service makes, and the whole film page behind the discovery flag (facts, including the collection's name, credits, the trailer, and Where to watch: the streaming and buy providers for the user's region, with their logos, in the server's order), and the whole cast and crew list behind its "See all". |
+| `GET /movie/{movieId}` | Get movie details | v1.0.0 | v1.0.0 | yes | The status lookup the Service makes, and the whole film page behind the discovery flag (facts, including the collection's name, credits, the trailer, and Where to watch: the streaming and buy providers for the user's region, with their logos, in the server's order), and the whole cast and crew list behind its "See all". The television Movies hub reads it for the focused film: synopsis, length and age rating, once per title, behind the television discovery flag. The television title page reads it as the phone's film page does, over the same view model: the copy, the cast, the status and what is left to request. |
 | `GET /movie/{movieId}/ratingscombined` | Get RT and IMDB movie ratings combined | v1.34.0 | v1.7.0 | yes | Rotten Tomatoes and IMDb scores on the film page and on the hub hero, only where the profile has `hasCombinedRatings`; a 404 means the server has neither. |
 | `GET /person/{personId}` | Get person details | v1.0.0 | v1.0.0 | yes | The person page's profile: portrait, known-for department, dates with age at death, place, other names, gender and popularity where returned, the IMDb and homepage links, and biography. Returns no images beyond the portrait, so there is no gallery. |
 | `GET /person/{personId}/combined_credits` | Get combined credits | v1.0.0 | v1.0.0 | yes | The person page's Known for and Crew rails, in the server's order, each with its rating and the server's status for the title. |
-| `GET /movie/{movieId}/recommendations` | Get recommended movies | v1.0.0 | v1.0.0 | yes | The film page's "More like this" rail, first: recommendations, then similar titles, each title once. |
+| `GET /movie/{movieId}/recommendations` | Get recommended movies | v1.0.0 | v1.0.0 | yes | The film page's "More like this" rail, first: recommendations, then similar titles, each title once; the television title page's More like this tab is the same list. |
 | `GET /movie/{movieId}/similar` | Get similar movies | v1.0.0 | v1.0.0 | yes | The film page's "More like this" rail, after the recommendations. |
 | `GET /settings/public` | Get public settings | v1.0.0 | v1.0.0 | yes | Server profile: variant, version, media server, sign-in modes, permissions; "what a visitor sees" on the general settings page. |
 | `GET /status` | Get Seerr status | v1.15.0 | v1.0.0 | yes | Server profile: variant, version, media server, sign-in modes, permissions. |
-| `GET /tv/{tvId}` | Get TV details | v1.0.0 | v1.0.0 | yes | The status lookup the Service makes, and the whole series page: seasons with their status per version, facts, people, the trailer, next episode, and Where to watch: the streaming and buy providers for the user's region, with their logos, in the server's order. |
+| `GET /tv/{tvId}` | Get TV details | v1.0.0 | v1.0.0 | yes | The status lookup the Service makes, and the whole series page: seasons with their status per version, facts, people, the trailer, next episode, and Where to watch: the streaming and buy providers for the user's region, with their logos, in the server's order. The television Movies hub reads it for the focused series: synopsis, length and age rating, once per title, behind the television discovery flag. The television title page reads it as the phone's series page does, with the seasons tab, over the same view model. |
 | `GET /tv/{tvId}/ratings` | Get TV ratings | v1.0.0 | v1.0.0 | yes | The Rotten Tomatoes score on the series page and on the hub hero, on every lineage; a 404 means the server has none. |
 | `GET /tv/{tvId}/season/{seasonNumber}` | Get season details and episode list | v1.0.0 | v1.0.0 | yes | The selected season's first episodes on the series page, and the whole season on its own page. |
 | `GET /tv/{tvId}/recommendations` | Get recommended TV series | v1.0.0 | v1.0.0 | yes | The series page's "More like this" rail, first: recommendations, then similar titles, each title once. |
@@ -85,7 +85,7 @@ How each gate is applied is in [`server-compatibility.md`](server-compatibility.
 | `GET /request` | Get all requests | v1.0.0 | v1.0.0 | yes |  |
 | `POST /request` | Create new request | v1.0.0 | v1.0.0 | yes | The host's `SubmitRequest` and `SubmitAdvancedRequest`, and the in-app request sheet (the discovery title pages). Both read the status code through one function: 202 is nothing left to request, 409 is already requested. The sheet also reads the created request off the answer and puts it at the top of the opened Requests lists it belongs in. |
 | `DELETE /request/{requestId}` | Delete request | v1.0.0 | v1.0.0 | yes |  |
-| `GET /request/{requestId}` | Get MediaRequest | v1.0.0 | v1.0.0 | yes | The request page, including its destination and tags, on phone and TV. |
+| `GET /request/{requestId}` | Get MediaRequest | v1.0.0 | v1.0.0 | yes | The request page, including its destination and tags, on the phone; on TV, a request's page in its title's request sheet (the TV has no page of its own for a request). |
 | `PUT /request/{requestId}` | Update MediaRequest | v1.17.0 | v1.0.0 | yes | Edit request: the season set and, with `REQUEST_ADVANCED`, the destination; also the host's `EditRequest`. |
 | `POST /request/{requestId}/retry` | Retry failed request | v1.14.0 | v1.0.0 | yes |  |
 | `POST /request/{requestId}/{status}` | Update a request's status | v1.20.0 | v1.0.0 | yes |  |
@@ -123,7 +123,7 @@ How each gate is applied is in [`server-compatibility.md`](server-compatibility.
 | `POST /blocklist/collection/{collectionId}` | Add collection to blocklist | — | v3.2.0 | yes | The collection page's overflow (`CollectionPageViewModel.setBlocked`), shown only to a viewer with `MANAGE_BLOCKLIST` on a server that has the endpoint (`canBlockCollections`). Blocking asks first; unblocking goes straight through. Demo mode serves both. |
 | `DELETE /blocklist/{tmdbId}` | Remove media from blocklist | — | v3.0.0 | yes | Unblock from the browser's row, behind a confirm, and from a blocklisted title's status sheet on the film and series pages, which goes straight through (`TitlePageViewModel.unblock` and `SeriesPageViewModel.unblock`), for a viewer with `MANAGE_BLOCKLIST`. |
 | `GET /blocklist/{tmdbId}` | Get media from blocklist | — | v3.0.0 |  | Not needed: the list payload carries everything a row shows. |
-| `GET /settings/jellyfin/users` | Get Jellyfin Users | — | v1.1.0 | yes | The import picker on a Jellyfin or Emby server, filtered here to accounts not yet imported. Admin only, like all of `/settings`. |
+| `GET /settings/jellyfin/users` | Get Jellyfin Users | — | v1.1.0 | yes | The import picker on a Jellyfin or Emby server, filtered here to accounts not yet imported. Admin only, like all of `/settings`. Checked on Emby 4.10.2.0. |
 | `GET /settings/plex/users` | Get Plex users | v1.29.0 | v1.1.0 | yes | The import picker on a Plex server; the server filters the known accounts. Admin only, like all of `/settings`. |
 | `GET /user` | Get all users | v1.0.0 | v1.0.0 | yes | The hub's count; the users browser, cached in Room and refreshed on open. |
 | `POST /user` | Create new user | v1.0.0 | v1.0.0 | yes | Create a local user from the users browser. |
@@ -169,13 +169,13 @@ How each gate is applied is in [`server-compatibility.md`](server-compatibility.
 | `GET /settings/discover/reset` | Reset all discover sliders | v1.32.0 | v1.4.0 | yes | Reset to defaults on the slider list, behind a confirmation. |
 | `DELETE /settings/discover/{sliderId}` | Delete slider by ID | v1.32.0 | v1.4.0 | yes | Delete on a custom slider's page. |
 | `PUT /settings/discover/{sliderId}` | Update a single slider | v1.32.0 | v1.4.0 | yes | Save on a custom slider's page. |
-| `GET /settings/jellyfin` | Get Jellyfin settings | — | v1.0.0 | yes | The media-server page on a Jellyfin or Emby server. |
+| `GET /settings/jellyfin` | Get Jellyfin settings | — | v1.0.0 | yes | The media-server page on a Jellyfin or Emby server. Checked on Emby 4.10.2.0. |
 | `POST /settings/jellyfin` | Update Jellyfin settings | — | v1.0.0 | yes | The media-server page's save. |
-| `GET /settings/jellyfin/library` | Get Jellyfin libraries | — | v1.0.0 | yes | Library toggles (`enable=`) and re-read (`sync=`) on a released server. |
+| `GET /settings/jellyfin/library` | Get Jellyfin libraries | — | v1.0.0 | yes | Library toggles (`enable=`) and re-read (`sync=`) on a released server. Checked on Emby 4.10.2.0. |
 | `POST /settings/jellyfin/library/sync` | Sync Jellyfin libraries | — | develop | yes | Tried first for a library re-read; a 404 falls back to the `GET`. |
 | `PUT /settings/jellyfin/library/{libraryId}` | Update a single Jellyfin library | — | develop | yes | Tried first for a library toggle; a 404 falls back to the `GET`. |
-| `GET /settings/jellyfin/sync` | Get status of full Jellyfin library sync | — | v1.0.0 | yes | The scan's progress, polled while it runs. |
-| `POST /settings/jellyfin/sync` | Start full Jellyfin library sync | — | v1.0.0 | yes | Start and cancel the scan. |
+| `GET /settings/jellyfin/sync` | Get status of full Jellyfin library sync | — | v1.0.0 | yes | The scan's progress, polled while it runs. Checked on Emby 4.10.2.0. |
+| `POST /settings/jellyfin/sync` | Start full Jellyfin library sync | — | v1.0.0 | yes | Start and cancel the scan. Start checked on Emby 4.10.2.0. |
 | `POST /settings/jobs/{jobId}/cancel` | Cancel a specific job | v1.20.0 | v1.0.0 | yes | Cancel on a running job's row on the Jobs & cache page. |
 | `POST /settings/jobs/{jobId}/run` | Invoke a specific job | v1.20.0 | v1.0.0 | yes | Run now on a job's row on the Jobs & cache page, and the TV settings board's library scan. |
 | `POST /settings/jobs/{jobId}/schedule` | Modify job schedule | v1.27.0 | v1.1.0 | yes | The schedule dialog opened from a job row: the presets or a cron of the admin's own. |

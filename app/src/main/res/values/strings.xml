@@ -190,7 +190,6 @@
     <!-- The television surface: setup, driven from a remote. -->
     <string name="tv_setup_headline">Connect to your server</string>
     <string name="tv_setup_checking">Checking the server…</string>
-    <string name="tv_setup_code_headline">Set up Seerr</string>
     <string name="tv_setup_type_address">Type the address</string>
     <string name="tv_setup_status_preparing">Getting a code ready…</string>
     <string name="tv_setup_status_waiting">Waiting for your phone…</string>
@@ -320,6 +319,10 @@
     <string name="settings_report_bug">Report a bug</string>
     <string name="settings_discovery">Discovery</string>
     <string name="settings_discovery_caption">Browse, search and request titles in the app</string>
+    <string name="settings_group_appearance">Appearance</string>
+    <string name="settings_system_font">Use system font</string>
+    <string name="settings_system_font_caption">Use your phone\'s own font</string>
+    <string name="search_kw_system_font">font typeface text readability samsung display appearance</string>
     <string name="settings_shake_to_report">Shake to report</string>
     <string name="tv_settings_report_bug_show_code">Show code</string>
     <string name="tv_settings_report_bug_scan">Scan it with your phone\'s camera. The report opens with this app\'s version and this TV\'s details filled in.</string>
@@ -327,9 +330,6 @@
     <string name="tv_sheet_close">Close</string>
     <string name="settings_share_usage_data">Share usage data</string>
     <string name="settings_send_crash_reports">Send crash reports</string>
-    <string name="tv_consent_point_change_title">Off with one press</string>
-    <string name="tv_consent_point_change_detail">Change your mind any time in Settings, under This app.</string>
-    <string name="tv_consent_reassurance">Nothing is collected unless you choose Share.</string>
 
     <!-- Debug builds only: the hub's entry point into developer options. Read from every variant
          (the row's label/detail), so it stays here rather than in src/debug's strings.xml — its
@@ -344,11 +344,9 @@
     <string name="request_block_confirm_message">The title is blocked from being requested again. This request is left as it is.</string>
     <string name="tv_detail_info_requested">Requested</string>
     <string name="tv_detail_info_status">Status</string>
-    <string name="tv_detail_manage">Manage</string>
     <string name="tv_detail_report_version_4k">4K version</string>
     <string name="tv_detail_report_scan_hint">In the Seerr app on your phone, open Settings, then Scan a TV code.</string>
     <string name="tv_detail_report_on_phone">Scan with your phone to open this title in %1$s, and report the issue there.</string>
-    <string name="tv_detail_details">Details</string>
     <string name="settings_group_server_settings">Server settings</string>
     <string name="settings_section_general_detail">Title, address and discovery</string>
     <string name="settings_section_services">Services</string>
@@ -397,6 +395,9 @@
     <string name="settings_group_about">About</string>
     <string name="licences_title">Open-source licences</string>
     <string name="setup_not_set_up_message">This server isn\'t set up yet. Finish setting it up in Seerr\'s web page, then check again.</string>
+    <string name="setup_open_server_page">Open the server\'s setup page</string>
+    <string name="setup_not_set_up_scan">Scan with your phone\'s camera to open the server\'s setup page.</string>
+    <string name="setup_not_set_up_qr_description">The code that opens the server\'s setup page on a phone.</string>
     <string name="setup_check_again">Check again</string>
     <string name="setup_not_encrypted">Not encrypted</string>
     <string name="search_section_account">Your account</string>
@@ -440,4 +441,42 @@
     <string name="tv_settings_release_notes_scan">Scan it with your phone\'s camera to read what the new version changes, or go to %1$s</string>
     <string name="tv_settings_release_notes_code_description">QR code that opens the server\'s release notes</string>
     <string name="person_refresh_failed">Couldn\'t refresh this page</string>
+    <string name="tv_setup_step_address">Set up · Step 1 of 2</string>
+    <string name="tv_setup_step_sign_in">Sign in · Step 2 of 2</string>
+    <string name="tv_setup_address_headline">Connect to your Seerr server</string>
+    <string name="tv_setup_address_body">Works with Seerr, Jellyseerr and Overseerr. Pick how to give this TV the address.</string>
+    <string name="tv_setup_send_from_phone_hint">Scan the code. Your phone does the typing.</string>
+    <string name="tv_setup_type_address_hint">Use the remote instead.</string>
+    <string name="tv_setup_try_demo_hint">Sample data. No server needed.</string>
+    <string name="tv_setup_server_identity" translatable="false">%1$s · %2$s</string>
+    <string name="tv_setup_scan_instruction">Scan with your phone\'s camera or the Seerr app, then enter the PIN.</string>
+    <string name="tv_setup_demo_preview_description">The demo\'s home screen, with requests waiting for approval</string>
+    <string name="tv_setup_methods_label_address">Choose how to add your server</string>
+    <string name="tv_setup_methods_label_sign_in">Choose how to sign in</string>
+    <string name="tv_grid_no_filters">No filters</string>
+    <string name="tv_grid_preset_filter">%1$s: %2$s</string>
+    <plurals name="tv_grid_filter_count">
+        <item quantity="one">%1$d filter</item>
+        <item quantity="other">%1$d filters</item>
+    </plurals>
+    <string name="tv_grid_none_selected">None selected</string>
+    <plurals name="tv_grid_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="tv_grid_match_all">Match all genres</string>
+    <string name="tv_grid_excluded">not %1$s</string>
+    <string name="tv_grid_minimum">Minimum</string>
+    <string name="tv_grid_maximum">Maximum</string>
+    <string name="tv_grid_stale">Couldn\'t load more titles.</string>
+    <string name="tv_collection_loading">Loading this collection</string>
+    <string name="tv_collection_parts">In this collection</string>
+    <string name="tv_collection_no_parts">No films are listed in this collection.</string>
+    <string name="tv_title_collection">Collection</string>
+    <string name="tv_person_loading">Loading this person</string>
+    <string name="tv_person_no_credits">No titles are listed for this person.</string>
+    <string name="tv_person_credits">Appears in</string>
+    <string name="tv_person_movies">Movies</string>
+    <string name="tv_person_series">TV shows</string>
+    <string name="tv_person_credits_failed">Their titles couldn\'t be loaded.</string>
 </resources>

@@ -92,10 +92,16 @@ val SeerrBrand = BingeBrand(light = SeerrLightColorScheme, dark = SeerrDarkColor
 /** [SeerrDarkColorScheme] projected for the TV surface — dark-only, like [BingeTvTheme] itself. */
 val SeerrTvColorScheme: TvColorScheme = SeerrDarkColorScheme.toTvColorScheme()
 
-/** [BingeExpressiveTheme] wearing [SeerrBrand], so every call site reads this app's accent for free. */
+/**
+ * [BingeExpressiveTheme] wearing [SeerrBrand], so every call site reads this app's accent for free. [systemFont] draws the text in the
+ * device's font in place of Outfit.
+ */
 @Composable
-fun SeerrTheme(content: @Composable () -> Unit) {
-    BingeExpressiveTheme(brand = SeerrBrand, content = content)
+fun SeerrTheme(
+    systemFont: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    BingeExpressiveTheme(brand = SeerrBrand, systemFont = systemFont, content = content)
 }
 
 /** [BingeTvTheme] wearing [SeerrTvColorScheme], the TV counterpart of [SeerrTheme]. */

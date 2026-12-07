@@ -154,6 +154,16 @@ class TitleListRepositoryTest {
         assertEquals(4, page.results.size)
     }
 
+    /** Seerr 3.5.2's real answer for "big buck bunny" (#3051): an available movie, and one with no date, poster or `mediaInfo`. */
+    @Test
+    fun `the big buck bunny search maps both rows the server sends`() {
+        answer(checkNotNull(javaClass.getResource("/search/big-buck-bunny.json")).readText())
+        val page = withRepository { it.load(TitleSource.Search("big buck bunny"), page = 1) }
+
+        assertEquals(listOf(10378, 1627969), page.results.map { it.tmdbId })
+        assertEquals(listOf(TitleAvailability.Available, TitleAvailability.None), page.results.map { it.availability })
+    }
+
     /** The watchlist route answers [WATCHLIST_PAGE]; a title's lookup answers with a poster, or fails where [lookups] is false. */
     private fun answerWatchlist(lookups: Boolean = true) {
         seerr.dispatcher = { request ->

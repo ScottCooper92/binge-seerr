@@ -29,11 +29,12 @@ class TitleActionsEnabledTest {
     private fun check(
         standard: VersionState,
         fourK: VersionState? = null,
+        canRequest: Boolean = true,
         label: Int,
     ) {
         var taps = 0
         val model = titleActionsModel(standard, fourK, emptyList(), mayReport = false)
-        rule.setContent { SeerrTheme { PrimaryAction(model.primary, { taps++ }, Modifier) } }
+        rule.setContent { SeerrTheme { PrimaryAction(model.primary, canRequest, { taps++ }, Modifier) } }
 
         rule.onNodeWithText(resources.getString(label)).assertIsEnabled().performClick()
 
@@ -47,7 +48,16 @@ class TitleActionsEnabledTest {
         check(VersionState(TitleAvailability.None, mayRequest = true), label = DiscoverR.string.title_page_request)
 
     @Test
-    fun `a title the viewer may not request is enabled`() = check(held(TitleAvailability.None), label = DiscoverR.string.title_page_request)
+    fun `a title the viewer may not request says so, and is enabled`() =
+        check(held(TitleAvailability.None), canRequest = false, label = DiscoverR.string.title_page_cannot_request)
+
+    @Test
+    fun `a title the viewer may not request is not offered as Request`() {
+        val model = titleActionsModel(held(TitleAvailability.None), null, emptyList(), mayReport = false)
+        rule.setContent { SeerrTheme { PrimaryAction(model.primary, canRequest = false, onClick = {}, modifier = Modifier) } }
+
+        rule.onNodeWithText(resources.getString(DiscoverR.string.title_page_request)).assertDoesNotExist()
+    }
 
     @Test
     fun `a requested title is enabled`() = check(held(TitleAvailability.Pending), label = DiscoverR.string.hubs_card_requested)

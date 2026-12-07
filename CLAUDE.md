@@ -175,7 +175,7 @@ one-shot stream, and one-shot events. Anything else — a version counter, a "de
 refresh tick — is either state or an event, and belongs in one of the two.
 
 Events use a per-screen sealed type, held as a private `MutableSharedFlow(extraBufferCapacity = 1)`
-and exposed with `asSharedFlow()`. Editors inherit `EditorViewModel`'s `uiState` and `events`.
+and exposed with `asSharedFlow()`.
 Never expose a `MutableStateFlow`. Collect with `collectAsStateWithLifecycle`.
 
 An editor page on the shared library's editor (`SettingsEditorViewModel`, `CommitFormViewModel`) holds its events in a `Channel`
@@ -246,8 +246,7 @@ has no snackbars.) The design system's `docs/messages.md` has the worked example
 
 **Where the code does not follow this**, it is an open issue rather than a line here: a list of
 departures in this file goes stale faster than it is read. There is no standing exception to the
-stream rule: the DVR instance and override rule editors fold their pickers' choices into `uiState`
-through `ExtrasEditorUiState`.
+stream rule: an editor's pickers' choices are its state's extras (`EditorState` or `CommitState`).
 
 ## The demo
 

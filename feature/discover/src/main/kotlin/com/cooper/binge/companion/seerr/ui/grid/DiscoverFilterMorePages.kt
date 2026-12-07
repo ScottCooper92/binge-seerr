@@ -38,6 +38,9 @@ private val TV_STATUSES =
         5 to R.string.grid_filter_status_pilot,
     )
 
+/** The codes of those statuses, in the order the sheet lists them. */
+val STATUS_CODES: List<Int> = TV_STATUSES.map { it.first }
+
 @StringRes
 fun statusLabel(code: Int): Int? = TV_STATUSES.firstOrNull { it.first == code }?.second
 

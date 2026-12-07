@@ -164,7 +164,7 @@ private fun CachePage(onBack: () -> Unit) {
 @Composable
 private fun NetworkPage(onBack: () -> Unit) {
     val viewModel = hiltViewModel<NetworkViewModel>()
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     NetworkScreen(state = state, events = viewModel.events, actions = viewModel.editorActions(onBack))
 }
 
@@ -252,7 +252,7 @@ private fun GeneralPage(
     onOpenPage: (ServerSettingsPage) -> Unit,
 ) {
     val viewModel = hiltViewModel<ServerGeneralViewModel>()
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     // The tags page saves them itself; coming back, the row reads what the server now holds.
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshBlocklistTags()
@@ -338,7 +338,7 @@ private fun UsersPage(
     onOpenPage: (ServerSettingsPage) -> Unit,
 ) {
     val viewModel = hiltViewModel<ServerUsersViewModel>()
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     // The entry leaves composition while Default permissions is on top, so this runs again on return.
     DisposableEffect(viewModel) {
         viewModel.refreshDefaultPermissions()

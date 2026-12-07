@@ -22,12 +22,11 @@ import com.cooper.binge.companion.seerr.ui.search.SettingRows
 import com.cooper.binge.companion.seerr.ui.settings.labelRes
 import com.cooper.binge.companion.seerr.ui.users.labelRes
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorPage
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.GroupMessage
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorPage
 import com.cooper.binge.companion.seerr.ui.users.settings.editorToggle
-import com.cooper.binge.companion.seerr.ui.users.settings.toEditorUiState
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.Flow
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
@@ -38,19 +37,18 @@ import com.cooper.binge.companion.seerr.core.ui.R as UiR
  */
 @Composable
 fun ServerUsersScreen(
-    state: ExtrasEditorUiState<ServerUsersSettings, ServerUsersExtras>,
-    events: Flow<EditorEvent>,
+    state: EditorState<ServerUsersSettings, ServerUsersExtras>,
+    events: Flow<PageEvent>,
     actions: EditorActions<ServerUsersSettings>,
     onOpenDefaultPermissions: () -> Unit,
 ) {
-    val extras = (state as? ExtrasEditorUiState.Ready<ServerUsersSettings, ServerUsersExtras>)?.extras ?: ServerUsersExtras()
-    EditorPage(
+    val extras = (state as? EditorState.Ready<ServerUsersSettings, ServerUsersExtras>)?.extras ?: ServerUsersExtras()
+    SettingsEditorPage(
         title = stringResource(R.string.hub_section_users),
-        state = state.toEditorUiState(),
+        state = state,
         events = events,
         actions = actions,
         canSave = { it.valid },
-        saveAsMade = true,
     ) { draft, enabled ->
         SignInGroup(draft, stringResource(extras.mediaServer.labelRes()), enabled, actions)
         ItemGroup(

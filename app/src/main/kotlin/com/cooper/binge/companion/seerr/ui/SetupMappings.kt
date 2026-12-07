@@ -19,11 +19,13 @@ import com.cooper.binge.companion.seerr.seerr.isBlockedByLocalNetwork
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.seerr.wantsClientCertificate
 import com.cooper.binge.companion.seerr.telemetry.reportSignIn
+import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.server.network.AddressLocality
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.CrashBreadcrumbs
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
+import com.cooper.homelab.core.presentation.connect.SignInForm as ConnectForm
 
 /** The form offers the media server's own sign-in first and the admin key last. */
 private val MODE_ORDER =
@@ -37,39 +39,58 @@ private val MODE_ORDER =
     )
 
 /** [this] as a form for one of the server's [offered] modes that has fields to fill; null for any other, or one that is not a mode. */
-internal fun HandOffCredentials.toSignInForm(offered: List<SeerrSignInMode>): SignInForm? {
+internal fun HandOffCredentials.toSignInForm(offered: List<SeerrSignInMode>): ConnectForm? {
     val mode =
         attempt { SeerrSignInMode.valueOf(mode) }.getOrNull()?.takeIf { it in offered && it in HandOffSignInModes } ?: return null
-    return SignInForm(mode = mode, apiKey = apiKey, username = username, email = email, password = password)
+    return signInForm(mode, apiKey = apiKey, username = username, email = email, password = password)
 }
 
-/** Where the phone's page should say the TV has got to. [received] is whether the address came from a phone. */
-internal fun SetupUiState.toHandOffProgress(
+/** The sign-in form for [mode] holding the fields given, as the machine keeps it: a field left empty is not stored. */
+internal fun signInForm(
+    mode: SeerrSignInMode,
+    apiKey: String = "",
+    username: String = "",
+    email: String = "",
+    password: String = "",
+): ConnectForm =
+    ConnectForm(
+        mode = mode.formMode(),
+        values =
+            mapOf(FIELD_API_KEY to apiKey, FIELD_USERNAME to username, FIELD_EMAIL to email, FIELD_PASSWORD to password)
+                .filterValues { it.isNotEmpty() },
+    )
+
+/**
+ * Where the phone's page should say the TV has got to. [received] is whether the address came from a phone, and [saved] whether a
+ * connection is stored: the machine reads connected a moment before it is.
+ */
+internal fun ConnectState<SetupServer>.toHandOffProgress(
     received: Boolean,
     failed: Boolean,
     attempts: Int,
+    saved: Boolean,
 ): HandOffProgress =
     when (this) {
-        SetupUiState.Loading -> HandOffProgress.Checking
-        is SetupUiState.Address ->
+        ConnectState.Loading -> HandOffProgress.Checking
+        is ConnectState.Address ->
             when {
                 isInspecting -> HandOffProgress.Checking
-                awaitingConfirm || awaitingCleartextConsent -> HandOffProgress.ConfirmOnTv
+                awaitingConfirm(received) || awaitingCleartextConsent(received) -> HandOffProgress.ConfirmOnTv
                 received && failed -> HandOffProgress.Failed
                 else -> HandOffProgress.Waiting
             }
-        is SetupUiState.SignIn ->
+        is ConnectState.SignIn ->
             HandOffProgress.SignIn(
-                server = server.title,
-                address = server.baseUrl,
-                modes = server.modes.filter { it in HandOffSignInModes }.map { it.name },
+                server = setupServer.title,
+                address = setupServer.baseUrl,
+                modes = setupServer.modes.filter { it in HandOffSignInModes }.map { it.name },
                 failed = failed,
                 attempt = attempts,
-                serverId = server.instanceId,
+                serverId = setupServer.instanceId,
             )
         // The server was reached and has nothing to sign in to yet: the page says so, as the TV does, and follows it (#1991).
-        is SetupUiState.NotSetUp -> HandOffProgress.NotSetUp
-        is SetupUiState.Connected -> HandOffProgress.Connected
+        is ConnectState.NotSetUp -> HandOffProgress.NotSetUp
+        ConnectState.Connected -> if (saved) HandOffProgress.Connected else HandOffProgress.Checking
     }
 
 internal fun SeerrServerPreview.toSetupServer(): SetupServer {

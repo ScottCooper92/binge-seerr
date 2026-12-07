@@ -14,7 +14,6 @@ import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.seerr.isOpenableSite
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.telemetry.LocalAnalytics
-import com.cooper.binge.companion.seerr.ui.requests.OpenTarget
 
 /** What a title page's actions are drawn from, whichever page it is. */
 class TitleChromeFacts(
@@ -32,6 +31,8 @@ class TitleChromeFacts(
     /** 4K, or the remaining seasons, may still be requested: Manage has a row even with no request of the viewer's. */
     val moreToRequest: Boolean,
     val requestCount: Int,
+    /** Whether the account may request this title; where it may not, the primary reads "Can't request" and is not the filled Request button. */
+    val canRequest: Boolean = true,
 )
 
 /** The page's primary, round buttons, bar actions and the sheets they open, for the film and series templates alike. */
@@ -57,12 +58,12 @@ fun rememberTitlePageSlots(
     val context = LocalContext.current
     val analytics = LocalAnalytics.current
     var moreOpen by rememberSaveable { mutableStateOf(false) }
+    var watchSheetOpen by rememberSaveable { mutableStateOf(false) }
     val watch =
         rememberTitleWatch(
             actionsModel.primary.state,
             facts.watchUrl,
             facts.mediaServer,
-            services,
             facts.kind,
             facts.tmdbId,
         )
@@ -83,17 +84,20 @@ fun rememberTitlePageSlots(
         primary = { modifier ->
             if (watch != null) {
                 WatchPrimary(
+                    watch,
                     {
-                        analytics.event(
-                            AnalyticsEvents.WATCH_OPENED,
-                            mapOf(AnalyticsEvents.PARAM_ACTION to if (watch.target is OpenTarget.App) "app" else "web"),
-                        )
-                        watch.play(context, actions.onOpenUrl)
+                        if (watch.asks) {
+                            watchSheetOpen = true
+                        } else {
+                            val choice = watch.choices.firstOrNull()
+                            analytics.event(AnalyticsEvents.WATCH_OPENED, watchParams(watch.analyticsAction(choice), chooser = false))
+                            watch.open(context, choice, actions.onOpenUrl)
+                        }
                     },
                     modifier,
                 )
             } else {
-                PrimaryAction(actionsModel.primary, actions.onRequest, modifier)
+                PrimaryAction(actionsModel.primary, facts.canRequest, actions.onRequest, modifier)
             }
         },
         roundActions = titleRoundActions(watchlist, onManage, onServices, spillRoundActions(spill, placement)),
@@ -110,6 +114,16 @@ fun rememberTitlePageSlots(
             )
         },
         overlays = {
+            if (watchSheetOpen && watch != null) {
+                WatchChoiceSheet(
+                    choices = watch.choices,
+                    onPick = { choice ->
+                        analytics.event(AnalyticsEvents.WATCH_OPENED, watchParams(watch.analyticsAction(choice), chooser = true))
+                        watch.open(context, choice, actions.onOpenUrl)
+                    },
+                    onDismiss = { watchSheetOpen = false },
+                )
+            }
             if (moreOpen) {
                 TitleMoreSheet(
                     onTrailer = placement.moreTrailer(spill),

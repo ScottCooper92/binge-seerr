@@ -5,6 +5,7 @@ import com.android.tools.screenshot.PreviewTest
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvSpanishScreenPreviews
+import com.cooper.homelab.core.uitv.consent.TvConsentScreen
 
 /**
  * The same question on a television, the first answer holding the arrival focus. Spanish and a 1.5 font scale run

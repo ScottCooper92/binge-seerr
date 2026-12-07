@@ -27,6 +27,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.toCard
 import com.cooper.binge.companion.seerr.discover.withoutOffWatchlist
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.seerr.toServerFailure
+import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.homelab.core.presentation.browse.SortFilterQuery
 import com.cooper.homelab.core.presentation.browse.SortFilterState
 import com.cooper.homelab.core.presentation.paging.GridState
@@ -35,6 +36,8 @@ import com.cooper.homelab.core.presentation.paging.PagedListState
 import com.cooper.homelab.core.presentation.paging.ResultPage
 import com.cooper.homelab.core.presentation.paging.numberedPage
 import com.cooper.homelab.core.presentation.paging.toGridState
+import com.cooper.homelab.core.telemetry.Analytics
+import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -48,6 +51,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The "see all" grid of one hub row. It starts on the row's own filter and order, which the user can clear or change, and the list
@@ -68,6 +72,7 @@ class DiscoverGridViewModel
         @Assisted private val initialFilters: DiscoverFilters?,
         @Assisted private val initialSort: DiscoverSort?,
         statuses: TitleStatusStore = TitleStatusStore(),
+        private val analytics: Analytics = NoOpAnalytics,
     ) : ViewModel() {
         private val starting = preset.startingFilters(upcomingFrom)
         private val sortFilter = SortFilterState(initialFilters ?: starting, initialSort ?: preset.startingSort(kind))
@@ -75,6 +80,9 @@ class DiscoverGridViewModel
         private val refinable = MutableStateFlow<Boolean?>(null)
         private val eventFlow = MutableSharedFlow<DiscoverGridEvent>(extraBufferCapacity = 1)
         val events: SharedFlow<DiscoverGridEvent> = eventFlow.asSharedFlow()
+
+        private val pagesLoaded = AtomicInteger()
+        private var deepest: Int? = null
 
         private val list =
             PagedList(
@@ -120,6 +128,7 @@ class DiscoverGridViewModel
             page: Int,
         ): ResultPage<HubCard, Int> {
             val loaded = grid.load(GridRequest(kind, preset, query.filters, query.sort), page)
+            pagesLoaded.incrementAndGet()
             val serverUrl = media.serverUrl()
             val cards = loaded.results.filter { preset == GridPreset.OwnWatchlist || it.kind == kind }.map { it.toCard(serverUrl) }
             return numberedPage(cards, loaded.page, loaded.totalPages)
@@ -174,6 +183,31 @@ class DiscoverGridViewModel
 
         fun onOpenTitle(card: HubCard) {
             viewModelScope.launch { eventFlow.emit(DiscoverGridEvent.Open(card)) }
+        }
+
+        /**
+         * A page leave: records how far it got, keeping the deepest across leaves, since opening a title leaves the page and the visit
+         * goes on when it returns. The one event is sent when the view model is cleared. [deepestIndex] is the last cell laid out, which
+         * the footer can make one past the last item, so the reported `depth` is held to the items loaded.
+         */
+        fun onVisitEnded(deepestIndex: Int?) {
+            if (deepestIndex != null) deepest = maxOf(deepest ?: deepestIndex, deepestIndex)
+        }
+
+        override fun onCleared() {
+            val loaded = (uiState.value as? DiscoverGridUiState.Ready)?.cards?.size ?: 0
+            if (loaded > 0) {
+                val params =
+                    mutableMapOf<String, Any>(
+                        AnalyticsEvents.PARAM_TYPE to kind.name.lowercase(),
+                        AnalyticsEvents.PARAM_PRESET to preset.analyticsName(),
+                        AnalyticsEvents.PARAM_PAGES to pagesLoaded.get(),
+                        AnalyticsEvents.PARAM_LOADED to loaded,
+                    )
+                deepest?.let { params[AnalyticsEvents.PARAM_DEPTH] = (it + 1).coerceIn(1, loaded) }
+                analytics.event(AnalyticsEvents.GRID_VISIT_ENDED, params)
+            }
+            super.onCleared()
         }
 
         @AssistedFactory
@@ -231,3 +265,18 @@ private fun PagedListState<HubCard>.onlyWhileOn(
 
 /** Seerr counts its pages from one. */
 private const val FIRST_PAGE = 1
+
+/** The grid's kind as a fixed word, never an id, a code or a region, and not a class name that a shrunk build would rename. */
+private fun GridPreset.analyticsName(): String =
+    when (this) {
+        GridPreset.Popular -> "popular"
+        GridPreset.Upcoming -> "upcoming"
+        GridPreset.Trending -> "trending"
+        GridPreset.Watchlist -> "watchlist"
+        GridPreset.OwnWatchlist -> "own_watchlist"
+        is GridPreset.Genre -> "genre"
+        is GridPreset.Company -> "company"
+        is GridPreset.Language -> "language"
+        is GridPreset.Keyword -> "keyword"
+        is GridPreset.Provider -> "provider"
+    }

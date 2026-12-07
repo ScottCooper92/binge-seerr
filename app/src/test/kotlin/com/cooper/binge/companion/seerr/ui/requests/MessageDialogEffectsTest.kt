@@ -9,8 +9,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.theme.SeerrTheme
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEventSnackbarEffect
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEventSnackbarEffect
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import com.cooper.binge.companion.seerr.util.requestItem
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -79,12 +79,12 @@ class MessageDialogEffectsTest {
 
     @Test
     fun `a server reason of any length reads in full in a dialog`() {
-        val events = MutableSharedFlow<EditorEvent>(extraBufferCapacity = 1)
+        val events = MutableSharedFlow<PageEvent>(extraBufferCapacity = 1)
         val reason = "Request quota exceeded for this user on this instance, ask an administrator to raise the limit"
-        rule.setContent { SeerrTheme { EditorEventSnackbarEffect(events, remember { SnackbarHostState() }) } }
+        rule.setContent { SeerrTheme { PageEventSnackbarEffect(events, remember { SnackbarHostState() }) } }
         rule.waitForIdle()
 
-        events.tryEmit(EditorEvent.Failed(SeerrError.Rejected, detail = reason))
+        events.tryEmit(PageEvent.Failed(SeerrError.Rejected, detail = reason))
         rule.waitForIdle()
 
         rule.onNodeWithText(context.getString(AdminR.string.state_error_rejected_detail, reason)).assertIsDisplayed()

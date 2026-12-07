@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.search.title
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.MediaResult
 import com.binge.designsystem.component.MediaResultKind
@@ -14,7 +15,7 @@ import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.feature.discover.R
 import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
-import com.cooper.binge.companion.seerr.ui.hubs.toStatus
+import com.cooper.binge.companion.seerr.ui.discover.title.cardStatus
 import com.cooper.binge.companion.seerr.ui.state.toErrorKind
 
 /** A title's key in the results: its kind and TMDB id, text so a lazy grid can save it. */
@@ -110,7 +111,7 @@ private fun StudioResult.toMediaResult(label: String): MediaResult =
 /** A title's availability, drawn first in its row's status line; nothing where it has none. */
 @Composable
 fun ResultStatus(result: TitleResult) {
-    result.availability.toStatus()?.let { StatusChip(label = it.label, sentiment = it.sentiment) }
+    result.availability.cardStatus(LocalResources.current)?.let { StatusChip(label = it.label, sentiment = it.sentiment) }
 }
 
 @StringRes

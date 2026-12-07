@@ -1,6 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.tv.hub
 
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Person
@@ -8,6 +9,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.MaterialTheme
@@ -17,11 +19,13 @@ import com.binge.designsystem.tv.nav.TvAccountMenuRow
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.hub.HubAccount
-import com.cooper.binge.companion.seerr.ui.hub.HubQuotaBucket
+import com.cooper.binge.companion.seerr.ui.hub.HubQuota
+import com.cooper.binge.companion.seerr.ui.hub.HubQuotaType
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 import com.cooper.binge.companion.seerr.ui.users.UserDetailUiState
 import com.cooper.binge.companion.seerr.ui.users.UserItem
+import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.ui.state.labelRes as roleLabelRes
 import com.cooper.binge.companion.seerr.ui.users.labelRes as originLabelRes
@@ -45,6 +49,8 @@ internal fun tvAccountMenu(
     onOpenAccount: (() -> Unit)? = null,
     whileOpen: @Composable () -> Unit = {},
     initiallyOpen: Boolean = false,
+    initiallyFocusedRowKey: Any? = null,
+    initiallyConfirmingRowKey: Any? = null,
 ): TvTopBarAccount {
     val separator = stringResource(UiR.string.hub_meta_separator)
     val origin = accountItem(detail)?.origin
@@ -92,20 +98,22 @@ internal fun tvAccountMenu(
             AccountMenuLines(detail = detail, accountFailed = accountFailed)
         },
         initiallyOpen = initiallyOpen,
+        initiallyFocusedRowKey = initiallyFocusedRowKey,
+        initiallyConfirmingRowKey = initiallyConfirmingRowKey,
     )
 }
 
 private const val ACCOUNT_KEY = "account"
 private const val RETRY_KEY = "retry"
-private const val SIGN_OUT_KEY = "sign-out"
+internal const val SIGN_OUT_KEY = "sign-out"
 
 /** The tag on the menu's lines, which a test measures to see that they hold their height while the quota loads. */
 internal const val ACCOUNT_MENU_LINES_TAG = "account-menu-lines"
 
 /**
- * What the account menu says under its header (#1916): the email and handle, then each request quota. These are always three
- * lines, a dash standing in for what has not loaded, so the menu does not grow when the numbers arrive. A failed read says so
- * in one line instead, and the menu offers Retry.
+ * What the account menu says under its header (#2913): one line in the muted tone, the request quota in short. The header already names
+ * the account, so the line does not. It is always one line, a dash standing in for what has not loaded, so the menu does not grow
+ * when the numbers arrive. A failed read says so in the same one line instead, and the menu offers Retry.
  *
  * [detail] is null until the account is known; [accountFailed] says the hub answered without one.
  */
@@ -115,18 +123,13 @@ internal fun ColumnScope.AccountMenuLines(
     accountFailed: Boolean,
 ) {
     val failure = (detail as? UserDetailUiState.Error)?.error
-    val modifier = Modifier.testTag(ACCOUNT_MENU_LINES_TAG)
+    val modifier = Modifier.testTag(ACCOUNT_MENU_LINES_TAG).padding(bottom = dimensionResource(DesR.dimen.padding_s))
     when {
         failure == SeerrError.LocalNetworkDenied -> Line(stringResource(failure.messageRes()), modifier)
         failure != null || accountFailed -> Line(stringResource(R.string.tv_list_load_failed), modifier)
         else -> {
-            val item = accountItem(detail)
             val quota = (detail as? UserDetailUiState.Ready)?.detail?.quota
-            val separator = stringResource(UiR.string.hub_meta_separator)
-            val placeholder = stringResource(R.string.hub_stat_placeholder)
-            Line(item?.let { contactLine(it, separator) } ?: placeholder, modifier)
-            Line(stringResource(UiR.string.hub_quota_movies) + separator + quotaLine(quota?.movie, quota != null))
-            Line(stringResource(UiR.string.hub_quota_tv) + separator + quotaLine(quota?.tv, quota != null))
+            Line(quotaSummary(quota, loaded = quota != null), modifier)
         }
     }
 }
@@ -147,33 +150,26 @@ internal fun accountItem(detail: UserDetailUiState?): UserItem? =
         else -> null
     }
 
-/** The email and handle, one when they are the same; a dash when the account has neither, so the line is always there. */
-@Composable
-private fun contactLine(
-    item: UserItem,
-    separator: String,
-): String {
-    val handle = item.handle?.takeUnless { it.equals(item.email, ignoreCase = true) }
-    return listOfNotNull(item.email, handle).joinToString(separator).ifEmpty { stringResource(R.string.hub_stat_placeholder) }
-}
-
 /**
- * What a quota says: a placeholder until it has loaded, Unlimited for a bucket with no limit, None left once spent, else how
- * many are left of the limit, and the window it renews over.
+ * The quota in one line, from the phone's own words: a dash until it has loaded; Unlimited when neither type is metered; else the
+ * type nearest its limit and how many of it are left, or None left once spent.
  */
 @Composable
-internal fun quotaLine(
-    bucket: HubQuotaBucket?,
+internal fun quotaSummary(
+    quota: HubQuota?,
     loaded: Boolean,
 ): String {
     if (!loaded) return stringResource(R.string.hub_stat_placeholder)
-    if (bucket == null) return stringResource(UiR.string.hub_quota_unlimited)
-    val remaining =
+    val separator = stringResource(UiR.string.hub_meta_separator)
+    val tightest =
+        quota?.tightest() ?: return stringResource(UiR.string.hub_quota_title) + separator + stringResource(UiR.string.hub_quota_unlimited)
+    val bucket = tightest.bucket
+    val type = stringResource(if (tightest.type == HubQuotaType.Movie) UiR.string.hub_quota_movies else UiR.string.hub_quota_tv)
+    val left =
         if (bucket.remaining <= 0) {
             stringResource(R.string.tv_hub_quota_none_left)
         } else {
             pluralStringResource(UiR.plurals.hub_quota_remaining, bucket.remaining, bucket.remaining, bucket.limit)
         }
-    val window = bucket.days?.let { pluralStringResource(UiR.plurals.hub_quota_period, it, it) }
-    return listOfNotNull(remaining, window).joinToString(stringResource(UiR.string.hub_meta_separator))
+    return type + separator + left
 }

@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.binge.designsystem.theme.BingeExpressiveTheme
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
+import com.cooper.homelab.core.presentation.editor.CommitState
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -37,16 +39,26 @@ class EditorDiscardTest {
     ) = rule.setContent {
         dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
         BingeExpressiveTheme(dynamicColor = false) {
-            EditorPage(
-                title = "Network",
-                state = EditorUiState.Ready(draft = draft, saved = saved),
-                events = emptyFlow(),
-                actions = EditorActions(onBack = { left++ }, onRetry = {}, onEdit = {}, onSave = {}),
-                canSave = canSave,
-                saveAsMade = saveAsMade,
-                footerCommit = footerCommit,
-                commitLabel = "Change password".takeIf { footerCommit },
-            ) { value, _ -> Text(value) }
+            val actions = EditorActions<String>(onBack = { left++ }, onRetry = {}, onEdit = {}, onSave = {})
+            if (saveAsMade) {
+                SettingsEditorPage(
+                    title = "Network",
+                    state = EditorState.Ready(draft = draft, saved = saved, extras = Unit),
+                    events = emptyFlow(),
+                    actions = actions,
+                    canSave = canSave,
+                ) { value, _ -> Text(value) }
+            } else {
+                CommitEditorPage(
+                    title = "Network",
+                    state = CommitState.Ready(draft = draft, saved = saved, extras = Unit),
+                    events = emptyFlow(),
+                    actions = actions,
+                    canSave = canSave,
+                    footerCommit = footerCommit,
+                    commitLabel = "Change password".takeIf { footerCommit },
+                ) { value, _ -> Text(value) }
+            }
         }
     }
 

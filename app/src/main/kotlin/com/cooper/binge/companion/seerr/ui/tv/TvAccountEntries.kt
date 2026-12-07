@@ -12,11 +12,13 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.hub.HubUiState
 import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
+import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.tv.hub.tvAccountMenu
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvMyRequests
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsGridContent
 import com.cooper.binge.companion.seerr.ui.users.UserDetailUiState
 import com.cooper.binge.companion.seerr.ui.users.UserDetailViewModel
+import com.cooper.binge.companion.seerr.ui.users.requestsRefresh
 
 /**
  * Who is signed in, as the bar's account menu (#1916): the hub's account for the header, and the account's own detail once it has an
@@ -89,7 +91,13 @@ internal fun rememberMyRequests(
             is UserDetailUiState.Seeded -> ready.item.requestCount
             else -> null
         }
-    return TvMyRequests(rows = requests.toRows(null) { it.id }, count = count, onSeeAll = onSeeAll, onRetry = requests::retry)
+    val refresh = state.requestsRefresh
+    return TvMyRequests(
+        rows = requests.toRows(refresh) { it.id },
+        count = count,
+        onSeeAll = onSeeAll,
+        onRetry = requests::retry,
+    )
 }
 
 /** The signed-in user's [UserDetailViewModel], under one key so the page and its see-all grid share the one paged list. */
@@ -105,7 +113,7 @@ private fun accountViewModel(accountId: Int): UserDetailViewModel =
 internal fun TvAccountRequestsGridOverlay(
     accountId: Int,
     detailOpen: Boolean,
-    onOpenRequest: (Int) -> Unit,
+    onOpenRequest: (RequestItem) -> Unit,
     onDone: () -> Unit,
     viewModel: UserDetailViewModel = accountViewModel(accountId),
 ) {
@@ -117,13 +125,14 @@ internal fun TvAccountRequestsGridOverlay(
             is UserDetailUiState.Seeded -> ready.item.requestCount
             else -> null
         }
+    val refresh = state.requestsRefresh
     val heading = stringResource(R.string.tv_account_your_requests)
     TvRequestsGridContent(
         heading = if (count != null) stringResource(R.string.tv_filter_with_count, heading, count) else heading,
         emptyBody = stringResource(R.string.tv_account_requests_empty),
-        rows = requests.toRows(null) { it.id },
+        rows = requests.toRows(refresh) { it.id },
         detailOpen = detailOpen,
-        onOpenDetail = { onOpenRequest(it.id) },
+        onOpenDetail = onOpenRequest,
         onRetryLoad = { requests.retry() },
         onBack = onDone,
         now = (state as? UserDetailUiState.Ready)?.now ?: System.currentTimeMillis(),

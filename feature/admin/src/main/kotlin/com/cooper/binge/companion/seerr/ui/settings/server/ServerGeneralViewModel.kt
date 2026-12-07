@@ -7,8 +7,9 @@ import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.feature.admin.R
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.SaveAsMadeEditorWithExtrasViewModel
+import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
@@ -36,7 +37,7 @@ class ServerGeneralViewModel
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         @ApplicationScope appScope: CoroutineScope,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SaveAsMadeEditorWithExtrasViewModel<ServerGeneralSettings, ServerGeneralExtras>(
+    ) : SettingsEditorViewModel<ServerGeneralSettings, ServerGeneralExtras>(
             ServerGeneralExtras(),
             dispatcher,
             appScope,
@@ -70,6 +71,11 @@ class ServerGeneralViewModel
         }
 
         override fun canSave(draft: ServerGeneralSettings): Boolean = draft.valid
+
+        override fun refusal(error: SeerrError?) = editExtras { it.copy(refusal = error) }
+
+        /** Drops the refusal a page was showing, as it is left. */
+        fun clearRefusal() = editExtras { it.copy(refusal = null) }
 
         private val lists =
             ListChoicesLoader(
@@ -134,14 +140,14 @@ class ServerGeneralViewModel
                     val current = connection.current()
                     if (current.auth is SeerrAuth.ApiKey && key.isNotEmpty()) {
                         connection.connect(current.baseUrl, SeerrAuth.ApiKey(key)).onFailure { failure ->
-                            notify(EditorEvent.Failed.from(failure))
+                            notify(PageEvent.Failed.from(failure))
                             return@launch
                         }
                     }
-                    notify(EditorEvent.Notice(R.string.server_settings_api_key_regenerated))
+                    notify(PageEvent.Notice(R.string.server_settings_api_key_regenerated))
                 }.onFailure { failure ->
                     editExtras { it.copy(apiKey = it.apiKey.copy(regenerating = false)) }
-                    notify(EditorEvent.Failed.from(failure))
+                    notify(PageEvent.Failed.from(failure))
                 }
             }
         }

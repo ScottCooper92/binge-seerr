@@ -16,6 +16,14 @@ plugins {
     id("binge.gates.tv-material-separation")
 }
 
+// Assets the app bundles that are not a library, such as the demo picture's film artwork, are credited on the Open-source licences
+// page through entries of their own here, as ASSETS.md records them.
+aboutLibraries {
+    collect {
+        configPath = file("config/aboutlibraries")
+    }
+}
+
 // Crash reporting needs this app's own Firebase project, whose google-services.json is never
 // committed: release.yml writes it from a secret. Without it neither plugin is applied, so a fork
 // or a local build still builds, and crash reporting is simply off (the Crashlytics adapters in the shared `app-services-firebase` module do nothing without a Firebase app).
@@ -261,6 +269,8 @@ dependencies {
     implementation(libs.homelab.server)
     implementation(libs.homelab.presentation)
     implementation(libs.homelab.uiandroid)
+    // The shared television consent gate and its page, on binge-design-system's TV layer.
+    implementation(libs.homelab.uitv)
     // The vendor adapters behind it: Google Play (the review card and the tip jar), PostHog and Firebase.
     implementation(libs.homelab.appservices.play)
     implementation(libs.homelab.appservices.posthog)
@@ -317,6 +327,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(testFixtures(libs.binge.designsystem))
+    testImplementation(testFixtures(libs.binge.designsystem.tv))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.paging.testing)

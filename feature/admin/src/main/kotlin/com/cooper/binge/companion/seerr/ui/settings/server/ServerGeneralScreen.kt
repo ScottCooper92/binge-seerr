@@ -25,13 +25,12 @@ import com.cooper.binge.companion.seerr.ui.search.SettingRows
 import com.cooper.binge.companion.seerr.ui.settings.DisplayLanguages
 import com.cooper.binge.companion.seerr.ui.users.settings.AddressKeyboard
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorEvent
-import com.cooper.binge.companion.seerr.ui.users.settings.EditorPage
-import com.cooper.binge.companion.seerr.ui.users.settings.ExtrasEditorUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.GroupMessage
+import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
+import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorPage
 import com.cooper.binge.companion.seerr.ui.users.settings.editorToggle
 import com.cooper.binge.companion.seerr.ui.users.settings.textSettingItem
-import com.cooper.binge.companion.seerr.ui.users.settings.toEditorUiState
+import com.cooper.homelab.core.presentation.editor.EditorState
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -43,21 +42,20 @@ import kotlinx.coroutines.flow.Flow
  */
 @Composable
 fun ServerGeneralScreen(
-    state: ExtrasEditorUiState<ServerGeneralSettings, ServerGeneralExtras>,
-    events: Flow<EditorEvent>,
+    state: EditorState<ServerGeneralSettings, ServerGeneralExtras>,
+    events: Flow<PageEvent>,
     actions: EditorActions<ServerGeneralSettings>,
     keyActions: ApiKeyActions,
     onLoadList: (ServerList) -> Unit = {},
     keywordActions: KeywordActions = KeywordActions(onLoadNames = {}, onOpen = {}),
 ) {
-    val extras = (state as? ExtrasEditorUiState.Ready<ServerGeneralSettings, ServerGeneralExtras>)?.extras ?: ServerGeneralExtras()
-    EditorPage(
+    val extras = (state as? EditorState.Ready<ServerGeneralSettings, ServerGeneralExtras>)?.extras ?: ServerGeneralExtras()
+    SettingsEditorPage(
         title = stringResource(R.string.server_settings_general_title),
-        state = state.toEditorUiState(),
+        state = state,
         events = events,
         actions = actions,
         canSave = { it.valid },
-        saveAsMade = true,
     ) { draft, enabled ->
         ApplicationGroup(draft, extras, keyActions, enabled, actions)
         DiscoverGroup(draft, extras, enabled, onLoadList, actions)

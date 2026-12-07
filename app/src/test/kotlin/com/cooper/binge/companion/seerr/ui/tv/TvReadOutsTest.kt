@@ -9,18 +9,10 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.AddressHandOff
 import com.cooper.binge.companion.seerr.ui.SetupActions
-import com.cooper.binge.companion.seerr.ui.SetupUiState
-import com.cooper.binge.companion.seerr.ui.requests.ModerationEvent
-import com.cooper.binge.companion.seerr.ui.requests.RequestActions
-import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
-import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailScreen
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsSheet
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
-import com.cooper.binge.companion.seerr.util.requestDetail
 import com.cooper.binge.companion.seerr.util.string
-import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -78,32 +70,11 @@ class TvReadOutsTest {
     @Test
     fun thePinIsReadOutDigitByDigit() {
         val code = AddressHandOff.Listening("http://192.168.1.20:41234/a/k7m2pqx4", pin = "4821")
-        val state = SetupUiState.Address(serverUrl = "", insecure = false, isInspecting = false, error = null, handOff = code, code = code)
-        composeTestRule.setContent { BingeTvTheme { TvSetupScreen(state = state, actions = NoActions, offerHandOff = true) } }
+        val state = setupAddress().copy(handOff = code, code = code)
+        composeTestRule.setContent { BingeTvTheme { TvSetupScreen(ui = state, actions = NoActions, offerHandOff = true) } }
         composeTestRule.waitForIdle()
 
         composeTestRule.onNode(hasContentDescription(string(R.string.tv_handoff_pin_description, "4 8 2 1"))).assertExists()
-    }
-
-    /** A removal leaves the page nothing to show, so it closes; an approval keeps it. */
-    @Test
-    fun theRequestPageClosesOnceItsRequestIsRemovedAndOnlyThen() {
-        val events = MutableSharedFlow<ModerationEvent>(extraBufferCapacity = 1)
-        var backs = 0
-        composeTestRule.setContent {
-            BingeTvTheme {
-                TvRequestDetailScreen(state = RequestDetailUiState.Ready(detail()), events = events, actions = detailActions { backs++ })
-            }
-        }
-        composeTestRule.waitForIdle()
-
-        events.tryEmit(ModerationEvent.Approved)
-        composeTestRule.waitForIdle()
-        assertEquals(0, backs)
-
-        events.tryEmit(ModerationEvent.Removed)
-        composeTestRule.waitForIdle()
-        assertEquals(1, backs)
     }
 
     private fun setSettings(
@@ -134,28 +105,14 @@ class TvReadOutsTest {
         assertEquals(true, composeTestRule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isEmpty())
     }
 
-    private fun detailActions(onBack: () -> Unit) =
-        TvRequestDetailActions(
-            onBack = onBack,
-            onRetry = {},
-            onOpenInBinge = null,
-            onApprove = {},
-            onRetryRequest = {},
-            onDecline = {},
-            onRemove = {},
-            onBlock = {},
-            onSetMediaStatus = { _, _, _ -> },
-        )
-
-    private fun detail() = requestDetail(actions = RequestActions(canRemove = true), mediaId = null)
-
     private companion object {
         val NoActions =
             SetupActions(
                 onEditAddress = {},
                 onInspect = {},
                 onChangeServer = {},
-                onEditForm = {},
+                onSelectMode = {},
+                onEditField = { _, _ -> },
                 onConnect = {},
                 onPlexLaunched = {},
                 onCancelLink = {},
