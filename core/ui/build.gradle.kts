@@ -11,7 +11,7 @@ plugins {
 
 // The pieces every screen shares: the loading skeletons, the error and message dialogs, the row and sheet scaffolds, and the theme
 // that projects this app's brand into the design system's. They know the Seerr error types and the design system, and no feature, so
-// a feature module can take them without taking another feature. The frames that render them stay in :app's screenshotTest source set:
+// a feature module can take them without taking another feature. The frames that render them stay in :app's screenshots test suite:
 // that source set compiles against :app's classpath, which includes this module.
 android {
     namespace = "com.cooper.binge.companion.seerr.core.ui"

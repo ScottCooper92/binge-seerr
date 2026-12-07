@@ -13,7 +13,7 @@ plugins {
 // Discovery on the phone: the Movies and TV hubs, the grids, title search, and the title, series, person and collection pages with the
 // request sheet. It knows the Seerr client (:data), the shared screen pieces (:core:ui) and the design system, and no other feature.
 // The nav host, every route's entry and the pieces that reach another feature (the request-detail sheets) stay in :app, which hands
-// them in through composition locals. The frames that render these screens stay in :app's screenshotTest source set, which compiles
+// them in through composition locals. The frames that render these screens stay in :app's screenshots test suite, which compiles
 // against :app's classpath, and that includes this module.
 android {
     namespace = "com.cooper.binge.companion.seerr.feature.discover"

@@ -64,13 +64,13 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
 
-    // What makes AGP create the screenshots test suite. The matching flag is in gradle.properties;
-    // both have to be present or the frames compile nowhere and the task does not exist.
-
+    // The screenshots test suite: the frames in src/screenshots and their references. The suite DSL needs both flags in
+    // gradle.properties, or the frames compile nowhere and the tasks do not exist. Its name cannot be `screenshotTest`.
     testOptions {
         screenshotTests.create("screenshots") {
             engineVersion = libs.versions.screenshot.get()
             targetVariants.add("debug")
+            // The frames render against the same Compose the app ships, and the validation API is what @PreviewTest resolves to.
             dependencies {
                 implementation(project.dependencies.platform(libs.compose.bom))
                 implementation(libs.compose.ui.tooling)
@@ -368,9 +368,6 @@ dependencies {
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.android.compiler)
-
-    // The frames render against the same Compose the app ships, and the validation API is what
-    // @PreviewTest resolves to.
 
     // The device lane (#86): one instrumentation test that binds the exported Service over a real
     // Binder on the minified build and completes a handshake and a status call against a mock server.
