@@ -12,7 +12,7 @@ plugins {
 
 // The admin console: requests, issues, users, the blocklist and the server's settings pages. It knows the Seerr client (:data), the
 // shared screen pieces (:core:ui) and the design system, and no other feature. The nav host and every route's entry stay in :app. The
-// frames that render these screens stay in :app's screenshotTest source set, which compiles against :app's classpath, and that
+// frames that render these screens stay in :app's screenshots test suite, which compiles against :app's classpath, and that
 // includes this module.
 android {
     namespace = "com.cooper.binge.companion.seerr.feature.admin"

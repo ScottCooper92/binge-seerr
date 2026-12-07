@@ -42,6 +42,8 @@ jobs:
       runner: ${{ needs.runner.outputs.runner }}
       ref: ${{ inputs.ref || github.ref_name }}
       tests: ${{ inputs.tests }}
+      compile_tasks: :app:compileDebugScreenshotsKotlin --max-workers=2
+      record_tasks: :app:updateDebugScreenshotsDefaultTestSuite
       # The author bot's login, so that the conflict bot can start a recording after it takes the default
       # branch's frames in a screenshot-only merge conflict. Without it, only a person's dispatch is accepted.
       trusted_dispatcher: binge-pr-author[bot]
