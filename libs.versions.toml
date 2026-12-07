@@ -9,7 +9,7 @@
 # binge-companions build compiles the contracts and SDK with; a mismatch fails as "compiled with
 # an incompatible version of Kotlin" on every SDK class.
 [versions]
-agp = "9.5.1"
+agp = "9.5.3"
 kotlin = "2.4.21"
 coreKtx = "1.19.1"
 junit = "4.13.2"
@@ -50,11 +50,11 @@ blockstore = "16.4.0"
 # The device lane's instrumentation stack, at the versions Binge pins.
 androidxTestRunner = "1.7.0"
 androidxTestJunit = "1.3.0"
-composeBom = "2026.11.01"
+composeBom = "2026.12.00"
 # Pinned ahead of the BOM to the version binge-design-system pins: its expressive theme reads
 # material3 APIs the BOM's stable line does not have, and a consumer that includes that build has
 # to agree with it or resolution silently picks one of the two.
-material3 = "1.5.0-alpha29"
+material3 = "1.5.0"
 activityCompose = "1.13.0"
 lifecycle = "2.11.1"
 browser = "1.10.0"
