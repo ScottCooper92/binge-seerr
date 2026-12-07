@@ -245,7 +245,22 @@ val checkGrpcAlignment =
         }
     }
 
-tasks.named("check") { dependsOn(checkGrpcAlignment) }
+// An included build compiles against the versions in its own catalog and runs on what the app resolves. A library on another
+// major version in the APK is a NoSuchMethodError that nothing in the build reaches (#3067).
+val checkIncludedBuildAlignment =
+    tasks.register<CheckIncludedBuildAlignmentTask>("checkIncludedBuildAlignment") {
+        group = "verification"
+        description = "Checks that no library resolves on another major version than an included build compiled against."
+        catalogs.from(
+            rootProject.file("design-system/libs.versions.toml"),
+            rootProject.file("homelab-core/libs.versions.toml"),
+            rootProject.file("binge-companions/gradle/libs.versions.toml"),
+        )
+        graphs.add(configurations.named("releaseRuntimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent })
+        rootDir.set(rootProject.layout.projectDirectory)
+    }
+
+tasks.named("check") { dependsOn(checkGrpcAlignment, checkIncludedBuildAlignment) }
 
 dependencies {
     implementation(project(":data"))
