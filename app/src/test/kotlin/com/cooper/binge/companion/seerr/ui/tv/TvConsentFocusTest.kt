@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import com.cooper.homelab.core.uiandroid.R as CoreR
+import com.cooper.homelab.core.uiglue.R as CoreR
 
 /**
  * At a large font the consent page is taller than the window (#1258). The answer still takes the arrival focus and is

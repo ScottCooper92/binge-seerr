@@ -24,8 +24,8 @@ import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
-import com.binge.designsystem.tv.component.TvSideSheetStepFocus
 import com.binge.designsystem.tv.component.TvSideSheetTitle
+import com.binge.designsystem.tv.focus.TvOverlayArrivalFocusEffect
 import com.cooper.binge.companion.seerr.ui.DestinationChoices
 import com.cooper.binge.companion.seerr.ui.DestinationIcons
 import com.cooper.binge.companion.seerr.ui.requests.EditState
@@ -75,7 +75,7 @@ internal fun ColumnScope.TvEditRequestSheet(
     TvSideSheetTitle(stringResource(AdminR.string.request_edit_title))
     item.title?.let { TvSideSheetBody(it) }
     TvEditForm(edit, controls, entryFocus, onOpen = { field -> if (!edit.saving) step = field })
-    TvSideSheetStepFocus(entryFocus)
+    TvOverlayArrivalFocusEffect(entryFocus)
 }
 
 /** The form: the seasons, the destination rows, how the last save went, and Save. */
@@ -269,5 +269,5 @@ private fun <T> ColumnScope.TvPickerStep(
             }
         }
     }
-    TvSideSheetStepFocus(entryFocus)
+    TvOverlayArrivalFocusEffect(entryFocus)
 }

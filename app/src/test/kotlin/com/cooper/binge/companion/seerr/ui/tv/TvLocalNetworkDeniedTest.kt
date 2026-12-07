@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
-import com.cooper.homelab.core.uiandroid.R as CoreR
+import com.cooper.homelab.core.uiglue.R as CoreR
 
 /** A television page for a server Android will not let this app reach offers Allow, as the hub does, not a retry (#1507). */
 @RunWith(RobolectricTestRunner::class)

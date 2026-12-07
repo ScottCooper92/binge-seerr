@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
-import com.cooper.homelab.core.uiandroid.R as CoreR
+import com.cooper.homelab.core.uiglue.R as CoreR
 
 @RunWith(RobolectricTestRunner::class)
 class PersonDetailMappingTest {

@@ -18,7 +18,7 @@ import com.binge.designsystem.tv.template.TvPageHosting
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.consent.ConsentViewModel
 import com.cooper.homelab.core.telemetry.AnalyticsConsent
-import com.cooper.homelab.core.uiandroid.R as CoreR
+import com.cooper.homelab.core.uiglue.R as CoreR
 
 /** The phone's consent gate on a television: the same question, before setup and Home. */
 @Composable
