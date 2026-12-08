@@ -267,7 +267,7 @@ jobs:
       # none of those, and runs on every push to main; `build` counts a skipped job
       # as passed, so branch protection still sees it.
       - name: Build and lint, less what the other jobs run
-        run: ./gradlew build --continue -x testDebugUnitTest -x koverVerify -x validateDebugScreenshotTest -x assembleRelease
+        run: ./gradlew build --continue -x testDebugUnitTest -x koverVerify -x testDebugScreenshotsDefaultTestSuite -x assembleRelease
 
       - name: Upload reports
         if: ${{ failure() }}
@@ -409,7 +409,7 @@ jobs:
 
       # With no Gradle cache, a cold compile and the screenshot render shared one VM and ran it out of memory.
       - name: Compile screenshot sources
-        run: ./gradlew :app:compileDebugScreenshotTestKotlin --max-workers=2
+        run: ./gradlew :app:compileDebugScreenshotsKotlin --max-workers=2
 
       - name: Validate screenshots (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
         env:
@@ -423,7 +423,7 @@ jobs:
           fi
           printf '%s\n' "${filters[@]}" | paste - - | sed 's/^/  /'
           ./gradlew --stop
-          ./gradlew :app:validateDebugScreenshotTest --continue "${filters[@]}"
+          ./gradlew :app:testDebugScreenshotsDefaultTestSuite --continue "${filters[@]}"
 
       - name: Upload reports
         if: ${{ failure() }}
@@ -431,7 +431,8 @@ jobs:
         with:
           name: build-reports-screenshots-${{ matrix.shard }}
           path: |
-            **/build/outputs/screenshotTest-results/**/diffs/**
+            **/build/reports/tests/testDebugScreenshotsDefaultTestSuite/**
+            **/build/intermediates/debug/testDebugScreenshotsDefaultTestSuite/results/diffs/**
           if-no-files-found: ignore
           retention-days: 1
 

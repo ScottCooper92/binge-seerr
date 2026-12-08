@@ -22,8 +22,8 @@ import com.cooper.homelab.core.presentation.connect.SignInForm as ConnectForm
 /*
  * The television frames, one per state a remote can reach and one per focused control, on the design
  * system's TV panel. Rendered by Android Studio's preview pane: these particular frames aren't wired
- * into a `@PreviewTest`, unlike the dedicated TV screenshot tests under this package's `screenshotTest`
- * source set, so they're the review surface here rather than part of `validateDebugScreenshotTest`.
+ * into a `@PreviewTest`, unlike the dedicated TV screenshot tests under this package's `screenshots`
+ * suite, so they're the review surface here rather than part of `testDebugScreenshotsDefaultTestSuite`.
  */
 
 /** The setup screens' actions, none of which does anything: a frame is a still. Shared with the screenshot frames. */

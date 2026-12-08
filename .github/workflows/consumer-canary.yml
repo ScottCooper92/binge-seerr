@@ -47,7 +47,7 @@ jobs:
         include:
           - slice: checks
             timeout: 30
-            command: ./gradlew build --continue -x testDebugUnitTest -x koverVerify -x validateDebugScreenshotTest -x assembleRelease
+            command: ./gradlew build --continue -x testDebugUnitTest -x koverVerify -x testDebugScreenshotsDefaultTestSuite -x assembleRelease
           - slice: tests
             timeout: 30
             command: ./gradlew testDebugUnitTest koverVerify --continue
@@ -110,7 +110,7 @@ jobs:
       # As in ci.yml: a cold compile and the render sharing one VM ran it out of memory, so the sources compile first.
       - name: Compile screenshot sources
         if: ${{ startsWith(matrix.slice, 'screenshots') }}
-        run: ./gradlew :app:compileDebugScreenshotTestKotlin --max-workers=2
+        run: ./gradlew :app:compileDebugScreenshotsKotlin --max-workers=2
 
       - name: Validate screenshots (shard ${{ matrix.shard }} of ${{ matrix.shards }})
         if: ${{ startsWith(matrix.slice, 'screenshots') }}
@@ -125,7 +125,7 @@ jobs:
           fi
           printf '%s\n' "${filters[@]}" | paste - - | sed 's/^/  /'
           ./gradlew --stop
-          ./gradlew :app:validateDebugScreenshotTest --continue "${filters[@]}"
+          ./gradlew :app:testDebugScreenshotsDefaultTestSuite --continue "${filters[@]}"
 
       # As in ci.yml: UncaughtExceptionsBeforeTest names the test that ran next, never the coroutine that leaked, and this
       # report does. Printing it keeps the answer in the log rather than only in the artifact (#807).
@@ -145,7 +145,8 @@ jobs:
             **/build/reports/detekt/**
             **/build/reports/kover/**
             **/build/outputs/mapping/**/missing_rules.txt
-            **/build/outputs/screenshotTest-results/**/diffs/**
+            **/build/reports/tests/testDebugScreenshotsDefaultTestSuite/**
+            **/build/intermediates/debug/testDebugScreenshotsDefaultTestSuite/results/diffs/**
           if-no-files-found: ignore
           retention-days: 7
 

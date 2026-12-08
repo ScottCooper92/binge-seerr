@@ -29,7 +29,7 @@ check "the R8 name check runs in release" "true false true" .github/scripts/chec
 check "workflows run every Gradle job, R8 too" "true true true" .github/workflows/ci.yml
 check "empty diff runs everything" "true true true"
 check "a screen"                   "true true false"   "$K/ui/hub/HubScreen.kt"
-check "a frame"                    "true true false"   app/src/screenshotTestDebug/reference/x.png
+check "a frame"                    "true true false"   app/src/screenshotsDefaultDebug/reference/x.png
 check "server code can reach UI"   "true true false"   data/src/main/kotlin/com/cooper/binge/companion/seerr/seerr/SeerrApi.kt
 check "a resource string"          "true true false"   app/src/main/res/values/strings.xml
 check "tests only"                 "true false false"  app/src/test/kotlin/x/YTest.kt

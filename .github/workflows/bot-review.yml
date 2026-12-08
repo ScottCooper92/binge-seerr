@@ -96,6 +96,8 @@ jobs:
       # hand-resolved merge. A merge commit keeps those SHAs and the children catch up on their own.
       merge_method: merge
       gated_checks: ktlint, detekt, Android lint, the coverage floor or the screenshot frames
+      # Where the screenshots suite keeps the references a PR adds, so the review can look at each new frame.
+      new_frame_paths: '**/screenshotsDefaultDebug/reference/**/*.png'
       # ci.yml here declares no paths-ignore - deliberately, since bot-review needs a
       # successful run against the head and a skipped run is a PR that is never
       # reviewed. So there are no CI-less PRs and unbuilt_paths stays unset; the

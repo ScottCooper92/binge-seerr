@@ -9,12 +9,12 @@ import java.io.File
  * That every TV focus seed has a frame that passes one (#538).
  *
  * On TV, focus is a parameter rather than a runtime state, so the focused look of a component is
- * checked only if some frame seeds it. `validateDebugScreenshotTest` can say a frame changed, never
+ * checked only if some frame seeds it. `testDebugScreenshotsDefaultTestSuite` can say a frame changed, never
  * that one is absent. This is that check.
  *
  * It is a name match, and says so. A **seed** is a parameter of a composable under `ui/tv` whose
  * name starts with `initial` or `initially` and contains `Focus` (`initiallyFocused`,
- * `initialFocusedLabel`, `initialListHasFocus`). It is **covered** when a `screenshotTest` source
+ * `initialFocusedLabel`, `initialListHasFocus`). It is **covered** when a `screenshots` source
  * passes it a value other than its own name, or when it is forwarded from a parameter that is
  * covered (`initialColumnHasFocus = initialListHasFocus`). The honest limit: this reads names, not
  * the call graph, so it cannot tell that a frame reaches the one component that declares a name
@@ -22,8 +22,8 @@ import java.io.File
  * seeds the wrong one passes here and is for review. A name nobody seeds anywhere fails, which is
  * the case that otherwise goes unnoticed.
  *
- * Fix a failure by adding a frame, in `app/src/screenshotTest`, that passes the seed, then
- * recording it with `./gradlew updateDebugScreenshotTest`. Do not widen the matching to make it
+ * Fix a failure by adding a frame, in `app/src/screenshots`, that passes the seed, then
+ * recording it with `./gradlew updateDebugScreenshotsDefaultTestSuite`. Do not widen the matching to make it
  * pass.
  *
  * The test reads both source trees with `java.io.File`, which Gradle cannot see, so
@@ -34,7 +34,7 @@ class TvFocusSeedFramesTest {
     @Test
     fun `every focus seed under ui tv is passed by a screenshot frame`() {
         val main = sources("src/main/kotlin/com/cooper/binge/companion/seerr/ui/tv")
-        val frames = sources("src/screenshotTest/kotlin")
+        val frames = sources("src/screenshots/kotlin")
         assertTrue("found no TV sources; is the working directory the module?", main.isNotEmpty() && frames.isNotEmpty())
 
         assertEquals(

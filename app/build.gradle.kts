@@ -12,7 +12,6 @@ plugins {
     id("binge.gates.detekt")
     id("binge.gates.baseline-staleness")
     alias(libs.plugins.kover)
-    alias(libs.plugins.screenshot)
     id("binge.gates.translation-staleness")
     id("binge.gates.tv-material-separation")
 }
@@ -66,9 +65,20 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
 
-    // What makes AGP create the screenshotTest source set. The matching flag is in gradle.properties;
-    // both have to be present or the frames compile nowhere and the task does not exist.
-    experimentalProperties["android.experimental.enableScreenshotTest"] = true
+    // The screenshots test suite: the frames in src/screenshots and their references. The suite DSL needs both flags in
+    // gradle.properties, or the frames compile nowhere and the tasks do not exist. Its name cannot be `screenshotTest`.
+    testOptions {
+        screenshotTests.create("screenshots") {
+            engineVersion = libs.versions.screenshot.get()
+            targetVariants.add("debug")
+            // The frames render against the same Compose the app ships, and the validation API is what @PreviewTest resolves to.
+            dependencies {
+                implementation(project.dependencies.platform(libs.compose.bom))
+                implementation(libs.compose.ui.tooling)
+                implementation(libs.screenshot.validation.api)
+            }
+        }
+    }
 
     defaultConfig {
         applicationId = "com.cooper.binge.companion.seerr"
@@ -387,12 +397,6 @@ dependencies {
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.android.compiler)
 
-    // The frames render against the same Compose the app ships, and the validation API is what
-    // @PreviewTest resolves to.
-    screenshotTestImplementation(platform(libs.compose.bom))
-    screenshotTestImplementation(libs.compose.ui.tooling)
-    screenshotTestImplementation(libs.screenshot.validation.api)
-
     // The device lane (#86): one instrumentation test that binds the exported Service over a real
     // Binder on the minified build and completes a handshake and a status call against a mock server.
     androidTestImplementation(libs.junit)
@@ -432,7 +436,8 @@ tasks.withType<Test>().configureEach {
     // The screenshot render and validate tasks are Test tasks too, and they discover no JUnit tests:
     // the plugin renders @Preview functions rather than executing test code. The plugin also warns
     // unless it has the fork to itself.
-    if (name.contains("ScreenshotTest")) {
+    if (name.endsWith("ScreenshotsDefaultTestSuite")) {
+        maxHeapSize = "3g"
         failOnNoDiscoveredTests = false
         maxParallelForks = 1
     } else {
@@ -449,7 +454,7 @@ tasks.withType<Test>().configureEach {
         // Inputs for TvFocusSeedFramesTest, which reads these directories with java.io.File. Gradle
         // cannot see that, so without them a change to a frame alone is an UP-TO-DATE or cached pass.
         inputs
-            .dir("src/screenshotTest/kotlin")
+            .dir("src/screenshots/kotlin")
             .withPropertyName("tvFocusSeedFrames")
             .withPathSensitivity(PathSensitivity.RELATIVE)
         inputs
@@ -477,7 +482,7 @@ tasks.withType<Test>().configureEach {
 // task `build` reaches through this line. Named here rather than in ci.yml so a local build and a
 // CI build answer the same question (#146).
 tasks.named("check") {
-    dependsOn("validateDebugScreenshotTest")
+    dependsOn("testDebugScreenshotsDefaultTestSuite")
 }
 
 // Nothing in `check` compiles the instrumentation tests, so a contract change that broke one was found
@@ -544,3 +549,10 @@ kover {
         }
     }
 }
+
+// ktlint finds the Kotlin to lint through AGP's source sets, and the screenshots suite is not one of them, so the frames would go
+// unchecked. They are handed to the debug source set's check and format tasks. The plugin's classes are not on this script's
+// classpath, so the tasks are matched by name and `source` is called dynamically.
+tasks
+    .matching { it.name == "runKtlintCheckOverDebugSourceSet" || it.name == "runKtlintFormatOverDebugSourceSet" }
+    .configureEach { withGroovyBuilder { "source"(fileTree("src/screenshots") { include("**/*.kt") }) } }

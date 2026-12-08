@@ -124,7 +124,7 @@ needs an internal of `:data` belongs in `:data`. What tests in both modules shar
 
 `:core:ui` holds what every screen shares: `ui/state` (the skeletons, message dialogs, sheets and scaffolds), the theme, the route types and the shell's tabs, and the small helpers that more than one feature calls. It depends on `:data` and the design system, and has no Hilt, Dagger or vendor SDK. `:feature:discover` holds discovery on the phone (the hubs, grids, title search, and the title, series, person and collection pages with the request sheet). `:feature:admin` holds the admin console: requests, issues, users, the blocklist and the server's settings pages. A feature depends on `:data` and `:core:ui` and never on another feature, and may use Hilt, because its view models are injected. What one feature needs from another arrives through a route type in `:core:ui` or a composition local that `:app` fills (`LocalRequestDetail` is the example). `:app` keeps the nav host, every route's entry (`*Entries.kt`), the Home hub, the settings hub and the settings search, the television surface, the exported Service and the Hilt graph.
 
-The frames and the unit tests of the screens in these modules stay in `:app`, whose `screenshotTest` and `test` source sets compile against its whole classpath, so a declaration a test or a frame uses is public. Moving a feature's tests and frames into its module is a separate step of #2163. A module's strings live in its own `res/`, and `:app` reads one through an import alias (`UiR`, `DiscoverR`, `AdminR`). A string two features read belongs in `:core:ui`. A PR that adds a module also updates this section.
+The frames and the unit tests of the screens in these modules stay in `:app`, whose `screenshots` suite and `test` source set compile against its whole classpath, so a declaration a test or a frame uses is public. Moving a feature's tests and frames into its module is a separate step of #2163. A module's strings live in its own `res/`, and `:app` reads one through an import alias (`UiR`, `DiscoverR`, `AdminR`). A string two features read belongs in `:core:ui`. A PR that adds a module also updates this section.
 
 What each module may depend on is the table in `buildSrc/src/main/kotlin/ModuleRules.kt`, and `checkModuleRules` holds the build to it. A new module gets
 a row in the same PR, with what it may depend on and why. A row changes when the design of the modules does, not to get a build green.
@@ -300,9 +300,9 @@ touching `ci.yml`, because that job excludes tasks rather than listing them.
 - `checkTranslationStaleness` — a reworded English string whose translation was not re-read.
   Fix or re-read the translation it names, then `./gradlew updateTranslationHashes`.
 - `koverVerify` — line coverage below the floor.
-- `validateDebugScreenshotTest` — a `@PreviewTest` frame that no longer renders like its committed
-  PNG. The screenshot plugin does not wire itself into `check` the way ktlint and AGP's lint do, so
-  `app/build.gradle.kts` does it by hand; a local `build` and a CI build therefore ask the same
+- `testDebugScreenshotsDefaultTestSuite` — a `@PreviewTest` frame that no longer renders like its committed
+  PNG. The screenshots test suite is not part of `check` the way ktlint and AGP's lint are, so
+  `app/build.gradle.kts` wires it in by hand; a local `build` and a CI build therefore ask the same
   question.
 - `compileDebugAndroidTestKotlin` — the instrumentation tests no longer compile against the code and the
   contracts. The device lane runs them on `main`, so without this a break there is found five commits late.
@@ -345,10 +345,10 @@ one had caught it.
 
 ### Screenshot frames
 
-Frames live in `app/src/screenshotTest/kotlin/…`, each a `@Composable` carrying both `@PreviewTest`
+Frames live in `app/src/screenshots/kotlin/…`, each a `@Composable` carrying both `@PreviewTest`
 and one of the multipreviews in `preview/SeerrPreviewMatrices.kt`; the PNGs are committed under
-`app/src/screenshotTestDebug/reference/…`. When a change is meant to alter a frame, re-record with
-`./gradlew updateDebugScreenshotTest`, look at the regenerated PNGs, and commit them in the same
+`app/src/screenshotsDefaultDebug/reference/…`. When a change is meant to alter a frame, re-record with
+`./gradlew updateDebugScreenshotsDefaultTestSuite`, look at the regenerated PNGs, and commit them in the same
 commit as the code. That is the only way to accept a change; there is no override flag.
 
 **The frames pin the locale, and the design system's cells do it for them.** This app is one module, and

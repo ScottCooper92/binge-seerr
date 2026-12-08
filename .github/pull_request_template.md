@@ -10,4 +10,4 @@
 - [ ] `./gradlew :app:testDebugUnitTest koverVerify`
 - [ ] `./gradlew checkGrpcAlignment :app:checkGrpcResolved`, if a dependency or a submodule pin moved
 - [ ] Re-recorded screenshots viewed: all of them, or every one checked by script and a sample by eye (say which)
-- [ ] Left to CI, and why: <!-- e.g. the full validateDebugScreenshotTest runs out of memory locally -->
+- [ ] Left to CI, and why: <!-- e.g. the full testDebugScreenshotsDefaultTestSuite runs out of memory locally -->
