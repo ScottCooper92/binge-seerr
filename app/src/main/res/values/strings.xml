@@ -473,10 +473,9 @@
     <string name="tv_collection_parts">In this collection</string>
     <string name="tv_collection_no_parts">No films are listed in this collection.</string>
     <string name="tv_title_collection">Collection</string>
-    <string name="tv_person_loading">Loading this person</string>
-    <string name="tv_person_no_credits">No titles are listed for this person.</string>
-    <string name="tv_person_credits">Appears in</string>
+    <string name="tv_person_tab_credits">Credits</string>
+    <string name="tv_person_filter_all">All</string>
+    <string name="tv_person_chip_count">%1$s (%2$d)</string>
     <string name="tv_person_movies">Movies</string>
     <string name="tv_person_series">TV shows</string>
-    <string name="tv_person_credits_failed">Their titles couldn\'t be loaded.</string>
 </resources>
