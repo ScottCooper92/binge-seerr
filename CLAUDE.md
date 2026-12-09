@@ -346,7 +346,7 @@ one had caught it.
 ### Screenshot frames
 
 Frames live in `app/src/screenshots/kotlin/…`, each a `@Composable` carrying both `@PreviewTest`
-and one of the multipreviews in `preview/SeerrPreviewMatrices.kt`; the PNGs are committed under
+and one of the multipreviews in `SeerrPreviewMatrices.kt` (two copies, below); the PNGs are committed under
 `app/src/screenshotsDefaultDebug/reference/…`. When a change is meant to alter a frame, re-record with
 `./gradlew updateDebugScreenshotsDefaultTestSuite`, look at the regenerated PNGs, and commit them in the same
 commit as the code. That is the only way to accept a change; there is no override flag.
@@ -358,6 +358,14 @@ records every string accented and bracketed. The design system's cells pin `SOUR
 `SeerrPreviewMatrices.kt` builds this app's annotations from its public device specs and that locale. They are
 local only because a multipreview binds its theme wrapper by class: the wrappers there subclass the design
 system's and set `SeerrBrand`. Keep a cell's spec the design system's own, so its baseline keeps the same name.
+
+**A pull request renders a small set of the cells, and the nightly the rest.** `SeerrPreviewMatrices.kt` has two copies under
+`app/src/screenshotMatrices/`, `full` and `pr`, with the same annotation names. `-Pscreenshots.set=pr|full` (default `full`) picks
+the one the `screenshots` suite compiles, and `ci.yml` passes `pr` on a pull request only. A push to `main` and the nightly run
+`full`. The `pr` copy keeps the worst-case cell of each annotation and leaves the second-locale and small-font annotations with no
+`@Preview`; those frames are the nightly's, and a red nightly opens "Nightly screenshot frames are failing". A frame that renders
+nothing on a pull request must be in `NIGHTLY_ONLY` in `ScreenshotSetsTest`, or that test fails. When you add or change a cell,
+change both copies. `docs/screenshot-sets.md` has the rest, including how to record.
 
 ### detekt
 

@@ -22,6 +22,9 @@ import com.cooper.binge.companion.seerr.theme.SeerrBrand
 /*
  * This app's multipreviews: the design system's cells, bound to [SeerrBrand] instead of Binge's.
  *
+ * This is the `full` copy, which a push to main and the nightly validate. The `pr` copy beside it has the same annotation names and the
+ * worst-case cells; change both (docs/screenshot-sets.md).
+ *
  * A multipreview binds its theme wrapper by class, so an app with its own brand cannot take the shared
  * annotations (#281). It subclasses the wrappers below and declares annotations of its own from the design system's
  * public specs and [SOURCE_LOCALE], so a cell here is the shared cell's window, theme and locale, and its baseline

@@ -375,11 +375,15 @@ jobs:
   # side. The job's result is the shards' together, so `build` still reads one `screenshots` and a red shard is a red
   # `screenshots`. A shard normally takes about 5 minutes; one that has not finished in 20 has stalled. Only :app has
   # frames, so this is the one task still named with its project.
+  # A pull request renders the small set of cells (`-Pscreenshots.set=pr`): the worst-case ones, with the second-locale and
+  # small-font frames left to the nightly. A push to main and the nightly render the full set. docs/screenshot-sets.md has the rules.
   screenshots:
     needs: [changes, runner-own]
     if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.screens == 'true' }}
     runs-on: ${{ fromJSON(needs.runner-own.outputs.runner) }}
     timeout-minutes: 20
+    env:
+      SCREENSHOT_SET: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
     strategy:
       fail-fast: false
       matrix:
@@ -409,7 +413,7 @@ jobs:
 
       # With no Gradle cache, a cold compile and the screenshot render shared one VM and ran it out of memory.
       - name: Compile screenshot sources
-        run: ./gradlew :app:compileDebugScreenshotsKotlin --max-workers=2
+        run: ./gradlew :app:compileDebugScreenshotsKotlin "-Pscreenshots.set=$SCREENSHOT_SET" --max-workers=2
 
       - name: Validate screenshots (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
         env:
@@ -423,7 +427,7 @@ jobs:
           fi
           printf '%s\n' "${filters[@]}" | paste - - | sed 's/^/  /'
           ./gradlew --stop
-          ./gradlew :app:testDebugScreenshotsDefaultTestSuite --continue "${filters[@]}"
+          ./gradlew :app:testDebugScreenshotsDefaultTestSuite "-Pscreenshots.set=$SCREENSHOT_SET" --continue "${filters[@]}"
 
       - name: Upload reports
         if: ${{ failure() }}
@@ -583,3 +587,21 @@ jobs:
           note: >-
             Nothing was pushed to cause this, so suspect the environment first: a runner image or
             Android SDK update, or a toolchain drift. The build-reports artifact is kept for seven days.
+
+  # The nightly renders the full set, which a pull request does not. A red one has no PR to carry it, so it opens an issue of its own,
+  # apart from the one above: the frames only the nightly sees (second locale, small font) fail here first. It closes on the next green run.
+  nightly-screenshots-report:
+    if: ${{ always() && github.event_name == 'schedule' }}
+    needs: [screenshots, runner-light]
+    runs-on: ${{ fromJSON(needs.runner-light.outputs.runner || '["ubuntu-latest"]') }}
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+        with:
+          result: ${{ needs.screenshots.result }}
+          title: Nightly screenshot frames are failing
+          note: >-
+            The nightly renders every frame, including the second-locale and small-font ones a pull request skips, so a
+            frame can fail here that no pull request showed. The build-reports-screenshots artifacts are kept for seven days.
