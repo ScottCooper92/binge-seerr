@@ -13,6 +13,7 @@ import com.cooper.binge.companion.seerr.preview.WithPreviewArtwork
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.tv.PreviewTabShell
+import com.cooper.binge.companion.seerr.ui.tv.TvHubSkeleton
 import com.cooper.binge.companion.seerr.ui.tv.TvTab
 import com.cooper.binge.companion.seerr.ui.tv.TvTopBarAccount
 
@@ -26,7 +27,6 @@ class TvMoviesScreenshotTest {
     private fun Hub(
         state: DiscoverHubUiState,
         focusedRow: String? = null,
-        taglines: Map<Int, String> = emptyMap(),
         bare: Boolean = false,
     ) {
         PreviewTabShell(
@@ -41,7 +41,6 @@ class TvMoviesScreenshotTest {
                     onRetry = {},
                     onOpenTitle = {},
                     initialFocusedKey = focusedRow,
-                    initialTaglines = taglines,
                     initialExtras = if (focusedRow == null) previewHeroExtras(state, HubTab.Movies, bare) else emptyMap(),
                 )
             }
@@ -75,8 +74,7 @@ class TvMoviesScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun HeroWithStatusScoresAndTagline() =
-        Hub(readyState(hero = listOf(richHero())), taglines = mapOf(HERO_ID to "A new day, and a very old problem."))
+    fun HeroWithStatusScores() = Hub(readyState(hero = listOf(richHero())))
 
     @PreviewTest
     @SeerrTvScreenPreviews
@@ -86,8 +84,7 @@ class TvMoviesScreenshotTest {
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable
-    fun HeroWithStatusScoresAndTaglineLargeText() =
-        Hub(readyState(hero = listOf(richHero())), taglines = mapOf(HERO_ID to "A new day, and a very old problem."))
+    fun HeroWithStatusScoresLargeText() = Hub(readyState(hero = listOf(richHero())))
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
@@ -144,6 +141,12 @@ class TvMoviesScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun RowsWithoutHeroAndOneLoading() = Hub(readyState(hero = emptyList(), pending = 1))
+
+    /** The app's first frame on television, before the hub is known: the hub's own skeleton, so the hub fills it in place. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun ColdStart() = TvHubSkeleton()
 
     @PreviewTest
     @SeerrTvScreenPreviews
