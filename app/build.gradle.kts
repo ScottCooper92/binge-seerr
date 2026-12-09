@@ -457,6 +457,11 @@ tasks.withType<Test>().configureEach {
             .dir("src/screenshots/kotlin")
             .withPropertyName("tvFocusSeedFrames")
             .withPathSensitivity(PathSensitivity.RELATIVE)
+        // Inputs for ScreenshotSetsTest, which reads the frames and both copies of the multipreviews the same way.
+        inputs
+            .dir("src/screenshotMatrices")
+            .withPropertyName("screenshotMatrices")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
         inputs
             .dir("src/main/kotlin/com/cooper/binge/companion/seerr/ui/tv")
             .withPropertyName("tvFocusSeedSources")
@@ -555,4 +560,32 @@ kover {
 // classpath, so the tasks are matched by name and `source` is called dynamically.
 tasks
     .matching { it.name == "runKtlintCheckOverDebugSourceSet" || it.name == "runKtlintFormatOverDebugSourceSet" }
-    .configureEach { withGroovyBuilder { "source"(fileTree("src/screenshots") { include("**/*.kt") }) } }
+    .configureEach {
+        withGroovyBuilder {
+            "source"(fileTree("src/screenshots") { include("**/*.kt") })
+            "source"(fileTree("src/screenshotMatrices") { include("**/*.kt") })
+        }
+    }
+
+// The multipreview annotations the frames wear come in two copies under src/screenshotMatrices: `full` has every cell and `pr` the worst-case ones
+// (docs/screenshot-sets.md). The suite's own source directory has no copy of them, so the chosen one is added to its compile task by name,
+// dynamically, as ktlint's source is above. A value other than the two fails the build rather than falling back to one of them.
+val screenshotSet = providers.gradleProperty("screenshots.set").orElse("full").get()
+require(screenshotSet == "full" || screenshotSet == "pr") { "-Pscreenshots.set must be `full` or `pr`, not `$screenshotSet`" }
+tasks
+    .matching { it.name == "compileDebugScreenshotsKotlin" }
+    .configureEach { withGroovyBuilder { "source"(fileTree("src/screenshotMatrices/$screenshotSet/kotlin") { include("**/*.kt") }) } }
+
+// A frame whose only annotations are nightly-only has no cell in the `pr` copy and the plugin fails it, so a pull request run leaves it out.
+// The names come from the copy itself, and ScreenshotSetsTest holds that they are the nightly-only list.
+if (screenshotSet == "pr") {
+    val matrices = layout.projectDirectory.dir("src/screenshotMatrices/pr").asFile
+    val frames = layout.projectDirectory.dir("src/screenshots").asFile
+    tasks
+        .withType<Test>()
+        .matching { it.name == "testDebugScreenshotsDefaultTestSuite" }
+        .configureEach {
+            val unrendered = ScreenshotSets.unrenderedFrames(frames, ScreenshotSets.emptyAnnotations(matrices))
+            filter { unrendered.forEach { excludeTestsMatching(it) } }
+        }
+}
