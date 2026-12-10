@@ -88,6 +88,7 @@ private fun DemoData.credit(
     releaseDate = "${title.year}-01-01".takeIf { title.isMovie },
     firstAirDate = "${title.year}-01-01".takeUnless { title.isMovie },
     posterPath = title.poster.ifBlank { null },
+    backdropPath = title.backdrop,
     voteAverage = DEMO_VOTE_AVERAGE,
     character = character,
     job = job,

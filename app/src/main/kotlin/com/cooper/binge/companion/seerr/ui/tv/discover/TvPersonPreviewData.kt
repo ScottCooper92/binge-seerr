@@ -1,9 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
-import com.binge.designsystem.tv.template.TvHubItem
-import com.binge.designsystem.tv.template.TvHubRow
-import com.binge.designsystem.tv.template.TvPersonPageState
-import com.binge.designsystem.tv.template.TvPersonProfile
+import com.binge.designsystem.tv.component.TvInfoGroup
+import com.binge.designsystem.tv.template.TvDetailTitle
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.person.PersonCredit
@@ -17,42 +15,54 @@ private const val PREVIEW_BIOGRAPHY =
     "A made-up person, with nothing real behind them. They have appeared in a handful of the demo's titles, and the page keeps " +
         "as much of this as fits the band."
 
-/** A person as the page draws them, with every field or with the portrait and the biography each left out. */
-internal fun previewPersonProfile(
-    withPortrait: Boolean = true,
-    withBiography: Boolean = true,
-) = TvPersonProfile(
-    name = PREVIEW_PERSON_NAME,
-    portraitUrl = "${PREVIEW_ARTWORK_HOST}portrait.jpg".takeIf { withPortrait },
-    knownFor = "Acting",
-    biography = PREVIEW_BIOGRAPHY.takeIf { withBiography },
-)
-
-/** A person's credits as a row of films and a row of shows. */
-internal fun previewPersonCredits(): List<TvHubRow<TvHubItem>> =
+/** The facts of a person the server told us a lot about. */
+private val PREVIEW_FACTS =
     listOf(
-        TvHubRow("movies", "Movies", previewCredits(TitleKind.Movie, PREVIEW_PERSON_FIRST_MOVIE_ID, PREVIEW_MOVIES), loops = false),
-        TvHubRow("series", "TV shows", previewCredits(TitleKind.Series, PREVIEW_SHOW_FIRST_ID, PREVIEW_SHOWS), loops = false),
+        TvInfoGroup("Born", "March 3, 1980"),
+        TvInfoGroup("From", "Springfield, USA"),
+        TvInfoGroup("Gender", "Female"),
+        TvInfoGroup("Popularity", "12.4"),
     )
 
-private fun previewCredits(
-    kind: TitleKind,
-    firstId: Int,
-    count: Int,
-) = List(count) { previewCredit(kind, firstId + it).toHubItem() }
+/**
+ * A person as the page draws them: with every field, or with the portrait, the backdrop, the biography or the facts each left out. A backdrop takes the portrait's place, and neither shows while the credits load, as the page does. [withBiography] false
+ * leaves the biography empty, and [bare] a person the server knows only by name.
+ */
+internal fun previewPersonView(
+    withPortrait: Boolean = true,
+    withBiography: Boolean = true,
+    bare: Boolean = false,
+    withBackdrop: Boolean = true,
+    credits: TvPersonCredits = TvPersonCredits.Ready(previewPersonCredits()),
+) = TvPersonView(
+    detail =
+        TvDetailTitle(
+            title = PREVIEW_PERSON_NAME,
+            logoUrl = null,
+            backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop.jpg".takeIf { withBackdrop && !bare && credits is TvPersonCredits.Ready },
+            overview = PREVIEW_BIOGRAPHY.takeIf { withBiography && !bare }.orEmpty(),
+            genres = listOf("Acting").takeIf { !bare }.orEmpty(),
+            facts = listOf("Springfield, USA").takeIf { !bare }.orEmpty(),
+            rating = null,
+            certification = null,
+            portraitUrl =
+                "${PREVIEW_ARTWORK_HOST}portrait.jpg".takeIf {
+                    withPortrait && !(withBackdrop && !bare) && credits !is TvPersonCredits.Loading
+                },
+        ),
+    info = PREVIEW_FACTS.takeIf { !bare }.orEmpty(),
+    credits = credits,
+)
+
+/** A person's credits: films, then shows. */
+internal fun previewPersonCredits(
+    movies: Int = PREVIEW_MOVIES,
+    shows: Int = PREVIEW_SHOWS,
+): List<PersonCredit> =
+    List(movies) { previewCredit(TitleKind.Movie, PREVIEW_PERSON_FIRST_MOVIE_ID + it) } +
+        List(shows) { previewCredit(TitleKind.Series, PREVIEW_SHOW_FIRST_ID + it) }
 
 internal fun previewCredit(
     kind: TitleKind,
     id: Int,
 ) = PersonCredit(kind, id, "Title $id", 7.2f, null, "The Hero", TitleAvailability.None)
-
-/** The ready page, with the credits under it. */
-internal fun previewPersonReady(
-    withPortrait: Boolean = true,
-    withBiography: Boolean = true,
-    credits: List<TvHubRow<TvHubItem>> = previewPersonCredits(),
-) = TvPersonPageState.Ready(
-    profile = previewPersonProfile(withPortrait, withBiography),
-    credits = credits,
-    noCreditsMessage = "No titles are listed for this person.",
-)

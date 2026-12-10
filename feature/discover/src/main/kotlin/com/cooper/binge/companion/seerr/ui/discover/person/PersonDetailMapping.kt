@@ -86,8 +86,8 @@ private fun PersonCredit.toGridItem(resources: Resources) =
         subtitle = role,
     )
 
-/** The label and value of each fact the server gave, in reading order. A fact it did not give is left out. */
-private fun PersonDetails.facts(
+/** The label and value of each fact the server gave, in reading order, for the phone page and the television one. A fact it did not give is left out. */
+fun PersonDetails.facts(
     resources: Resources,
     locale: Locale,
 ): List<PersonFact> {

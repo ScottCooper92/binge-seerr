@@ -155,8 +155,8 @@ internal fun TvOverlayHost(
             onOpenGrid = stack::open,
         )
     },
-    personEntry: @Composable (TvPersonRef, TvOverlayCloser) -> Unit = { ref, closer ->
-        TvPersonEntry(ref = ref, closer = closer, onOpenTitle = stack::open)
+    personEntry: @Composable (TvPersonRef, TvOverlayCloser) -> Unit = { ref, _ ->
+        TvPersonEntry(ref = ref, onOpenTitle = stack::open)
     },
     collectionEntry: @Composable (TvCollectionRef, TvOverlayCloser) -> Unit = { ref, closer ->
         TvCollectionEntry(ref = ref, closer = closer, onOpenTitle = stack::open)

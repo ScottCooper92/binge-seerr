@@ -51,7 +51,8 @@ private const val ISO_DATE_LENGTH = 10
 
 /**
  * One title a person is in, once however many roles they had in it. [role] is the characters or jobs joined; [rating] is the
- * community score, null where there is none; [availability] is what the server holds of it.
+ * community score, null where there is none; [availability] is what the server holds of it; [backdropUrl] is the title's own backdrop, and
+ * [voteCount], [popularity] and [adult] are what the server says of the title, for choosing the one the page leans on.
  */
 data class PersonCredit(
     val kind: TitleKind,
@@ -61,6 +62,10 @@ data class PersonCredit(
     val posterUrl: String?,
     val role: String?,
     val availability: TitleAvailability,
+    val backdropUrl: String? = null,
+    val voteCount: Int? = null,
+    val popularity: Double? = null,
+    val adult: Boolean = false,
 ) {
     /** One key for a cell: a film and a show can share a TMDB id. */
     val key: String get() = "${kind.name}-$tmdbId"
@@ -72,7 +77,25 @@ data class PersonCredits(
     val crew: List<PersonCredit>,
 ) {
     val isEmpty: Boolean get() = cast.isEmpty() && crew.isEmpty()
+
+    /**
+     * The backdrop for the top of the person's page. A person has none of their own, so it is the best-known of their titles that has one:
+     * the most votes, then the most popular. Adult titles and credits with no name are passed over. A person known for acting takes it
+     * from the cast, and one known for anything else (directing, writing) from the crew; the other list is the fallback. Null when no credit
+     * has a backdrop. The server's order is not popularity, so it only breaks a tie.
+     */
+    fun heroBackdrop(knownFor: String?): String? {
+        val crewFirst = !knownFor.isNullOrBlank() && !knownFor.equals(ACTING, ignoreCase = true)
+        val lists = if (crewFirst) listOf(crew, cast) else listOf(cast, crew)
+        return lists.firstNotNullOfOrNull { list -> list.bestKnownWithBackdrop()?.backdropUrl }
+    }
+
+    private fun List<PersonCredit>.bestKnownWithBackdrop(): PersonCredit? =
+        filter { it.backdropUrl != null && !it.adult && it.title.isNotBlank() }
+            .maxWithOrNull(compareBy<PersonCredit>({ it.voteCount ?: -1 }, { it.popularity ?: -1.0 }))
 }
+
+private const val ACTING = "Acting"
 
 /** What the person page reads. It knows nothing of Retrofit, so a view model holds this and a test holds a fake. */
 interface PersonRepository {

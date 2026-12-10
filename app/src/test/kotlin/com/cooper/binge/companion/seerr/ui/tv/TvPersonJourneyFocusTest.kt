@@ -9,24 +9,21 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.hasText
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.binge.designsystem.ErrorKind
-import com.binge.designsystem.tv.component.TvFailure
-import com.binge.designsystem.tv.focus.TvOverlayCloser
-import com.binge.designsystem.tv.template.TvHubItem
-import com.binge.designsystem.tv.template.TvHubRow
-import com.binge.designsystem.tv.template.TvHubRowFailure
-import com.binge.designsystem.tv.template.TvPersonPage
-import com.binge.designsystem.tv.template.TvPersonPageState
 import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.tv.discover.PREVIEW_PERSON_FIRST_MOVIE_ID
 import com.cooper.binge.companion.seerr.ui.tv.discover.PREVIEW_PERSON_NAME
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonCredits
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonPage
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonView
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitlePage
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitlePageActions
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
-import com.cooper.binge.companion.seerr.ui.tv.discover.previewPersonReady
+import com.cooper.binge.companion.seerr.ui.tv.discover.previewPersonCredits
+import com.cooper.binge.companion.seerr.ui.tv.discover.previewPersonView
 import com.cooper.binge.companion.seerr.ui.tv.discover.previewTitleView
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import org.junit.Assert.assertEquals
@@ -39,6 +36,7 @@ import org.robolectric.annotation.Config
 
 private const val CAST_FIRST_PERSON_ID = 0
 private const val FIRST_TITLE_ID = 1
+private const val MAX_BACKS = 4
 
 /**
  * A person's page on the real overlay host, with the title page and the person page as the app draws them and only their view models stood
@@ -52,7 +50,7 @@ class TvPersonJourneyFocusTest {
     val composeTestRule = createSeerrKeyboardAndroidComposeRule<ComponentActivity>()
 
     private lateinit var stack: TvOverlayStack
-    private val personState = mutableStateOf<TvPersonPageState>(previewPersonReady())
+    private val personState = mutableStateOf<TvPersonView>(previewPersonView())
 
     private fun setHost() {
         composeTestRule.setContent {
@@ -62,7 +60,7 @@ class TvPersonJourneyFocusTest {
                 TvOverlayHost(
                     stack = owned,
                     titleEntry = { ref -> TitleStandIn(ref, owned) },
-                    personEntry = { _, closer -> PersonStandIn(closer, owned) },
+                    personEntry = { _, _ -> PersonStandIn(owned) },
                     gridEntry = {},
                 ) {}
             }
@@ -83,14 +81,10 @@ class TvPersonJourneyFocusTest {
     }
 
     @Composable
-    private fun PersonStandIn(
-        closer: TvOverlayCloser,
-        owned: TvOverlayStack,
-    ) {
+    private fun PersonStandIn(owned: TvOverlayStack) {
         TvPersonPage(
-            state = personState.value,
-            closer = closer,
-            onCreditClick = { _, _, item -> owned.openTitle(TitleKind.Movie, item.key.substringAfter('-').toInt()) },
+            view = personState.value,
+            onOpenCredit = { key -> owned.openTitle(TitleKind.Movie, key.substringAfter('-').toInt()) },
         )
     }
 
@@ -111,6 +105,14 @@ class TvPersonJourneyFocusTest {
         composeTestRule.pressOnRoot(Key.DirectionRight)
         composeTestRule.pressOnRoot(Key.DirectionDown)
         composeTestRule.pressOnRoot(Key.DirectionCenter)
+    }
+
+    /** The page rests on its tab row: Right to Credits, Down to open the page onto the tab, Down into it, which stops on the chips when there are any, and Down to the list. */
+    private fun intoCredits(chips: Boolean = true) {
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        if (chips) composeTestRule.pressOnRoot(Key.DirectionDown)
     }
 
     @Test
@@ -144,7 +146,7 @@ class TvPersonJourneyFocusTest {
         openTitle()
         openFirstCastMember()
 
-        composeTestRule.pressOnRoot(Key.DirectionDown)
+        intoCredits()
         composeTestRule.pressOnRoot(Key.DirectionCenter)
         val credit = top()
         assertEquals(TvTitleRef(TitleKind.Movie, PREVIEW_PERSON_FIRST_MOVIE_ID), credit)
@@ -158,8 +160,13 @@ class TvPersonJourneyFocusTest {
 
         composeTestRule.pressOnRoot(Key.Back)
         composeTestRule.settleShellHandOff()
-        composeTestRule.pressOnRoot(Key.Back)
-        composeTestRule.settleShellHandOff()
+        // The page was left open onto its credits, so Back first closes what it was left in (the list, then the open page) before it closes the person.
+        repeat(MAX_BACKS) {
+            if (top() == TvPersonRef(CAST_FIRST_PERSON_ID)) {
+                composeTestRule.pressOnRoot(Key.Back)
+                composeTestRule.settleShellHandOff()
+            }
+        }
         assertEquals("Back closes the person onto the first title", TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
 
         // The title page closes a strip it was left in before it closes itself, so Back is pressed until it has.
@@ -173,45 +180,44 @@ class TvPersonJourneyFocusTest {
     }
 
     @Test
-    fun aPersonWithNoBiographyRestsOnTheirFirstRowAndOkOpensIt() {
-        personState.value = previewPersonReady(withPortrait = false, withBiography = false)
+    fun aPersonWithOnlyFilmsHasNoChipsAndOkOnTheListOpensTheFirstCredit() {
+        personState.value = previewPersonView(credits = TvPersonCredits.Ready(previewPersonCredits(shows = 0)))
         setHost()
         composeTestRule.runOnUiThread { stack.openPerson(CAST_FIRST_PERSON_ID) }
         composeTestRule.waitForIdle()
 
+        intoCredits(chips = false)
         composeTestRule.pressOnRoot(Key.DirectionCenter)
 
-        assertEquals(
-            "OK opens the first credit, which is where first focus rests",
-            TvTitleRef(TitleKind.Movie, PREVIEW_PERSON_FIRST_MOVIE_ID),
-            top(),
+        assertEquals(TvTitleRef(TitleKind.Movie, PREVIEW_PERSON_FIRST_MOVIE_ID), top())
+    }
+
+    @Test
+    fun aPersonKnownOnlyByNameStillRestsOnTheirTabsAndHasNoCreditsTab() {
+        personState.value = previewPersonView(withPortrait = false, bare = true, credits = TvPersonCredits.Ready(emptyList()))
+        setHost()
+        composeTestRule.runOnUiThread { stack.openPerson(CAST_FIRST_PERSON_ID) }
+        composeTestRule.waitForIdle()
+
+        assertDrawn(PREVIEW_PERSON_NAME)
+        assertDrawn("Biography")
+        assertTrue(
+            "no Credits tab where there is nothing to list",
+            composeTestRule.onAllNodes(hasText("Credits")).fetchSemanticsNodes().isEmpty(),
         )
     }
 
     @Test
-    fun aPageThatFailedRestsOnItsRetryAndOkAsksAgain() {
+    fun creditsThatFailedKeepThePersonAndTheirTabOffersTheRetry() {
         var retries = 0
-        personState.value = TvPersonPageState.Failed(TvFailure(ErrorKind.Network), onRetry = { retries++ })
-        setHost()
-        composeTestRule.runOnUiThread { stack.openPerson(CAST_FIRST_PERSON_ID) }
-        composeTestRule.waitForIdle()
-
-        composeTestRule.pressOnRoot(Key.DirectionCenter)
-
-        assertEquals(1, retries)
-    }
-
-    @Test
-    fun creditsThatFailedKeepThePersonAndTheirRowOffersTheRetry() {
-        var retries = 0
-        val failure = TvHubRowFailure("Not loaded", "Retry", { retries++ })
-        val failed = TvHubRow<TvHubItem>("credits", "Appears in", emptyList(), failure = failure)
-        personState.value = previewPersonReady(credits = listOf(failed))
+        personState.value = previewPersonView(credits = TvPersonCredits.Failed(SeerrError.Unreachable, onRetry = { retries++ }))
         setHost()
         composeTestRule.runOnUiThread { stack.openPerson(CAST_FIRST_PERSON_ID) }
         composeTestRule.waitForIdle()
         assertDrawn(PREVIEW_PERSON_NAME)
 
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
         composeTestRule.pressOnRoot(Key.DirectionDown)
         composeTestRule.pressOnRoot(Key.DirectionCenter)
 

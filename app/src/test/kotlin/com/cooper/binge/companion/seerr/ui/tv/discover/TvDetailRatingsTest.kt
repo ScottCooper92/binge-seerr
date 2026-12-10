@@ -3,9 +3,6 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import com.binge.designsystem.tv.template.TvCollectionDetail
 import com.binge.designsystem.tv.template.TvCollectionPageState
 import com.binge.designsystem.tv.template.TvHubItem
-import com.binge.designsystem.tv.template.TvHubRow
-import com.binge.designsystem.tv.template.TvPersonPageState
-import com.binge.designsystem.tv.template.TvPersonProfile
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import kotlinx.coroutines.test.runTest
@@ -72,25 +69,6 @@ class TvDetailRatingsTest {
         }
 
     @Test
-    fun aPersonsCreditsShowTheDetailsRating() {
-        val state =
-            TvPersonPageState.Ready(
-                profile = TvPersonProfile(name = "Ada", portraitUrl = null, knownFor = null, biography = null),
-                credits = listOf(TvHubRow("movies", "Movies", listOf(card("Movie-5")))),
-                noCreditsMessage = "",
-            )
-
-        val shown = state.withDetailRatings(mapOf("Movie-5" to detailRating)) as TvPersonPageState.Ready
-
-        val shownRow = shown.credits.single()
-        val heldRow = state.credits.single()
-        val shownCard = shownRow.items.single()
-        val heldCard = heldRow.items.single()
-        assertEquals(detailRating, shownCard.rating)
-        assertEquals(listRating, heldCard.rating)
-    }
-
-    @Test
     fun aCollectionsPartsShowTheDetailsRating() {
         val state =
             TvCollectionPageState.Ready(
@@ -107,9 +85,7 @@ class TvDetailRatingsTest {
     fun aPageThatIsNotReadyIsLeftAlone() {
         val ratings = mapOf("Movie-5" to detailRating)
         val collection = TvCollectionPageState.Loading
-        val person = TvPersonPageState.Loading
 
         assertEquals(collection, collection.withDetailRatings(ratings))
-        assertEquals(person, person.withDetailRatings(ratings))
     }
 }
