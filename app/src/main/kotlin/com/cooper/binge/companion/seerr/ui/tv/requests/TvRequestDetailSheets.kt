@@ -174,7 +174,7 @@ internal fun ColumnScope.TvRequestDetailPage(
 
 /**
  * Marking the title's state, as the phone's Mark as sheet does: which instance first where the server holds the
- * title twice, then the states, the current one ticked. A pick applies in place: the row picked shows a spinner in the
+ * title twice, then the states, the current one ticked and focused on arrival. A pick applies in place: the row picked shows a spinner in the
  * tick's place while it saves, and the tick moves to it once saved. The page stays open. On a failure the tick stays where
  * it was, and a line above the options offers Try again, which applies the same pick once more. While [actionInFlight]
  * the page drops a pick, so the rows ignore it and the tick stays where it was.
@@ -244,7 +244,8 @@ internal fun ColumnScope.TvMarkAsSteps(
                 )
             }
         }
-        ArriveOnRows(rows, CHOICE_ROW_PREFIX + 0)
+        // Focus opens on the state the title is in now, as every picker opens on its current value.
+        ArriveOnRows(rows, CHOICE_ROW_PREFIX + MediaStatusChoice.entries.indexOfFirst { it.code == instance.status }.coerceAtLeast(0))
     }
 }
 
