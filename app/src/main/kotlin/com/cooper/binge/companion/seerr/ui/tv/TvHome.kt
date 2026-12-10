@@ -29,7 +29,7 @@ internal fun TvSeerrShell(
             TvAppConsentGate {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 when (state) {
-                    TvHomeUiState.Loading -> TvLoadingPlate()
+                    TvHomeUiState.Loading -> TvHubSkeleton()
                     // Each in its own view-model scope: a new connection gets new screens, not the last one's.
                     TvHomeUiState.Setup -> ScopedViewModels("setup") { TvSetupEntry() }
                     TvHomeUiState.Reconnect -> ScopedViewModels("reconnect") { TvReconnectEntry(onDisconnect = viewModel::disconnect) }

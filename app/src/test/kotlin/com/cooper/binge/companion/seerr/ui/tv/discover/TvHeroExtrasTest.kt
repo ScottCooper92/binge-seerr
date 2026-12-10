@@ -7,20 +7,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.IOException
 
-/** The tagline a hero draws under its title is the one its own extras read carried, with no read of its own. */
-class TvHeroTaglineTest {
+/** What a hub title's extras read hands on: the rating, so the hero and the title page agree, and the answer even where the read failed. */
+class TvHeroExtrasTest {
     private fun extras(tagline: String?) = HubTitleExtras("Synopsis.", "2024", null, null, null, tagline)
-
-    @Test
-    fun aTaglineTheReadCarriedIsHandedOn() =
-        runTest {
-            val load: LoadHubExtras = { _, _ -> extras("A very old problem.") }
-            val seen = mutableListOf<String>()
-
-            load.forTitle(TitleKind.Movie, 1, "2024") { seen += it }
-
-            assertEquals(listOf("A very old problem."), seen)
-        }
 
     @Test
     fun theRatingTheDetailsCarriedIsHandedOnSoTheHeroAndThePageAgree() =
@@ -47,26 +36,13 @@ class TvHeroTaglineTest {
         }
 
     @Test
-    fun aTitleTheServerGaveNoTaglineHandsOnNothing() =
+    fun aReadThatFailedOrThrewStillAnswersWithTheYearTheListGave() =
         runTest {
-            val load: LoadHubExtras = { _, _ -> extras(null) }
-            val seen = mutableListOf<String>()
-
-            load.forTitle(TitleKind.Movie, 1, "2024") { seen += it }
-
-            assertEquals(emptyList<String>(), seen)
-        }
-
-    @Test
-    fun aReadThatFailedOrThrewHandsOnNothingAndStillAnswers() =
-        runTest {
-            val seen = mutableListOf<String>()
             val failed: LoadHubExtras = { _, _ -> null }
             val threw: LoadHubExtras = { _, _ -> throw IOException("down") }
 
-            assertEquals("2024", failed.forTitle(TitleKind.Movie, 1, "2024") { seen += it }.year)
-            assertEquals("2024", threw.forTitle(TitleKind.Movie, 1, "2024") { seen += it }.year)
-            assertEquals(emptyList<String>(), seen)
+            assertEquals("2024", failed.forTitle(TitleKind.Movie, 1, "2024").year)
+            assertEquals("2024", threw.forTitle(TitleKind.Movie, 1, "2024").year)
         }
 
     @Test
@@ -78,7 +54,7 @@ class TvHeroTaglineTest {
                 extras("Tagline")
             }
 
-            load.forTitle(TitleKind.Series, 1, "2024") {}
+            load.forTitle(TitleKind.Series, 1, "2024")
 
             assertEquals(1, reads)
         }

@@ -240,6 +240,7 @@ class TvMoviesTabFocusTest {
             readyState().copy(
                 rows = listOf(HubRowUi.Cards(search, List(PAGE_OF_TITLES) { card(HubTab.Movies, 300 + it) }, hasMore = true)),
                 hero = emptyList(),
+                heroPlace = false,
             )
         setShell()
 
@@ -263,7 +264,7 @@ class TvMoviesTabFocusTest {
             count: Int,
             failed: Boolean,
         ) = HubRowUi.Cards(search, List(count) { card(HubTab.Movies, 300 + it) }, hasMore = true, appendFailed = failed)
-        state = readyState().copy(rows = listOf(failedRow(PAGE_OF_TITLES, failed = true)), hero = emptyList())
+        state = readyState().copy(rows = listOf(failedRow(PAGE_OF_TITLES, failed = true)), hero = emptyList(), heroPlace = false)
         setShell()
 
         composeTestRule.pressOnRoot(Key.DirectionDown)
@@ -275,7 +276,7 @@ class TvMoviesTabFocusTest {
         composeTestRule.pressOnRoot(Key.DirectionCenter)
         assertEquals("Try again asks for that row's page", listOf(9), retryMores)
 
-        state = readyState().copy(rows = listOf(failedRow(PAGE_OF_TITLES * 2, failed = false)), hero = emptyList())
+        state = readyState().copy(rows = listOf(failedRow(PAGE_OF_TITLES * 2, failed = false)), hero = emptyList(), heroPlace = false)
         composeTestRule.waitForIdle()
         composeTestRule.pressOnRoot(Key.DirectionRight)
 

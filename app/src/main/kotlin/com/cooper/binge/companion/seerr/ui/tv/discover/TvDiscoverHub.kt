@@ -66,7 +66,6 @@ internal fun TvDiscoverHub(
     onRetryMore: (HubRow) -> Unit = {},
     loadExtras: LoadHubExtras = NoHubExtras,
     initialFocusedKey: String? = null,
-    initialTaglines: Map<Int, String> = emptyMap(),
     initialExtras: Map<String, TvTitleExtras> = emptyMap(),
 ) {
     // Whether focus is anywhere in the page, read while it is still on the node a state change swaps, so the plate the state resolves
@@ -96,15 +95,13 @@ internal fun TvDiscoverHub(
                         .filterIsInstance<HubRowUi.Cards>()
                         .associateBy { SLIDER_KEY + it.row.sliderId }
                 val heroes = ready?.hero.orEmpty()
-                // A tagline arrives with the hero's own extras, after the first frame; the hero keeps its height, as the line takes one from the synopsis.
-                val taglines = remember { mutableStateMapOf<Int, String>().apply { putAll(initialTaglines) } }
                 // The rating the title's own details carry, keyed as a card is: the title page shows that value, so the hero and a card show it
                 // too once they have it, and the list's own until then.
                 val ratings = remember { mutableStateMapOf<String, Float>() }
                 val heroKind = tab.titleKind()
                 val heroItems =
                     heroes.toHeroItems().map {
-                        it.copy(tagline = taglines[it.id], rating = ratings[hubKey(heroKind, it.id)] ?: it.rating)
+                        it.copy(rating = ratings[hubKey(heroKind, it.id)] ?: it.rating)
                     }
                 val resources = LocalResources.current
                 TvExpandingRowsHub(
@@ -131,11 +128,10 @@ internal fun TvDiscoverHub(
                             hero.id,
                             hero.year,
                             onRating = { ratings[key] = it },
-                            onTagline = { taglines[hero.id] = it },
                         )
                     },
                     heroItems = heroItems,
-                    loading = ready == null,
+                    loading = ready == null || ready.awaitsHero,
                     takeFocusOnEntry = holdsFocus,
                     heroPaused = LocalTvHeroPaused.current,
                     initialFocusedKey = initialFocusedKey,
@@ -145,6 +141,13 @@ internal fun TvDiscoverHub(
         }
     }
 }
+
+/**
+ * Whether the hub is still waiting for its hero: the rows are in and the hero's list has not answered. The hub stays on its skeleton
+ * until it does, then shows the hero and the rows together, so the hero does not drop in above rows already on the screen. A server with no trending list
+ * clears [DiscoverHubUiState.Ready.heroPlace], and the hub shows its rows alone.
+ */
+internal val DiscoverHubUiState.Ready.awaitsHero: Boolean get() = heroPlace && hero.isEmpty()
 
 /**
  * The hub's rows: the server's card rows in its order, then one placeholder for each still loading so a row that lands does not push in

@@ -123,7 +123,8 @@ private val MARKED =
 
 /**
  * The server's rows in its order: popular, a genre tile row, then upcoming. [bare] gives every title only its name, and [marked] gives the
- * popular row one title in each state a request can be in, as the server's list says.
+ * popular row one title in each state a request can be in, as the server's list says. [heroPlace] is whether the hero is still on its way, which keeps
+ * the hub on its skeleton. It defaults to whether [hero] has any, so an empty hero is "there is none".
  */
 internal fun readyState(
     hero: List<HubHero> = listOf(hero()),
@@ -132,6 +133,7 @@ internal fun readyState(
     tab: HubTab = HubTab.Movies,
     manyTiles: Boolean = false,
     marked: Boolean = false,
+    heroPlace: Boolean = hero.isNotEmpty(),
 ): DiscoverHubUiState.Ready {
     val titleCard: (Int) -> HubCard = {
         when {
@@ -150,6 +152,7 @@ internal fun readyState(
         pending = pending,
         refreshing = false,
         hero = hero,
+        heroPlace = heroPlace,
     )
 }
 
