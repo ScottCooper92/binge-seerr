@@ -173,6 +173,22 @@ class CheckIncludedBuildAlignmentTaskTest {
         }.get().check()
     }
 
+    @Test
+    fun `fails and names a BOM member that does not resolve`() {
+        val project = project()
+        val bom = project.configurations.create("bom")
+        bom.dependencies.add(project.dependencies.create("com.google.firebase:firebase-config:24.0.1"))
+        project.tasks.register("checkIncludedBuildAlignment", CheckIncludedBuildAlignmentTask::class.java) {
+            bomGraphs.put("libs (firebase-bom 35)", bom.incoming.resolutionResult.rootComponent)
+            rootDir.set(folder.root)
+        }.get().let { task ->
+            val failure = assertThrows(GradleException::class.java) { task.check() }
+
+            val named = "  - libs (firebase-bom 35): com.google.firebase:firebase-config:24.0.1 did not resolve"
+            assertTrue(failure.message!!, failure.message!!.contains(named))
+        }
+    }
+
     private fun catalog(
         version: String,
         module: String = "com.posthog:posthog-android",
