@@ -237,10 +237,8 @@ style:
     # same idea as the FunctionNaming Composable exemption above.
     ignoreAnnotated: ['Preview', 'PreviewParameter']
 
-# Binge's comment rules, from this repository's own copy in detekt-rules/ (the gate's
-# `customRulesProject` in app/build.gradle.kts). binge-companions#39 decided each repository copies the
-# rules it wants, as nothing is published, so this gate does not depend on another repository's build.
-# These are the four lexical rules binge-companions carries, at its thresholds.
+# Binge's comment rules, which binge-ci ships. `detektGate { commentRules = true }` loads them in every module, and
+# a change to a rule is made in binge-ci. This block only repeats the shared thresholds, so they can be read here.
 binge:
   BannerComment:
     active: true
