@@ -38,26 +38,28 @@ internal fun PersonCredits.titles(): List<PersonCredit> = (cast + crew).distinct
 
 /**
  * The person as the television page draws them. The header is the name, the known-for department and the place of birth, with the photo as a
- * portrait over a backdrop from one of their titles ([PersonCredits.heroBackdrop]), which arrives with the credits and is a layer behind
- * the copy, so nothing moves when it does; the biography and the facts are the Biography tab's. A failure to read the credits is the credits' own, with the profile kept.
+ * portrait until the credits arrive, then a backdrop from one of their titles ([PersonCredits.heroBackdrop]) in its place, behind the copy,
+ * so nothing moves when it does; with no backdrop the portrait stays. The biography and the facts are the Biography tab's. A failure to read the credits is the credits' own, with the profile kept.
  */
 internal fun PersonPageUiState.Ready.toTvView(
     resources: Resources,
     locale: Locale,
     onRetryCredits: () -> Unit,
-): TvPersonView =
-    TvPersonView(
+): TvPersonView {
+    val backdrop = (credits as? PersonCreditsState.Ready)?.credits?.heroBackdrop(person.knownFor)
+    return TvPersonView(
         detail =
             TvDetailTitle(
                 title = person.name,
                 logoUrl = null,
-                backdropUrl = (credits as? PersonCreditsState.Ready)?.credits?.heroBackdrop(person.knownFor),
+                backdropUrl = backdrop,
                 overview = person.biography.orEmpty(),
                 genres = listOfNotNull(person.knownFor?.takeIf { it.isNotBlank() }),
                 facts = listOfNotNull(person.placeOfBirth?.takeIf { it.isNotBlank() }),
                 rating = null,
                 certification = null,
-                portraitUrl = person.photoUrl,
+                // The portrait's wash paints over everything left of it once the photo is read, which would hide the backdrop, so a backdrop takes its place.
+                portraitUrl = person.photoUrl.takeIf { backdrop == null },
             ),
         info = person.facts(resources, locale).map { TvInfoGroup(it.label.orEmpty(), it.value) },
         credits =
@@ -67,6 +69,7 @@ internal fun PersonPageUiState.Ready.toTvView(
                 is PersonCreditsState.Ready -> TvPersonCredits.Ready(state.credits.titles())
             },
     )
+}
 
 /** Which of a person's credits the Credits tab lists. */
 internal enum class TvCreditsFilter(

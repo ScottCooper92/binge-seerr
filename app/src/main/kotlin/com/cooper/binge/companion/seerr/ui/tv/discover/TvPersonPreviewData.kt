@@ -25,7 +25,7 @@ private val PREVIEW_FACTS =
     )
 
 /**
- * A person as the page draws them: with every field, or with the portrait, the backdrop, the biography or the facts each left out. [withBiography] false
+ * A person as the page draws them: with every field, or with the portrait, the backdrop, the biography or the facts each left out. A backdrop takes the portrait's place, as the page does. [withBiography] false
  * leaves the biography empty, and [bare] a person the server knows only by name.
  */
 internal fun previewPersonView(
@@ -45,7 +45,7 @@ internal fun previewPersonView(
             facts = listOf("Springfield, USA").takeIf { !bare }.orEmpty(),
             rating = null,
             certification = null,
-            portraitUrl = "${PREVIEW_ARTWORK_HOST}portrait.jpg".takeIf { withPortrait },
+            portraitUrl = "${PREVIEW_ARTWORK_HOST}portrait.jpg".takeIf { withPortrait && !(withBackdrop && !bare) },
         ),
     info = PREVIEW_FACTS.takeIf { !bare }.orEmpty(),
     credits = credits,
