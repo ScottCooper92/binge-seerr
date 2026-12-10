@@ -238,7 +238,7 @@ private fun ColumnScope.TvDestinationPickerStep(
     }
 }
 
-/** A field's choices, the current one ticked. With none loaded yet it says so, and Done goes back to the form. */
+/** A field's choices, the current one ticked and focused on arrival. With none loaded yet it says so, and Done goes back to the form. */
 @Composable
 private fun <T> ColumnScope.TvPickerStep(
     title: String,
@@ -275,6 +275,7 @@ private fun <T> ColumnScope.TvPickerStep(
                 )
             }
         }
-        ArriveOnRows(rows, CHOICE_ROW_PREFIX + 0)
+        // Focus opens on the ticked row, the first only where the current value is not among the choices.
+        ArriveOnRows(rows, CHOICE_ROW_PREFIX + choices.indexOfFirst { it.first == selected }.coerceAtLeast(0))
     }
 }

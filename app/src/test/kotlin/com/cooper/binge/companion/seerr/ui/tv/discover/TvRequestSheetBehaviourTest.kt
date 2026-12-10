@@ -357,6 +357,36 @@ class TvRequestSheetBehaviourTest {
         row(UiR.string.advanced_server).assertIsDisplayed()
     }
 
+    /** Each picker opens on its ticked row, which is not the first here, and Back returns to the row that opened it. */
+    @Test
+    fun theDestinationPickersOpenOnTheCurrentValueAndBackReturnsToTheirRow() {
+        setSheet(detail(canEdit = true), withEditor = true, opened = EditState(seasons = emptyList(), destination = laterDestination()))
+        open(R.string.tv_detail_edit)
+
+        listOf(UiR.string.advanced_server to "Spare", UiR.string.advanced_profile to "SD", UiR.string.advanced_root_folder to "/other")
+            .forEach { (field, current) ->
+                open(field)
+                row(current).assertIsFocused()
+                pressBack()
+                row(field).assertIsFocused()
+            }
+    }
+
+    /** A value the picker does not list leaves nothing ticked, so focus opens on the first row. */
+    @Test
+    fun aPickerWhoseCurrentValueIsNotListedOpensOnItsFirstRow() {
+        setSheet(
+            detail(canEdit = true),
+            withEditor = true,
+            opened = EditState(seasons = emptyList(), destination = laterDestination().copy(serverId = null)),
+        )
+        open(R.string.tv_detail_edit)
+
+        open(UiR.string.advanced_server)
+
+        row("Main").assertIsFocused()
+    }
+
     @Test
     fun backDropsTheEditAndReturnsToEdit() {
         setSheet(detail(canEdit = true), withEditor = true, opened = EditState(seasons = emptyList(), destination = destination()))
@@ -486,6 +516,16 @@ class TvRequestSheetBehaviourTest {
             profileId = 1,
             rootFolders = listOf("/films"),
             rootFolder = "/films",
+        )
+
+    private fun laterDestination() =
+        DestinationChoices(
+            servers = listOf(Choice(MAIN, "Main"), Choice(SPARE, "Spare")),
+            serverId = SPARE,
+            profiles = listOf(Choice(1, "HD"), Choice(2, "SD")),
+            profileId = 2,
+            rootFolders = listOf("/films", "/other"),
+            rootFolder = "/other",
         )
 
     private fun option(choice: MediaStatusChoice) = composeTestRule.onNode(hasText(string(choice.labelRes())) and isFocusableLeaf())
