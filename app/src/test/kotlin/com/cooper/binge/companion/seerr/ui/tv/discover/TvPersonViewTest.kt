@@ -1,8 +1,10 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import com.cooper.binge.companion.seerr.discover.person.PersonCredits
 import com.cooper.binge.companion.seerr.discover.person.PersonDetails
 import com.cooper.binge.companion.seerr.discover.person.SeerrPersonRepository
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
+import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.discover.person.PersonCreditsState
 import com.cooper.binge.companion.seerr.ui.discover.person.PersonPageUiState
 import com.cooper.binge.companion.seerr.util.FakeRequest
@@ -92,8 +94,24 @@ class TvPersonViewTest {
     }
 
     @Test
-    fun `while the credits load the hero has the portrait and no backdrop`() {
+    fun `while the credits load the hero holds back all art`() {
         val shown = view { PersonCreditsState.Loading }
+
+        assertNull(shown.detail.backdropUrl)
+        assertNull(shown.detail.portraitUrl)
+    }
+
+    @Test
+    fun `credits that failed leave the portrait`() {
+        val shown = view { PersonCreditsState.Error(SeerrError.Unreachable) }
+
+        assertNull(shown.detail.backdropUrl)
+        assertEquals("https://img/p.jpg", shown.detail.portraitUrl)
+    }
+
+    @Test
+    fun `credits with no backdrop leave the portrait`() {
+        val shown = view { PersonCreditsState.Ready(PersonCredits(emptyList(), emptyList())) }
 
         assertNull(shown.detail.backdropUrl)
         assertEquals("https://img/p.jpg", shown.detail.portraitUrl)

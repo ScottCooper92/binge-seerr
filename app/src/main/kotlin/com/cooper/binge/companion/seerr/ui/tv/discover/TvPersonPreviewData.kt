@@ -25,7 +25,7 @@ private val PREVIEW_FACTS =
     )
 
 /**
- * A person as the page draws them: with every field, or with the portrait, the backdrop, the biography or the facts each left out. A backdrop takes the portrait's place, as the page does. [withBiography] false
+ * A person as the page draws them: with every field, or with the portrait, the backdrop, the biography or the facts each left out. A backdrop takes the portrait's place, and neither shows while the credits load, as the page does. [withBiography] false
  * leaves the biography empty, and [bare] a person the server knows only by name.
  */
 internal fun previewPersonView(
@@ -39,13 +39,16 @@ internal fun previewPersonView(
         TvDetailTitle(
             title = PREVIEW_PERSON_NAME,
             logoUrl = null,
-            backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop.jpg".takeIf { withBackdrop && !bare },
+            backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop.jpg".takeIf { withBackdrop && !bare && credits is TvPersonCredits.Ready },
             overview = PREVIEW_BIOGRAPHY.takeIf { withBiography && !bare }.orEmpty(),
             genres = listOf("Acting").takeIf { !bare }.orEmpty(),
             facts = listOf("Springfield, USA").takeIf { !bare }.orEmpty(),
             rating = null,
             certification = null,
-            portraitUrl = "${PREVIEW_ARTWORK_HOST}portrait.jpg".takeIf { withPortrait && !(withBackdrop && !bare) },
+            portraitUrl =
+                "${PREVIEW_ARTWORK_HOST}portrait.jpg".takeIf {
+                    withPortrait && !(withBackdrop && !bare) && credits !is TvPersonCredits.Loading
+                },
         ),
     info = PREVIEW_FACTS.takeIf { !bare }.orEmpty(),
     credits = credits,

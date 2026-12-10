@@ -38,8 +38,8 @@ internal fun PersonCredits.titles(): List<PersonCredit> = (cast + crew).distinct
 
 /**
  * The person as the television page draws them. The header is the name, the known-for department and the place of birth, with the photo as a
- * portrait until the credits arrive, then a backdrop from one of their titles ([PersonCredits.heroBackdrop]) in its place, behind the copy,
- * so nothing moves when it does; with no backdrop the portrait stays. The biography and the facts are the Biography tab's. A failure to read the credits is the credits' own, with the profile kept.
+ * art held back until the credits settle (the copy and tabs are in place on the plain page), then a backdrop from one of their titles
+ * ([PersonCredits.heroBackdrop]), or the portrait where none has one or the credits failed. The biography and the facts are the Biography tab's. A failure to read the credits is the credits' own, with the profile kept.
  */
 internal fun PersonPageUiState.Ready.toTvView(
     resources: Resources,
@@ -58,8 +58,9 @@ internal fun PersonPageUiState.Ready.toTvView(
                 facts = listOfNotNull(person.placeOfBirth?.takeIf { it.isNotBlank() }),
                 rating = null,
                 certification = null,
-                // The portrait's wash paints over everything left of it once the photo is read, which would hide the backdrop, so a backdrop takes its place.
-                portraitUrl = person.photoUrl.takeIf { backdrop == null },
+                // The portrait's wash paints over everything left of it once the photo is read, which would hide the backdrop, so a backdrop takes its
+                // place. Neither shows while the credits load, so the art does not change under the user once it has appeared.
+                portraitUrl = person.photoUrl.takeIf { backdrop == null && credits !is PersonCreditsState.Loading },
             ),
         info = person.facts(resources, locale).map { TvInfoGroup(it.label.orEmpty(), it.value) },
         credits =

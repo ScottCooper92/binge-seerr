@@ -42,6 +42,12 @@ class TvPersonScreenshotTest {
     @Composable
     fun AtRestNoBackdrop() = Page(previewPersonView(withBackdrop = false))
 
+    /** The credits are still loading: the copy and the tabs are in place and the art area is the plain page, so the art does not pop in later. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun AtRestCreditsLoading() = Page(previewPersonView(credits = TvPersonCredits.Loading))
+
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable
