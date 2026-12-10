@@ -38,9 +38,11 @@ import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 /** What the sheet shows: the form, or one destination field's choices in its place. */
 internal enum class EditStep { Form, Server, Profile, RootFolder }
 
-/** The keys of the rows focus can land on: a season, the Server field, Save, and a picker's Done or choices. */
+/** The keys of the rows focus can land on: a season, a destination field, Save, and a picker's Done or choices. */
 private const val SEASON_ROW_PREFIX = "season-"
 private const val SERVER_ROW = "server"
+private const val PROFILE_ROW = "profile"
+private const val ROOT_FOLDER_ROW = "root-folder"
 private const val SAVE_ROW = "save"
 private const val DONE_ROW = "done"
 private const val CHOICE_ROW_PREFIX = "choice-"
@@ -72,6 +74,7 @@ internal fun ColumnScope.TvEditRequestSheet(
     }
     if (edit == null) return
     var step by rememberSaveable { mutableStateOf(initialStep) }
+    var openedFrom by rememberSaveable { mutableStateOf<EditStep?>(null) }
     val destination = edit.destination
     if (step != EditStep.Form && destination != null) {
         BackHandler { step = EditStep.Form }
@@ -80,7 +83,18 @@ internal fun ColumnScope.TvEditRequestSheet(
     }
     TvSideSheetTitle(stringResource(AdminR.string.request_edit_title))
     item.title?.let { TvSideSheetBody(it) }
-    TvEditForm(edit, controls, rows, onOpen = { field -> if (!edit.saving) step = field })
+    TvEditForm(
+        edit,
+        controls,
+        rows,
+        returnedFrom = openedFrom,
+        onOpen = { field ->
+            if (!edit.saving) {
+                openedFrom = field
+                step = field
+            }
+        },
+    )
 }
 
 /** The form: the seasons, the destination rows, how the last save went, and Save. */
@@ -89,6 +103,7 @@ private fun ColumnScope.TvEditForm(
     edit: EditState,
     controls: RequestEditorControls,
     rows: TvSheetRows,
+    returnedFrom: EditStep?,
     onOpen: (EditStep) -> Unit,
 ) {
     val entry = edit.entryTarget()
@@ -101,7 +116,7 @@ private fun ColumnScope.TvEditForm(
                 modifier = rows.modifier(SEASON_ROW_PREFIX + season.number),
             )
         }
-        edit.destination?.let { TvDestinationRows(it, rows.modifier(SERVER_ROW), onOpen) }
+        edit.destination?.let { TvDestinationRows(it, rows, onOpen) }
         TvSaveStatus(status = edit.saveStatus(), onRetry = controls::save)
         // Kept focusable while it saves, so focus is not dropped from under the press; the editor ignores a second save.
         TvSideSheetRow(
@@ -113,12 +128,23 @@ private fun ColumnScope.TvEditForm(
     }
     ArriveOnRows(
         rows,
-        when (entry) {
-            EditEntry.Season -> SEASON_ROW_PREFIX + firstOpenSeason
-            EditEntry.Destination -> SERVER_ROW
-            EditEntry.Save -> SAVE_ROW
+        when {
+            // Back from a picker lands on the row that opened it.
+            returnedFrom == EditStep.Server -> SERVER_ROW
+            returnedFrom == EditStep.Profile -> PROFILE_ROW
+            returnedFrom == EditStep.RootFolder -> ROOT_FOLDER_ROW
+            else -> entryRow(entry, firstOpenSeason)
         },
     )
+}
+
+private fun entryRow(
+    entry: EditEntry,
+    firstOpenSeason: Int?,
+) = when (entry) {
+    EditEntry.Season -> SEASON_ROW_PREFIX + firstOpenSeason
+    EditEntry.Destination -> SERVER_ROW
+    EditEntry.Save -> SAVE_ROW
 }
 
 /** Which of the form's controls the sheet lands on: the first the user can change. */
@@ -166,7 +192,7 @@ private fun TvSeasonCheckbox(
 @Composable
 private fun TvDestinationRows(
     destination: DestinationChoices,
-    serverModifier: Modifier,
+    rows: TvSheetRows,
     onOpen: (EditStep) -> Unit,
 ) {
     val loading = stringResource(AdminR.string.tv_loading).takeIf { destination.loadingChoices }
@@ -176,7 +202,7 @@ private fun TvDestinationRows(
         icon = DestinationIcons.server,
         onClick = { onOpen(EditStep.Server) },
         opensPage = true,
-        modifier = serverModifier,
+        modifier = rows.modifier(SERVER_ROW),
     )
     TvSideSheetRow(
         label = stringResource(UiR.string.advanced_profile),
@@ -184,6 +210,7 @@ private fun TvDestinationRows(
         icon = DestinationIcons.profile,
         onClick = { onOpen(EditStep.Profile) },
         opensPage = true,
+        modifier = rows.modifier(PROFILE_ROW),
     )
     TvSideSheetRow(
         label = stringResource(UiR.string.advanced_root_folder),
@@ -191,6 +218,7 @@ private fun TvDestinationRows(
         icon = DestinationIcons.rootFolder,
         onClick = { onOpen(EditStep.RootFolder) },
         opensPage = true,
+        modifier = rows.modifier(ROOT_FOLDER_ROW),
     )
 }
 
@@ -238,7 +266,7 @@ private fun ColumnScope.TvDestinationPickerStep(
     }
 }
 
-/** A field's choices, the current one ticked. With none loaded yet it says so, and Done goes back to the form. */
+/** A field's choices, the current one ticked and focused on arrival. With none loaded yet it says so, and Done goes back to the form. */
 @Composable
 private fun <T> ColumnScope.TvPickerStep(
     title: String,
@@ -275,6 +303,7 @@ private fun <T> ColumnScope.TvPickerStep(
                 )
             }
         }
-        ArriveOnRows(rows, CHOICE_ROW_PREFIX + 0)
+        // Focus opens on the ticked row, the first only where the current value is not among the choices.
+        ArriveOnRows(rows, CHOICE_ROW_PREFIX + choices.indexOfFirst { it.first == selected }.coerceAtLeast(0))
     }
 }
