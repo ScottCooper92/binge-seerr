@@ -84,6 +84,9 @@ private fun List<SeerrPersonCreditDto>.toCredits(role: (SeerrPersonCreditDto) ->
                 rating = first.voteAverage?.toFloat()?.takeIf { it > 0f },
                 posterUrl = first.posterPath?.toTmdbPosterUrl(),
                 backdropUrl = first.backdropPath?.takeIf(String::isNotBlank)?.toTmdbBackdropUrl(),
+                voteCount = first.voteCount,
+                popularity = first.popularity,
+                adult = first.adult == true,
                 role =
                     listings
                         .mapNotNull { (_, it) ->

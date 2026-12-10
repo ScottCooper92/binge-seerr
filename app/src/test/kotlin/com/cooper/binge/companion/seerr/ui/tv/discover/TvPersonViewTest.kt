@@ -27,8 +27,9 @@ private const val BACKDROP = "https://image.tmdb.org/t/p/w1280/avengers.jpg"
 
 private const val CREDITS =
     """{"id":3223,"cast":[
+        {"adult":false,"backdropPath":"/nbk.jpg","id":3,"mediaType":"movie","title":"Natural Born Killers","voteCount":2400,"popularity":15.2,"character":"Wayne Gale","creditId":"c0"},
         {"adult":false,"backdropPath":null,"id":1,"mediaType":"movie","title":"No Backdrop","character":"A","creditId":"c1"},
-        {"adult":false,"backdropPath":"/avengers.jpg","id":24428,"mediaType":"movie","title":"The Avengers","character":"Tony Stark","creditId":"c2"}
+        {"adult":false,"backdropPath":"/avengers.jpg","id":24428,"mediaType":"movie","title":"The Avengers","voteCount":31000,"character":"Tony Stark","creditId":"c2"}
     ],"crew":[]}"""
 
 /**
