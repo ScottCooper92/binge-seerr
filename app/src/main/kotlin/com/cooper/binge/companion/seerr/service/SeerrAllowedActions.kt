@@ -9,10 +9,8 @@ import com.cooper.binge.companion.seerr.data.CachedStatus
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.seerr.SeerrServerProfile
 import com.cooper.binge.companion.seerr.seerr.VERSION_ID_4K
-import com.cooper.binge.companion.seerr.seerr.requesterIds
 import com.cooper.binge.companion.seerr.seerr.standardVersion
 import com.cooper.binge.companion.seerr.seerr.version4k
-import kotlinx.coroutines.flow.map
 
 /**
  * Seerr's permissions as the contract's capability set — the handshake is derived, never

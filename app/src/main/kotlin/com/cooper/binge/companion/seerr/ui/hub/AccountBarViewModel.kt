@@ -38,7 +38,7 @@ sealed interface AccountBarState {
 class AccountBarViewModel
     @Inject
     constructor(
-        private val loader: HubOverviewLoader,
+        loader: HubOverviewLoader,
         connection: SeerrConnection,
     ) : ViewModel() {
         val uiState: StateFlow<AccountBarState> =

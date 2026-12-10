@@ -29,12 +29,12 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class PollNotificationsSource(
-    private val loader: SettingsLoader,
+    loader: SettingsLoader,
     private val prefs: NotificationPrefs,
     scheduler: NotificationScheduler,
-    private val notifier: SeerrNotifier,
-    private val forwarding: SeerrForwarding,
-    private val background: BackgroundAccess,
+    notifier: SeerrNotifier,
+    forwarding: SeerrForwarding,
+    background: BackgroundAccess,
     private val analytics: Analytics,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,

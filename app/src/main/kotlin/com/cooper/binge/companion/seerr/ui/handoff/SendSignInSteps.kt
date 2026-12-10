@@ -10,7 +10,6 @@ import com.cooper.binge.companion.seerr.handoff.normaliseServerAddress
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /*

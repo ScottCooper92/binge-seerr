@@ -94,13 +94,13 @@ import retrofit2.HttpException
 class SeerrRequestService(
     private val connection: SeerrConnection,
     private val versionName: String,
-    private val clock: () -> Long = System::currentTimeMillis,
+    clock: () -> Long = System::currentTimeMillis,
     private val observeIntervalMillis: Long = OBSERVE_INTERVAL_MILLIS,
     private val attentionIntervalMillis: Long = ATTENTION_INTERVAL_MILLIS,
     private val statusCache: MediaStatusStore = NoMediaStatusStore,
     private val bingeConnection: BingeConnectionStore = NoBingeConnectionStore,
     private val analytics: Analytics = NoOpAnalytics,
-    private val requestCache: RequestStore = NoRequestStore,
+    requestCache: RequestStore = NoRequestStore,
     private val userMessages: UserMessages = UserMessages.None,
     private val standardVersionLabel: String = "Standard",
 ) : RequestServiceGrpcKt.RequestServiceCoroutineImplBase() {

@@ -6,7 +6,6 @@ import com.cooper.binge.companion.seerr.auth.NotConnectedException
 import com.cooper.homelab.core.server.network.LocalNetworkDeniedException
 import io.grpc.Status
 import io.grpc.StatusException
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject

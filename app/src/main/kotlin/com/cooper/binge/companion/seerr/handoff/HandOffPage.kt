@@ -287,13 +287,17 @@ internal class HandOffPageTemplate(
     ): String =
         listOf(
             "<!doctype html>",
-            "<html lang=\"${copy.language.escapeHtml()}\" data-token=\"${token.escapeHtml()}\">",
+            """<html lang="${copy.language.escapeHtml()}" data-token="${token.escapeHtml()}">""",
             "<head>",
             "<meta charset=\"utf-8\">",
-            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
-            "<meta name=\"referrer\" content=\"no-referrer\">",
-            if (refresh) "<meta http-equiv=\"refresh\" content=\"$REFRESH_SECONDS\">" else "",
-            if (refreshWithoutScript) "<noscript><meta http-equiv=\"refresh\" content=\"$REFRESH_SECONDS\"></noscript>" else "",
+            """<meta name="viewport" content="width=device-width, initial-scale=1">""",
+            """<meta name="referrer" content="no-referrer">""",
+            if (refresh) """<meta http-equiv="refresh" content="$REFRESH_SECONDS">""" else "",
+            if (refreshWithoutScript) {
+                """<noscript><meta http-equiv="refresh" content="$REFRESH_SECONDS"></noscript>"""
+            } else {
+                ""
+            },
             "<title>${copy.title.escapeHtml()}</title>",
             "<style>$STYLE</style>",
             "</head>",

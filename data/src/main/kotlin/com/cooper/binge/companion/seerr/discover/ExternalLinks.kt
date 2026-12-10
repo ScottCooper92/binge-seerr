@@ -13,7 +13,7 @@ data class ExternalLink(
 
 /** What an IMDb page is for: a title (`tt…`) or a person (`nm…`), which sets the id's shape and the path. */
 enum class ImdbPage(
-    private val prefix: String,
+    prefix: String,
     private val path: String,
 ) {
     Title("tt", "title"),
