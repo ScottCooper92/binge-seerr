@@ -111,6 +111,7 @@ jobs:
           .github/scripts/classify-changes.test.sh
           .github/scripts/shard-screenshots.test.sh
           .github/scripts/check-r8-names.test.sh
+          .github/scripts/collect-failing-frames.test.sh
 
       - name: Classify the diff
         id: classify
@@ -429,6 +430,12 @@ jobs:
           ./gradlew --stop
           ./gradlew :app:testDebugScreenshotsDefaultTestSuite "-Pscreenshots.set=$SCREENSHOT_SET" --continue "${filters[@]}"
 
+      # The suite names a diff image for a failing frame and writes none (#3087), so the failing classes' rendered
+      # images are collected beside the report instead.
+      - name: Collect the failing frames
+        if: ${{ failure() }}
+        run: .github/scripts/collect-failing-frames.sh app/build/intermediates/debug/testDebugScreenshotsDefaultTestSuite/results "$RUNNER_TEMP/failing-frames"
+
       - name: Upload reports
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -437,6 +444,7 @@ jobs:
           path: |
             **/build/reports/tests/testDebugScreenshotsDefaultTestSuite/**
             **/build/intermediates/debug/testDebugScreenshotsDefaultTestSuite/results/diffs/**
+            ${{ runner.temp }}/failing-frames/**
           if-no-files-found: ignore
           retention-days: 1
 
