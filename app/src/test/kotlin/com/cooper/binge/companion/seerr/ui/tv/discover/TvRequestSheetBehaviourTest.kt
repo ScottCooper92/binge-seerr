@@ -193,9 +193,22 @@ class TvRequestSheetBehaviourTest {
         open(AdminR.string.media_mark_as)
 
         composeTestRule.onNodeWithText(string(AdminR.string.media_mark_as_scope_caption), substring = true).assertIsDisplayed()
+        focusState(MediaStatusChoice.Available)
         composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(Triple(MEDIA_ID, MediaStatusChoice.Available, false)), marked)
+    }
+
+    /** The title is Processing, which is not the first state: the page opens there, and Back returns to the Mark as row. */
+    @Test
+    fun markAsOpensOnTheCurrentStateAndBackReturnsToItsRow() {
+        setSheet(detail(media = processing()))
+        open(AdminR.string.media_mark_as)
+
+        stateRow(MediaStatusChoice.Processing).assertIsFocused()
+        pressBack()
+
+        row(AdminR.string.media_mark_as).assertIsFocused()
     }
 
     /** A pick the page drops, while another action is in flight or the page reloads, is not ticked as if it applied. */
@@ -203,6 +216,7 @@ class TvRequestSheetBehaviourTest {
     fun aPickDroppedWhileActingIsNotTicked() {
         setSheet(detail(media = processing()), isActing = true)
         open(AdminR.string.media_mark_as)
+        focusState(MediaStatusChoice.Available)
         composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(emptyList<Triple<Int, MediaStatusChoice, Boolean>>(), marked)
@@ -215,6 +229,7 @@ class TvRequestSheetBehaviourTest {
     fun aPickSpinsInItsRowThenTakesTheTickAndTheSheetStaysOpen() {
         setSheet(detail(media = processing()))
         open(AdminR.string.media_mark_as)
+        focusState(MediaStatusChoice.Available)
         composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         val saving = string(DesR.string.cd_list_item_loading)
@@ -236,6 +251,7 @@ class TvRequestSheetBehaviourTest {
     fun aRefusedPickMovesTheTickBackAndRetryAppliesItAgain() {
         setSheet(detail(media = processing()))
         open(AdminR.string.media_mark_as)
+        focusState(MediaStatusChoice.Available)
         composeTestRule.pressOnRoot(Key.DirectionCenter)
         events.tryEmit(ModerationEvent.Failed(SeerrError.Unreachable))
         composeTestRule.waitForIdle()
@@ -258,6 +274,7 @@ class TvRequestSheetBehaviourTest {
     fun aRefusedPickIsNotCarriedToTheNextOpening() {
         setSheet(detail(media = processing()))
         open(AdminR.string.media_mark_as)
+        focusState(MediaStatusChoice.Available)
         composeTestRule.pressOnRoot(Key.DirectionCenter)
         events.tryEmit(ModerationEvent.Failed(SeerrError.Unreachable))
         composeTestRule.waitForIdle()
@@ -285,6 +302,7 @@ class TvRequestSheetBehaviourTest {
         composeTestRule.onNodeWithText(string(DesR.string.save_status_failed)).assertDoesNotExist()
         assertEquals(listOf("approve"), calls)
 
+        focusState(MediaStatusChoice.Available)
         composeTestRule.pressOnRoot(Key.DirectionCenter)
         events.tryEmit(ModerationEvent.Failed(SeerrError.Server))
         composeTestRule.waitForIdle()
@@ -309,6 +327,7 @@ class TvRequestSheetBehaviourTest {
         composeTestRule.onNode(hasText(string(UiR.string.settings_service_4k)) and isFocusableLeaf()).requestFocus()
         composeTestRule.waitForIdle()
         composeTestRule.pressOnRoot(Key.DirectionCenter)
+        focusState(MediaStatusChoice.Available)
         composeTestRule.pressOnRoot(Key.DirectionCenter)
 
         assertEquals(listOf(Triple(MEDIA_ID, MediaStatusChoice.Available, true)), marked)
@@ -477,6 +496,13 @@ class TvRequestSheetBehaviourTest {
         composeTestRule.onNode(
             isFocusableLeaf() and (hasContentDescription(label) or hasText(label) or hasAnyDescendant(hasText(label))),
         )
+
+    private fun stateRow(choice: MediaStatusChoice) = composeTestRule.onNode(hasText(string(choice.labelRes())) and isFocusableLeaf())
+
+    private fun focusState(choice: MediaStatusChoice) {
+        stateRow(choice).requestFocus()
+        composeTestRule.waitForIdle()
+    }
 
     private fun open(label: Int) {
         row(label).requestFocus()
