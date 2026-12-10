@@ -133,6 +133,11 @@ jobs:
         if: ${{ failure() && matrix.slice == 'tests' }}
         run: cat */build/reports/tests/testDebugUnitTest/coroutine-leaks.txt 2>/dev/null || echo "No coroutine leak was reported."
 
+      # As in ci.yml: the suite writes no diff image for a failing frame (#3087), so its rendered images are collected.
+      - name: Collect the failing frames
+        if: ${{ failure() }}
+        run: .github/scripts/collect-failing-frames.sh app/build/intermediates/debug/testDebugScreenshotsDefaultTestSuite/results "$RUNNER_TEMP/failing-frames"
+
       - name: Upload reports
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -147,6 +152,7 @@ jobs:
             **/build/outputs/mapping/**/missing_rules.txt
             **/build/reports/tests/testDebugScreenshotsDefaultTestSuite/**
             **/build/intermediates/debug/testDebugScreenshotsDefaultTestSuite/results/diffs/**
+            ${{ runner.temp }}/failing-frames/**
           if-no-files-found: ignore
           retention-days: 7
 
