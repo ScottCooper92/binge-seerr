@@ -36,6 +36,12 @@ class TvPersonScreenshotTest {
     @Composable
     fun AtRest() = Page(previewPersonView())
 
+    /** None of the person's credits has a backdrop, so the page is as it was before the backdrop: the portrait over the flat page. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun AtRestNoBackdrop() = Page(previewPersonView(withBackdrop = false))
+
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable

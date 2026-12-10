@@ -51,7 +51,7 @@ private const val ISO_DATE_LENGTH = 10
 
 /**
  * One title a person is in, once however many roles they had in it. [role] is the characters or jobs joined; [rating] is the
- * community score, null where there is none; [availability] is what the server holds of it.
+ * community score, null where there is none; [availability] is what the server holds of it; [backdropUrl] is the title's own backdrop.
  */
 data class PersonCredit(
     val kind: TitleKind,
@@ -61,6 +61,7 @@ data class PersonCredit(
     val posterUrl: String?,
     val role: String?,
     val availability: TitleAvailability,
+    val backdropUrl: String? = null,
 ) {
     /** One key for a cell: a film and a show can share a TMDB id. */
     val key: String get() = "${kind.name}-$tmdbId"
@@ -72,7 +73,20 @@ data class PersonCredits(
     val crew: List<PersonCredit>,
 ) {
     val isEmpty: Boolean get() = cast.isEmpty() && crew.isEmpty()
+
+    /**
+     * The backdrop for the top of the person's page. A person has none of their own, so it is a title they are in: the first credit, in the
+     * server's order, that has one. A person known for acting takes it from the cast first, and one known for anything else (directing,
+     * writing) from the crew first, then the other list. Null when no credit has a backdrop.
+     */
+    fun heroBackdrop(knownFor: String?): String? {
+        val crewFirst = !knownFor.isNullOrBlank() && !knownFor.equals(ACTING, ignoreCase = true)
+        val lists = if (crewFirst) listOf(crew, cast) else listOf(cast, crew)
+        return lists.firstNotNullOfOrNull { list -> list.firstNotNullOfOrNull { it.backdropUrl } }
+    }
 }
+
+private const val ACTING = "Acting"
 
 /** What the person page reads. It knows nothing of Retrofit, so a view model holds this and a test holds a fake. */
 interface PersonRepository {

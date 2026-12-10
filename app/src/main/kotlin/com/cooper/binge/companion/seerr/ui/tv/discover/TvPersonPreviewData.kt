@@ -25,20 +25,21 @@ private val PREVIEW_FACTS =
     )
 
 /**
- * A person as the page draws them: with every field, or with the portrait, the biography or the facts each left out. [withBiography] false
+ * A person as the page draws them: with every field, or with the portrait, the backdrop, the biography or the facts each left out. [withBiography] false
  * leaves the biography empty, and [bare] a person the server knows only by name.
  */
 internal fun previewPersonView(
     withPortrait: Boolean = true,
     withBiography: Boolean = true,
     bare: Boolean = false,
+    withBackdrop: Boolean = true,
     credits: TvPersonCredits = TvPersonCredits.Ready(previewPersonCredits()),
 ) = TvPersonView(
     detail =
         TvDetailTitle(
             title = PREVIEW_PERSON_NAME,
             logoUrl = null,
-            backdropUrl = null,
+            backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop.jpg".takeIf { withBackdrop && !bare },
             overview = PREVIEW_BIOGRAPHY.takeIf { withBiography && !bare }.orEmpty(),
             genres = listOf("Acting").takeIf { !bare }.orEmpty(),
             facts = listOf("Springfield, USA").takeIf { !bare }.orEmpty(),

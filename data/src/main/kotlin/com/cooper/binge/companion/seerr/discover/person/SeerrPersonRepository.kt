@@ -8,6 +8,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrApi
 import com.cooper.binge.companion.seerr.seerr.SeerrPersonCreditDto
 import com.cooper.binge.companion.seerr.seerr.SeerrPersonCreditsDto
 import com.cooper.binge.companion.seerr.seerr.SeerrPersonDetailsDto
+import com.cooper.binge.companion.seerr.seerr.toTmdbBackdropUrl
 import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -82,6 +83,7 @@ private fun List<SeerrPersonCreditDto>.toCredits(role: (SeerrPersonCreditDto) ->
                 title = (if (kind == TitleKind.Movie) first.title else first.name).orEmpty(),
                 rating = first.voteAverage?.toFloat()?.takeIf { it > 0f },
                 posterUrl = first.posterPath?.toTmdbPosterUrl(),
+                backdropUrl = first.backdropPath?.takeIf(String::isNotBlank)?.toTmdbBackdropUrl(),
                 role =
                     listings
                         .mapNotNull { (_, it) ->

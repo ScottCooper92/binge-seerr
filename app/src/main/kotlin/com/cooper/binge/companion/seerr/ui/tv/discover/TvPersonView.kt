@@ -38,7 +38,8 @@ internal fun PersonCredits.titles(): List<PersonCredit> = (cast + crew).distinct
 
 /**
  * The person as the television page draws them. The header is the name, the known-for department and the place of birth, with the photo as a
- * portrait; the biography and the facts are the Biography tab's. A failure to read the credits is the credits' own, with the profile kept.
+ * portrait over a backdrop from one of their titles ([PersonCredits.heroBackdrop]), which arrives with the credits and is a layer behind
+ * the copy, so nothing moves when it does; the biography and the facts are the Biography tab's. A failure to read the credits is the credits' own, with the profile kept.
  */
 internal fun PersonPageUiState.Ready.toTvView(
     resources: Resources,
@@ -50,7 +51,7 @@ internal fun PersonPageUiState.Ready.toTvView(
             TvDetailTitle(
                 title = person.name,
                 logoUrl = null,
-                backdropUrl = null,
+                backdropUrl = (credits as? PersonCreditsState.Ready)?.credits?.heroBackdrop(person.knownFor),
                 overview = person.biography.orEmpty(),
                 genres = listOfNotNull(person.knownFor?.takeIf { it.isNotBlank() }),
                 facts = listOfNotNull(person.placeOfBirth?.takeIf { it.isNotBlank() }),
