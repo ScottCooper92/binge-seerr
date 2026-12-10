@@ -3,6 +3,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.ListProperty
@@ -81,6 +82,18 @@ abstract class CheckIncludedBuildAlignmentTask : DefaultTask() {
                     }
                 }
             }
+        val unresolved =
+            bomGraphs.get().flatMap { (source, graph) ->
+                graph.dependencies.filterIsInstance<UnresolvedDependencyResult>().map { "$source: ${it.requested.displayName} did not resolve" }
+            }
+        if (unresolved.isNotEmpty()) {
+            throw GradleException(
+                "A BOM or one of its libraries did not resolve, so what it manages cannot be compared:\n" +
+                    unresolved.distinct().sorted().joinToString("\n") { "  - $it" } +
+                    "\nThe app's repositories cannot serve it at the version the included build's catalog names, or the catalog lists " +
+                    "a library in the BOM's group that the BOM does not manage.",
+            )
+        }
         val all = breaks + bomBreaks
         if (all.isNotEmpty()) {
             throw GradleException(
