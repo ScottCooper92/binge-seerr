@@ -6,21 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
-import com.binge.designsystem.component.BingeChoice
-import com.binge.designsystem.component.BingeChoiceList
-import com.binge.designsystem.component.BingeChoiceSheetContent
 import com.cooper.binge.companion.seerr.preview.SeerrComponentPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrFontScale13ComponentPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrFontScale20ComponentPreviews
 import com.cooper.binge.companion.seerr.preview.SheetFrame
 import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
 import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
-import com.cooper.binge.companion.seerr.ui.requests.icon
-import com.cooper.binge.companion.seerr.ui.requests.rowLabel
-import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /**
  * The Watch button for each thing it can say, and the sheet that asks which app. The sheet is a modal window, which does
@@ -76,10 +69,5 @@ private fun Labels() {
 @Composable
 private fun Sheet() =
     SheetFrame {
-        BingeChoiceSheetContent(
-            title = stringResource(UiR.string.watch_watch),
-            choices = BingeChoiceList.Ready(listOf(PLAY, OPEN).map { BingeChoice(it, it.rowLabel(), icon = it.verb.icon) }),
-            selected = null,
-            onSelect = {},
-        )
+        WatchChoiceContent(choices = listOf(PLAY, OPEN), onPick = {})
     }
