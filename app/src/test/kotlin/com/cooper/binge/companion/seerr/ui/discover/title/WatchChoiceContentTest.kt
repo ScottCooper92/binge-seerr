@@ -53,4 +53,16 @@ class WatchChoiceContentTest {
 
         assertEquals(listOf(OPEN), picked)
     }
+
+    @Test
+    fun `a tap on the sheet's row closes it and picks`() {
+        val picked = mutableListOf<WatchChoice>()
+        var dismissed = 0
+        rule.setContent { WatchChoiceSheet(choices = listOf(PLAY, OPEN), onPick = { picked += it }, onDismiss = { dismissed++ }) }
+
+        rule.onNodeWithText(playLabel()).performClick()
+
+        assertEquals(listOf(PLAY), picked)
+        assertEquals(1, dismissed)
+    }
 }

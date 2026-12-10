@@ -146,7 +146,13 @@ fun WatchChoiceSheet(
     onDismiss: () -> Unit,
 ) {
     BingeAdaptiveSheet(kind = BingeSheetKind.Menu, onDismissRequest = onDismiss) {
-        WatchChoiceContent(choices = choices, onPick = onPick)
+        WatchChoiceContent(
+            choices = choices,
+            onPick = { choice ->
+                onDismiss()
+                onPick(choice)
+            },
+        )
     }
 }
 
