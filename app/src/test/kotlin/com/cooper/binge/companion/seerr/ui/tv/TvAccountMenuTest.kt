@@ -271,11 +271,11 @@ class TvAccountMenuTest {
 
     /** The menu is open while the avatar is focused, with no Select: the remote's arrival alone opens it, as in the other TV app. */
     @Test
-    fun arrivingOnTheAvatarFromTheLastTabOpensTheMenu() {
+    fun arrivingOnTheAvatarFromTheFirstTabOpensTheMenu() {
         setBar(detail = UserDetailUiState.Ready(detail()), tabs = listOf(TvTab.Requests, TvTab.Issues))
         composeTestRule.onNode(hasContentDescription(string(AdminR.string.hub_section_requests)) and isFocusable()).requestFocus()
         composeTestRule.waitForIdle()
-        repeat(2) { composeTestRule.pressOnRoot(Key.DirectionRight) }
+        composeTestRule.pressOnRoot(Key.DirectionLeft)
 
         avatar().assertIsFocused()
         composeTestRule.onNodeWithText("Scott", useUnmergedTree = true).assertExists()
@@ -330,10 +330,10 @@ class TvAccountMenuTest {
 
     private fun avatar() = composeTestRule.onNode(hasContentDescription(string(R.string.tv_account)) and isFocusable())
 
-    /** Reaches the avatar as the remote does: Up out of the page to the only tab, then Right to the avatar at the bar's end. */
+    /** Reaches the avatar as the remote does, Up out of the page to the first tab and Left to the avatar: a request into the bar is routed to its entry tab. */
     private fun focusAvatar() {
         composeTestRule.pressOnRoot(Key.DirectionUp)
-        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.pressOnRoot(Key.DirectionLeft)
     }
 
     private fun accountRow() =
