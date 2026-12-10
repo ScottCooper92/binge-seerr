@@ -11,9 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.binge.designsystem.component.BingeChoice
-import com.binge.designsystem.component.BingeChoiceList
-import com.binge.designsystem.component.BingeChoiceSheet
+import com.binge.designsystem.component.BingeAdaptiveSheet
+import com.binge.designsystem.component.BingeSheetKind
 import com.binge.designsystem.component.BingeStatusButton
 import com.binge.designsystem.component.BingeStatusButtonEmphasis
 import com.binge.designsystem.theme.BingeSentiment
@@ -33,6 +32,8 @@ import com.cooper.binge.companion.seerr.ui.requests.text
 import com.cooper.binge.companion.seerr.ui.requests.toServiceKind
 import com.cooper.binge.companion.seerr.ui.requests.watchChoices
 import com.cooper.binge.companion.seerr.ui.requests.watchLabel
+import com.cooper.binge.companion.seerr.ui.state.ActionSheetGroup
+import com.cooper.binge.companion.seerr.ui.state.externalItem
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /**
@@ -135,7 +136,8 @@ fun watchParams(
 
 /**
  * The sheet that asks which app shows the title, shown on every tap of Watch where more than one can: no choice is remembered.
- * Each row is a verb and an app, "Play in Ephyra", with the verb's icon, the ones that play first.
+ * Each row is a verb and an app, "Play in Ephyra", with the verb's icon, the ones that play first, and ends in the open-in-new
+ * icon since it leaves this app.
  */
 @Composable
 fun WatchChoiceSheet(
@@ -143,11 +145,27 @@ fun WatchChoiceSheet(
     onPick: (WatchChoice) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    BingeChoiceSheet(
+    BingeAdaptiveSheet(kind = BingeSheetKind.Menu, onDismissRequest = onDismiss) {
+        WatchChoiceContent(
+            choices = choices,
+            onPick = { choice ->
+                onDismiss()
+                onPick(choice)
+            },
+        )
+    }
+}
+
+/** The rows of [WatchChoiceSheet], on their own. */
+@Composable
+fun WatchChoiceContent(
+    choices: List<WatchChoice>,
+    onPick: (WatchChoice) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ActionSheetGroup(
         title = stringResource(UiR.string.watch_watch),
-        choices = BingeChoiceList.Ready(choices.map { BingeChoice(it, it.rowLabel(), icon = it.verb.icon) }),
-        selected = null,
-        onSelect = onPick,
-        onDismissRequest = onDismiss,
+        rows = choices.map { choice -> externalItem(choice.verb.icon, choice.rowLabel()) { onPick(choice) } },
+        modifier = modifier,
     )
 }

@@ -10,21 +10,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.unit.Density
-import com.binge.designsystem.component.BingeChoice
-import com.binge.designsystem.component.BingeChoiceList
-import com.binge.designsystem.component.BingeChoiceSheetContent
 import com.binge.designsystem.testing.assertNoTextClipped
 import com.binge.designsystem.tv.component.TvSideSheetPanel
 import com.cooper.binge.companion.seerr.theme.SeerrTvTheme
 import com.cooper.binge.companion.seerr.ui.discover.title.TitleWatch
+import com.cooper.binge.companion.seerr.ui.discover.title.WatchChoiceContent
 import com.cooper.binge.companion.seerr.ui.discover.title.WatchPrimary
 import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
 import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
-import com.cooper.binge.companion.seerr.ui.requests.icon
-import com.cooper.binge.companion.seerr.ui.requests.rowLabel
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.ui.tv.TvWatchChoicePage
 import com.cooper.binge.companion.seerr.ui.tv.tvWatchHandOff
@@ -37,7 +32,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 private val PLAY = WatchChoice("Ephyra for the Upstairs Living Room", WatchVerb.Play, Intent("test.PLAY"))
 private val OPEN = WatchChoice("Jellyfin", WatchVerb.Open, Intent("test.OPEN"))
@@ -70,13 +64,7 @@ class WatchClippingTest {
         }
 
     @Composable
-    private fun SheetRows() =
-        BingeChoiceSheetContent(
-            title = stringResource(UiR.string.watch_watch),
-            choices = BingeChoiceList.Ready(listOf(PLAY, OPEN).map { BingeChoice(it, it.rowLabel(), icon = it.verb.icon) }),
-            selected = null,
-            onSelect = {},
-        )
+    private fun SheetRows() = WatchChoiceContent(choices = listOf(PLAY, OPEN), onPick = {})
 }
 
 private fun WatchChoice.copyNamed(name: String) = WatchChoice(name, verb, intent)
