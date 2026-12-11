@@ -2,7 +2,6 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
@@ -15,6 +14,7 @@ import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.person.PersonCredit
 import com.cooper.binge.companion.seerr.ui.discover.person.PersonPageUiState
 import com.cooper.binge.companion.seerr.ui.discover.person.PersonPageViewModel
+import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasViewModel
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 
 /**
@@ -33,9 +33,10 @@ internal fun TvPersonEntry(
             creationCallback = { it.create(ref.personId) },
         )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val extrasModel = hiltViewModel<TitleExtrasViewModel>(key = "tv-person-extras-${ref.personId}")
+    val extras by extrasModel.uiState.collectAsStateWithLifecycle()
     // The rating a credit's own details carry, which its title page shows, in place of the list's once focus has read it.
-    val ratings = remember { mutableStateMapOf<String, Float>() }
-    val loadExtras: LoadHubExtras = viewModel::titleExtras
+    val ratings = remember(extras) { extras.answers.detailRatings() }
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
     when (val current = state) {
@@ -47,7 +48,8 @@ internal fun TvPersonEntry(
             TvPersonPage(
                 view = view,
                 onOpenCredit = { key -> titles.firstOrNull { it.key == key }?.let { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
-                titleExtras = loadExtras.forCards(ratings),
+                extras = { key -> extras.answers.tvExtrasFor(key, listYear = null) },
+                onNeedExtras = { key -> parseTitleKey(key)?.let { (kind, id) -> extrasModel.onNeedExtras(kind, id) } },
                 ratings = ratings,
             )
         }

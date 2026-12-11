@@ -17,6 +17,8 @@ internal fun TvHubSkeleton(modifier: Modifier = Modifier) {
         item = { error("a skeleton has no items") },
         onItemClick = {},
         onRowItemClick = { _, _ -> },
+        extras = { null },
+        onNeedExtras = {},
         modifier = modifier.fillMaxSize(),
         loading = true,
     )

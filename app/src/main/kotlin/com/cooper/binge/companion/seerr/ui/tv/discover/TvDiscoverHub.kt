@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,7 +33,9 @@ import com.cooper.binge.companion.seerr.discover.sliders.toCard
 import com.cooper.binge.companion.seerr.ui.discover.title.cardStatus
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.hubs.HubRowUi
+import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasState
 import com.cooper.binge.companion.seerr.ui.hubs.title
+import com.cooper.binge.companion.seerr.ui.hubs.titleExtrasKey
 import com.cooper.binge.companion.seerr.ui.hubs.toHeroItems
 import com.cooper.binge.companion.seerr.ui.tv.LocalTvHeroPaused
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
@@ -43,6 +44,7 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 /** Row keys: a loaded row is its slider's id, which the server keeps; a placeholder for one still loading is its place in the queue. */
 private const val PENDING_KEY = "pending-"
 private const val SLIDER_KEY = "slider-"
+private const val HERO_KEY = "hero_"
 
 /**
  * One discovery hub on television, Movies or TV: a hero, then the server's rows of posters in the server's order, each loading
@@ -50,8 +52,8 @@ private const val SLIDER_KEY = "slider-"
  *
  * A tile row (genres, studios, networks) is the design system's tile row, each tile a name over a backdrop or a logo on a plate, and a tile opens its
  * filtered grid through [onOpenTile]. A poster row whose list has a grid ends in the design system's See all card, which opens that grid through
- * [onSeeAll]. A row with no grid pages in place instead, asking [onLoadMore] as the row is read toward its end, and [onRetryMore] when a page failed and the row's Try again card is chosen. [loadExtras] reads a focused title's synopsis, length and age rating, once per title.
- * [onOpenTitle] opens a card's title page. [initialExtras] seeds the hub's extras by item key, for a frame, which runs no effect that loads them.
+ * [onSeeAll]. A row with no grid pages in place instead, asking [onLoadMore] as the row is read toward its end, and [onRetryMore] when a page failed and the row's Try again card is chosen. [extras] holds the synopsis, length and age rating the cache has read
+ * for the titles asked for through [onNeedExtras], once per title. [onOpenTitle] opens a card's title page. [initialExtras] seeds the hub's extras by item key, for a frame, which runs no effect that loads them.
  */
 @Composable
 internal fun TvDiscoverHub(
@@ -64,7 +66,8 @@ internal fun TvDiscoverHub(
     onSeeAll: (HubRow, String) -> Unit = { _, _ -> },
     onLoadMore: (HubRow) -> Unit = {},
     onRetryMore: (HubRow) -> Unit = {},
-    loadExtras: LoadHubExtras = NoHubExtras,
+    extras: TitleExtrasState = TitleExtrasState(),
+    onNeedExtras: (TitleKind, Int) -> Unit = { _, _ -> },
     initialFocusedKey: String? = null,
     initialExtras: Map<String, TvTitleExtras> = emptyMap(),
 ) {
@@ -97,12 +100,14 @@ internal fun TvDiscoverHub(
                 val heroes = ready?.hero.orEmpty()
                 // The rating the title's own details carry, keyed as a card is: the title page shows that value, so the hero and a card show it
                 // too once they have it, and the list's own until then.
-                val ratings = remember { mutableStateMapOf<String, Float>() }
+                val ratings = remember(extras) { extras.answers.detailRatings() }
                 val heroKind = tab.titleKind()
                 val heroItems =
                     heroes.toHeroItems().map {
                         it.copy(rating = ratings[hubKey(heroKind, it.id)] ?: it.rating)
                     }
+                val listYears = remember(ready) { listYears(ready) }
+                val titleOf = { key: String -> heroTitleOf(key, heroKind) ?: parseTitleKey(key) }
                 val resources = LocalResources.current
                 TvExpandingRowsHub(
                     rows = rows,
@@ -114,32 +119,44 @@ internal fun TvDiscoverHub(
                             is TvHubTitle.Tile -> onOpenTile(title.row, title.tile)
                         }
                     },
-                    titleExtras = { title ->
-                        (title as? TvHubTitle.Card)?.card?.let { card ->
-                            val key = hubKey(card.kind, card.tmdbId)
-                            loadExtras.forTitle(card.kind, card.tmdbId, card.year, onRating = { ratings[key] = it })
-                        }
-                    },
                     rowPages = { key -> pagedRows[key]?.toRowPages(onLoadMore, onRetryMore) },
-                    heroExtras = { hero ->
-                        val key = hubKey(heroKind, hero.id)
-                        loadExtras.forTitle(
-                            heroKind,
-                            hero.id,
-                            hero.year,
-                            onRating = { ratings[key] = it },
-                        )
+                    extras = { key ->
+                        initialExtras[key]
+                            ?: titleOf(key)?.let { (kind, id) -> extras.answers.tvExtrasFor(titleExtrasKey(kind, id), listYears[key]) }
                     },
+                    onNeedExtras = { key -> titleOf(key)?.let { (kind, id) -> onNeedExtras(kind, id) } },
+                    heroKey = { "$HERO_KEY${it.id}" },
                     heroItems = heroItems,
                     loading = ready == null || ready.awaitsHero,
                     takeFocusOnEntry = holdsFocus,
                     heroPaused = LocalTvHeroPaused.current,
                     initialFocusedKey = initialFocusedKey,
-                    initialExtras = initialExtras,
                 )
             }
         }
     }
+}
+
+/** The hero slide a [key] names, as the title it is the hero of; null for any other key. */
+private fun heroTitleOf(
+    key: String,
+    heroKind: TitleKind,
+): Pair<TitleKind, Int>? =
+    key
+        .takeIf { it.startsWith(HERO_KEY) }
+        ?.removePrefix(HERO_KEY)
+        ?.toIntOrNull()
+        ?.let { heroKind to it }
+
+/** The year the list gave each title, by the key its card or hero slide has, for a title whose read did not answer with one. */
+private fun listYears(ready: DiscoverHubUiState.Ready?): Map<String, String?> {
+    val cards =
+        ready?.rows.orEmpty().filterIsInstance<HubRowUi.Cards>().flatMap { it.cards }.associate {
+            hubKey(it.kind, it.tmdbId) to
+                it.year
+        }
+    val heroes = ready?.hero.orEmpty().associate { "$HERO_KEY${it.tmdbId}" to it.year }
+    return cards + heroes
 }
 
 /**
@@ -235,4 +252,4 @@ internal fun HubCard.cardItem(
 private fun hubKey(
     kind: TitleKind,
     tmdbId: Int,
-) = "${kind.name}-$tmdbId"
+) = titleExtrasKey(kind, tmdbId)

@@ -64,8 +64,14 @@ class TvMoviesTabFocusTest {
     private val loadMores = mutableListOf<Int>()
     private val retryMores = mutableListOf<Int>()
     private var retries = 0
-    private val extrasReads = mutableListOf<Pair<TitleKind, Int>>()
     private var extrasFail = false
+    private val fakeExtras =
+        FakeTitleExtras {
+            _,
+            _,
+            ->
+            if (extrasFail) null else HubTitleExtras("A synopsis.", "2024", 112, null, "PG-13")
+        }
     private var state: DiscoverHubUiState by mutableStateOf(readyState())
     private var tab by mutableStateOf(TvTab.Movies)
 
@@ -92,10 +98,8 @@ class TvMoviesTabFocusTest {
                         onSeeAll = { _, title -> seeAlls += title },
                         onLoadMore = { loadMores += it.sliderId },
                         onRetryMore = { retryMores += it.sliderId },
-                        loadExtras = { kind, id ->
-                            extrasReads += kind to id
-                            if (extrasFail) null else HubTitleExtras("A synopsis.", "2024", 112, null, "PG-13")
-                        },
+                        extras = fakeExtras.state,
+                        onNeedExtras = fakeExtras::onNeed,
                     )
                 }
             }
@@ -116,7 +120,7 @@ class TvMoviesTabFocusTest {
     fun theHeroReadsItsExtrasForTheHubsKindAndItsOwnId() {
         setShell()
 
-        assertEquals(listOf(TitleKind.Movie to HERO_ID), extrasReads.filter { it.second == HERO_ID })
+        assertEquals(listOf(TitleKind.Movie to HERO_ID), fakeExtras.reads.filter { it.second == HERO_ID })
     }
 
     @Test
@@ -130,6 +134,14 @@ class TvMoviesTabFocusTest {
     }
 
     @Test
+    fun theExtrasTheAppHoldsAreDrawnForTheFocusedTitle() {
+        setShell()
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+
+        assertTrue("the age rating the app's cache holds", composeTestRule.onAllNodes(hasText("PG-13")).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
     fun aTitleIsReadOnceHoweverOftenFocusReturnsToIt() {
         setShell()
 
@@ -137,8 +149,8 @@ class TvMoviesTabFocusTest {
         composeTestRule.pressOnRoot(Key.DirectionUp)
         composeTestRule.pressOnRoot(Key.DirectionDown)
 
-        assertEquals(1, extrasReads.count { it.second == HERO_ID })
-        assertEquals(1, extrasReads.count { it.second == POPULAR_FIRST })
+        assertEquals(1, fakeExtras.reads.count { it.second == HERO_ID })
+        assertEquals(1, fakeExtras.reads.count { it.second == POPULAR_FIRST })
     }
 
     @Test

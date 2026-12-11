@@ -21,8 +21,6 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
 import com.cooper.binge.companion.seerr.discover.sliders.HubTileLoader
-import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
-import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtrasSource
 import com.cooper.binge.companion.seerr.discover.sliders.SliderListState
 import com.cooper.binge.companion.seerr.discover.sliders.isTileRow
 import com.cooper.binge.companion.seerr.discover.sliders.pagesInPlace
@@ -117,7 +115,6 @@ class HubViewModel
         @Assisted private val tab: HubTab,
         private val statuses: TitleStatusStore = TitleStatusStore(),
         firstFrames: HubFirstFrames = HubFirstFrames { HubFirstFrame() },
-        private val extras: HubTitleExtrasSource = HubTitleExtrasSource { _, _ -> null },
     ) : ViewModel() {
         private val firstFrame = firstFrames.read()
 
@@ -167,12 +164,6 @@ class HubViewModel
             }
             load()
         }
-
-        /** A title's synopsis, length and age rating for a television hub; null where the read failed, and kept once it worked. */
-        suspend fun titleExtras(
-            kind: TitleKind,
-            tmdbId: Int,
-        ): HubTitleExtras? = extras.load(kind, tmdbId)
 
         /**
          * Asks for the next page of a row that pages in place, as the television row reads toward its end. A page in flight, one that failed

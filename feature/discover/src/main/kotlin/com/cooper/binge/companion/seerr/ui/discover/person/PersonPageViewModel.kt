@@ -4,13 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
-import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.overlaid
 import com.cooper.binge.companion.seerr.discover.person.PersonCredits
 import com.cooper.binge.companion.seerr.discover.person.PersonDetails
 import com.cooper.binge.companion.seerr.discover.person.PersonRepository
-import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
-import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtrasSource
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import dagger.assisted.Assisted
@@ -69,7 +66,6 @@ class PersonPageViewModel
         private val repository: PersonRepository,
         @Assisted private val personId: Int,
         private val statuses: TitleStatusStore = TitleStatusStore(),
-        private val extras: HubTitleExtrasSource = HubTitleExtrasSource { _, _ -> null },
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -98,12 +94,6 @@ class PersonPageViewModel
                 }
             }
         }
-
-        /** A credit's own details for a television card, whose rating the title page shows; null where the read failed. */
-        suspend fun titleExtras(
-            kind: TitleKind,
-            tmdbId: Int,
-        ): HubTitleExtras? = extras.load(kind, tmdbId)
 
         fun load() {
             state.value = PersonPageUiState.Loading

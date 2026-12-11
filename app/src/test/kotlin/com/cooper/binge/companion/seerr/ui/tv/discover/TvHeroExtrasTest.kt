@@ -1,61 +1,38 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
-import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
-import java.io.IOException
 
-/** What a hub title's extras read hands on: the rating, so the hero and the title page agree, and the answer even where the read failed. */
+/** What the extras cache's answers hand the hub: the rating, so the hero and the title page agree, and an answer even where the read failed. */
 class TvHeroExtrasTest {
-    private fun extras(tagline: String?) = HubTitleExtras("Synopsis.", "2024", null, null, null, tagline)
+    private fun extras(
+        tagline: String? = null,
+        voteAverage: Float? = null,
+    ) = HubTitleExtras("Synopsis.", "2024", null, null, null, tagline, voteAverage)
 
     @Test
-    fun theRatingTheDetailsCarriedIsHandedOnSoTheHeroAndThePageAgree() =
-        runTest {
-            val listRating = 6.6f
-            val detailRating = 6.5f
-            val load: LoadHubExtras = { _, _ -> HubTitleExtras("Synopsis.", "2024", null, null, null, voteAverage = detailRating) }
-            var shown: Float? = listRating
+    fun theRatingTheDetailsCarriedIsHandedOnSoTheHeroAndThePageAgree() {
+        val answers = mapOf("Movie-1" to extras(voteAverage = 6.5f), "Movie-2" to extras())
 
-            load.forTitle(TitleKind.Movie, 1, "2024", onRating = { shown = it })
-
-            assertEquals(detailRating, shown)
-        }
+        assertEquals(mapOf("Movie-1" to 6.5f), answers.detailRatings())
+    }
 
     @Test
-    fun aReadWithNoRatingLeavesTheListsOneStanding() =
-        runTest {
-            val load: LoadHubExtras = { _, _ -> extras(null) }
-            var shown: Float? = 6.6f
+    fun aReadThatFailedStillAnswersWithTheYearTheListGave() {
+        val answers = mapOf<String, HubTitleExtras?>("Movie-1" to null)
 
-            load.forTitle(TitleKind.Movie, 1, "2024", onRating = { shown = it })
-
-            assertEquals(6.6f, shown)
-        }
+        assertEquals("2024", answers.tvExtrasFor("Movie-1", listYear = "2024")?.year)
+    }
 
     @Test
-    fun aReadThatFailedOrThrewStillAnswersWithTheYearTheListGave() =
-        runTest {
-            val failed: LoadHubExtras = { _, _ -> null }
-            val threw: LoadHubExtras = { _, _ -> throw IOException("down") }
-
-            assertEquals("2024", failed.forTitle(TitleKind.Movie, 1, "2024").year)
-            assertEquals("2024", threw.forTitle(TitleKind.Movie, 1, "2024").year)
-        }
+    fun aReadsOwnYearWinsOverTheLists() {
+        assertEquals("2024", mapOf("Movie-1" to extras()).tvExtrasFor("Movie-1", listYear = "2020")?.year)
+    }
 
     @Test
-    fun theReadIsMadeOnce() =
-        runTest {
-            var reads = 0
-            val load: LoadHubExtras = { _, _ ->
-                reads++
-                extras("Tagline")
-            }
-
-            load.forTitle(TitleKind.Series, 1, "2024")
-
-            assertEquals(1, reads)
-        }
+    fun aTitleWithNoAnswerYetHasNoExtrasSoTheHubAsksForThem() {
+        assertNull(emptyMap<String, HubTitleExtras?>().tvExtrasFor("Movie-1", listYear = "2024"))
+    }
 }

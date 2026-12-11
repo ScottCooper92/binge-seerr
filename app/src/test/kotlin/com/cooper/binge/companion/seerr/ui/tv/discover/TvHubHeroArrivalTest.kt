@@ -30,9 +30,22 @@ class TvHubHeroArrivalTest {
 
     private var state: DiscoverHubUiState by mutableStateOf(readyState(hero = emptyList(), heroPlace = true))
 
+    private val extras = FakeTitleExtras()
+
     private fun setHub() {
         composeTestRule.mainClock.autoAdvance = false
-        composeTestRule.setContent { BingeTvTheme { TvDiscoverHub(tab = HubTab.Movies, state = state, onRetry = {}, onOpenTitle = {}) } }
+        composeTestRule.setContent {
+            BingeTvTheme {
+                TvDiscoverHub(
+                    tab = HubTab.Movies,
+                    state = state,
+                    onRetry = {},
+                    onOpenTitle = {},
+                    extras = extras.state,
+                    onNeedExtras = extras::onNeed,
+                )
+            }
+        }
         composeTestRule.mainClock.advanceTimeBy(FRAME_MILLIS)
     }
 
