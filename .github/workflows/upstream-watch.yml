@@ -23,7 +23,7 @@ permissions:
 jobs:
   # Picks the runner for the job below.
   runner:
-    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@b2e28a6d7333cf19247a1db42152859dd20a7597 # v1.0.66
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@45df3cfc521e4fc04d64b11399d569ab97804cf0 # v1.0.67
     with:
       own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
       pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
@@ -33,7 +33,7 @@ jobs:
 
   watch:
     needs: runner
-    uses: ScottCooper92/binge-ci/.github/workflows/upstream-watch.yml@b2e28a6d7333cf19247a1db42152859dd20a7597 # v1.0.66
+    uses: ScottCooper92/binge-ci/.github/workflows/upstream-watch.yml@45df3cfc521e4fc04d64b11399d569ab97804cf0 # v1.0.67
     with:
       runner: ${{ needs.runner.outputs.runner }}
       upstreams: '[{"name":"seerr","repo":"seerr-team/seerr"}]'
