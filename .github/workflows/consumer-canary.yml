@@ -27,7 +27,7 @@ jobs:
   # heads itself. `canary-report` below reads the matrix's aggregate result.
   # The whole matrix is pinned to our own runners: it includes the screenshot slices.
   runner:
-    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@b2e28a6d7333cf19247a1db42152859dd20a7597 # v1.0.66
     with:
       own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
       pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
@@ -159,7 +159,7 @@ jobs:
   # Picks the runner for the scheduled report below. It runs only on the schedule, like the job it feeds.
   runner-light:
     if: github.event_name == 'schedule'
-    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@b2e28a6d7333cf19247a1db42152859dd20a7597 # v1.0.66
     with:
       own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
       pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
@@ -178,7 +178,7 @@ jobs:
     permissions:
       issues: write
     steps:
-      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@d959c1883b21f60852cf42b75a808e8e4c1775c5 # v1.0.62
+      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@b2e28a6d7333cf19247a1db42152859dd20a7597 # v1.0.66
         with:
           result: ${{ needs.canary.result }}
           title: 'Consumer canary: main no longer builds against upstream heads'
