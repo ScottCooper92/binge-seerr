@@ -133,7 +133,7 @@ class LoggingCanaryTest {
     fun `a literal another part registered stays replaced when the saved connection goes`() =
         runTest {
             val credentials = MutableStateFlow<SeerrCredentials?>(SeerrCredentials("http://jellyfin:5055/", SeerrAuth.ApiKey(API_KEY)))
-            redactor.registerWholeToken("jellyfin")
+            redactor.register("jellyfin")
             redactor.followCredentials(credentials, CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
             assertEquals("[redacted] timed out", redactor.redact("jellyfin timed out"))
 
