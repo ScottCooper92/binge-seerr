@@ -5,16 +5,14 @@ import androidx.paging.compose.LazyPagingItems
 import com.binge.companion.sdk.paging.ListRefresh
 import com.binge.designsystem.template.PagedPhase
 import com.binge.designsystem.template.PagedRefresh
-import com.binge.designsystem.template.rememberPagedPhase as rememberDesignSystemPagedPhase
 
 /**
- * The phase of the list on screen, by the design system's [PagedPhase] rules, which were lifted from this
- * app. [lastRefresh] is the latest finished refresh of this list from its view model; a list without a
- * mediator passes null.
+ * The phase of the list on screen, by the rules in `PagedPhaseMapping.kt`. [lastRefresh] is the latest finished
+ * refresh of this list from its view model; a list without a mediator passes null.
  */
 @Composable
 fun LazyPagingItems<*>.rememberPagedPhase(lastRefresh: ListRefresh?): PagedPhase =
-    rememberDesignSystemPagedPhase(key = this, loadState = loadState, itemCount = itemCount, lastRefresh = lastRefresh?.toPagedRefresh())
+    rememberPagedPhase(key = this, loadState = loadState, itemCount = itemCount, lastRefresh = lastRefresh?.toPagedRefresh())
 
-/** This app's record of a refresh, as the design system's phase reads it. */
+/** This app's record of a refresh, as the phase reads it. */
 fun ListRefresh.toPagedRefresh(): PagedRefresh = PagedRefresh(rowsWritten = rowsWritten, sequence = sequence)
