@@ -1,51 +1,39 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
-import com.binge.companion.sdk.attempt
 import com.binge.designsystem.tv.template.TvHubItem
 import com.binge.designsystem.tv.template.TvTitleExtras
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 
-/** Reads what a focused title shows beyond its list entry: its kind and TMDB id in, the server's answer out, null where it failed. */
-internal typealias LoadHubExtras = suspend (kind: TitleKind, tmdbId: Int) -> HubTitleExtras?
-
-/** No read at all: a hub with nothing behind it, as a frame or a test without a server has. */
-internal val NoHubExtras: LoadHubExtras = { _, _ -> null }
-
 /**
- * What the design system's hub draws for a title. The server has no logo, so the name is drawn as text. A read that failed, or threw, still answers
- * with the year the list gave, so the title stays usable and its name is drawn; the hub keeps the answer for the title, so a focus move
- * does not read again. The rating the details carried goes to [onRating], since
- * the title page shows that value and the list's can differ, and a second read of the same details would double the hub's requests.
+ * What the design system's hub draws for a title, from the answer the extras cache holds. The server has no logo, so the name is drawn as
+ * text. A read that failed (a null answer) still gives the year the list gave, so the title stays usable and its name is drawn.
  */
-internal suspend fun LoadHubExtras.forTitle(
-    kind: TitleKind,
-    tmdbId: Int,
-    listYear: String?,
-    onRating: (Float) -> Unit = {},
-): TvTitleExtras {
-    val read = attempt { invoke(kind, tmdbId) }.getOrNull()
-    read?.voteAverage?.let(onRating)
-    return TvTitleExtras(
+internal fun HubTitleExtras?.toTvExtras(listYear: String?): TvTitleExtras =
+    TvTitleExtras(
         logoUrl = null,
-        certification = read?.certification,
-        overview = read?.overview,
-        year = read?.year ?: listYear,
-        runtimeMinutes = read?.runtimeMinutes,
-        seasons = read?.seasons,
+        certification = this?.certification,
+        overview = this?.overview,
+        year = this?.year ?: listYear,
+        runtimeMinutes = this?.runtimeMinutes,
+        seasons = this?.seasons,
     )
-}
 
 /**
- * A card's extras for a page that shows titles from a list, as a person's credits or a collection's parts do: the read is the hub's own,
- * and the rating the title's details carried goes to [ratings] under the card's key. A key that names no title reads nothing.
+ * The extras to draw for [key]: null while the cache has no answer for it, which is what makes the design system ask. [listYear] is the year
+ * the list gave, used where the read did not answer with one.
  */
-internal fun LoadHubExtras.forCards(ratings: MutableMap<String, Float>): suspend (TvHubItem) -> TvTitleExtras? =
-    { item ->
-        parseTitleKey(item.key)?.let { (kind, tmdbId) ->
-            forTitle(kind, tmdbId, item.year, onRating = { ratings[item.key] = it })
-        }
-    }
+internal fun Map<String, HubTitleExtras?>.tvExtrasFor(
+    key: String,
+    listYear: String?,
+): TvTitleExtras? = if (key in this) this[key].toTvExtras(listYear) else null
+
+/**
+ * The rating each title's own details carried, by title key: the title page shows that value, so a card and the hero show it too once the
+ * cache has it, and the list's own until then.
+ */
+internal fun Map<String, HubTitleExtras?>.detailRatings(): Map<String, Float> =
+    mapNotNull { (key, read) -> read?.voteAverage?.let { key to it } }.toMap()
 
 /** The cards with the rating each title's details gave, once they have it: the title page shows that value, and the list's can differ. */
 internal fun List<TvHubItem>.withDetailRatings(ratings: Map<String, Float>): List<TvHubItem> =

@@ -50,12 +50,15 @@ class TvHeroPausedTest {
 
     private fun twoHeroes() = readyState(hero = listOf(hero(), hero().copy(tmdbId = SECOND_HERO_ID, name = SECOND_HERO)))
 
+    private val extras = FakeTitleExtras()
+
     private fun setHub() {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
             BingeTvTheme {
                 CompositionLocalProvider(LocalTvHeroPaused provides paused) {
-                    TvDiscoverHub(tab = HubTab.Movies, state = twoHeroes(), onRetry = {}, onOpenTitle = {})
+                    TvDiscoverHub(tab = HubTab.Movies, state = twoHeroes(), onRetry = {
+                    }, onOpenTitle = {}, extras = extras.state, onNeedExtras = extras::onNeed)
                 }
             }
         }

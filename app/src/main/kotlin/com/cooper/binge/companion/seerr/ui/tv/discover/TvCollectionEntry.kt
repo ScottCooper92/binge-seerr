@@ -2,7 +2,6 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -21,6 +20,7 @@ import com.cooper.binge.companion.seerr.seerr.toTmdbBackdropUrl
 import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
 import com.cooper.binge.companion.seerr.ui.discover.collection.CollectionPageUiState
 import com.cooper.binge.companion.seerr.ui.discover.collection.CollectionPageViewModel
+import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasViewModel
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.state.titleRes
 import com.cooper.binge.companion.seerr.ui.state.toErrorKind
@@ -45,13 +45,16 @@ internal fun TvCollectionEntry(
     val ready = state as? CollectionPageUiState.Ready
     val films = ready?.collection?.parts.orEmpty()
     val inOrder = films.inReleaseOrder()
+    val extrasModel = hiltViewModel<TitleExtrasViewModel>(key = "tv-collection-extras-${ref.collectionId}")
+    val extras by extrasModel.uiState.collectAsStateWithLifecycle()
     // The rating a film's own details carry, which its title page shows, in place of the list's once focus has read it.
-    val ratings = remember { mutableStateMapOf<String, Float>() }
-    val loadExtras: LoadHubExtras = viewModel::titleExtras
+    val ratings = remember(extras) { extras.answers.detailRatings() }
+    val years = remember(films) { films.associate { it.toHubItem().key to it.year } }
     TvCollectionPage(
         state = state.toTvState(onRetry = viewModel::load).withDetailRatings(ratings),
-        titleExtras = loadExtras.forCards(ratings),
         closer = closer,
+        extras = { key -> extras.answers.tvExtrasFor(key, years[key]) },
+        onNeedExtras = { key -> parseTitleKey(key)?.let { (kind, id) -> extrasModel.onNeedExtras(kind, id) } },
         onPartClick = { index, _ -> inOrder.getOrNull(index)?.let { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
         loadingDescription = stringResource(R.string.tv_collection_loading),
     )

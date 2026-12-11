@@ -39,23 +39,21 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 private const val BIOGRAPHY = "biography"
 private const val CREDITS = "credits"
 
-/** A credit has no logo or certification to fetch, but a non-null extras is what makes the focused card draw its title as text. */
-private val CreditTitleOnly: suspend (TvHubItem) -> TvTitleExtras? = { TvTitleExtras(logoUrl = null, certification = null) }
-
 /**
  * A person's page on the design system's detail page, the one the title page uses: the photo as the portrait beside the copy, the name and
  * the department and birthplace as its meta line, and the tabs along the foot. There is no action row, so focus rests on the tabs. Biography
  * opens the facts over the biography, and Credits the person's titles, narrowed by chips when they have both films and shows. The server gives
  * no more pictures of a person than their portrait, so there is no Gallery tab.
  *
- * A credit's card shows the rating its title's details carry once [titleExtras] has read it, which [ratings] holds by the card's key.
+ * A credit's card shows the rating its title's details carry once [onNeedExtras] has had it read, which [ratings] holds by the card's key.
  */
 @Composable
 internal fun TvPersonPage(
     view: TvPersonView,
     onOpenCredit: (key: String) -> Unit,
     modifier: Modifier = Modifier,
-    titleExtras: suspend (TvHubItem) -> TvTitleExtras? = CreditTitleOnly,
+    extras: (key: String) -> TvTitleExtras? = { null },
+    onNeedExtras: (key: String) -> Unit = {},
     ratings: Map<String, Float> = emptyMap(),
     initialExpanded: Boolean = false,
     initialTabKey: String? = null,
@@ -72,7 +70,7 @@ internal fun TvPersonPage(
             TvDetailTab(BIOGRAPHY, biographyLabel) { TvDetailOverview(view.detail, view.info) },
             credits?.let { credits ->
                 TvDetailTab(CREDITS, creditsLabel) {
-                    TvCreditsTab(credits, filterKey, { filterKey = it }, titleExtras, ratings, onOpenCredit)
+                    TvCreditsTab(credits, filterKey, { filterKey = it }, extras, onNeedExtras, ratings, onOpenCredit)
                 }
             },
         )
@@ -107,7 +105,8 @@ private fun TvCreditsTab(
     credits: TvPersonCredits,
     filterKey: String,
     onFilterChange: (String) -> Unit,
-    titleExtras: suspend (TvHubItem) -> TvTitleExtras?,
+    extras: (String) -> TvTitleExtras?,
+    onNeedExtras: (String) -> Unit,
     ratings: Map<String, Float>,
     onOpenCredit: (String) -> Unit,
 ) {
@@ -119,7 +118,7 @@ private fun TvCreditsTab(
             val filters = creditsFilters(credits.credits)
             val filter = filters.firstOrNull { it.key == filterKey } ?: TvCreditsFilter.All
             val shown = remember(credits, filter) { credits.credits.filter(filter::keeps).map { it.toHubItem() } }
-            TvCreditsList(credits, filters, filter, shown.withDetailRatings(ratings), onFilterChange, titleExtras, onOpenCredit)
+            TvCreditsList(credits, filters, filter, shown.withDetailRatings(ratings), onFilterChange, extras, onNeedExtras, onOpenCredit)
         }
     }
 }
@@ -132,7 +131,8 @@ private fun TvCreditsList(
     filter: TvCreditsFilter,
     items: List<TvHubItem>,
     onFilterChange: (String) -> Unit,
-    titleExtras: suspend (TvHubItem) -> TvTitleExtras?,
+    extras: (String) -> TvTitleExtras?,
+    onNeedExtras: (String) -> Unit,
     onOpenCredit: (String) -> Unit,
 ) {
     val listEntry = remember { FocusRequester() }
@@ -161,7 +161,8 @@ private fun TvCreditsList(
                 item = { it },
                 onItemClick = { _, item -> onOpenCredit(item.key) },
                 modifier = Modifier.focusRequester(listEntry).onFocusChanged { if (it.hasFocus) lastInList = true },
-                titleExtras = titleExtras,
+                extras = extras,
+                onNeedExtras = onNeedExtras,
             )
         }
     }

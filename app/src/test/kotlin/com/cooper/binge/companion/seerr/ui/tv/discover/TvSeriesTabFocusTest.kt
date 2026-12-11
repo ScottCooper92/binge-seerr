@@ -47,8 +47,8 @@ class TvSeriesTabFocusTest {
 
     private val opened = mutableListOf<Int>()
     private val tiles = mutableListOf<Int>()
-    private val extrasReads = mutableListOf<Pair<TitleKind, Int>>()
     private var extrasFail = false
+    private val fakeExtras = FakeTitleExtras { _, _ -> if (extrasFail) null else HubTitleExtras("A synopsis.", "2024", null, 3, "TV-MA") }
     private var state: DiscoverHubUiState by mutableStateOf(readyState(hero = listOf(hero(HubTab.Series)), tab = HubTab.Series))
     private var tab by mutableStateOf(TvTab.Tv)
 
@@ -72,10 +72,8 @@ class TvSeriesTabFocusTest {
                         onRetry = {},
                         onOpenTitle = { card: HubCard -> opened += card.tmdbId },
                         onOpenTile = { _, tile -> tiles += tile.id },
-                        loadExtras = { kind, id ->
-                            extrasReads += kind to id
-                            if (extrasFail) null else HubTitleExtras("A synopsis.", "2024", null, 3, "TV-MA")
-                        },
+                        extras = fakeExtras.state,
+                        onNeedExtras = fakeExtras::onNeed,
                     )
                 }
             }
@@ -98,8 +96,8 @@ class TvSeriesTabFocusTest {
 
         composeTestRule.pressOnRoot(Key.DirectionDown)
 
-        assertEquals(listOf(TitleKind.Series to HERO_ID), extrasReads.filter { it.second == HERO_ID })
-        assertEquals(listOf(TitleKind.Series to POPULAR_FIRST), extrasReads.filter { it.second == POPULAR_FIRST })
+        assertEquals(listOf(TitleKind.Series to HERO_ID), fakeExtras.reads.filter { it.second == HERO_ID })
+        assertEquals(listOf(TitleKind.Series to POPULAR_FIRST), fakeExtras.reads.filter { it.second == POPULAR_FIRST })
     }
 
     @Test

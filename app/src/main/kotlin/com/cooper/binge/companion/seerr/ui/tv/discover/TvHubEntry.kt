@@ -9,6 +9,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.seeAll
 import com.cooper.binge.companion.seerr.discover.sliders.tileGrid
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.hubs.HubViewModel
+import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasViewModel
 
 /**
  * A discovery tab: the hub the phone's tab of the same kind shows, on its own view model per [tab], so the two load and refresh apart.
@@ -23,6 +24,9 @@ internal fun TvHubEntry(
 ) {
     val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = "tv-hub-$tab", creationCallback = { it.create(tab) })
     val state by model.uiState.collectAsStateWithLifecycle()
+    // The hub's own extras cache, one per tab as the view model is, so the two tabs load and clear apart.
+    val extrasModel = hiltViewModel<TitleExtrasViewModel>(key = "tv-hub-extras-$tab")
+    val extras by extrasModel.uiState.collectAsStateWithLifecycle()
     TvDiscoverHub(
         tab = tab,
         state = state,
@@ -32,6 +36,7 @@ internal fun TvHubEntry(
         onSeeAll = { row, title -> row.seeAll()?.let { onOpenGrid(DiscoverGridRoute(it.kind, it.preset, title)) } },
         onLoadMore = model::loadMore,
         onRetryMore = model::retryMore,
-        loadExtras = model::titleExtras,
+        extras = extras,
+        onNeedExtras = extrasModel::onNeedExtras,
     )
 }

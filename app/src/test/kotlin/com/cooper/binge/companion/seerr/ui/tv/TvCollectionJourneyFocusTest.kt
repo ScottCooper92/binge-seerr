@@ -89,6 +89,8 @@ class TvCollectionJourneyFocusTest {
             state = collectionState.value,
             closer = closer,
             onPartClick = { _, item -> owned.openTitle(TitleKind.Movie, item.key.substringAfter('-').toInt()) },
+            extras = { null },
+            onNeedExtras = {},
         )
     }
 

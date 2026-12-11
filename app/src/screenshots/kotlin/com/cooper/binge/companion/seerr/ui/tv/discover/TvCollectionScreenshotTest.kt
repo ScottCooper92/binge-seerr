@@ -25,7 +25,7 @@ class TvCollectionScreenshotTest {
         val closer = rememberTvOverlayCloser(restoreTo = null, onClose = {})
         CompositionLocalProvider(LocalTvHostedAsOverlay provides true) {
             WithPreviewArtwork(BACKDROP_WIDTH_PX, BACKDROP_HEIGHT_PX) {
-                TvCollectionPage(state = state, closer = closer, onPartClick = { _, _ -> })
+                TvCollectionPage(state = state, closer = closer, onPartClick = { _, _ -> }, extras = { null }, onNeedExtras = {})
             }
         }
     }

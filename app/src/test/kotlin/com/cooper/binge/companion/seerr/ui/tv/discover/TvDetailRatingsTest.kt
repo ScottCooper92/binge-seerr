@@ -5,13 +5,12 @@ import com.binge.designsystem.tv.template.TvCollectionPageState
 import com.binge.designsystem.tv.template.TvHubItem
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * One title shows one rating on every TV surface (#2964): a person's credits and a collection's parts read the title's details on focus, as
+ * One title shows one rating on every TV surface (#2964): a person's credits and a collection's parts ask for the title's details on focus, as
  * the hub does, and show the value its title page shows in place of the list's, which can differ.
  */
 class TvDetailRatingsTest {
@@ -23,12 +22,6 @@ class TvDetailRatingsTest {
         rating: Float? = listRating,
     ) = TvHubItem(key = key, title = key, posterUrl = null, rating = rating)
 
-    private val reads = mutableListOf<Pair<TitleKind, Int>>()
-    private val load: LoadHubExtras = { kind, id ->
-        reads += kind to id
-        HubTitleExtras("Synopsis.", "2024", null, null, null, voteAverage = detailRating)
-    }
-
     @Test
     fun aCardsKeyNamesItsKindAndTmdbIdAndAnyOtherKeyNamesNothing() {
         assertEquals(TitleKind.Movie to 12, parseTitleKey("Movie-12"))
@@ -38,16 +31,11 @@ class TvDetailRatingsTest {
     }
 
     @Test
-    fun aFocusedCardReadsItsTitleAndTheDetailsRatingReplacesTheLists() =
-        runTest {
-            val ratings = mutableMapOf<String, Float>()
+    fun aCardsKeyedAnswerCarriesTheDetailsRatingOverTheLists() {
+        val ratings = mapOf("Movie-5" to HubTitleExtras("Synopsis.", "2024", null, null, null, voteAverage = detailRating)).detailRatings()
 
-            load.forCards(ratings)(card("Movie-5"))
-
-            assertEquals(listOf(TitleKind.Movie to 5), reads)
-            assertEquals(detailRating, ratings["Movie-5"])
-            assertEquals(detailRating, listOf(card("Movie-5")).withDetailRatings(ratings).single().rating)
-        }
+        assertEquals(detailRating, listOf(card("Movie-5")).withDetailRatings(ratings).single().rating)
+    }
 
     @Test
     fun aCardNotYetReadKeepsTheListsRating() {
@@ -55,18 +43,6 @@ class TvDetailRatingsTest {
 
         assertEquals(listOf(detailRating, listRating), shown.map { it.rating })
     }
-
-    @Test
-    fun aKeyThatNamesNoTitleReadsNothing() =
-        runTest {
-            val ratings = mutableMapOf<String, Float>()
-
-            val extras = load.forCards(ratings)(card("slider-1"))
-
-            assertNull(extras)
-            assertEquals(emptyList<Pair<TitleKind, Int>>(), reads)
-            assertEquals(emptyMap<String, Float>(), ratings)
-        }
 
     @Test
     fun aCollectionsPartsShowTheDetailsRating() {
