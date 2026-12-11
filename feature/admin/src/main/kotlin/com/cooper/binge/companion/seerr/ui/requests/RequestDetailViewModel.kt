@@ -3,7 +3,6 @@ package com.cooper.binge.companion.seerr.ui.requests
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
-import com.binge.designsystem.refresh.RefreshTracker
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.data.NoRequestStore
 import com.cooper.binge.companion.seerr.data.RequestStore
@@ -22,6 +21,7 @@ import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.ui.Ticker
 import com.cooper.binge.companion.seerr.ui.minuteClock
+import com.cooper.homelab.core.presentation.refresh.RefreshTracker
 import com.cooper.homelab.core.review.NoReviewSignals
 import com.cooper.homelab.core.review.ReviewSignalSink
 import com.cooper.homelab.core.telemetry.Analytics
