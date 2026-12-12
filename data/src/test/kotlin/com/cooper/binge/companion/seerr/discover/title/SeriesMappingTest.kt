@@ -6,6 +6,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrCreditsDto
 import com.cooper.binge.companion.seerr.seerr.SeerrEpisodeDto
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaInfoDto
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
+import com.cooper.binge.companion.seerr.seerr.SeerrNamedDto
 import com.cooper.binge.companion.seerr.seerr.SeerrPublicSettings
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestSummaryDto
@@ -168,6 +169,14 @@ class SeriesMappingTest {
         assertEquals("2011", series.firstAirYear)
         assertEquals("The Next One", series.nextEpisode?.name)
         assertTrue(series.partialRequests)
+    }
+
+    @Test
+    fun `a show's genres keep the id each one's discover filter takes, beside the names`() {
+        val series = map(show().copy(genres = listOf(SeerrNamedDto(18, "Drama"), SeerrNamedDto(10765, "Sci-Fi & Fantasy"))))
+
+        assertEquals(listOf("Drama", "Sci-Fi & Fantasy"), series.genres)
+        assertEquals(listOf(TitleGenre(18, "Drama"), TitleGenre(10765, "Sci-Fi & Fantasy")), series.genreTags)
     }
 
     @Test

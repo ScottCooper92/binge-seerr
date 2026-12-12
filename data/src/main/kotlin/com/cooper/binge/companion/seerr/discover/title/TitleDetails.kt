@@ -95,6 +95,8 @@ data class MovieDetails(
     val voteAverage: Double?,
     val voteCount: Int?,
     val genres: List<String>,
+    /** The same genres with the ids their discover filter takes, in the same order, for a page that opens a genre's grid. */
+    val genreTags: List<TitleGenre> = emptyList(),
     val keywords: List<TitleKeyword>,
     val status: String?,
     val originalLanguage: String?,
@@ -183,6 +185,12 @@ interface TitleDetailsRepository {
         tmdbId: Int,
     ): TitleExtras
 }
+
+/** A genre of a title, with the id its discover filter takes. */
+data class TitleGenre(
+    val id: Int,
+    val name: String,
+)
 
 /** A keyword the server tags a title with, with the id its discover filter takes. */
 data class TitleKeyword(
