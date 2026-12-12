@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Build
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.cooper.binge.companion.seerr.BuildConfig
 import com.cooper.binge.companion.seerr.auth.BingeConnectionStore
@@ -23,10 +22,8 @@ import com.cooper.binge.companion.seerr.auth.SeerrHealth
 import com.cooper.binge.companion.seerr.auth.SeerrLogin
 import com.cooper.binge.companion.seerr.auth.SeerrLoginCodec
 import com.cooper.binge.companion.seerr.auth.ServerIdentity
-import com.cooper.binge.companion.seerr.auth.SwitchingCredentialStore
 import com.cooper.binge.companion.seerr.auth.seerrHealthMonitor
 import com.cooper.binge.companion.seerr.data.MediaStatusStore
-import com.cooper.binge.companion.seerr.flags.ServerRegistryFlag
 import com.cooper.binge.companion.seerr.handoff.HandOffAddressMemory
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
 import com.cooper.binge.companion.seerr.notifications.NotificationPrefs
@@ -36,7 +33,6 @@ import com.cooper.binge.companion.seerr.seerr.TitleCache
 import com.cooper.binge.companion.seerr.seerr.insecurePublicHostOrNull
 import com.cooper.binge.companion.seerr.ui.hub.HubOverviewCache
 import com.cooper.homelab.core.diagnostics.LogcatLogger
-import com.cooper.homelab.core.flags.FeatureFlags
 import com.cooper.homelab.core.server.connection.SecretCipher
 import com.cooper.homelab.core.server.connection.ServerRegistry
 import com.cooper.homelab.core.server.network.AndroidLocalNetworkPermission
@@ -52,9 +48,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import java.util.UUID
-import javax.inject.Qualifier
 import javax.inject.Singleton
 import com.cooper.homelab.core.server.connection.CredentialStore as LoginStore
 
@@ -83,14 +77,6 @@ private val Context.serverLoginsDataStore: DataStore<Preferences> by preferences
     corruptionHandler = corruptionHandler(),
 )
 
-/** Marks the one boolean that says whether the saved connection lives in the shared library's per-server stores. */
-@Qualifier
-@Retention(AnnotationRetention.BINARY)
-annotation class ServerRegistryEnabled
-
-/** The preference key in the debug overrides file that turns the registry on at once, ahead of the remote flag. A shipped build never reads it. */
-internal const val SERVER_REGISTRY_OVERRIDE = "override_server_registry"
-
 /** The name plex.tv lists this app under on the user's authorised devices. A brand name, never translated. */
 private const val PLEX_PRODUCT_NAME = "Seerr Companion"
 
@@ -103,20 +89,6 @@ private const val PLEX_PRODUCT_NAME = "Seerr Companion"
 @Module
 @InstallIn(SingletonComponent::class)
 object AuthModule {
-    /**
-     * Whether the saved connection lives in the shared library's per-server stores. Off unless a debug build's override file says
-     * so, and read once here, so the choice is fixed for the life of the process and a flip takes effect on the next launch. It is
-     * not remote-controlled. The read blocks the main thread once, which is why it stays behind `BuildConfig.DEBUG`.
-     */
-    @Provides
-    @Singleton
-    @ServerRegistryEnabled
-    fun serverRegistryEnabled(
-        @ApplicationContext context: Context,
-    ): Boolean =
-        BuildConfig.DEBUG &&
-            runBlocking { context.flagOverridesDataStore.data.first()[booleanPreferencesKey(SERVER_REGISTRY_OVERRIDE)] } == true
-
     @Provides
     @Singleton
     fun serverRegistry(
@@ -142,8 +114,6 @@ object AuthModule {
         @ApplicationContext context: Context,
         cipher: SecretCipher,
         @IoDispatcher io: CoroutineDispatcher,
-        @ServerRegistryEnabled debugOverride: Boolean,
-        featureFlags: FeatureFlags,
         registry: dagger.Lazy<ServerRegistry>,
         logins: dagger.Lazy<LoginStore<SeerrLogin>>,
         currentServerId: ServerIdentity,
@@ -158,12 +128,7 @@ object AuthModule {
                 serverId = currentServerId,
                 logger = LogcatLogger(),
             )
-        return SwitchingCredentialStore(
-            legacy = legacy,
-            registry = RegistryCredentialStore(registry.get(), logins.get(), importer, currentServerId, io),
-            registryRequested = { debugOverride || featureFlags.flags.value[ServerRegistryFlag] },
-            migrated = importer::isDone,
-        )
+        return RegistryCredentialStore(registry.get(), logins.get(), importer, currentServerId, io, legacy)
     }
 
     @Provides

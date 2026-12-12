@@ -86,7 +86,7 @@ class NavHostActivity : ComponentActivity() {
         /** The stack the next launch starts on. Saved state wins over it on a recreate, as it should. */
         internal var firstStack: List<NavKey> = listOf(HomeRoute)
 
-        /** Whether the discovery flag is on for the next launch; off, as the app ships it. */
+        /** Whether the user's Discovery setting is on for the next launch; off here, so a journey opts in. */
         internal var discoveryEnabled: Boolean = false
     }
 }
