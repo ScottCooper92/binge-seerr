@@ -41,6 +41,8 @@ data class SeerrPersonCreditDto(
     @SerialName("name") val name: String? = null,
     @SerialName("releaseDate") val releaseDate: String? = null,
     @SerialName("firstAirDate") val firstAirDate: String? = null,
+    @SerialName("overview") val overview: String? = null,
+    @SerialName("genreIds") val genreIds: List<Int> = emptyList(),
     @SerialName("posterPath") val posterPath: String? = null,
     @SerialName("backdropPath") val backdropPath: String? = null,
     @SerialName("voteAverage") val voteAverage: Double? = null,

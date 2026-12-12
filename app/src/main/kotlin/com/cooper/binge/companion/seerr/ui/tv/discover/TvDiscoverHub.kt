@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import com.binge.designsystem.tv.component.TvImageKind
 import com.binge.designsystem.tv.template.TvExpandingRowsHub
 import com.binge.designsystem.tv.template.TvHubItem
 import com.binge.designsystem.tv.template.TvHubRow
@@ -30,7 +29,6 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubTile
 import com.cooper.binge.companion.seerr.discover.sliders.seeAll
 import com.cooper.binge.companion.seerr.discover.sliders.titleKind
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
-import com.cooper.binge.companion.seerr.ui.discover.title.cardStatus
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.hubs.HubRowUi
 import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasState
@@ -230,23 +228,11 @@ private fun TvHubTitle.toHubItem(
         is TvHubTitle.Tile -> tileItem()
     }
 
-/** A card as the hub draws it, with where a request for it stands. Its key names the kind, since a movie and a series can share a TMDB id. */
+/** A card as the hub draws it, with where a request for it stands: the shared mapping, from the hub's own card. */
 internal fun HubCard.cardItem(
     resources: Resources,
     rating: Float? = this.rating,
-): TvHubItem =
-    TvHubItem(
-        key = hubKey(kind, tmdbId),
-        title = name,
-        posterUrl = artworkUrl,
-        rating = rating,
-        backdropUrl = backdropUrl,
-        genres = genres,
-        year = year,
-        overview = overview,
-        posterKind = if (kind == TitleKind.Series) TvImageKind.TvShow else TvImageKind.Movie,
-        status = availability.cardStatus(resources),
-    )
+): TvHubItem = toTitleCard().toHubItem(resources, rating)
 
 /** A title's key in the hub: its kind and TMDB id, since a movie and a series can share an id. */
 private fun hubKey(

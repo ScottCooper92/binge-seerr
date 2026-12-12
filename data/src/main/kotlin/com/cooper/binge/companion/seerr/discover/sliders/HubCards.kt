@@ -39,7 +39,7 @@ data class HubCard(
 )
 
 /** Most genres a card carries, as many as a hub's meta line has room for. */
-internal const val CARD_GENRES = 3
+const val CARD_GENRES = 3
 
 fun TitleResult.toCard(
     serverUrl: String,

@@ -4,6 +4,7 @@ import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.cardAvailability
 import com.cooper.binge.companion.seerr.discover.seedRows
+import com.cooper.binge.companion.seerr.discover.toReleaseYear
 import com.cooper.binge.companion.seerr.seerr.SeerrApi
 import com.cooper.binge.companion.seerr.seerr.SeerrPersonCreditDto
 import com.cooper.binge.companion.seerr.seerr.SeerrPersonCreditsDto
@@ -84,6 +85,9 @@ private fun List<SeerrPersonCreditDto>.toCredits(role: (SeerrPersonCreditDto) ->
                 rating = first.voteAverage?.toFloat()?.takeIf { it > 0f },
                 posterUrl = first.posterPath?.toTmdbPosterUrl(),
                 backdropUrl = first.backdropPath?.takeIf(String::isNotBlank)?.toTmdbBackdropUrl(),
+                year = (first.releaseDate ?: first.firstAirDate).toReleaseYear(),
+                overview = first.overview?.takeIf(String::isNotBlank),
+                genreIds = first.genreIds,
                 voteCount = first.voteCount,
                 popularity = first.popularity,
                 adult = first.adult == true,
