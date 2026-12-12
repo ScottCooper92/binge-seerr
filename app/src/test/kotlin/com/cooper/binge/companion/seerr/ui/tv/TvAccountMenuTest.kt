@@ -172,7 +172,6 @@ class TvAccountMenuTest {
     fun aFailedReadOffersRetry() {
         setBar(detail = UserDetailUiState.Error(SeerrError.Unreachable))
         focusAvatar()
-        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         retryRow().assertIsFocused()
         composeTestRule.pressOnRoot(Key.DirectionCenter)
@@ -180,12 +179,11 @@ class TvAccountMenuTest {
         assertEquals(1, retries)
     }
 
-    /** The Account row opens the user's own requests, sits above Sign out, and Sign out stays last. */
+    /** The Account row is the first row, so focus enters on it. It opens the user's own requests, sits above Sign out, and Sign out stays last. */
     @Test
     fun accountIsTheFirstRowAboveSignOut() {
         setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
         focusAvatar()
-        composeTestRule.pressOnRoot(Key.DirectionDown)
         accountRow().assertIsFocused()
         composeTestRule.pressOnRoot(Key.DirectionDown)
         signOutRow().assertIsFocused()
@@ -209,7 +207,6 @@ class TvAccountMenuTest {
     fun signOutIsLastAndAsksFirst() {
         setBar(detail = UserDetailUiState.Ready(detail()))
         focusAvatar()
-        composeTestRule.pressOnRoot(Key.DirectionDown)
         signOutRow().assertIsFocused()
 
         composeTestRule.pressOnRoot(Key.DirectionCenter)
@@ -226,13 +223,11 @@ class TvAccountMenuTest {
         assertEquals(1, signOuts)
     }
 
-    /** Down walks the menu to Sign out, Select asks first, and each Back undoes one layer: the dialog onto its row, then the menu onto the avatar. */
+    /** Focus enters on the first row and Down walks to Sign out, Select asks first, and each Back undoes one layer: the dialog onto its row, then the menu onto the avatar. */
     @Test
     fun theMenuAndItsConfirmReturnFocusOneLayerAtATime() {
         setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
         focusAvatar()
-        avatar().assertIsFocused()
-        composeTestRule.pressOnRoot(Key.DirectionDown)
         accountRow().assertIsFocused()
         composeTestRule.pressOnRoot(Key.DirectionDown)
         signOutRow().assertIsFocused()
@@ -269,16 +264,42 @@ class TvAccountMenuTest {
         composeTestRule.onNodeWithTag(PAGE).assertIsFocused()
     }
 
-    /** The menu is open while the avatar is focused, with no Select: the remote's arrival alone opens it, as in the other TV app. */
+    /** The remote's arrival alone opens the menu, with no Select, and focus enters on its first row: the avatar is not a stop. */
     @Test
-    fun arrivingOnTheAvatarFromTheFirstTabOpensTheMenu() {
+    fun arrivingFromTheFirstTabOpensTheMenuOnItsFirstRow() {
         setBar(detail = UserDetailUiState.Ready(detail()), tabs = listOf(TvTab.Requests, TvTab.Issues))
         composeTestRule.onNode(hasContentDescription(string(AdminR.string.hub_section_requests)) and isFocusable()).requestFocus()
         composeTestRule.waitForIdle()
         composeTestRule.pressOnRoot(Key.DirectionLeft)
 
-        avatar().assertIsFocused()
+        signOutRow().assertIsFocused()
         composeTestRule.onNodeWithText("Scott", useUnmergedTree = true).assertExists()
+    }
+
+    /** Up from the first row is cancelled, so focus stays in the menu and does not leave for the avatar or the bar. */
+    @Test
+    fun upFromTheFirstRowStaysInTheMenu() {
+        setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
+        focusAvatar()
+        accountRow().assertIsFocused()
+
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+
+        accountRow().assertIsFocused()
+    }
+
+    /** Back closes the menu onto the avatar, and Select on the avatar, now held closed, opens it again on its first row. */
+    @Test
+    fun selectOnTheClosedAvatarReopensTheMenu() {
+        setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
+        focusAvatar()
+        pressBack()
+        avatar().assertIsFocused()
+        accountRow().assertDoesNotExist()
+
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        accountRow().assertIsFocused()
     }
 
     private fun setBar(
