@@ -92,6 +92,7 @@ class TvPersonViewTest {
 
         assertEquals(BACKDROP, shown.detail.backdropUrl)
         assertNull(shown.detail.portraitUrl)
+        assertEquals("https://img/p.jpg", shown.detail.insetUrl)
     }
 
     @Test
@@ -100,6 +101,7 @@ class TvPersonViewTest {
 
         assertNull(shown.detail.backdropUrl)
         assertNull(shown.detail.portraitUrl)
+        assertNull(shown.detail.insetUrl)
     }
 
     @Test
@@ -108,6 +110,7 @@ class TvPersonViewTest {
 
         assertNull(shown.detail.backdropUrl)
         assertEquals("https://img/p.jpg", shown.detail.portraitUrl)
+        assertNull(shown.detail.insetUrl)
     }
 
     @Test
@@ -116,5 +119,6 @@ class TvPersonViewTest {
 
         assertNull(shown.detail.backdropUrl)
         assertEquals("https://img/p.jpg", shown.detail.portraitUrl)
+        assertNull(shown.detail.insetUrl)
     }
 }
