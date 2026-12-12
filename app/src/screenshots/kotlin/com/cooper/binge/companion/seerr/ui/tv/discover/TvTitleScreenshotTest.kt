@@ -128,9 +128,9 @@ class TvTitleScreenshotTest {
     fun MoreLikeThisWithStatesLargeText() = Page(previewTitleView(similarAvailability = TitleAvailability.Pending), expandedOn = "more")
 
     /**
- * The Details tab: the scores under the title, the genre and keyword chips, then the facts as plain text. The frame without ratings leaves
- * the scores out and keeps the chips.
- */
+     * The Details tab: the scores under the title, the genre and keyword chips, then the facts as plain text. The frame without ratings
+     * leaves the scores out and keeps the chips.
+     */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable

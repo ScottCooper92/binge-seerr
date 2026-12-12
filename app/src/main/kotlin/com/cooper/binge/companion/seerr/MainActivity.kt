@@ -48,9 +48,9 @@ import com.cooper.homelab.core.flags.PreferenceGate
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.uiandroid.flags.LocalFlags
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 private const val KEY_CONSUMED_LINK = "consumed_link"
 
