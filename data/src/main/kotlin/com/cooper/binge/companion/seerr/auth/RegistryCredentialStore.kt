@@ -22,7 +22,7 @@ internal const val SEERR_KIND = "seerr"
  * as, and the profile kept beside it. This app has no switcher, so [save] replaces the server and [clear] removes it.
  *
  * The first read, and every write, runs [importer] once, so an updating user has the connection the released version kept. The
- * secret is decrypted on [io], as [LegacyCredentialStore] does, because the first screen collects on the main thread.
+ * secret is decrypted on [io]. [importer] empties the old file once the registry holds the connection, and [clear] empties [legacy] too.
  */
 class RegistryCredentialStore(
     registry: ServerRegistry,
@@ -30,6 +30,7 @@ class RegistryCredentialStore(
     importer: LegacyCredentialImport,
     serverId: ServerIdentity,
     io: CoroutineDispatcher,
+    private val legacy: CredentialStore? = null,
 ) : CredentialStore {
     private val store =
         SingleServerStore(
@@ -75,7 +76,10 @@ class RegistryCredentialStore(
         return store.save(address, address.host, SeerrLogin(credentials.auth, credentials.variant, boundTo = address.url))
     }
 
-    override suspend fun clear() = store.clear()
+    override suspend fun clear() {
+        store.clear()
+        legacy?.clear()
+    }
 
     override suspend fun signOut() = store.signOut()
 

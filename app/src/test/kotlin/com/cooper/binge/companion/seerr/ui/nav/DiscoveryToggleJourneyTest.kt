@@ -32,7 +32,7 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 private const val PHONE = "w400dp-h800dp"
 
 /**
- * The Discovery setting through the real nav host: the remote flag is on, and the user flips the preference on This app's page, as
+ * The Discovery setting through the real nav host: discovery is always offered, and the user flips the preference on This app's page, as
  * they would. The shell changes under the page and the page stays: its switch shows the new state, Back goes to its parent in the new
  * shell, and a recreate restores the same place. Off leaves Settings as the only tab. On brings the tabs back. A cold start of someone
  * who has opted out shows Settings and keeps the link's stack. The demo server stands in for a real one.

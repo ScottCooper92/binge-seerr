@@ -16,7 +16,6 @@ import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.binge.designsystem.tv.nav.TvPageWithOverlay
 import com.cooper.binge.companion.seerr.demo.isDemoOrigin
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
-import com.cooper.binge.companion.seerr.flags.TvDiscoveryEnabled
 import com.cooper.binge.companion.seerr.telemetry.LocalAnalytics
 import com.cooper.binge.companion.seerr.telemetry.screenName
 import com.cooper.binge.companion.seerr.ui.ScopedViewModels
@@ -38,14 +37,13 @@ import com.cooper.binge.companion.seerr.ui.tv.requests.TvLinkedRequestEntry
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDecisionEntry
 import com.cooper.binge.companion.seerr.ui.tv.requests.opensDecision
 import com.cooper.binge.companion.seerr.ui.tv.requests.titleRef
-import com.cooper.homelab.core.uiandroid.flags.LocalFlags
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * The connected television: the account avatar, the tabs and the Settings gear across the design system's top bar, each tab bound to the
- * same ViewModel as its phone screen. Requests and Issues are always the app's own; Search, Movies and TV are the discovery tabs, offered
- * only with the TV discovery flag on, and then the app opens on Movies. Settings opens as a sheet over the tab, the account as the
+ * same ViewModel as its phone screen. Requests and Issues are always the app's own; Search, Movies and TV are the discovery tabs, always
+ * offered, and the app opens on Movies. Settings opens as a sheet over the tab, the account as the
  * avatar's menu, and the edit-connection form as a full-screen layer above everything.
  */
 @Composable
@@ -63,13 +61,12 @@ internal fun TvConnectedShell(
     val account = overview?.account
     val pages = rememberTvOpenPages()
     val resolved = hub !is HubUiState.Loading
-    val discovery = LocalFlags.current[TvDiscoveryEnabled]
-    val home = if (discovery) TvTab.Movies else TvTab.Requests
-    val tabs = offeredTabs(overview, resolved = resolved, discovery = discovery)
+    val home = TvTab.Movies
+    val tabs = offeredTabs(overview, resolved = resolved)
     // Until the server has said which tabs this account gets, the ones it decides stand, hidden, so a tab kept across a rotation is not dropped early.
     val pending = if (resolved) emptySet() else ServerGatedTabs
     var chosenTab by rememberSaveable { mutableStateOf(home) }
-    // A tab withdrawn under the user (a permission change, a reconnect as someone else, the flag turning off) hands over to the start
+    // A tab withdrawn under the user (a permission change, a reconnect as someone else) hands over to the start
     // tab at once; the effect then drops its pages and settles the choice.
     val tab = chosenTab.takeIf { it in tabs } ?: home
     LaunchedEffect(tabs) {
@@ -327,18 +324,16 @@ private fun tabPages(
 internal val ServerGatedTabs: Set<TvTab> = setOf(TvTab.Requests, TvTab.Issues)
 
 /**
- * The tabs the bar can offer, in order, each with its own rule over what the server has said of this account. The discovery tabs follow the
- * TV discovery flag alone; Requests and Issues follow the phone's rule for the matching hub section. While the server has not answered
+ * The tabs the bar can offer, in order, each with its own rule over what the server has said of this account. The discovery tabs are always offered; Requests and Issues follow the phone's rule for the matching hub section. While the server has not answered
  * ([resolved] false) they all stand, and once it has answered without an account only Requests does.
  */
 internal fun offeredTabs(
     overview: HubOverview?,
     resolved: Boolean,
-    discovery: Boolean,
 ): List<TvTab> =
     TvTab.entries.filter { tab ->
         when {
-            tab.isDiscovery -> discovery
+            tab.isDiscovery -> true
             !resolved -> true
             overview == null -> tab == TvTab.Requests
             tab == TvTab.Requests -> HubSection.Requests.isVisible(overview)

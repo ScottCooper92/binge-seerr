@@ -76,7 +76,7 @@ class RegistryCredentialStoreTest {
                     ->
                 },
             )
-        val store = RegistryCredentialStore(registry, logins, importer, serverId, UnconfinedTestDispatcher(testScope.testScheduler))
+        val store = RegistryCredentialStore(registry, logins, importer, serverId, UnconfinedTestDispatcher(testScope.testScheduler), legacy)
     }
 
     private fun TestScope.install() = Install(backgroundScope, this)
@@ -444,4 +444,29 @@ class RegistryCredentialStoreTest {
 
         override fun decrypt(ciphertext: String): String? = if (keyLost) null else ciphertext.reversed()
     }
+
+    /** A Disconnect is the user asking to forget the connection, so it leaves no address or secret in the old file. */
+    @Test
+    fun `disconnect leaves no address or secret in the old file`() =
+        runTest {
+            val install = Install(backgroundScope, this)
+            install.legacy.save(apiKey)
+            assertTrue(
+                install.legacyFile.data
+                    .first()
+                    .asMap()
+                    .isNotEmpty(),
+            )
+            install.store.save(apiKey)
+
+            install.store.clear()
+
+            assertTrue(
+                install.legacyFile.data
+                    .first()
+                    .asMap()
+                    .isEmpty(),
+            )
+            assertNull(install.store.credentials.first())
+        }
 }

@@ -2,9 +2,8 @@ package com.cooper.binge.companion.seerr.ui.hubs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.binge.companion.sdk.attempt
+import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.binge.companion.seerr.discover.TitleKind
-import com.cooper.binge.companion.seerr.discover.TitleListRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,14 +13,14 @@ import javax.inject.Inject
 
 /**
  * TMDB's genre names by id for movies and for series, for a television page whose cards come from a list that carries genre ids and not
- * names (a collection's films, a person's credits). It reads them once when the page opens. A server that cannot name genres leaves
+ * names (a collection's films, a person's credits). It reads them through the shared [GenreNameSource] when the page opens, so a hub that has already named them costs no request. A server that cannot name genres leaves
  * the map empty, and the cards show no genre line, as a hub card does.
  */
 @HiltViewModel
 class GenreNamesViewModel
     @Inject
     constructor(
-        private val titles: TitleListRepository,
+        private val genres: GenreNameSource,
     ) : ViewModel() {
         private val state = MutableStateFlow<Map<TitleKind, Map<Int, String>>>(emptyMap())
 
@@ -30,7 +29,7 @@ class GenreNamesViewModel
 
         init {
             viewModelScope.launch {
-                state.value = KINDS.associateWith { kind -> attempt { titles.genreNames(kind) }.getOrDefault(emptyMap()) }
+                state.value = KINDS.associateWith { kind -> genres.namesOrEmpty(kind) }
             }
         }
 

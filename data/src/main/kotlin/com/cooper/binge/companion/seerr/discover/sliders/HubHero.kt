@@ -1,6 +1,7 @@
 package com.cooper.binge.companion.seerr.discover.sliders
 
 import com.binge.companion.sdk.attempt
+import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleListRepository
@@ -54,6 +55,7 @@ class HubHeroLoader(
     private val titles: TitleListRepository,
     private val media: HubMediaSource,
     private val scores: HubScoreSource = NoScores,
+    private val genres: GenreNameSource = GenreNameSource(titles),
 ) {
     /**
      * [heroes] with their review scores, each read on its own so a title the server cannot score, or a read that fails, leaves only
@@ -82,7 +84,7 @@ class HubHeroLoader(
         val kind = tab.titleKind()
         val ranked = titles.load(TitleSource.Trending, 1).results.filter { it.kind == kind }
         // A server that cannot name genres still gets a hero: the line is just left off.
-        val names = attempt { titles.genreNames(kind) }.getOrDefault(emptyMap())
+        val names = genres.namesOrEmpty(kind)
         return ranked
             .mapIndexedNotNull { index, result -> result.toHero(serverUrl, names, rank = index + 1) }
             .take(HERO_PAGES)

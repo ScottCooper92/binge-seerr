@@ -21,6 +21,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubFirstFrame
 import com.cooper.binge.companion.seerr.discover.sliders.HubHeroLoader
 import com.cooper.binge.companion.seerr.discover.sliders.HubMediaSource
 import com.cooper.binge.companion.seerr.discover.sliders.HubRow
+import com.cooper.binge.companion.seerr.discover.sliders.HubScoreSource
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTileLoader
 import com.cooper.binge.companion.seerr.discover.sliders.SliderListState
@@ -719,10 +720,14 @@ class HubViewModelTest {
                 FakeSliders(SliderListState.Ready(listOf(slider(1, STUDIOS)))),
                 HubCardLoader(titles, NoMedia),
                 HubTileLoader(titles),
-                HubHeroLoader(titles, NoMedia) { _, _ ->
-                    delay(scoresDelayMs)
-                    TitleRatings(97, 91, 7.9)
-                },
+                HubHeroLoader(
+                    titles,
+                    NoMedia,
+                    HubScoreSource { _, _ ->
+                        delay(scoresDelayMs)
+                        TitleRatings(97, 91, 7.9)
+                    },
+                ),
                 FakeGrid(),
                 dispatcher,
                 HubTab.Movies,
