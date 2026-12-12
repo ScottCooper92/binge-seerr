@@ -4,6 +4,7 @@ import android.content.res.Resources
 import com.binge.designsystem.component.MediaCardStatus
 import com.binge.designsystem.tv.component.TvImageKind
 import com.binge.designsystem.tv.template.TvHubItem
+import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
@@ -21,7 +22,8 @@ internal typealias GenreNames = Map<TitleKind, Map<Int, String>>
 /**
  * A title as a television card has it, whichever row it came from: the hub's, a collection's or a person's. Every row builds its cards
  * through [toHubItem] from one of these, so a field one row fills in and another leaves out is a missing line on the adapter, which
- * [TvTitleCardTest] catches, and not a card that quietly shows less. [role] is a credit's part, the one thing only a person's row has.
+ * [TvTitleCardTest] catches, and not a card that quietly shows less. [role] is a credit's part as the card's role line words it ("as Neil
+ * McCauley", or a crew job), the one thing only a person's row has; a person's credit with no part holds it blank, so the row keeps one height.
  */
 internal data class TvTitleCard(
     val kind: TitleKind,
@@ -39,7 +41,7 @@ internal data class TvTitleCard(
 
 /**
  * The card as the design system's row draws it, with where a request for it stands. Its key names the kind, since a movie and a series can
- * share a TMDB id. A credit's [TvTitleCard.role] goes in front of the year in the meta line, so the title's own synopsis stays the synopsis.
+ * share a TMDB id. A credit's [TvTitleCard.role] is the card's own role line, so neither the meta line nor the synopsis carries it.
  */
 internal fun TvTitleCard.toHubItem(
     resources: Resources,
@@ -58,13 +60,12 @@ internal fun TvTitleCard.toHubItem(
         rating = rating,
         backdropUrl = backdropUrl,
         genres = genres,
-        year = listOfNotNull(role, year).joinToString(ROLE_YEAR_SEPARATOR).ifEmpty { null },
+        year = year,
         overview = overview,
         posterKind = if (kind == TitleKind.Series) TvImageKind.TvShow else TvImageKind.Movie,
         status = status,
+        role = role,
     )
-
-private const val ROLE_YEAR_SEPARATOR = " · "
 
 internal fun HubCard.toTitleCard() = TvTitleCard(kind, tmdbId, name, year, artworkUrl, backdropUrl, rating, overview, genres, availability)
 
@@ -82,20 +83,30 @@ internal fun TitleResult.toTitleCard(genreNames: GenreNames = emptyMap()) =
         availability = availability,
     )
 
-internal fun PersonCredit.toTitleCard(genreNames: GenreNames = emptyMap()) =
-    TvTitleCard(
-        kind = kind,
-        tmdbId = tmdbId,
-        name = title,
-        year = year,
-        posterUrl = posterUrl,
-        backdropUrl = backdropUrl,
-        rating = rating,
-        overview = overview,
-        genres = genreIds.namedIn(genreNames[kind]),
-        availability = availability,
-        role = role,
-    )
+internal fun PersonCredit.toTitleCard(
+    resources: Resources,
+    genreNames: GenreNames = emptyMap(),
+) = TvTitleCard(
+    kind = kind,
+    tmdbId = tmdbId,
+    name = title,
+    year = year,
+    posterUrl = posterUrl,
+    backdropUrl = backdropUrl,
+    rating = rating,
+    overview = overview,
+    genres = genreIds.namedIn(genreNames[kind]),
+    availability = availability,
+    role = roleLine(resources),
+)
+
+/** A cast credit reads "as <character>" and a crew credit is its job as TMDB words it; one with no part is blank, not null, so the row keeps its height. */
+private fun PersonCredit.roleLine(resources: Resources): String =
+    when {
+        role.isNullOrBlank() -> ""
+        crew -> role.orEmpty()
+        else -> resources.getString(R.string.tv_person_credit_as, role)
+    }
 
 /** The names of the genres [this] holds, in its order, as many as a card has room for; an id the server did not name is left out. */
 private fun List<Int>.namedIn(names: Map<Int, String>?): List<String> = mapNotNull { names?.get(it) }.take(CARD_GENRES)

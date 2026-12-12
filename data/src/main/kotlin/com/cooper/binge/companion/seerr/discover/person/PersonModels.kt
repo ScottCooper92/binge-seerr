@@ -50,7 +50,8 @@ private fun String.toLocalDateOrNull(): LocalDate? = attempt { LocalDate.parse(t
 private const val ISO_DATE_LENGTH = 10
 
 /**
- * One title a person is in, once however many roles they had in it. [role] is the characters or jobs joined; [rating] is the
+ * One title a person is in, once however many roles they had in it. [role] is the characters or jobs joined, and [crew] says which: a
+ * crew credit's [role] is a job, and a cast credit's is a character; [rating] is the
  * community score, null where there is none; [availability] is what the server holds of it; [backdropUrl] is the title's own backdrop;
  * [year] is its release or first-air year, [overview] its synopsis and [genreIds] its TMDB genres, as a card of any other row has them; and
  * [voteCount], [popularity] and [adult] are what the server says of the title, for choosing the one the page leans on.
@@ -70,6 +71,7 @@ data class PersonCredit(
     val voteCount: Int? = null,
     val popularity: Double? = null,
     val adult: Boolean = false,
+    val crew: Boolean = false,
 ) {
     /** One key for a cell: a film and a show can share a TMDB id. */
     val key: String get() = "${kind.name}-$tmdbId"

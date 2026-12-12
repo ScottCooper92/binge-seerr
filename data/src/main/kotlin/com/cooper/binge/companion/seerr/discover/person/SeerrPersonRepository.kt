@@ -66,13 +66,22 @@ private fun Int?.toPersonGender(): PersonGender? =
         else -> null
     }
 
-internal fun SeerrPersonCreditsDto.toPersonCredits() = PersonCredits(cast.toCredits { it.character }, crew.toCredits { it.job })
+internal fun SeerrPersonCreditsDto.toPersonCredits() =
+    PersonCredits(
+        cast.toCredits(crew = false) {
+            it.character
+        },
+        crew.toCredits(crew = true) { it.job },
+    )
 
 /**
  * Each title once, in the order the server listed them, which is TMDB's. TMDB lists a title again for every role, so a list keyed on the
  * title would throw on the repeat: the roles are joined under the first listing.
  */
-private fun List<SeerrPersonCreditDto>.toCredits(role: (SeerrPersonCreditDto) -> String?): List<PersonCredit> =
+private fun List<SeerrPersonCreditDto>.toCredits(
+    crew: Boolean,
+    role: (SeerrPersonCreditDto) -> String?,
+): List<PersonCredit> =
     mapNotNull { credit -> credit.kind()?.let { it to credit } }
         .groupBy { (kind, credit) -> kind to credit.id }
         .values
@@ -91,6 +100,7 @@ private fun List<SeerrPersonCreditDto>.toCredits(role: (SeerrPersonCreditDto) ->
                 voteCount = first.voteCount,
                 popularity = first.popularity,
                 adult = first.adult == true,
+                crew = crew,
                 role =
                     listings
                         .mapNotNull { (_, it) ->
