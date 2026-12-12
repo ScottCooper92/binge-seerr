@@ -1,18 +1,13 @@
 package com.cooper.binge.companion.seerr.ui.users
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import com.android.tools.screenshot.PreviewTest
 import com.cooper.binge.companion.seerr.preview.SeerrFontScalePreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
 import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
+import com.cooper.binge.companion.seerr.ui.requests.RequestMediaType
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 
@@ -36,32 +31,29 @@ class UserDetailScreenshotTest {
     @Composable
     fun seeded() = Frame(UserDetailUiState.Seeded(manageableUserDetail().item))
 
-    /** The viewer's own page on a server with a watchlist: a Watchlist row with the list's size, above the sections, that opens the grid. */
+    /** The viewer's own page on a server with a watchlist: one Watchlist section whose header names the list's size and opens the grid. */
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun ownWatchlist() = Frame(manageableUserDetail().copy(isSelf = true, mayOpenWatchlist = true, watchlistCount = 12))
+    fun ownWatchlist() = Frame(ownDetail(count = 12))
 
-    /** The same row where the server gave no size: the label alone. */
+    /** The same section where the server gave no size: the title alone. */
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun ownWatchlistNoCount() = Frame(manageableUserDetail().copy(isSelf = true, mayOpenWatchlist = true, watchlistCount = null))
+    fun ownWatchlistNoCount() = Frame(ownDetail(count = null))
 
-    /** The row on its own at font scale 2, with a count that has a separator: the page would scroll it out of the frame. */
+    /** The section at font scale 2, with a count that has a separator: the header's title ellipsizes inside what "See all" leaves. */
     @PreviewTest
     @SeerrFontScalePreviews
     @Composable
-    fun ownWatchlistLargeFonts() =
-        Box(Modifier.background(MaterialTheme.colorScheme.background).padding(vertical = 16.dp)) {
-            WatchlistRow(count = 1234, onOpen = {}, modifier = Modifier.padding(horizontal = 16.dp))
-        }
+    fun ownWatchlistLargeFonts() = Frame(ownDetail(count = 1234))
 
-    /** The row in Spanish, whose plural for a million reads "1.000.000 de títulos" (the `many` form). */
+    /** The section in Spanish, whose plural for a million reads "1.000.000 de títulos" (the `many` form). */
     @PreviewTest
     @SeerrSpanishPreviews
     @Composable
-    fun ownWatchlistSpanish() = Frame(manageableUserDetail().copy(isSelf = true, mayOpenWatchlist = true, watchlistCount = 1_000_000))
+    fun ownWatchlistSpanish() = Frame(ownDetail(count = 1_000_000))
 
     /** A viewer the server would refuse this user's requests: the page ends at the profile's own sections, with no Requests header. */
     @PreviewTest
@@ -69,6 +61,14 @@ class UserDetailScreenshotTest {
     @Composable
     fun readOnly() = Frame(manageableUserDetail().copy(canViewRequests = false, canEditSettings = false, canDelete = false))
 }
+
+private fun ownDetail(count: Int?): UserDetail =
+    manageableUserDetail().copy(
+        isSelf = true,
+        mayOpenWatchlist = true,
+        watchlistCount = count,
+        watchlist = listOf(TitleCardItem(603, RequestMediaType.Movie, "The Matrix", null)),
+    )
 
 @Composable
 private fun Frame(detail: UserDetail) = Frame(UserDetailUiState.Ready(detail = detail))
