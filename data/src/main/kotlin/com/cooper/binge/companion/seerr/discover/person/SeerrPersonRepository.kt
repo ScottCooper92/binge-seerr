@@ -68,9 +68,7 @@ private fun Int?.toPersonGender(): PersonGender? =
 
 internal fun SeerrPersonCreditsDto.toPersonCredits() =
     PersonCredits(
-        cast.toCredits(crew = false) {
-            it.character
-        },
+        cast.toCredits(crew = false) { it.character },
         crew.toCredits(crew = true) { it.job },
     )
 
