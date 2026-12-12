@@ -6,10 +6,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.binge.designsystem.component.ExternalScore
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.template.TvDetailEpisode
 import com.binge.designsystem.tv.template.TvDetailSeason
 import com.binge.designsystem.tv.template.TvDetailTitle
+import com.binge.designsystem.tv.template.TvKeyword
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.discover.title.MovieDetails
@@ -33,7 +35,6 @@ import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.discover.title.titleActionsModel
 import com.cooper.binge.companion.seerr.ui.discover.title.toAvailability
 import com.cooper.binge.companion.seerr.ui.discover.title.toExternalScores
-import java.util.Locale
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
@@ -87,6 +88,12 @@ internal class TvTitleView(
     val watchlist: TvWatchlistAction? = null,
     /** Whether Block is offered: the account may manage the blocklist and the server holds nothing of the title. */
     val canBlock: Boolean = false,
+    /** The genres as chips under the synopsis, each opening its grid. */
+    val genres: List<TvKeyword> = emptyList(),
+    /** The keywords as chips under the genres. */
+    val keywords: List<TvKeyword> = emptyList(),
+    /** The server's other ratings, as the TV Home hero draws them; the Details header holds them. */
+    val scores: List<ExternalScore> = emptyList(),
 )
 
 /** The film as the page draws it. A status the server holds of the title leads the meta line, since the page has no mark for one. */
@@ -102,9 +109,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
     val status = actions.primary.state.statusLabel()
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
     val info =
-        movie.detailEntries(resources, locale, links.onOpenCompany.takeIf { movie.companiesOpen }, links.onOpenPerson).toInfoGroups() +
-            keywordGroups(stringResource(DiscoverR.string.title_page_keywords), movie.keywords, movie.keywordsOpen, links.onOpenKeyword) +
-            extras.ratingsGroup(resources, locale) +
+        movie.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups() +
             movie.providers.providersGroups(resources)
     return TvTitleView(
         detail = movie.toDetailTitle(facts = listOfNotNull(status, movie.year, runtime)),
@@ -116,6 +121,9 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         watchlist = TvWatchlistAction(movie.onWatchlist).takeIf { movie.mayWatchlist },
         canBlock = actions.canBlock,
         collection = movie.collection?.takeIf { collectionParts.isNotEmpty() }?.let { TvCollectionView(it.id, it.name, collectionParts) },
+        genres = genreChips(movie.genreTags, links.onOpenGenre),
+        keywords = keywordChips(movie.keywords, movie.keywordsOpen, links.onOpenKeyword),
+        scores = extras?.ratings.toExternalScores(resources, locale),
     )
 }
 
@@ -129,9 +137,7 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
     val status = actions.primary.state.statusLabel()
     val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
     val info =
-        series.detailEntries(resources, locale, links.onOpenCompany.takeIf { series.companiesOpen }, links.onOpenPerson).toInfoGroups() +
-            keywordGroups(stringResource(DiscoverR.string.title_page_keywords), series.keywords, series.keywordsOpen, links.onOpenKeyword) +
-            extras.ratingsGroup(resources, locale) +
+        series.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups() +
             series.providers.providersGroups(resources)
     return TvTitleView(
         detail = series.toDetailTitle(facts = listOfNotNull(status, series.firstAirYear, count)),
@@ -143,6 +149,9 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
         status = statusAction(request, actions.primary.state, series.canRequest),
         watchlist = TvWatchlistAction(series.onWatchlist).takeIf { series.mayWatchlist },
         canBlock = actions.canBlock,
+        genres = genreChips(series.genreTags, links.onOpenGenre),
+        keywords = keywordChips(series.keywords, series.keywordsOpen, links.onOpenKeyword),
+        scores = extras?.ratings.toExternalScores(resources, locale),
     )
 }
 
@@ -207,18 +216,6 @@ private fun requestAction(
             else -> stringResource(DiscoverR.string.request_sheet_submit)
         }
     return TvRequestAction(label, asksFourK)
-}
-
-/** The server's other ratings as one Details row, in the phone's words: critics, audience, IMDb. No row where the server gave none. */
-private fun TitleExtras?.ratingsGroup(
-    resources: Resources,
-    locale: Locale,
-): List<TvInfoGroup> {
-    val scores = this?.ratings.toExternalScores(resources, locale)
-    if (scores.isEmpty()) return emptyList()
-    val separator = resources.getString(DiscoverR.string.series_season_separator)
-    val label = resources.getString(DiscoverR.string.title_page_stat_rating)
-    return listOf(TvInfoGroup(label, scores.joinToString(separator) { it.contentDescription }))
 }
 
 /**

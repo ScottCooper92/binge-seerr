@@ -1,9 +1,12 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import com.binge.designsystem.component.ExternalScore
+import com.binge.designsystem.component.ExternalScoreKind
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.template.TvDetailEpisode
 import com.binge.designsystem.tv.template.TvDetailSeason
 import com.binge.designsystem.tv.template.TvDetailTitle
+import com.binge.designsystem.tv.template.TvKeyword
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
@@ -33,7 +36,8 @@ internal fun previewTitleView(
     withRatings: Boolean = false,
     watchlist: TvWatchlistAction? = null,
     canBlock: Boolean = false,
-    links: List<TvInfoGroup> = emptyList(),
+    genres: List<TvKeyword> = emptyList(),
+    keywords: List<TvKeyword> = emptyList(),
 ) = TvTitleView(
     detail =
         TvDetailTitle(
@@ -46,7 +50,7 @@ internal fun previewTitleView(
             rating = 8.1f,
             certification = "12A",
         ),
-    info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")) + previewRatings(withRatings) + links,
+    info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")),
     cast = if (withPeople) List(PREVIEW_CAST) { TitlePerson(it, "Actor $it", "Role $it", null) } else emptyList(),
     similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it, similarAvailability) } else emptyList(),
     request = request,
@@ -55,6 +59,9 @@ internal fun previewTitleView(
     collection = collection,
     watchlist = watchlist,
     canBlock = canBlock,
+    genres = genres,
+    keywords = keywords,
+    scores = previewScores(withRatings),
 )
 
 /** A title the list gave nothing but its name for, with nothing to request: the page keeps its name and tabs. */
@@ -109,5 +116,19 @@ internal fun previewSeasons(
     failed = failed,
 )
 
-private fun previewRatings(present: Boolean) =
-    if (present) listOf(TvInfoGroup("Rating", "Critics 92 percent · Audience 88 percent · IMDb 7.9 out of 10")) else emptyList()
+private fun previewScores(present: Boolean) =
+    if (present) {
+        listOf(
+            ExternalScore(ExternalScoreKind.CriticsFresh, "92%", "Critics 92 percent"),
+            ExternalScore(ExternalScoreKind.Audience, "88%", "Audience 88 percent"),
+            ExternalScore(ExternalScoreKind.Imdb, "7.9", "IMDb 7.9 out of 10"),
+        )
+    } else {
+        emptyList()
+    }
+
+/** A row of chips, each opening nothing unless [onClick] is given: the genres and keywords a frame or a test draws. */
+internal fun previewChips(
+    vararg labels: String,
+    onClick: ((String) -> Unit)? = null,
+): List<TvKeyword> = labels.map { label -> TvKeyword(label, onClick = onClick?.let { open -> { open(label) } }) }

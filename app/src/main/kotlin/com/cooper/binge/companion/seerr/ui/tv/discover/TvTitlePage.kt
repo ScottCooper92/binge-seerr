@@ -34,6 +34,7 @@ import com.binge.designsystem.tv.template.TvDetailCast
 import com.binge.designsystem.tv.template.TvDetailEpisodes
 import com.binge.designsystem.tv.template.TvDetailLoading
 import com.binge.designsystem.tv.template.TvDetailOverview
+import com.binge.designsystem.tv.template.TvDetailOverviewLayout
 import com.binge.designsystem.tv.template.TvDetailSlotCarousel
 import com.binge.designsystem.tv.template.TvDetailTab
 import com.binge.designsystem.tv.template.TvDetailTitle
@@ -102,11 +103,24 @@ internal fun TvTitlePage(
     val detailsLabel = stringResource(DiscoverR.string.title_page_details)
     val castLabel = stringResource(DiscoverR.string.title_page_cast)
     val moreLabel = stringResource(DiscoverR.string.title_page_more_like_this)
+    val genresLabel = stringResource(DiscoverR.string.grid_filter_genres)
+    val keywordsLabel = stringResource(DiscoverR.string.title_page_keywords)
     val collectionLabel = stringResource(R.string.tv_title_collection)
     val tabs =
         listOfNotNull(
             view.seasons?.let { seasons -> TvDetailTab(SEASONS, seasonsLabel) { TvSeasonsTab(view, seasons, actions, episodesFocus) } },
-            TvDetailTab(DETAILS, detailsLabel) { TvDetailOverview(view.detail, view.info) },
+            TvDetailTab(DETAILS, detailsLabel) {
+                TvDetailOverview(
+                    title = view.detail,
+                    infoGroups = view.info,
+                    layout = TvDetailOverviewLayout.Chips,
+                    scores = view.scores,
+                    genresLabel = genresLabel,
+                    genres = view.genres,
+                    keywordsLabel = keywordsLabel,
+                    keywords = view.keywords,
+                )
+            },
             view.cast.takeIf { it.isNotEmpty() }?.let { cast ->
                 TvDetailTab(CAST, castLabel) {
                     TvDetailCast(

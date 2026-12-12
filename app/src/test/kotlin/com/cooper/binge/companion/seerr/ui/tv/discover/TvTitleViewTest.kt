@@ -5,12 +5,15 @@ import com.binge.designsystem.tv.component.TvInfoGroup
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.discover.title.TitleCompany
 import com.cooper.binge.companion.seerr.discover.title.TitleExtras
+import com.cooper.binge.companion.seerr.discover.title.TitleGenre
 import com.cooper.binge.companion.seerr.discover.title.TitleKeyword
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.discover.title.VersionState
+import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.movieFixture
@@ -34,6 +37,7 @@ private const val RELATED_PERSON_ID = 3
 private const val STUDIO_ID = 10
 private const val DIRECTOR_ID = 20
 private const val KEYWORD_ID = 30
+private const val GENRE_ID = 28
 
 private fun related(
     kind: TitleKind,
@@ -81,22 +85,12 @@ class TvTitleViewTest {
         return views
     }
 
-    /** The groups of one fact: the one that carries its label, and the label-less groups of its run that follow. */
-    private fun groups(
+    private fun fact(
         view: TvTitleView,
         label: Int,
-    ): List<TvInfoGroup> {
-        val start = view.info.indexOfFirst { it.label == string(label) }
-        if (start < 0) return emptyList()
-        val rest = view.info.drop(start + 1).takeWhile { it.label.isEmpty() }
-        return listOf(view.info[start]) + rest
-    }
+    ): TvInfoGroup? = view.info.firstOrNull { it.label == string(label) }
 
     private fun movieView(state: TitlePageUiState.Ready) = movieViews(state).single()
-
-    private fun ratingRow(view: TvTitleView) = view.info.firstOrNull { it.label == string(DiscoverR.string.title_page_stat_rating) }
-
-    private fun scoreCount(row: TvInfoGroup) = row.value.split(string(DiscoverR.string.series_season_separator)).size
 
     @Test
     fun aFilmThatMayBeRequestedAsksForTheStandardVersion() {
@@ -140,7 +134,7 @@ class TvTitleViewTest {
     }
 
     @Test
-    fun theRatingRowListsEveryScoreTheServerGaveAndNoneItDidNot() {
+    fun theScoresAreTheOnesTheServerGaveAndNoneItDidNot() {
         val (all, some, none, absent) =
             movieViews(
                 TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(CRITICS, AUDIENCE, IMDB))),
@@ -148,17 +142,17 @@ class TvTitleViewTest {
                 TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(null, null, null))),
                 TitlePageUiState.Ready(movieFixture(), extras(ratings = null)),
             )
-        assertEquals(3, scoreCount(ratingRow(all)!!))
-        assertEquals(1, scoreCount(ratingRow(some)!!))
-        assertNull(ratingRow(none))
-        assertNull(ratingRow(absent))
+        assertEquals(3, all.scores.size)
+        assertEquals(1, some.scores.size)
+        assertTrue(none.scores.isEmpty())
+        assertTrue(absent.scores.isEmpty())
     }
 
     @Test
-    fun theRatingRowComesAfterTheServersFactsOnAShowToo() {
+    fun aShowHasItsScoresToo_andTheFactsHoldNoRatingLine() {
         val view = seriesViews(SeriesPageUiState.Ready(seriesFixture(), extras(TitleRatings(CRITICS, null, IMDB)))).single()
-        assertEquals(string(DiscoverR.string.title_page_stat_rating), view.info.last().label)
-        assertEquals(2, scoreCount(view.info.last()))
+        assertEquals(2, view.scores.size)
+        assertNull(fact(view, DiscoverR.string.title_page_stat_rating))
     }
 
     @Test
@@ -176,30 +170,23 @@ class TvTitleViewTest {
     }
 
     @Test
-    fun aStudioAndADirectorOpenTheirPagesAndTheStatusStaysText() {
-        var company: TitleCompany? = null
-        var person: Int? = null
+    fun theFactsAreAllPlainTextWithNoLinkEvenForStudiosAndPeople() {
         val movie =
             movieFixture().copy(
                 studios = listOf(TitleCompany(STUDIO_ID, "Studio One"), TitleCompany(STUDIO_ID + 1, "Studio Two")),
                 keyCrew = listOf(TitlePerson(DIRECTOR_ID, "Dana Director", "Director", null)),
                 companiesOpen = true,
             )
-        val links = TvDetailLinks(onOpenCompany = { company = it }, onOpenPerson = { person = it })
+        val links = TvDetailLinks(onOpenKeyword = {}, onOpenGenre = {})
         val view = movieViewsWith(links, TitlePageUiState.Ready(movie)).single()
-        val studios = groups(view, DiscoverR.string.title_page_fact_studios)
-        assertEquals(listOf("Studio One", "Studio Two"), studios.map { it.value })
-        assertTrue(studios.all { it.onClick != null })
-        studios.first().onClick!!.invoke()
-        assertEquals(STUDIO_ID, company?.id)
-        val director = groups(view, DiscoverR.string.title_page_fact_director).single()
-        director.onClick!!.invoke()
-        assertEquals(DIRECTOR_ID, person)
-        assertNull(groups(view, DiscoverR.string.title_page_fact_status).single().onClick)
+
+        assertEquals("Studio One, Studio Two", fact(view, DiscoverR.string.title_page_fact_studios)?.value)
+        assertEquals("Dana Director", fact(view, DiscoverR.string.title_page_fact_director)?.value)
+        assertTrue(view.info.all { it.onClick == null })
     }
 
     @Test
-    fun keywordsOpenOneByOneOnlyWhereTheServerCanBrowseThem() {
+    fun keywordsAreChipsThatOpenOnlyWhereTheServerCanBrowseThem() {
         var opened: TitleKeyword? = null
         val keywords = listOf(TitleKeyword(KEYWORD_ID, "cyberpunk"), TitleKeyword(KEYWORD_ID + 1, "dystopia"))
         val links = TvDetailLinks(onOpenKeyword = { opened = it })
@@ -209,37 +196,56 @@ class TvTitleViewTest {
                 TitlePageUiState.Ready(movieFixture().copy(keywords = keywords, keywordsOpen = true)),
                 TitlePageUiState.Ready(movieFixture().copy(keywords = keywords, keywordsOpen = false)),
             )
-        val rows = groups(browsable, DiscoverR.string.title_page_keywords)
-        assertEquals(listOf("cyberpunk", "dystopia"), rows.map { it.value })
-        rows.last().onClick!!.invoke()
+
+        assertEquals(listOf("cyberpunk", "dystopia"), browsable.keywords.map { it.label })
+        val last = browsable.keywords.last()
+        last.onClick!!.invoke()
         assertEquals(KEYWORD_ID + 1, opened?.id)
-        val line = groups(text, DiscoverR.string.title_page_keywords).single()
-        assertEquals("cyberpunk, dystopia", line.value)
-        assertNull(line.onClick)
+        assertEquals(listOf("cyberpunk", "dystopia"), text.keywords.map { it.label })
+        assertTrue(text.keywords.all { it.onClick == null })
+        assertTrue(browsable.info.none { it.label == string(DiscoverR.string.title_page_keywords) })
     }
 
     @Test
-    fun studiosStayTextOnAServerThatCannotBrowseByCompany() {
-        val studios = listOf(TitleCompany(STUDIO_ID, "Studio One"), TitleCompany(STUDIO_ID + 1, "Studio Two"))
-        val links = TvDetailLinks(onOpenCompany = { error("a studio must not open on this server") })
-        val view = movieViewsWith(links, TitlePageUiState.Ready(movieFixture().copy(studios = studios, companiesOpen = false))).single()
-        val row = groups(view, DiscoverR.string.title_page_fact_studios).single()
-        assertEquals("Studio One, Studio Two", row.value)
-        assertNull(row.onClick)
+    fun genresAreChipsThatOpenTheirGridWithTheirName() {
+        var opened: TitleGenre? = null
+        val genres = listOf(TitleGenre(GENRE_ID, "Action"), TitleGenre(GENRE_ID + 1, "Drama"))
+        val links = TvDetailLinks(onOpenGenre = { opened = it })
+        val view = movieViewsWith(links, TitlePageUiState.Ready(movieFixture().copy(genreTags = genres))).single()
+
+        assertEquals(listOf("Action", "Drama"), view.genres.map { it.label })
+        val first = view.genres.first()
+        first.onClick!!.invoke()
+        assertEquals(TitleGenre(GENRE_ID, "Action"), opened)
     }
 
     @Test
-    fun aRunOfLinksDrawsItsLabelOnceOnTheFirst() {
-        val studios = listOf(TitleCompany(STUDIO_ID, "Studio One"), TitleCompany(STUDIO_ID + 1, "Studio Two"))
-        val keywords = listOf(TitleKeyword(KEYWORD_ID, "cyberpunk"), TitleKeyword(KEYWORD_ID + 1, "dystopia"))
-        val links = TvDetailLinks(onOpenCompany = {}, onOpenKeyword = {})
-        val movie = movieFixture().copy(studios = studios, companiesOpen = true, keywords = keywords, keywordsOpen = true)
-        val view = movieViewsWith(links, TitlePageUiState.Ready(movie)).single()
-        val studiosAt = view.info.indexOfFirst { it.value == "Studio One" }
-        val keywordsAt = view.info.indexOfFirst { it.value == "cyberpunk" }
-        assertEquals(string(DiscoverR.string.title_page_fact_studios), view.info[studiosAt].label)
-        assertEquals("", view.info[studiosAt + 1].label)
-        assertEquals(string(DiscoverR.string.title_page_keywords), view.info[keywordsAt].label)
-        assertEquals("", view.info[keywordsAt + 1].label)
+    fun aShowHasGenreAndKeywordChipsToo() {
+        val series =
+            seriesFixture().copy(
+                genreTags = listOf(TitleGenre(GENRE_ID, "Drama")),
+                keywords = listOf(TitleKeyword(KEYWORD_ID, "heist")),
+            )
+        val view = seriesViews(SeriesPageUiState.Ready(series)).single()
+
+        assertEquals(listOf("Drama"), view.genres.map { it.label })
+        assertEquals(listOf("heist"), view.keywords.map { it.label })
+    }
+
+    @Test
+    fun theGridAGenreOrKeywordChipOpensCarriesItsName() {
+        val opened = mutableListOf<DiscoverGridRoute>()
+        val links = tvDetailLinks(TitleKind.Movie, opened::add)
+
+        links.onOpenGenre!!(TitleGenre(GENRE_ID, "Action"))
+        links.onOpenKeyword!!(TitleKeyword(KEYWORD_ID, "heist"))
+
+        assertEquals(
+            listOf(
+                DiscoverGridRoute(TitleKind.Movie, GridPreset.Genre(GENRE_ID), "Action"),
+                DiscoverGridRoute(TitleKind.Movie, GridPreset.Keyword(KEYWORD_ID), "heist"),
+            ),
+            opened,
+        )
     }
 }

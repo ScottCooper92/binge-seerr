@@ -86,7 +86,7 @@ private fun TvMovieEntry(
                     },
                 )
             TvTitlePage(
-                view = current.toTvView(tvDetailLinks(TitleKind.Movie, onOpenPerson, onOpenGrid)),
+                view = current.toTvView(tvDetailLinks(TitleKind.Movie, onOpenGrid)),
                 actions =
                     TvTitlePageActions(
                         onRequest = { viewModel.requestFromSheet(it.fourK) },
@@ -209,7 +209,7 @@ private fun TvSeriesEntry(
                     },
                 )
             TvTitlePage(
-                view = current.toTvView(tvDetailLinks(TitleKind.Series, onOpenPerson, onOpenGrid)),
+                view = current.toTvView(tvDetailLinks(TitleKind.Series, onOpenGrid)),
                 actions =
                     TvTitlePageActions(
                         onRequest = {
