@@ -28,7 +28,7 @@ jobs:
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name != github.repository
-    uses: ScottCooper92/binge-ci/.github/workflows/fork-review.yml@45df3cfc521e4fc04d64b11399d569ab97804cf0 # v1.0.67
+    uses: ScottCooper92/binge-ci/.github/workflows/fork-review.yml@f526a99fbb81867ad1f44e3a9ac773ba7eef3ae3 # v1.0.69
     with:
       label: fork-review
     secrets:

@@ -48,7 +48,7 @@ permissions:
 jobs:
   # The emulator lane renders on our own runners, like the frames.
   runner:
-    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@45df3cfc521e4fc04d64b11399d569ab97804cf0 # v1.0.67
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@f526a99fbb81867ad1f44e3a9ac773ba7eef3ae3 # v1.0.69
     with:
       own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
       pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
@@ -66,7 +66,7 @@ jobs:
     permissions:
       contents: read
       actions: write
-    uses: ScottCooper92/binge-ci/.github/workflows/device-smoke.yml@45df3cfc521e4fc04d64b11399d569ab97804cf0 # v1.0.67
+    uses: ScottCooper92/binge-ci/.github/workflows/device-smoke.yml@f526a99fbb81867ad1f44e3a9ac773ba7eef3ae3 # v1.0.69
     with:
       runner: ${{ needs.runner.outputs.runner }}
       private_submodules: homelab-core,binge-design-system,binge-ci
@@ -87,7 +87,7 @@ jobs:
   # Picks the runner for the scheduled report below. It runs only on the schedule, like the job it feeds.
   runner-light:
     if: github.event_name == 'schedule'
-    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@45df3cfc521e4fc04d64b11399d569ab97804cf0 # v1.0.67
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@f526a99fbb81867ad1f44e3a9ac773ba7eef3ae3 # v1.0.69
     with:
       own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
       pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
@@ -109,7 +109,7 @@ jobs:
     permissions:
       issues: write
     steps:
-      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@45df3cfc521e4fc04d64b11399d569ab97804cf0 # v1.0.67
+      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@f526a99fbb81867ad1f44e3a9ac773ba7eef3ae3 # v1.0.69
         with:
           result: ${{ needs.companion-smoke.result }}
           title: Weekly device smoke is failing on main
