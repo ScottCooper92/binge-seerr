@@ -1,8 +1,9 @@
 package com.cooper.binge.companion.seerr.discover
 
+import com.binge.companion.sdk.attempt
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
@@ -79,7 +80,8 @@ class GenreNameSourceTest {
             val titles = Titles(movies = { throw IOException("down") })
             val source = GenreNameSource(titles) { "en-US" }
 
-            assertThrows(IOException::class.java) { runTest { source.names(TitleKind.Movie) } }
+            val failure = attempt { source.names(TitleKind.Movie) }.exceptionOrNull()
+            assertTrue(failure is IOException)
             assertEquals(emptyMap<Int, String>(), source.namesOrEmpty(TitleKind.Movie))
             titles.movies = { mapOf(28 to "Action") }
             assertEquals(mapOf(28 to "Action"), source.namesOrEmpty(TitleKind.Movie))
