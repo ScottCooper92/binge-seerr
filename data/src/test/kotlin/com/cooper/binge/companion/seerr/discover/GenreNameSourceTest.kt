@@ -45,6 +45,19 @@ class GenreNameSourceTest {
         }
 
     @Test
+    fun `a cleared source reads again`() =
+        runTest {
+            val titles = Titles()
+            val source = GenreNameSource(titles) { "en-US" }
+
+            source.names(TitleKind.Movie)
+            source.clear()
+            source.names(TitleKind.Movie)
+
+            assertEquals(listOf(TitleKind.Movie, TitleKind.Movie), titles.reads)
+        }
+
+    @Test
     fun `a new language is read again and the old one stays kept`() =
         runTest {
             val titles = Titles()

@@ -80,9 +80,10 @@ class GenreNameSharingTest {
     @Test
     fun `only the shared source asks the repository for genre names`() {
         val roots = listOf("../data/src/main", "../core", "../feature", "src/main").map(::File)
+        val scanned = roots.flatMap { it.walkTopDown().filter { f -> f.extension == "kt" && "/build/" !in f.path }.toList() }
+        assertTrue("The scan found no source files, so it checks nothing", scanned.size > 100)
         val callers =
-            roots
-                .flatMap { it.walkTopDown().filter { f -> f.extension == "kt" && "/build/" !in f.path }.toList() }
+            scanned
                 .filter { it.name != "GenreNameSource.kt" && it.name != "TitleListRepository.kt" }
                 .filter { file -> file.readLines().any { Regex("""\bgenreNames\(""").containsMatchIn(it) } }
                 .map { it.path }
