@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.withLock
  *
  * The choice is made once, on first use, and kept for the life of the process. The registry is chosen when [registryRequested] says
  * so, or when [migrated] says it already holds the connection, which is sticky so a flag that later reads off does not sign the user
- * out. The old file is left alone, so a rollback still finds the connection, except on Disconnect: [clear] on the registry empties it too.
+ * out. The import empties the old file once the registry holds the connection, and [clear] on the registry empties it too, so Disconnect leaves nothing of it.
  */
 class SwitchingCredentialStore(
     private val legacy: CredentialStore,

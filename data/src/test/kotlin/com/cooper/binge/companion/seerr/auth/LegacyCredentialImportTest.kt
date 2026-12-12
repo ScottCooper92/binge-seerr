@@ -9,6 +9,10 @@ import com.cooper.binge.companion.seerr.seerr.SeerrCredentials
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.homelab.core.foundation.LogLevel
 import com.cooper.homelab.core.foundation.Logger
+import com.cooper.homelab.core.foundation.ServerId
+import com.cooper.homelab.core.server.address.ServerAddress
+import com.cooper.homelab.core.server.connection.ConnectionSecurity
+import com.cooper.homelab.core.server.connection.SavedServer
 import com.cooper.homelab.core.server.connection.SecretCipher
 import com.cooper.homelab.core.server.connection.ServerRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -111,6 +115,7 @@ class LegacyCredentialImportTest {
         runTest {
             val phone = phone()
             phone.released.save(apiKey)
+            val legacySecret = phone.legacyFile.data.first()[stringPreferencesKey("secret")]
             cipher.decrypts = 0
 
             phone.importer.importOnce()
@@ -123,7 +128,7 @@ class LegacyCredentialImportTest {
                     .filterKeys { it.name.endsWith("/secret") }
                     .values
                     .single()
-            assertEquals(phone.legacyFile.data.first()[stringPreferencesKey("secret")], blob)
+            assertEquals(legacySecret, blob)
         }
 
     @Test
@@ -190,24 +195,45 @@ class LegacyCredentialImportTest {
         }
 
     @Test
-    fun `the old file is only read and is unchanged afterwards`() =
+    fun `the old file is emptied once the connection is in the registry`() =
         runTest {
             val phone = phone()
             phone.released.save(session)
-            val before =
+
+            assertEquals(session, phone.store.credentials.first())
+
+            assertTrue(
                 phone.legacyFile.data
                     .first()
                     .asMap()
+                    .isEmpty(),
+            )
+        }
 
-            phone.store.credentials.first()
-            phone.store.signOut()
-            phone.store.clear()
+    @Test
+    fun `an old file left beside a registry that already holds a server is emptied without importing`() =
+        runTest {
+            val phone = phone()
+            phone.released.save(apiKey)
+            val other = ServerAddress.parse("https://other.example.com/")!!
+            phone.registry.restore(
+                SavedServer(ServerId("existing"), other, "other", "seerr", ConnectionSecurity()),
+            )
 
-            assertEquals(
-                before,
+            phone.importer.importOnce()
+
+            assertTrue(
                 phone.legacyFile.data
                     .first()
-                    .asMap(),
+                    .asMap()
+                    .isEmpty(),
+            )
+            assertEquals(
+                listOf("existing"),
+                phone.registry
+                    .current()
+                    .servers
+                    .map { it.id.value },
             )
         }
 
@@ -241,6 +267,11 @@ class LegacyCredentialImportTest {
 
             assertNull(phone.store.signedOutServer.first())
             assertEquals(listOf("legacy-address-unreadable"), warnings)
+            assertEquals(
+                "ftp://nas/",
+                phone.legacyFile.data
+                    .first()[stringPreferencesKey("signed_out_url")],
+            )
         }
 
     private class ReversingCipher : SecretCipher {
