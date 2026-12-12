@@ -76,7 +76,9 @@ private class FakeTitles(
     var extras: TitleExtras = TitleExtras(TitleRatings(90, null, null), emptyList(), emptyList()),
     var collection: List<TitleResult> = emptyList(),
     var failCollection: Throwable? = null,
+    var collectionDelayMs: Long = 0,
     var extrasDelayMs: Long = 0,
+    var extrasFail: Throwable? = null,
 ) : TitleDetailsRepository {
     var movieReads = 0
     var failUnblock: Throwable? = null
@@ -89,6 +91,7 @@ private class FakeTitles(
 
     override suspend fun collectionParts(collectionId: Int): List<TitleResult> {
         collectionReads += collectionId
+        if (collectionDelayMs > 0) delay(collectionDelayMs)
         return failCollection?.let { throw it } ?: collection
     }
 
@@ -126,6 +129,7 @@ private class FakeTitles(
         tmdbId: Int,
     ): TitleExtras {
         delay(extrasDelayMs)
+        extrasFail?.let { throw it }
         return extras
     }
 }
@@ -135,6 +139,8 @@ class TitlePageViewModelTest {
     val main = MainDispatcherRule()
 
     private fun TitlePageViewModel.ready() = uiState.value as TitlePageUiState.Ready
+
+    private fun TitlePageViewModel.criticsPercent() = ready().extras?.ratings?.criticsPercent
 
     @Test
     fun `the page loads the film then its extras`() {
@@ -164,20 +170,42 @@ class TitlePageViewModelTest {
         }
 
     @Test
-    fun `scores that miss the wait never move the page that is already showing`() =
+    fun `scores that miss the wait are kept and marked late, so the phone's hero stays put and the TV page has them`() =
         runTest {
             val vm = TitlePageViewModel(FakeTitles(extrasDelayMs = HERO_SETTLE_MS * 2), 603)
 
             advanceTimeBy(HERO_SETTLE_MS + 1)
             runCurrent()
-            val first = vm.ready()
-            assertEquals(null, first.extras)
+            assertEquals(null, vm.ready().extras)
+            assertFalse(vm.ready().settled)
 
             advanceTimeBy(HERO_SETTLE_MS * 2)
             runCurrent()
-            assertEquals(null, vm.ready().extras?.ratings)
-            assertNotNull(vm.ready().extras)
+            assertEquals(90, vm.criticsPercent())
+            assertTrue(vm.ready().ratingsLate)
+            assertEquals(null, vm.ready().heroRatings)
+            assertTrue(vm.ready().settled)
         }
+
+    @Test
+    fun `extras that fail to load still settle the page, with none`() =
+        runTest {
+            val vm = TitlePageViewModel(FakeTitles(extrasFail = IOException("down")), 603)
+
+            advanceTimeBy(HERO_SETTLE_MS + 1)
+            runCurrent()
+
+            assertTrue(vm.ready().settled)
+            assertEquals(null, vm.ready().extras)
+        }
+
+    @Test
+    fun `extras that arrive in time settle the page with their ratings and mark nothing late`() {
+        val vm = TitlePageViewModel(FakeTitles(), 603)
+
+        assertTrue(vm.ready().settled)
+        assertFalse(vm.ready().ratingsLate)
+    }
 
     @Test
     fun `a title with nothing of the viewer's to open still opens the status sheet`() {
@@ -694,5 +722,27 @@ class TitlePageViewModelTest {
 
         assertTrue(vm.ready().collectionParts.isEmpty())
         assertEquals("The Matrix", vm.ready().movie.title)
+    }
+
+    @Test
+    fun `a film in a collection is not settled until the collection has answered`() =
+        runTest {
+            val titles = FakeTitles(movie = inCollection, collection = listOf(film(603), film(604)), collectionDelayMs = 500)
+            val vm = TitlePageViewModel(titles, 603)
+
+            runCurrent()
+            assertFalse(vm.ready().settled)
+
+            advanceTimeBy(600)
+            runCurrent()
+            assertTrue(vm.ready().settled)
+            assertEquals(listOf(604), vm.ready().collectionParts.map { it.tmdbId })
+        }
+
+    @Test
+    fun `a collection that fails still settles the page`() {
+        val vm = TitlePageViewModel(FakeTitles(movie = inCollection, failCollection = IOException("down")), 603)
+
+        assertTrue(vm.ready().settled)
     }
 }

@@ -89,6 +89,7 @@ private class FakeSeries(
     var extras: TitleExtras = TitleExtras(TitleRatings(90, null, null), emptyList(), emptyList()),
     var failSeasons: Throwable? = null,
     var extrasDelayMs: Long = 0,
+    var extrasFail: Throwable? = null,
 ) : SeriesDetailsRepository {
     val seasonReads = mutableListOf<Int>()
     var failUnblock: Throwable? = null
@@ -135,6 +136,7 @@ private class FakeSeries(
 
     override suspend fun extras(tmdbId: Int): TitleExtras {
         delay(extrasDelayMs)
+        extrasFail?.let { throw it }
         return extras
     }
 }
@@ -144,6 +146,8 @@ class SeriesPageViewModelTest {
     val main = MainDispatcherRule()
 
     private fun SeriesPageViewModel.ready() = uiState.value as SeriesPageUiState.Ready
+
+    private fun SeriesPageViewModel.criticsPercent() = ready().extras?.ratings?.criticsPercent
 
     @Test
     fun `the scores that arrive inside the wait are in the first frame of the page`() =
@@ -165,18 +169,33 @@ class SeriesPageViewModelTest {
         }
 
     @Test
-    fun `scores that miss the wait never move the page that is already showing`() =
+    fun `scores that miss the wait are kept and marked late, so the phone's hero stays put and the TV page has them`() =
         runTest {
             val vm = SeriesPageViewModel(FakeSeries(extrasDelayMs = HERO_SETTLE_MS * 2), 1399)
 
             advanceTimeBy(HERO_SETTLE_MS + 1)
             runCurrent()
             assertEquals(null, vm.ready().extras)
+            assertFalse(vm.ready().settled)
 
             advanceTimeBy(HERO_SETTLE_MS * 2)
             runCurrent()
-            assertEquals(null, vm.ready().extras?.ratings)
-            assertNotNull(vm.ready().extras)
+            assertEquals(90, vm.criticsPercent())
+            assertTrue(vm.ready().ratingsLate)
+            assertEquals(null, vm.ready().heroRatings)
+            assertTrue(vm.ready().settled)
+        }
+
+    @Test
+    fun `extras that fail to load still settle the page, with none`() =
+        runTest {
+            val vm = SeriesPageViewModel(FakeSeries(extrasFail = IOException("down")), 1399)
+
+            advanceTimeBy(HERO_SETTLE_MS + 1)
+            runCurrent()
+
+            assertTrue(vm.ready().settled)
+            assertEquals(null, vm.ready().extras)
         }
 
     @Test

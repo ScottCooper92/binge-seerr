@@ -166,7 +166,7 @@ fun movieDetailModel(
             genres = movie.genres,
             overview = movie.overview,
             stats = movie.titleStats(locale),
-            scores = state.extras?.ratings.toExternalScores(context.resources, locale),
+            scores = state.heroRatings.toExternalScores(context.resources, locale),
             cast = movie.cast,
             crew = movie.keyCrew,
             keywords = movie.keywords,

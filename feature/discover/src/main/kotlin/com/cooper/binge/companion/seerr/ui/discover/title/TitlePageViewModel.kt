@@ -9,6 +9,7 @@ import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.title.MovieDetails
 import com.cooper.binge.companion.seerr.discover.title.TitleDetailsRepository
 import com.cooper.binge.companion.seerr.discover.title.TitleExtras
+import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
@@ -64,7 +65,22 @@ sealed interface TitlePageUiState {
         /** The confirm for Block is up. */
         val blockConfirmOpen: Boolean = false,
         val collectionParts: List<TitleResult> = emptyList(),
+        /** The extras have answered, or failed, so a page that waits for every part may draw. */
+        val extrasSettled: Boolean = true,
+        /** The collection's films have answered, or failed, or the film has none. */
+        val collectionSettled: Boolean = true,
+        /**
+         * The ratings came after the page was drawn. The phone's hero is already on screen then, so it leaves the scores out rather than move its
+         * copy; the TV page waits for them and draws them.
+         */
+        val ratingsLate: Boolean = false,
     ) : TitlePageUiState {
+        /** Everything that loads apart has answered: the TV page holds its skeleton until then, so no tab pops in. */
+        val settled: Boolean get() = extrasSettled && collectionSettled
+
+        /** The ratings the phone's hero draws: none that came late, which would move its copy. */
+        val heroRatings: TitleRatings? get() = if (ratingsLate) null else extras?.ratings
+
         /** The Request button shows while either version can still be asked for. */
         val mayRequest: Boolean get() = movie.standard.mayRequest || movie.fourK?.mayRequest == true
     }
@@ -135,7 +151,13 @@ class TitlePageViewModel
                     onSuccess = { movie ->
                         val extrasLoad = async { attempt { repository.extras(TitleKind.Movie, tmdbId) }.getOrNull() }
                         val extras = withTimeoutOrNull(HERO_SETTLE_MS) { extrasLoad.await() }
-                        state.value = TitlePageUiState.Ready(movie, extras = extras)
+                        state.value =
+                            TitlePageUiState.Ready(
+                                movie,
+                                extras = extras,
+                                extrasSettled = extras != null,
+                                collectionSettled = movie.collection == null,
+                            )
                         movie.collection?.let { loadCollection(it.id) }
                         if (extras == null) loadLateExtras(extrasLoad)
                     },
@@ -279,16 +301,18 @@ class TitlePageViewModel
         /** The other films of the film's collection, where it has one; a failed read leaves the rail out, as it does any extra. */
         private fun loadCollection(collectionId: Int) {
             viewModelScope.launch {
-                val parts = attempt { repository.collectionParts(collectionId) }.getOrNull() ?: return@launch
-                updateReady { it.copy(collectionParts = parts.filterNot { part -> part.tmdbId == tmdbId }) }
+                val parts = attempt { repository.collectionParts(collectionId) }.getOrNull()
+                updateReady {
+                    it.copy(collectionParts = parts?.filterNot { part -> part.tmdbId == tmdbId }.orEmpty(), collectionSettled = true)
+                }
             }
         }
 
-        /** Extras that missed the wait fill the rails but not the hero's scores, which would move the copy the page already shows. */
+        /** Extras that missed the wait fill the rails; their ratings are marked late, so the phone's hero, already drawn, does not move. */
         private fun loadLateExtras(load: Deferred<TitleExtras?>) {
             viewModelScope.launch {
-                val late = load.await() ?: return@launch
-                updateReady { it.copy(extras = late.copy(ratings = null)) }
+                val late = load.await()
+                updateReady { it.copy(extras = late ?: it.extras, extrasSettled = true, ratingsLate = late != null) }
             }
         }
 
