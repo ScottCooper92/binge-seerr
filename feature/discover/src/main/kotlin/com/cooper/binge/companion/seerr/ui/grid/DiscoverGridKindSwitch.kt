@@ -17,8 +17,9 @@ fun DiscoverGridRoute.carriedTo(
     kind: TitleKind,
     sort: DiscoverSort,
     filters: DiscoverFilters,
+    keywordNames: Map<Int, String> = emptyMap(),
 ): DiscoverGridRoute {
     val carried = preset.carriedToOtherKind()
     val keepsTitle = carried == preset && (preset is GridPreset.Language || preset is GridPreset.Keyword || preset is GridPreset.Provider)
-    return DiscoverGridRoute(kind, carried, title.takeIf { keepsTitle }, filters, sort.carriedTo(kind))
+    return DiscoverGridRoute(kind, carried, title.takeIf { keepsTitle }, filters, sort.carriedTo(kind), keywordNames)
 }

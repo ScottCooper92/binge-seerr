@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Loads what the filter sheet's pickers offer, for a grid of [kind]: once for the lists, and on demand for the streaming
- * providers of a region and the keywords a user searches. It holds no Android type, so the view model that owns it is tested
+ * providers of a region and the keywords a user searches. [knownKeywords] are names the opener already had, so their chips are named in
+ * the first frame. It holds no Android type, so the view model that owns it is tested
  * on the JVM.
  */
 @OptIn(FlowPreview::class)
@@ -25,8 +26,9 @@ class FilterVocabularyLoader(
     private val kind: TitleKind,
     private val grid: DiscoverGridRepository,
     private val lookups: FilterLookups,
+    knownKeywords: Map<Int, String> = emptyMap(),
 ) {
-    private val state = MutableStateFlow(FilterVocabulary())
+    private val state = MutableStateFlow(FilterVocabulary(keywordNames = knownKeywords))
     private val keywordQuery = MutableStateFlow("")
     private val regionsRequested = mutableSetOf<String>()
     private var opened: Set<Int> = emptySet()

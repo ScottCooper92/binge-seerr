@@ -55,4 +55,13 @@ class DiscoverGridKindSwitchTest {
         assertEquals(setOf(3), route.filters?.status)
         assertEquals(emptySet<Int>(), route.filters?.genres)
     }
+
+    @Test
+    fun `the keyword names the grid held are carried, so a keyword chip is named in the new grid's first frame`() {
+        val route =
+            DiscoverGridRoute(TitleKind.Movie, GridPreset.Popular, null)
+                .carriedTo(TitleKind.Series, DiscoverSort.ReleaseNewest, DiscoverFilters(keywords = setOf(9)), mapOf(9 to "Heist"))
+
+        assertEquals(mapOf(9 to "Heist"), route.keywordNames)
+    }
 }

@@ -219,7 +219,8 @@ data object EditConnectionRoute : SeerrRoute
 
 /**
  * The paged grid a hub row's "see all" opens. [preset] is the row, which becomes the grid's starting filter, and [title] is its
- * name for the bar and the filter's chip. Opened over the tab bar, like every other page a tab opens.
+ * name for the bar and the filter's chip. [keywordNames] are the names of the keywords in [filters] that the opener already holds, so
+ * their chips are named in the first frame. Opened over the tab bar, like every other page a tab opens.
  */
 @Serializable
 data class DiscoverGridRoute(
@@ -228,4 +229,5 @@ data class DiscoverGridRoute(
     val title: String? = null,
     val filters: DiscoverFilters? = null,
     val sort: DiscoverSort? = null,
+    val keywordNames: Map<Int, String> = emptyMap(),
 ) : SeerrRoute

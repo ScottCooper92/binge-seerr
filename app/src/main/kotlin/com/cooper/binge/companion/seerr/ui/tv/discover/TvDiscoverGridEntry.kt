@@ -30,7 +30,9 @@ internal fun TvDiscoverGridEntry(
     val model =
         hiltViewModel<DiscoverGridViewModel, DiscoverGridViewModel.Factory>(
             key = "tv-grid-$route",
-            creationCallback = { it.create(route.kind, route.preset, route.title, upcomingFrom, route.filters, route.sort) },
+            creationCallback = {
+                it.create(route.kind, route.preset, route.title, upcomingFrom, route.filters, route.sort, route.keywordNames)
+            },
         )
     val state by model.uiState.collectAsStateWithLifecycle()
     val currentOpen by rememberUpdatedState(onOpenTitle)
