@@ -87,6 +87,7 @@ internal class TvTitleView(
     val watchlist: TvWatchlistAction? = null,
     /** Whether Block is offered: the account may manage the blocklist and the server holds nothing of the title. */
     val canBlock: Boolean = false,
+    val keywords: List<com.binge.designsystem.tv.template.TvKeywordChip> = emptyList(),
 )
 
 /** The film as the page draws it. A status the server holds of the title leads the meta line, since the page has no mark for one. */
@@ -103,7 +104,6 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
     val info =
         movie.detailEntries(resources, locale, links.onOpenCompany.takeIf { movie.companiesOpen }, links.onOpenPerson).toInfoGroups() +
-            keywordGroups(stringResource(DiscoverR.string.title_page_keywords), movie.keywords, movie.keywordsOpen, links.onOpenKeyword) +
             extras.ratingsGroup(resources, locale) +
             movie.providers.providersGroups(resources)
     return TvTitleView(
@@ -116,6 +116,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         watchlist = TvWatchlistAction(movie.onWatchlist).takeIf { movie.mayWatchlist },
         canBlock = actions.canBlock,
         collection = movie.collection?.takeIf { collectionParts.isNotEmpty() }?.let { TvCollectionView(it.id, it.name, collectionParts) },
+        keywords = keywordChips(movie.keywords, movie.keywordsOpen, links.onOpenKeyword),
     )
 }
 
@@ -130,7 +131,6 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
     val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
     val info =
         series.detailEntries(resources, locale, links.onOpenCompany.takeIf { series.companiesOpen }, links.onOpenPerson).toInfoGroups() +
-            keywordGroups(stringResource(DiscoverR.string.title_page_keywords), series.keywords, series.keywordsOpen, links.onOpenKeyword) +
             extras.ratingsGroup(resources, locale) +
             series.providers.providersGroups(resources)
     return TvTitleView(
@@ -143,6 +143,7 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
         status = statusAction(request, actions.primary.state, series.canRequest),
         watchlist = TvWatchlistAction(series.onWatchlist).takeIf { series.mayWatchlist },
         canBlock = actions.canBlock,
+        keywords = keywordChips(series.keywords, series.keywordsOpen, links.onOpenKeyword),
     )
 }
 

@@ -62,6 +62,7 @@ private fun TvMovieEntry(
     LaunchedEffect(viewModel) { viewModel.events.collect { failure = it.toFailure(failure) } }
     when (val current = state) {
         TitlePageUiState.Loading -> TvTitleLoadingPage(actionsFocus)
+        is TitlePageUiState.Ready if !current.settled -> TvTitleLoadingPage(actionsFocus)
         is TitlePageUiState.Error -> TvSeerrErrorPage(current.error, viewModel::load, hosting = TvPageHosting.Overlay)
         is TitlePageUiState.Ready -> {
             val notice =
@@ -184,6 +185,7 @@ private fun TvSeriesEntry(
     LaunchedEffect(viewModel) { viewModel.events.collect { failure = it.toFailure(failure) } }
     when (val current = state) {
         SeriesPageUiState.Loading -> TvTitleLoadingPage(actionsFocus)
+        is SeriesPageUiState.Ready if !current.settled -> TvTitleLoadingPage(actionsFocus)
         is SeriesPageUiState.Error -> TvSeerrErrorPage(current.error, viewModel::load, hosting = TvPageHosting.Overlay)
         is SeriesPageUiState.Ready -> {
             val notice =

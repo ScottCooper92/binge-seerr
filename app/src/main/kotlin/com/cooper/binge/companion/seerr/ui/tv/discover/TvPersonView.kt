@@ -63,6 +63,8 @@ internal fun PersonPageUiState.Ready.toTvView(
                 // The portrait's wash paints over everything left of it once the photo is read, which would hide the backdrop, so a backdrop takes its
                 // place. Neither shows while the credits load, so the art does not change under the user once it has appeared.
                 portraitUrl = person.photoUrl.takeIf { backdrop == null && credits !is PersonCreditsState.Loading },
+                // Over a film's backdrop, the person's own photo floats on the right, so it is clear whose page this is.
+                insetUrl = person.photoUrl.takeIf { backdrop != null },
             ),
         info = person.facts(resources, locale).map { TvInfoGroup(it.label.orEmpty(), it.value) },
         credits =

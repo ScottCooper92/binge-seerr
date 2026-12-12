@@ -64,7 +64,14 @@ sealed interface TitlePageUiState {
         /** The confirm for Block is up. */
         val blockConfirmOpen: Boolean = false,
         val collectionParts: List<TitleResult> = emptyList(),
+        /** The extras have answered (or failed), so a page that waits for everything may draw. */
+        val extrasSettled: Boolean = true,
+        /** The collection's films have answered (or failed), or the film has no collection. */
+        val collectionSettled: Boolean = true,
     ) : TitlePageUiState {
+        /** Everything that loads apart has answered: TV holds its skeleton until then, so no tab pops in. */
+        val settled: Boolean get() = extrasSettled && collectionSettled
+
         /** The Request button shows while either version can still be asked for. */
         val mayRequest: Boolean get() = movie.standard.mayRequest || movie.fourK?.mayRequest == true
     }
@@ -135,7 +142,13 @@ class TitlePageViewModel
                     onSuccess = { movie ->
                         val extrasLoad = async { attempt { repository.extras(TitleKind.Movie, tmdbId) }.getOrNull() }
                         val extras = withTimeoutOrNull(HERO_SETTLE_MS) { extrasLoad.await() }
-                        state.value = TitlePageUiState.Ready(movie, extras = extras)
+                        state.value =
+                            TitlePageUiState.Ready(
+                                movie,
+                                extras = extras,
+                                extrasSettled = extras != null,
+                                collectionSettled = movie.collection == null,
+                            )
                         movie.collection?.let { loadCollection(it.id) }
                         if (extras == null) loadLateExtras(extrasLoad)
                     },
@@ -279,16 +292,18 @@ class TitlePageViewModel
         /** The other films of the film's collection, where it has one; a failed read leaves the rail out, as it does any extra. */
         private fun loadCollection(collectionId: Int) {
             viewModelScope.launch {
-                val parts = attempt { repository.collectionParts(collectionId) }.getOrNull() ?: return@launch
-                updateReady { it.copy(collectionParts = parts.filterNot { part -> part.tmdbId == tmdbId }) }
+                val parts = attempt { repository.collectionParts(collectionId) }.getOrNull()
+                updateReady {
+                    it.copy(collectionParts = parts?.filterNot { part -> part.tmdbId == tmdbId }.orEmpty(), collectionSettled = true)
+                }
             }
         }
 
         /** Extras that missed the wait fill the rails but not the hero's scores, which would move the copy the page already shows. */
         private fun loadLateExtras(load: Deferred<TitleExtras?>) {
             viewModelScope.launch {
-                val late = load.await() ?: return@launch
-                updateReady { it.copy(extras = late.copy(ratings = null)) }
+                val late = load.await()
+                updateReady { it.copy(extras = late?.copy(ratings = null) ?: it.extras, extrasSettled = true) }
             }
         }
 

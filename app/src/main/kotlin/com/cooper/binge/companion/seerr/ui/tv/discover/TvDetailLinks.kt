@@ -41,7 +41,45 @@ private fun InfoValue.toGroups(label: String): List<TvInfoGroup> =
     when (this) {
         is InfoValue.Plain -> listOf(TvInfoGroup(label, text))
         is InfoValue.Link -> listOf(TvInfoGroup(label, text, onClick = onClick))
-        is InfoValue.Links -> links.map { link -> TvInfoGroup(label, link.text, onClick = link.onClick) }.labelOnce()
+        is InfoValue.Links ->
+            when {
+                links.isEmpty() -> emptyList()
+                links.size == 1 -> listOf(TvInfoGroup(label, links[0].text, onClick = links[0].onClick))
+                else -> {
+                    val picks = links.map { TvDetailPick(it.text, it.onClick) }
+                    val clickable = picks.any { it.onClick != null }
+                    listOf(
+                        TvInfoGroup(
+                            label,
+                            links.joinToString(", ") { it.text },
+                            onClick = if (clickable) ({ TvDetailPicker.open(label, picks) }) else null,
+                        ),
+                    )
+                }
+            }
+    }
+
+/** One value of a fact with several: its text and what picking it opens. */
+internal class TvDetailPick(val text: String, val onClick: (() -> Unit)?)
+
+/** PROTOTYPE: the fact whose values the picker sheet lists, open while not null. */
+internal object TvDetailPicker {
+    val state = androidx.compose.runtime.mutableStateOf<Pair<String, List<TvDetailPick>>?>(null)
+    fun open(label: String, picks: List<TvDetailPick>) { state.value = label to picks }
+    fun close() { state.value = null }
+}
+
+/** A title's keywords as chips: each opens its grid where the server lets keywords be browsed, else plain chips. */
+internal fun keywordChips(
+    keywords: List<TitleKeyword>,
+    open: Boolean,
+    onOpen: ((TitleKeyword) -> Unit)?,
+): List<com.binge.designsystem.tv.template.TvKeywordChip> =
+    keywords.map { keyword ->
+        com.binge.designsystem.tv.template.TvKeywordChip(
+            keyword.name,
+            onClick = if (open && onOpen != null) ({ onOpen(keyword) }) else null,
+        )
     }
 
 /** A run of groups that share one label draws it once, on the first; the rest keep a blank line, so their values stay level. */

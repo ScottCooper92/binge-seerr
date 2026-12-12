@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import com.binge.designsystem.tv.component.TvSideSheetRows
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -106,7 +107,9 @@ internal fun TvTitlePage(
     val tabs =
         listOfNotNull(
             view.seasons?.let { seasons -> TvDetailTab(SEASONS, seasonsLabel) { TvSeasonsTab(view, seasons, actions, episodesFocus) } },
-            TvDetailTab(DETAILS, detailsLabel) { TvDetailOverview(view.detail, view.info) },
+            TvDetailTab(DETAILS, detailsLabel) {
+                TvDetailOverview(view.detail, view.info, keywordsLabel = stringResource(DiscoverR.string.title_page_keywords), keywords = view.keywords)
+            },
             view.cast.takeIf { it.isNotEmpty() }?.let { cast ->
                 TvDetailTab(CAST, castLabel) {
                     TvDetailCast(
@@ -166,6 +169,8 @@ internal fun TvTitlePage(
     ) {
         if (row.isNotEmpty()) TvDetailActionRow(actions = row, entryFocus = actionsFocus)
     }
+    // PROTOTYPE: at page level, so the sheet covers the full height rather than the tab's area.
+    TvDetailPickerSheet()
 }
 
 /** A retry clears its own notice and the button leaves the row with it, so focus steps Left to the primary first rather than being lost. */
@@ -305,4 +310,25 @@ private fun TvSimilarTab(
 private fun TitleResult.captionLine(): String? {
     val state = availability.statusStyle()?.let { stringResource(it.label) }
     return listOfNotNull(year, state).joinToString(stringResource(DiscoverR.string.series_season_separator)).ifEmpty { null }
+}
+
+
+/** PROTOTYPE: lists the values of a fact with several, each opening what it links to. */
+@Composable
+private fun TvDetailPickerSheet() {
+    val pick = TvDetailPicker.state.value ?: return
+    com.binge.designsystem.tv.component.TvSideSheetStack(root = "pick", onDismissRequest = TvDetailPicker::close) { nav ->
+        com.binge.designsystem.tv.component.TvSideSheetTitle(pick.first)
+        TvSideSheetRows {
+            pick.second.forEach { value ->
+                com.binge.designsystem.tv.component.TvSideSheetRow(
+                    label = value.text,
+                    onClick = { TvDetailPicker.close(); value.onClick?.invoke() },
+                    enabled = value.onClick != null,
+                    opensPage = true,
+                    modifier = nav.row(value.text),
+                )
+            }
+        }
+    }
 }

@@ -57,6 +57,8 @@ sealed interface SeriesPageUiState {
     data class Ready(
         val series: SeriesDetails,
         val extras: TitleExtras? = null,
+        /** The extras have answered (or failed): TV holds its skeleton until then, so no tab pops in. */
+        val settled: Boolean = true,
         val requestSheetOpen: Boolean = false,
         /** The request sheet was opened by Request in 4K, so it starts on that version whatever the standard one still allows. */
         val requestSheetFourK: Boolean = false,
@@ -148,10 +150,13 @@ class SeriesPageViewModel
                         val first = (series.seasons.firstOrNull { it.number > 0 } ?: series.seasons.firstOrNull())?.number
                         val extrasLoad = async { attempt { repository.extras(tmdbId) }.getOrNull() }
                         val extras = withTimeoutOrNull(HERO_SETTLE_MS) { extrasLoad.await() }
-                        state.value = SeriesPageUiState.Ready(series, selectedSeason = first, extras = extras)
+                        state.value = SeriesPageUiState.Ready(series, selectedSeason = first, extras = extras, settled = extras != null)
                         if (extras == null) {
                             // Extras that missed the wait fill the rails but not the hero's scores, which would move the copy the page already shows.
-                            launch { extrasLoad.await()?.let { late -> updateReady { it.copy(extras = late.copy(ratings = null)) } } }
+                            launch {
+                                val late = extrasLoad.await()
+                                updateReady { it.copy(extras = late?.copy(ratings = null) ?: it.extras, settled = true) }
+                            }
                         }
                         first?.let(::loadEpisodes)
                     },

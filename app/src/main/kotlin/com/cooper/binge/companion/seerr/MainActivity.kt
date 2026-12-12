@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
             // back stack, so of the links it follows only a request's, opening its page over Home.
             if (LocalConfiguration.current.isTelevision()) {
                 val linkedRequests = remember { deepLinks.backStacks.mapNotNull { it.linkedRequestId() } }
-                CompositionLocalProvider(LocalAnalytics provides analytics, LocalFlags provides flags) {
+                CompositionLocalProvider(LocalAnalytics provides analytics, LocalFlags provides flags, com.binge.designsystem.tv.theme.LocalTvStyle provides com.binge.designsystem.tv.theme.TvStyle.Monochrome) {
                     TvSeerrShell(linkedRequests = linkedRequests)
                 }
                 return@setContent
