@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.search.title
 
+import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.binge.companion.seerr.discover.GenreTile
 import com.cooper.binge.companion.seerr.discover.StudioResult
 import com.cooper.binge.companion.seerr.discover.StudioSearch
@@ -146,7 +147,7 @@ class TitleSearchViewModelTest {
     /** Runs [block] with the view model's state being collected, on the test's scheduler, and stops the collector after. */
     private fun runVm(block: suspend TestScope.(TitleSearchViewModel) -> Unit) =
         runTest {
-            val vm = TitleSearchViewModel(titles, studios, history, media, grid)
+            val vm = TitleSearchViewModel(titles, studios, history, media, grid, GenreNameSource(titles))
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
             try {
                 block(vm)
@@ -177,7 +178,7 @@ class TitleSearchViewModelTest {
     fun `a trending failure leaves the rails out and clearing the field asks again`() =
         runVm { vm ->
             titles.trending = { throw IOException("down") }
-            val failing = TitleSearchViewModel(titles, studios, history, media, grid)
+            val failing = TitleSearchViewModel(titles, studios, history, media, grid, GenreNameSource(titles))
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) { failing.uiState.collect {} }
             advanceUntilIdle()
             assertEquals(Trending.Unavailable, (failing.uiState.value as TitleSearchUiState.Idle).trending)
@@ -285,7 +286,7 @@ class TitleSearchViewModelTest {
     fun `a server that cannot filter the grid has no browse all after no results`() =
         runVm { vm ->
             grid.canRefine = false
-            val fresh = TitleSearchViewModel(titles, studios, history, media, grid)
+            val fresh = TitleSearchViewModel(titles, studios, history, media, grid, GenreNameSource(titles))
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) { fresh.uiState.collect {} }
             titles.answer = { _, page -> TitlePage(emptyList(), page, 1) }
             fresh.onQueryChange("zzzz")
@@ -457,7 +458,7 @@ class TitleSearchViewModelTest {
     fun `a server without company search leaves the Studios chip out`() =
         runVm { vm ->
             studiosSupported = false
-            val noStudios = TitleSearchViewModel(titles, studios, history, media, grid)
+            val noStudios = TitleSearchViewModel(titles, studios, history, media, grid, GenreNameSource(titles))
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) { noStudios.uiState.collect {} }
             noStudios.onQueryChange("matrix")
             advanceUntilIdle()

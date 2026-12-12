@@ -1,6 +1,6 @@
 package com.cooper.binge.companion.seerr.discover.sliders
 
-import com.binge.companion.sdk.attempt
+import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleListRepository
@@ -15,8 +15,6 @@ import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 
 /** One poster on a hub row. [artworkUrl] is a full URL, since a card from the media table is hydrated to one. */
 data class HubCard(
@@ -99,9 +97,8 @@ fun HubRow.pagesInPlace(): Boolean = toSource() != null && seeAll() == null
 class HubCardLoader(
     private val titles: TitleListRepository,
     private val media: HubMediaSource,
+    private val genres: GenreNameSource = GenreNameSource(titles),
 ) {
-    private val genres = ConcurrentHashMap<Pair<TitleKind, String>, Map<Int, String>>()
-
     /**
      * Page [page] of a row's list as cards, of the hub's own kind, or null for a row with no list or one the server cannot serve. The
      * whole page is kept, not the few a row shows at rest: a row that pages in place must not skip the titles after them.
@@ -114,7 +111,7 @@ class HubCardLoader(
         val source = row.toSource()?.takeIf { titles.supports(it) } ?: return null
         val loaded = titles.load(source, page)
         val serverUrl = media.serverUrl()
-        val names = genreNames(tab.titleKind())
+        val names = genres.namesOrEmpty(tab.titleKind())
         val cards = loaded.results.filter { it.kind == tab.titleKind() }.map { it.toCard(serverUrl, names) }
         return HubCardPage(cards, hasMore = page < loaded.totalPages)
     }
@@ -127,7 +124,7 @@ class HubCardLoader(
             source != null ->
                 if (titles.supports(source)) {
                     val serverUrl = media.serverUrl()
-                    val names = genreNames(tab.titleKind())
+                    val names = genres.namesOrEmpty(tab.titleKind())
                     titles
                         .load(source, 1)
                         .results
@@ -140,16 +137,6 @@ class HubCardLoader(
             row is HubRow.RecentRequests -> hydrated(media.recentRequests(), tab)
             else -> emptyList()
         }
-    }
-
-    /**
-     * The genre names for a kind, read once per kind and language and kept, since a hub's rows all ask for the same ones. A server that
-     * cannot name genres leaves the cards without a genre line, and is asked again by the next row.
-     */
-    private suspend fun genreNames(kind: TitleKind): Map<Int, String> {
-        val key = kind to Locale.getDefault().toLanguageTag()
-        genres[key]?.let { return it }
-        return attempt { titles.genreNames(kind) }.getOrDefault(emptyMap()).also { if (it.isNotEmpty()) genres[key] = it }
     }
 
     private suspend fun hydrated(
