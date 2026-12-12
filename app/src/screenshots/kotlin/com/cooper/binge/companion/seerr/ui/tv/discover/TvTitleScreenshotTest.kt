@@ -127,21 +127,30 @@ class TvTitleScreenshotTest {
     @Composable
     fun MoreLikeThisWithStatesLargeText() = Page(previewTitleView(similarAvailability = TitleAvailability.Pending), expandedOn = "more")
 
-    /** The Details tab with the server's other ratings, and without them where it gave none. */
+    /**
+ * The Details tab: the scores under the title, the genre and keyword chips, then the facts as plain text. The frame without ratings leaves
+ * the scores out and keeps the chips.
+ */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun DetailsTabWithRatings() = Page(previewTitleView(withRatings = true), expandedOn = "details")
+    fun DetailsTabWithRatings() = Page(detailsView(withRatings = true), expandedOn = "details")
 
     @PreviewTest
     @SeerrTvFontScaleScreenPreviews
     @Composable
-    fun DetailsTabWithRatingsLargeText() = Page(previewTitleView(withRatings = true), expandedOn = "details")
+    fun DetailsTabWithRatingsLargeText() = Page(detailsView(withRatings = true), expandedOn = "details")
 
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun DetailsTabWithoutRatings() = Page(previewTitleView(), expandedOn = "details")
+    fun DetailsTabWithoutRatings() = Page(detailsView(withRatings = false), expandedOn = "details")
+
+    /** A film's collection as the single expanding row, with the card at the end that opens the whole collection. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun CollectionTab() = Page(previewTitleView(collection = previewCollectionView()), expandedOn = "collection")
 
     @PreviewTest
     @SeerrTvScreenPreviews
@@ -158,3 +167,10 @@ class TvTitleScreenshotTest {
     @Composable
     fun Failed() = TvSeerrErrorPage(SeerrError.Unreachable, onRetry = {})
 }
+
+private fun detailsView(withRatings: Boolean) =
+    previewTitleView(
+        genres = previewChips("Drama", "Thriller", "Crime", "Mystery", "Action", "Adventure", "Comedy", "Romance"),
+        keywords = previewChips("neo-noir", "heist", "bounty hunter", "revenge", "road trip", "dystopia", "anti hero", "book burning"),
+        withRatings = withRatings,
+    )
