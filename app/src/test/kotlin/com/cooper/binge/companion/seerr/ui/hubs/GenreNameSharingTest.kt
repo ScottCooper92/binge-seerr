@@ -78,15 +78,30 @@ class GenreNameSharingTest {
         }
 
     @Test
+    fun `a cleared source reads the names again`() =
+        runTest {
+            val titles = Titles()
+            val source = GenreNameSource(titles) { "en-US" }
+
+            source.names(TitleKind.Movie)
+            source.names(TitleKind.Movie)
+            source.clear()
+            source.names(TitleKind.Movie)
+
+            assertEquals(listOf(TitleKind.Movie, TitleKind.Movie), titles.reads)
+        }
+
+    @Test
     fun `only the shared source asks the repository for genre names`() {
         val roots = listOf("../data/src/main", "../core", "../feature", "src/main").map(::File)
+        val scanned = roots.flatMap { it.walkTopDown().filter { f -> f.extension == "kt" && "/build/" !in f.path }.toList() }
         val callers =
-            roots
-                .flatMap { it.walkTopDown().filter { f -> f.extension == "kt" && "/build/" !in f.path }.toList() }
+            scanned
                 .filter { it.name != "GenreNameSource.kt" && it.name != "TitleListRepository.kt" }
                 .filter { file -> file.readLines().any { Regex("""\bgenreNames\(""").containsMatchIn(it) } }
                 .map { it.path }
 
+        assertTrue("The scan found no files, so it checked nothing", scanned.isNotEmpty())
         assertTrue("These read genreNames( directly, and must use GenreNameSource: $callers", callers.isEmpty())
     }
 }

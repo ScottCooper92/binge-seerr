@@ -22,6 +22,9 @@ class GenreNameSource(
         return titles.genreNames(kind).also { if (it.isNotEmpty()) kept[key] = it }
     }
 
+    /** Forgets every kept answer, for when the connected server changes and its genre list may differ. */
+    fun clear() = kept.clear()
+
     /** [names], or an empty map where the read failed, for a screen that leaves the genre line off instead of failing. */
     suspend fun namesOrEmpty(kind: TitleKind): Map<Int, String> = attempt { names(kind) }.getOrDefault(emptyMap())
 
