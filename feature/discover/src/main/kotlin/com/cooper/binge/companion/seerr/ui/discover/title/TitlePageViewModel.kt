@@ -65,6 +65,8 @@ sealed interface TitlePageUiState {
         /** The confirm for Block is up. */
         val blockConfirmOpen: Boolean = false,
         val collectionParts: List<TitleResult> = emptyList(),
+        /** How many films the collection holds, this one included, which [collectionParts] leaves out; 0 until it has answered. */
+        val collectionSize: Int = 0,
         /** The extras have answered, or failed, so a page that waits for every part may draw. */
         val extrasSettled: Boolean = true,
         /** The collection's films have answered, or failed, or the film has none. */
@@ -303,7 +305,11 @@ class TitlePageViewModel
             viewModelScope.launch {
                 val parts = attempt { repository.collectionParts(collectionId) }.getOrNull()
                 updateReady {
-                    it.copy(collectionParts = parts?.filterNot { part -> part.tmdbId == tmdbId }.orEmpty(), collectionSettled = true)
+                    it.copy(
+                        collectionParts = parts?.filterNot { part -> part.tmdbId == tmdbId }.orEmpty(),
+                        collectionSize = parts?.size ?: 0,
+                        collectionSettled = true,
+                    )
                 }
             }
         }

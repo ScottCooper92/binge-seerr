@@ -264,7 +264,7 @@ private fun TvCollectionTab(
         rows = rows,
         onOpen = { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) },
         onSeeAll = { actions.onOpenCollection(TvCollectionRef(collection.id)) },
-        seeAllCount = collection.parts.size,
+        seeAllCount = collection.total,
     )
 }
 

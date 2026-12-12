@@ -704,6 +704,7 @@ class TitlePageViewModelTest {
 
         assertEquals(listOf(2344), titles.collectionReads)
         assertEquals(listOf(604, 605), vm.ready().collectionParts.map { it.tmdbId })
+        assertEquals("the film itself counts in the collection's size", 3, vm.ready().collectionSize)
     }
 
     @Test

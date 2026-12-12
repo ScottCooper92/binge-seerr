@@ -6,6 +6,7 @@ import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
+import com.cooper.binge.companion.seerr.discover.title.TitleCollection
 import com.cooper.binge.companion.seerr.discover.title.TitleCompany
 import com.cooper.binge.companion.seerr.discover.title.TitleExtras
 import com.cooper.binge.companion.seerr.discover.title.TitleGenre
@@ -247,5 +248,17 @@ class TvTitleViewTest {
             ),
             opened,
         )
+    }
+
+    @Test
+    fun theCollectionRowCountsTheWholeCollectionThoughItDrawsOnlyTheOtherFilms() {
+        val others = listOf(related(TitleKind.Movie, RELATED_MOVIE_ID), related(TitleKind.Movie, RELATED_MOVIE_ID + 1))
+        val movie = movieFixture().copy(collection = TitleCollection(2344, "The Collection", null))
+        val state = TitlePageUiState.Ready(movie, collectionParts = others, collectionSize = others.size + 1)
+
+        val collection = movieView(state).collection
+
+        assertEquals(others.size, collection?.parts?.size)
+        assertEquals(others.size + 1, collection?.total)
     }
 }

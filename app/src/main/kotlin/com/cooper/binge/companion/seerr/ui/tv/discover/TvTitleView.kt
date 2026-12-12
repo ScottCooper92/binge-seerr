@@ -70,6 +70,8 @@ internal class TvCollectionView(
     val id: Int,
     val name: String,
     val parts: List<TitleResult>,
+    /** How many films the collection holds, the one being viewed included: the See-all card's count, since [parts] leaves that film out. */
+    val total: Int = parts.size,
 )
 
 /**
@@ -120,7 +122,10 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         status = statusAction(request, actions.primary.state, movie.canRequest),
         watchlist = TvWatchlistAction(movie.onWatchlist).takeIf { movie.mayWatchlist },
         canBlock = actions.canBlock,
-        collection = movie.collection?.takeIf { collectionParts.isNotEmpty() }?.let { TvCollectionView(it.id, it.name, collectionParts) },
+        collection =
+            movie.collection?.takeIf { collectionParts.isNotEmpty() }?.let {
+                TvCollectionView(it.id, it.name, collectionParts, collectionSize)
+            },
         genres = genreChips(movie.genreTags, links.onOpenGenre),
         keywords = keywordChips(movie.keywords, movie.keywordsOpen, links.onOpenKeyword),
         scores = extras?.ratings.toExternalScores(resources, locale),

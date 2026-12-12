@@ -146,7 +146,7 @@ class TvTitleScreenshotTest {
     @Composable
     fun DetailsTabWithoutRatings() = Page(detailsView(withRatings = false), expandedOn = "details")
 
-    /** A film's collection as the single expanding row, with the card at the end that opens the whole collection. */
+    /** A film's collection as the single expanding row, its first film open; the card at the end that opens the whole collection is further along. */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
