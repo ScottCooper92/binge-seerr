@@ -56,13 +56,14 @@ internal fun TvPersonEntry(
     }
 }
 
-/** A credit as a card: the title, its poster and score, and the part they played as the line under it. */
+/** A credit as a card: the title, its poster, backdrop and score, and the part they played as the line under it. */
 internal fun PersonCredit.toHubItem(): TvHubItem =
     TvHubItem(
         key = key,
         title = title,
         posterUrl = posterUrl,
         rating = rating,
+        backdropUrl = backdropUrl,
         overview = role,
         posterKind = if (kind == TitleKind.Series) TvImageKind.TvShow else TvImageKind.Movie,
     )

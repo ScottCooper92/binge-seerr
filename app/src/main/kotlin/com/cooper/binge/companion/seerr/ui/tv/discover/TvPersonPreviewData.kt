@@ -65,4 +65,13 @@ internal fun previewPersonCredits(
 internal fun previewCredit(
     kind: TitleKind,
     id: Int,
-) = PersonCredit(kind, id, "Title $id", 7.2f, null, "The Hero", TitleAvailability.None)
+) = PersonCredit(
+    kind,
+    id,
+    "Title $id",
+    7.2f,
+    null,
+    "The Hero",
+    TitleAvailability.None,
+    backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop-$id.jpg",
+)
