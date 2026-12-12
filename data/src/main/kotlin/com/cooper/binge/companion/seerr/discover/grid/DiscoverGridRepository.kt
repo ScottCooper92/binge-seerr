@@ -1,6 +1,7 @@
 package com.cooper.binge.companion.seerr.discover.grid
 
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
+import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleListRepository
 import com.cooper.binge.companion.seerr.discover.TitlePage
@@ -55,11 +56,12 @@ class SeerrDiscoverGridRepository(
     private val titles: TitleListRepository,
     private val io: CoroutineDispatcher,
     private val statuses: TitleStatusStore = TitleStatusStore(),
+    private val genreNames: GenreNameSource = GenreNameSource(titles),
 ) : DiscoverGridRepository {
     override suspend fun canRefine(preset: GridPreset): Boolean = preset.refinableOn(profile())
 
     override suspend fun genres(kind: TitleKind): List<FilterOption> =
-        titles.genreNames(kind).filterValues { it.isNotBlank() }.map { (id, name) -> FilterOption(id.toString(), name) }
+        genreNames.names(kind).filterValues { it.isNotBlank() }.map { (id, name) -> FilterOption(id.toString(), name) }
 
     override suspend fun languages(): List<FilterOption> =
         withContext(io) {

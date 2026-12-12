@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
+import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.binge.companion.seerr.discover.StudioResult
 import com.cooper.binge.companion.seerr.discover.StudioSearch
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -49,6 +50,7 @@ class TitleSearchViewModel
         history: QueryHistory,
         private val media: HubMediaSource,
         private val grid: DiscoverGridRepository,
+        private val genres: GenreNameSource,
         statuses: TitleStatusStore = TitleStatusStore(),
     ) : ViewModel() {
         private val eventFlow = MutableSharedFlow<TitleSearchEvent>(extraBufferCapacity = 1)
@@ -105,7 +107,7 @@ class TitleSearchViewModel
             loadTrending()
             viewModelScope.launch { hasStudios.value = attempt { studios.supported() }.getOrDefault(true) }
             viewModelScope.launch { browseAll.value = attempt { grid.canRefine(GridPreset.Popular) }.getOrDefault(true) }
-            viewModelScope.launch { genreNames.value = attempt { titles.allGenreNames() }.getOrDefault(emptyMap()) }
+            viewModelScope.launch { genreNames.value = genres.allNamesOrEmpty() }
         }
 
         private fun loadTrending() {
@@ -174,9 +176,6 @@ class TitleSearchViewModel
     }
 
 private fun TitleResult.key() = kind to tmdbId
-
-/** A movie's genres and a series' come from two lists that share a name where they share an id, so one map names both. */
-private suspend fun TitleListRepository.allGenreNames(): Map<Int, String> = genreNames(TitleKind.Movie) + genreNames(TitleKind.Series)
 
 /** The server's trending list holds movies, series and people; the rails are the first two, from its first page. */
 private suspend fun TitleListRepository.trendingRails(): Trending {

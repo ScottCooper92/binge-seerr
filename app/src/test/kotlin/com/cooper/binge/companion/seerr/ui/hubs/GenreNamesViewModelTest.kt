@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.hubs
 
+import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.binge.companion.seerr.discover.GenreTile
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleListRepository
@@ -40,15 +41,17 @@ class GenreNamesViewModelTest {
         runTest {
             val model =
                 GenreNamesViewModel(
-                    Titles { kind ->
-                        if (kind ==
-                            TitleKind.Series
-                        ) {
-                            mapOf(18 to "Drama")
-                        } else {
-                            mapOf(28 to "Action")
-                        }
-                    },
+                    GenreNameSource(
+                        Titles { kind ->
+                            if (kind ==
+                                TitleKind.Series
+                            ) {
+                                mapOf(18 to "Drama")
+                            } else {
+                                mapOf(28 to "Action")
+                            }
+                        },
+                    ),
                 )
             runCurrent()
 
@@ -60,15 +63,17 @@ class GenreNamesViewModelTest {
         runTest {
             val model =
                 GenreNamesViewModel(
-                    Titles { kind ->
-                        if (kind ==
-                            TitleKind.Series
-                        ) {
-                            throw IOException("down")
-                        } else {
-                            mapOf(28 to "Action")
-                        }
-                    },
+                    GenreNameSource(
+                        Titles { kind ->
+                            if (kind ==
+                                TitleKind.Series
+                            ) {
+                                throw IOException("down")
+                            } else {
+                                mapOf(28 to "Action")
+                            }
+                        },
+                    ),
                 )
             runCurrent()
 

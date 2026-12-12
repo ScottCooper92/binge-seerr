@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.di
 
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
+import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.binge.companion.seerr.discover.SeerrTitleListRepository
 import com.cooper.binge.companion.seerr.discover.TitleListRepository
 import com.cooper.binge.companion.seerr.discover.sliders.HubCardLoader
@@ -41,6 +42,10 @@ object HubsModule {
 
     @Provides
     @Singleton
+    fun genreNameSource(titles: TitleListRepository): GenreNameSource = GenreNameSource(titles)
+
+    @Provides
+    @Singleton
     fun hubFirstFrames(connection: SeerrConnection): HubFirstFrames = SeerrHubFirstFrames(connection::cachedProfileOrNull)
 
     @Provides
@@ -64,7 +69,8 @@ object HubsModule {
     fun hubCardLoader(
         titles: TitleListRepository,
         media: HubMediaSource,
-    ): HubCardLoader = HubCardLoader(titles, media)
+        genres: GenreNameSource,
+    ): HubCardLoader = HubCardLoader(titles, media, genres)
 
     @Provides
     @Singleton
@@ -78,7 +84,8 @@ object HubsModule {
         titles: TitleListRepository,
         media: HubMediaSource,
         scores: HubScoreSource,
-    ): HubHeroLoader = HubHeroLoader(titles, media, scores)
+        genres: GenreNameSource,
+    ): HubHeroLoader = HubHeroLoader(titles, media, scores, genres)
 
     @Provides
     fun hubTitleExtras(
