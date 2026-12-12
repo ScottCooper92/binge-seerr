@@ -58,4 +58,28 @@ class SeerrPersonBackdropTest {
         )
         assertEquals("https://image.tmdb.org/t/p/w1280/avengers.jpg", credits.heroBackdrop("Acting"))
     }
+
+    @Test
+    fun `a credit carries its year, synopsis and genres, and a bare one carries none`() {
+        seerr.dispatcher = ::route
+        val credits =
+            runBlocking {
+                factory.anonymous(seerr.url()) { api ->
+                    SeerrPersonRepository(
+                        api = { api },
+                        serverUrl = { "https://seerr.example/" },
+                        io = Dispatchers.Unconfined,
+                    ).credits(3223)
+                }
+            }
+
+        val avengers = credits.cast.single { it.tmdbId == 24428 }
+        assertEquals("2012", avengers.year)
+        assertEquals("x", avengers.overview)
+        assertEquals(listOf(28), avengers.genreIds)
+        val bare = credits.cast.single { it.tmdbId == 3 }
+        assertEquals(null, bare.year)
+        assertEquals(null, bare.overview)
+        assertEquals(emptyList<Int>(), bare.genreIds)
+    }
 }

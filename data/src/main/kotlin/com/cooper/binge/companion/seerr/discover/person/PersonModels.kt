@@ -51,7 +51,8 @@ private const val ISO_DATE_LENGTH = 10
 
 /**
  * One title a person is in, once however many roles they had in it. [role] is the characters or jobs joined; [rating] is the
- * community score, null where there is none; [availability] is what the server holds of it; [backdropUrl] is the title's own backdrop, and
+ * community score, null where there is none; [availability] is what the server holds of it; [backdropUrl] is the title's own backdrop;
+ * [year] is its release or first-air year, [overview] its synopsis and [genreIds] its TMDB genres, as a card of any other row has them; and
  * [voteCount], [popularity] and [adult] are what the server says of the title, for choosing the one the page leans on.
  */
 data class PersonCredit(
@@ -63,6 +64,9 @@ data class PersonCredit(
     val role: String?,
     val availability: TitleAvailability,
     val backdropUrl: String? = null,
+    val year: String? = null,
+    val overview: String? = null,
+    val genreIds: List<Int> = emptyList(),
     val voteCount: Int? = null,
     val popularity: Double? = null,
     val adult: Boolean = false,

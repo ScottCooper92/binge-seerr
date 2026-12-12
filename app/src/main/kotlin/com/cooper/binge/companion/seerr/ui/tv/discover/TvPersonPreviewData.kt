@@ -33,7 +33,7 @@ internal fun previewPersonView(
     withBiography: Boolean = true,
     bare: Boolean = false,
     withBackdrop: Boolean = true,
-    credits: TvPersonCredits = TvPersonCredits.Ready(previewPersonCredits()),
+    credits: TvPersonCredits = TvPersonCredits.Ready(previewPersonCredits(), previewGenreNames()),
 ) = TvPersonView(
     detail =
         TvDetailTitle(
@@ -74,4 +74,17 @@ internal fun previewCredit(
     "The Hero",
     TitleAvailability.None,
     backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop-$id.jpg",
+    year = "2021",
+    overview = PREVIEW_TITLE_OVERVIEW,
+    genreIds = PREVIEW_GENRE_IDS,
 )
+
+/** The synopsis the preview titles of a card row carry, as long as a real one so the card's three lines fill. */
+internal const val PREVIEW_TITLE_OVERVIEW =
+    "A washed-up bounty hunter takes one last job, and then another, and the films follow what the jobs take from him."
+
+/** The genres the preview titles of a card row carry. */
+internal val PREVIEW_GENRE_IDS = listOf(28, 18)
+
+/** The names of [PREVIEW_GENRE_IDS], for both kinds of title. */
+internal fun previewGenreNames(): GenreNames = TitleKind.entries.associateWith { mapOf(28 to "Action", 18 to "Drama") }

@@ -7,13 +7,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.binge.designsystem.tv.component.TvImageKind
-import com.binge.designsystem.tv.template.TvHubItem
 import com.binge.designsystem.tv.template.TvPageHosting
-import com.cooper.binge.companion.seerr.discover.TitleKind
-import com.cooper.binge.companion.seerr.discover.person.PersonCredit
 import com.cooper.binge.companion.seerr.ui.discover.person.PersonPageUiState
 import com.cooper.binge.companion.seerr.ui.discover.person.PersonPageViewModel
+import com.cooper.binge.companion.seerr.ui.hubs.GenreNamesViewModel
 import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasViewModel
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 
@@ -37,13 +34,14 @@ internal fun TvPersonEntry(
     val extras by extrasModel.uiState.collectAsStateWithLifecycle()
     // The rating a credit's own details carry, which its title page shows, in place of the list's once focus has read it.
     val ratings = remember(extras) { extras.answers.detailRatings() }
+    val genreNames by hiltViewModel<GenreNamesViewModel>(key = "tv-person-genres-${ref.personId}").uiState.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
     when (val current = state) {
         PersonPageUiState.Loading -> TvPersonLoadingPage()
         is PersonPageUiState.Error -> TvSeerrErrorPage(current.error, viewModel::load, hosting = TvPageHosting.Overlay)
         is PersonPageUiState.Ready -> {
-            val view = current.toTvView(resources, locale, onRetryCredits = viewModel::retryCredits)
+            val view = current.toTvView(resources, locale, onRetryCredits = viewModel::retryCredits, genreNames = genreNames)
             val titles = (view.credits as? TvPersonCredits.Ready)?.credits.orEmpty()
             TvPersonPage(
                 view = view,
@@ -55,15 +53,3 @@ internal fun TvPersonEntry(
         }
     }
 }
-
-/** A credit as a card: the title, its poster, backdrop and score, and the part they played as the line under it. */
-internal fun PersonCredit.toHubItem(): TvHubItem =
-    TvHubItem(
-        key = key,
-        title = title,
-        posterUrl = posterUrl,
-        rating = rating,
-        backdropUrl = backdropUrl,
-        overview = role,
-        posterKind = if (kind == TitleKind.Series) TvImageKind.TvShow else TvImageKind.Movie,
-    )

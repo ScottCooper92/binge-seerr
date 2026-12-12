@@ -23,6 +23,7 @@ internal sealed interface TvPersonCredits {
 
     data class Ready(
         val credits: List<PersonCredit>,
+        val genreNames: GenreNames = emptyMap(),
     ) : TvPersonCredits
 }
 
@@ -45,6 +46,7 @@ internal fun PersonPageUiState.Ready.toTvView(
     resources: Resources,
     locale: Locale,
     onRetryCredits: () -> Unit,
+    genreNames: GenreNames = emptyMap(),
 ): TvPersonView {
     val backdrop = (credits as? PersonCreditsState.Ready)?.credits?.heroBackdrop(person.knownFor)
     return TvPersonView(
@@ -67,7 +69,7 @@ internal fun PersonPageUiState.Ready.toTvView(
             when (val state = credits) {
                 PersonCreditsState.Loading -> TvPersonCredits.Loading
                 is PersonCreditsState.Error -> TvPersonCredits.Failed(state.error, onRetryCredits)
-                is PersonCreditsState.Ready -> TvPersonCredits.Ready(state.credits.titles())
+                is PersonCreditsState.Ready -> TvPersonCredits.Ready(state.credits.titles(), genreNames)
             },
     )
 }

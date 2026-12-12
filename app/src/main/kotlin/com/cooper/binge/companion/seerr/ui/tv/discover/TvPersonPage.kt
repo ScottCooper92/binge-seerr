@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvChoiceRow
@@ -117,7 +118,11 @@ private fun TvCreditsTab(
         is TvPersonCredits.Ready -> {
             val filters = creditsFilters(credits.credits)
             val filter = filters.firstOrNull { it.key == filterKey } ?: TvCreditsFilter.All
-            val shown = remember(credits, filter) { credits.credits.filter(filter::keeps).map { it.toHubItem() } }
+            val resources = LocalResources.current
+            val shown =
+                remember(credits, filter, resources) {
+                    credits.credits.filter(filter::keeps).map { it.toTitleCard(credits.genreNames).toHubItem(resources) }
+                }
             TvCreditsList(credits, filters, filter, shown.withDetailRatings(ratings), onFilterChange, extras, onNeedExtras, onOpenCredit)
         }
     }

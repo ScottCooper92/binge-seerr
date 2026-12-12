@@ -12,7 +12,12 @@ private const val PREVIEW_OVERVIEW =
 
 /** The films of a collection as cards, in release order. */
 internal fun previewCollectionParts(): List<TvHubItem> =
-    List(PREVIEW_PARTS) { previewSimilar(PREVIEW_COLLECTION_FIRST_ID + it).toHubItem() }
+    List(PREVIEW_PARTS) {
+        previewSimilar(PREVIEW_COLLECTION_FIRST_ID + it)
+            .copy(overview = PREVIEW_TITLE_OVERVIEW, genreIds = PREVIEW_GENRE_IDS)
+            .toTitleCard(previewGenreNames())
+            .toHubItem(status = null)
+    }
 
 /** A collection as the page draws it, with every field or with the backdrop, the poster and the overview each left out. */
 internal fun previewCollectionReady(
