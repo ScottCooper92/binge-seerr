@@ -87,6 +87,7 @@ private fun TvMovieEntry(
                 )
             TvTitlePage(
                 view = current.toTvView(tvDetailLinks(TitleKind.Movie, onOpenGrid)),
+                rows = rememberTvRowExtras("tv-movie-extras-$tmdbId"),
                 actions =
                     TvTitlePageActions(
                         onRequest = { viewModel.requestFromSheet(it.fourK) },
@@ -210,6 +211,7 @@ private fun TvSeriesEntry(
                 )
             TvTitlePage(
                 view = current.toTvView(tvDetailLinks(TitleKind.Series, onOpenGrid)),
+                rows = rememberTvRowExtras("tv-series-extras-$tmdbId"),
                 actions =
                     TvTitlePageActions(
                         onRequest = {

@@ -1,6 +1,5 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Block
@@ -19,47 +18,37 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import coil3.compose.AsyncImage
 import com.binge.companion.sdk.attempt
 import com.binge.designsystem.tv.component.TvDetailAction
 import com.binge.designsystem.tv.component.TvDetailActionRow
 import com.binge.designsystem.tv.template.TV_DETAIL_LOADING_TITLE
 import com.binge.designsystem.tv.template.TvCastCell
-import com.binge.designsystem.tv.template.TvDetailCaption
 import com.binge.designsystem.tv.template.TvDetailCast
 import com.binge.designsystem.tv.template.TvDetailEpisodes
 import com.binge.designsystem.tv.template.TvDetailLoading
 import com.binge.designsystem.tv.template.TvDetailOverview
 import com.binge.designsystem.tv.template.TvDetailOverviewLayout
-import com.binge.designsystem.tv.template.TvDetailSlotCarousel
 import com.binge.designsystem.tv.template.TvDetailTab
 import com.binge.designsystem.tv.template.TvDetailTitle
+import com.binge.designsystem.tv.template.TvExpandingSingleRow
 import com.binge.designsystem.tv.template.TvPageHosting
-import com.binge.designsystem.tv.template.TvSlotCarouselSeeAll
 import com.binge.designsystem.tv.template.TvTitleDetailPage
 import com.binge.designsystem.tv.template.tvDetailLoadingTabs
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleResult
-import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
-import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
-import com.binge.designsystem.R as DesR
-import com.binge.designsystem.tv.R as TvR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private const val DETAILS = "details"
 private const val CAST = "cast"
 private const val COLLECTION = "collection"
-private const val COLLECTION_PEEK = 3
 private const val SEASONS = "seasons"
 private const val MORE_LIKE_THIS = "more"
-private const val POSTER_ASPECT = 2f / 3f
 
 /** A message the page keeps in place after a call failed, with the one action that tries it again. */
 internal class TvPageNotice(
@@ -93,6 +82,7 @@ internal fun TvTitlePage(
     view: TvTitleView,
     actions: TvTitlePageActions,
     actionsFocus: FocusRequester,
+    rows: TvRowExtras = TvRowExtras.None,
     modifier: Modifier = Modifier,
     initialExpanded: Boolean = false,
     initialTabKey: String? = null,
@@ -129,8 +119,8 @@ internal fun TvTitlePage(
                     )
                 }
             },
-            view.collection?.let { collection -> TvDetailTab(COLLECTION, collectionLabel) { TvCollectionTab(collection, actions) } },
-            view.similar.takeIf { it.isNotEmpty() }?.let { TvDetailTab(MORE_LIKE_THIS, moreLabel) { TvSimilarTab(view, actions) } },
+            view.collection?.let { collection -> TvDetailTab(COLLECTION, collectionLabel) { TvCollectionTab(collection, actions, rows) } },
+            view.similar.takeIf { it.isNotEmpty() }?.let { TvDetailTab(MORE_LIKE_THIS, moreLabel) { TvSimilarTab(view, actions, rows) } },
         )
     val primary =
         view.request?.let { request -> TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true) }
@@ -260,40 +250,21 @@ private fun TvSeasonsTab(
 }
 
 /**
- * The collection's films as a strip, each opening its own page; the card at the end opens the collection's page, with its overview and the
- * whole of it. The films are in the order the server gave them, which is release order.
+ * The collection's films as the single expanding row, each opening its own page; the card at the end opens the collection's page, with its
+ * overview and the whole of it. The films are in the order the server gave them, which is release order.
  */
 @Composable
 private fun TvCollectionTab(
     collection: TvCollectionView,
     actions: TvTitlePageActions,
+    rows: TvRowExtras,
 ) {
-    val parts = collection.parts
-    TvDetailSlotCarousel(
-        items = parts,
-        key = { "${it.kind.name}:${it.tmdbId}" },
-        aspect = POSTER_ASPECT,
-        slotHeight = dimensionResource(TvR.dimen.tv_detail_cast_slot_height),
-        stripHeight = dimensionResource(TvR.dimen.tv_detail_cast_strip_height),
-        onClick = { index -> parts.getOrNull(index)?.let { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
-        image = { title -> TvPosterImage(title) },
-        caption = { title -> TvDetailCaption(title.name, title.captionLine()) },
-        seeAll =
-            TvSlotCarouselSeeAll(
-                label = stringResource(DesR.string.gallery_see_all),
-                peek = parts.filter { it.artworkPath != null }.take(COLLECTION_PEEK).map { part -> { TvPosterImage(part) } },
-                onClick = { actions.onOpenCollection(TvCollectionRef(collection.id)) },
-            ),
-    )
-}
-
-@Composable
-private fun TvPosterImage(title: TitleResult) {
-    AsyncImage(
-        model = title.artworkPath?.toTmdbPosterUrl(),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize(),
+    TvTitleRow(
+        titles = collection.parts,
+        rows = rows,
+        onOpen = { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) },
+        onSeeAll = { actions.onOpenCollection(TvCollectionRef(collection.id)) },
+        seeAllCount = collection.parts.size,
     )
 }
 
@@ -301,22 +272,33 @@ private fun TvPosterImage(title: TitleResult) {
 private fun TvSimilarTab(
     view: TvTitleView,
     actions: TvTitlePageActions,
+    rows: TvRowExtras,
 ) {
-    TvDetailSlotCarousel(
-        items = view.similar,
-        key = { "${it.kind.name}:${it.tmdbId}" },
-        aspect = POSTER_ASPECT,
-        slotHeight = dimensionResource(TvR.dimen.tv_detail_cast_slot_height),
-        stripHeight = dimensionResource(TvR.dimen.tv_detail_cast_strip_height),
-        onClick = { index -> view.similar.getOrNull(index)?.let { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
-        image = { title -> TvPosterImage(title) },
-        caption = { title -> TvDetailCaption(title.name, title.captionLine()) },
-    )
+    TvTitleRow(titles = view.similar, rows = rows, onOpen = { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) })
 }
 
-/** The quieter line under a related title's name: its year, and where the server holds it where it does, since the poster has no mark. */
+/** Titles as the single row the hubs and a person's credits use, built through the one card mapping, so a card reads the same on every page. */
 @Composable
-private fun TitleResult.captionLine(): String? {
-    val state = availability.statusStyle()?.let { stringResource(it.label) }
-    return listOfNotNull(year, state).joinToString(stringResource(DiscoverR.string.series_season_separator)).ifEmpty { null }
+private fun TvTitleRow(
+    titles: List<TitleResult>,
+    rows: TvRowExtras,
+    onOpen: (TitleResult) -> Unit,
+    onSeeAll: (() -> Unit)? = null,
+    seeAllCount: Int? = null,
+) {
+    val resources = LocalResources.current
+    val items =
+        remember(titles, rows.ratings, resources) {
+            titles.map { it.toTitleCard().toHubItem(resources) }.withDetailRatings(rows.ratings)
+        }
+    TvExpandingSingleRow(
+        title = "",
+        items = items,
+        item = { it },
+        onItemClick = { index, _ -> titles.getOrNull(index)?.let(onOpen) },
+        extras = rows.extras,
+        onNeedExtras = rows.onNeed,
+        onSeeAll = onSeeAll,
+        seeAllCount = seeAllCount,
+    )
 }
