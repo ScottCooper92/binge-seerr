@@ -22,7 +22,7 @@ internal const val SEERR_KIND = "seerr"
  * as, and the profile kept beside it. This app has no switcher, so [save] replaces the server and [clear] removes it.
  *
  * The first read, and every write, runs [importer] once, so an updating user has the connection the released version kept. The
- * secret is decrypted on [io]. The old file stays for a rollback, but [clear] empties [legacy] too.
+ * secret is decrypted on [io]. [importer] empties the old file once the registry holds the connection, and [clear] empties [legacy] too.
  */
 class RegistryCredentialStore(
     registry: ServerRegistry,
