@@ -32,17 +32,17 @@ class LocalFlagsTest {
     fun `nothing is advertised until a root provides the flags`() {
         var promoted = true
         var review = true
-        var tvDiscovery = true
+        var searchToggles = true
         composeTestRule.setContent {
             promoted = LocalFlags.current.bingePromotion
             review = LocalFlags.current.reviewPrompt
-            tvDiscovery = LocalFlags.current[TvDiscoveryEnabled]
+            searchToggles = LocalFlags.current[SearchToggles]
         }
         composeTestRule.waitForIdle()
 
         assertFalse(promoted)
         assertFalse(review)
-        assertFalse(tvDiscovery)
+        assertFalse(searchToggles)
     }
 
     @Test
@@ -52,7 +52,7 @@ class LocalFlagsTest {
                 InMemoryDataStore(
                     mutablePreferencesOf(
                         booleanPreferencesKey("override_binge_promotion_enabled") to true,
-                        booleanPreferencesKey("override_tv_discovery_enabled") to true,
+                        booleanPreferencesKey("override_search_toggles_enabled") to true,
                     ),
                 )
             val onDisk = DataStoreFlagOverrides(stored).values.first()
@@ -65,18 +65,18 @@ class LocalFlagsTest {
                 )
             var promoted = false
             var review = true
-            var tvDiscovery = false
+            var searchToggles = false
             composeTestRule.setContent {
                 CompositionLocalProvider(LocalFlags provides provided) {
                     promoted = LocalFlags.current.bingePromotion
                     review = LocalFlags.current.reviewPrompt
-                    tvDiscovery = LocalFlags.current[TvDiscoveryEnabled]
+                    searchToggles = LocalFlags.current[SearchToggles]
                 }
             }
             composeTestRule.waitForIdle()
 
             assertTrue(promoted)
-            assertTrue(tvDiscovery)
+            assertTrue(searchToggles)
             assertFalse(review)
         }
 }

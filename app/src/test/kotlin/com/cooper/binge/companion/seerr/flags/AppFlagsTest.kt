@@ -46,23 +46,8 @@ class AppFlagsTest {
 
     @Test
     fun `the keys are the Remote Config names the app has always used`() {
-        assertEquals("discovery_enabled", DiscoveryEnabled.key)
         assertEquals("search_toggles_enabled", SearchToggles.key)
-        assertEquals(
-            listOf(SharedFlags.BingePromotion, SharedFlags.ReviewPrompt, DiscoveryEnabled, TvDiscoveryEnabled, ServerRegistryFlag),
-            RemoteFlagKeys,
-        )
-        assertEquals("tv_discovery_enabled", TvDiscoveryEnabled.key)
-        assertEquals("server_registry_enabled", ServerRegistryFlag.key)
-        assertFalse(ServerRegistryFlag.default)
-    }
-
-    /** The television's discovery tabs have no screens yet, so the flag ships off and is separate from the phone's. */
-    @Test
-    fun `the TV discovery flag is off by default and apart from the phone's`() {
-        assertFalse(TvDiscoveryEnabled.default)
-        assertTrue(DiscoveryEnabled.default)
-        assertTrue(TvDiscoveryEnabled in AllFlagKeys)
+        assertEquals(listOf(SharedFlags.BingePromotion, SharedFlags.ReviewPrompt), RemoteFlagKeys)
     }
 
     @Test
@@ -72,35 +57,18 @@ class AppFlagsTest {
     }
 
     @Test
-    fun `discovery is on with nothing fetched and follows the remote value once it arrives`() =
+    fun `an override wins over the remote value and clearing it gives the remote value back`() =
         runTest {
-            val none = flags()
-            none.refresh()
-            assertTrue(none.flags.value[DiscoveryEnabled])
-
-            val first = flags(FakeSource(Flags()))
-            first.refresh()
-            assertTrue(first.flags.value[DiscoveryEnabled])
-
-            val off = flags(FakeSource(Flags.of(DiscoveryEnabled to false)))
-            off.refresh()
-            assertFalse(off.flags.value[DiscoveryEnabled])
-        }
-
-    @Test
-    fun `an override wins over the remote discovery value and clearing it gives the remote value back`() =
-        runTest {
-            val store = InMemoryDataStore()
-            val overrides = DataStoreFlagOverrides(store)
-            val flags = flags(FakeSource(Flags.of(DiscoveryEnabled to true)), overrides)
+            val overrides = DataStoreFlagOverrides(InMemoryDataStore())
+            val flags = flags(FakeSource(Flags.of(SharedFlags.BingePromotion to true)), overrides)
             flags.refresh()
-            assertTrue(flags.flags.value[DiscoveryEnabled])
+            assertTrue(flags.flags.value[SharedFlags.BingePromotion])
 
-            overrides.set(DiscoveryEnabled, false)
-            assertFalse(flags.flags.first { !it[DiscoveryEnabled] }[DiscoveryEnabled])
+            overrides.set(SharedFlags.BingePromotion, false)
+            assertFalse(flags.flags.first { !it[SharedFlags.BingePromotion] }[SharedFlags.BingePromotion])
 
-            overrides.set(DiscoveryEnabled, null)
-            assertTrue(flags.flags.first { it[DiscoveryEnabled] }[DiscoveryEnabled])
+            overrides.set(SharedFlags.BingePromotion, null)
+            assertTrue(flags.flags.first { it[SharedFlags.BingePromotion] }[SharedFlags.BingePromotion])
         }
 
     @Test
@@ -120,9 +88,9 @@ class AppFlagsTest {
     @Test
     fun `a cold start with an override already on disk reads it before any refresh`() =
         runTest {
-            val store = InMemoryDataStore(mutablePreferencesOf(booleanPreferencesKey("override_discovery_enabled") to true))
+            val store = InMemoryDataStore(mutablePreferencesOf(booleanPreferencesKey("override_search_toggles_enabled") to true))
             val overrides = DataStoreFlagOverrides(store)
-            assertTrue(flags(overrides = overrides, initial = overrides.values.first()).flags.value[DiscoveryEnabled])
+            assertTrue(flags(overrides = overrides, initial = overrides.values.first()).flags.value[SearchToggles])
         }
 
     @Test
@@ -132,22 +100,21 @@ class AppFlagsTest {
                 InMemoryDataStore(
                     mutablePreferencesOf(
                         booleanPreferencesKey("override_binge_promotion_enabled") to true,
-                        booleanPreferencesKey("override_discovery_enabled") to false,
                         booleanPreferencesKey("override_search_toggles_enabled") to true,
                     ),
                 )
             assertEquals(
-                mapOf("binge_promotion_enabled" to true, "discovery_enabled" to false, "search_toggles_enabled" to true),
+                mapOf("binge_promotion_enabled" to true, "search_toggles_enabled" to true),
                 DataStoreFlagOverrides(seeded).values.first(),
             )
 
             val written = InMemoryDataStore()
             DataStoreFlagOverrides(written).apply {
-                set(DiscoveryEnabled, true)
+                set(SharedFlags.BingePromotion, true)
                 set(SearchToggles, true)
             }
             assertEquals(
-                setOf("override_discovery_enabled", "override_search_toggles_enabled"),
+                setOf("override_binge_promotion_enabled", "override_search_toggles_enabled"),
                 written.data.value
                     .asMap()
                     .keys

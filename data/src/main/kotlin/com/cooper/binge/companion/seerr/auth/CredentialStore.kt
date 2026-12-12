@@ -5,9 +5,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * The saved connection, which is one server and one account. [LegacyCredentialStore] keeps it in the file the released
- * versions wrote. [RegistryCredentialStore] keeps it in the shared library's per-server stores, behind a local switch, and
- * imports the old file once.
+ * The saved connection, which is one server and one account. [RegistryCredentialStore] keeps it in the shared library's
+ * per-server stores and imports the file the released versions wrote once. [LegacyCredentialStore] reads and writes that old file.
  */
 interface CredentialStore {
     /** The saved connection, or null when nothing is saved or its secret does not decrypt. */

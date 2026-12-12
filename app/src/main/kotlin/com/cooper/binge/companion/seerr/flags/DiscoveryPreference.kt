@@ -8,7 +8,6 @@ import com.cooper.homelab.core.flags.BooleanPreference
 internal const val DISCOVERY_KEY = "discovery"
 
 /**
- * Whether the user wants the discovery surfaces: on until turned off. It only counts while the remote flag is on, which core's
- * `PreferenceGate` combines.
+ * Whether the user wants the discovery surfaces: on until turned off. [UserPreferenceGate] holds it.
  */
 fun discoveryPreference(dataStore: DataStore<Preferences>): BooleanPreference = BooleanPreference(dataStore, DISCOVERY_KEY, default = true)

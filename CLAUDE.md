@@ -15,9 +15,9 @@ Android TV. It is also becoming a discovery client on the phone: Movies and TV h
 and title, person and collection pages, with requesting as the primary action on every title page.
 Seerr's API is the only data source for it. An earlier decision said browsing for titles was
 Binge's job or the server's web client's (#26, and the closed #34). That decision was reversed on
-purpose, because this app is used more than Binge is; the epic is #2039. The discovery flag
-defaults to on, so a first run shows discovery. A fetched `false` from Remote Config, or the user's
-own Discovery setting, turns it off, and the app is then exactly as it was.
+purpose, because this app is used more than Binge is; the epic is #2039. Discovery is always on,
+so a first run shows it. The user's own Discovery setting turns it off, and the app is then exactly
+as it was.
 
 As a companion, it is what Binge talks to. Binge ships as a plain TMDB client with zero
 bundled providers; a companion app is a separate APK that exports a bound Android Service

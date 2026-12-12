@@ -1,31 +1,31 @@
 # Feature flags
 
-Six flags. `BINGE_PROMOTION` decides what this app says about Binge. `REVIEW_PROMPT` decides whether it may ask for a Play review. `discovery_enabled` decides whether the discovery surfaces show (#2039). `tv_discovery_enabled` decides whether the television's top bar offers the Search, Movies and TV tabs. `search_toggles_enabled` decides whether a settings search result carries its own switch. `BINGE_PROMOTION`, `REVIEW_PROMPT` and `tv_discovery_enabled` are off until Remote Config turns them on. `discovery_enabled` is on until Remote Config turns it off. The last has no remote value and is on only through a debug build's override.
+Three flags. `BINGE_PROMOTION` decides what this app says about Binge. `REVIEW_PROMPT` decides whether it may ask for a Play review. `search_toggles_enabled` decides whether a settings search result carries its own switch. `BINGE_PROMOTION` and `REVIEW_PROMPT` are off until Remote Config turns them on. The last has no remote value and is on only through a debug build's override.
+
+Phone discovery, TV discovery and the shared per-server registry were flags once (`discovery_enabled`, `tv_discovery_enabled`, `server_registry_enabled`). They are always on now (#3130). The user's own Discovery setting under This app is not a flag: it stays, and it is the only thing that turns discovery off. Remote Config may still hold the three old keys; this app no longer reads them, and an older build does, so delete them in the console once a release without them is out.
 
 | Flag | Remote Config key | Off means |
 | --- | --- | --- |
 | `BINGE_PROMOTION` | `binge_promotion_enabled` | Nothing about Binge: no prompt to install or open it, no hub tile or settings row, Binge-free wording in the setup intro and the disconnect confirmation. Titles open on the server's own page. |
 | `REVIEW_PROMPT` | `review_prompt_enabled` | The app never asks the platform to show its review card. |
-| `DiscoveryEnabled` | `discovery_enabled` | The app is exactly as it was before the discovery epic: no bottom navigation, no Movies, TV or Search tabs, no title, person or collection pages. It defaults to on in the app, so a first run with nothing fetched, and a build with no Firebase app, show discovery; a fetched `false` is the kill switch. It is the remote half only: the app shows discovery when this flag is on and the user's own Discovery setting under This app is on too (default on), combined by core's shared `PreferenceGate`. |
-| `TvDiscoveryEnabled` | `tv_discovery_enabled` | The television's top bar is the avatar, Requests, Issues and the gear, and the app opens on Requests. It is separate from `discovery_enabled`, which is the phone's. On, Search, Movies and TV come first in the bar and the app opens on Movies; they have no screens yet, so it is for checks until they do. Off until Remote Config turns it on, and a debug build's override switches it for a check. |
-| `ServerRegistryFlag` | `server_registry_enabled` | The saved connection stays in the file the released versions wrote. On, it moves once into the shared library's per-server registry, and the old file is left for a rollback. The value is read once per process, and a user the registry already holds stays on it whatever it reads later (#2631). Off until Remote Config turns it on. |
 | `SearchToggles` | none: a debug override only | A settings search result for an on/off setting has no switch; it opens the setting, as before. On, the result carries the setting's own switch, which writes through the page's own editor. |
 
 The `BINGE_PROMOTION` flag is about not pushing anyone to install an app they cannot connect to. It does not gate the integration
 itself: the REQUEST and NOTIFICATIONS Service is always exported, and the hand-off Activities always answer an admitted
 caller, so a Binge that finds this app can use it whatever the flag says.
 
-`DiscoveryEnabled`, `TvDiscoveryEnabled` and `SearchToggles` are this app's own flags, declared as `FlagKey`s in `flags/FeatureFlags.kt` beside the
-shared ones, and resolved by the same `FeatureFlags`. Nothing but the `PreferenceGate` built in `DiscoveryModule` reads `DiscoveryEnabled`: the gate combines it with the user's preference, and everything else reads the gate. The Firebase source reads
-`RemoteFlagKeys`, which is the shared flags, `DiscoveryEnabled` and `TvDiscoveryEnabled`, from the one Remote Config instance with its one-hour fetch interval.
-`SearchToggles` is deliberately not in that list: it has no remote value, so a Remote Config template cannot turn it on. A debug build
-can override any of them from the developer flags screen, in the same DataStore as the other overrides under `override_discovery_enabled`,
-`override_tv_discovery_enabled` and `override_search_toggles_enabled`; a release build has no override.
+`SearchToggles` is this app's own flag, declared as a `FlagKey` in `flags/FeatureFlags.kt` beside the shared ones, and resolved by the same
+`FeatureFlags`. The Firebase source reads `RemoteFlagKeys`, which is the shared flags, from the one Remote Config instance with its one-hour
+fetch interval. `SearchToggles` is deliberately not in that list: it has no remote value, so a Remote Config template cannot turn it on. A
+debug build can override any flag from the developer flags screen, in the same DataStore as the other overrides under
+`override_search_toggles_enabled` and the shared flags' own names; a release build has no override.
+
+Discovery's one gate is `UserPreferenceGate`, built in `DiscoveryModule`: it is the user's preference alone, and everything reads the gate.
 
 ## How a value arrives
 
 `FirebaseRemoteFlagSource` reads Firebase Remote Config for `RemoteFlagKeys`. A build with no `google-services.json` has no Firebase
-app, and each flag keeps its in-app default: off, except discovery, which is on. Remote Config keeps the last activated values on disk, so a cold start uses them
+app, and each flag keeps its in-app default: off. Remote Config keeps the last activated values on disk, so a cold start uses them
 before the first fetch lands. The app fetches at start and each time `MainActivity` comes to the foreground; Remote
 Config itself throttles that to once an hour.
 
@@ -62,6 +62,6 @@ Remote Config's value, on, off. A release build never reads overrides.
 ## Building from source
 
 A build that was not given a `google-services.json` has no Remote Config, so the Binge flags stay off and the app says
-nothing about Binge. Discovery is on, as its in-app default. The integration still works: Binge finds and binds the Service as it would a release build. To
+nothing about Binge. The integration still works: Binge finds and binds the Service as it would a release build. To
 see the Binge prompts from a source build, point it at your own Firebase project and set the key to `true`, or use
 the debug build's **Feature flags** row.
