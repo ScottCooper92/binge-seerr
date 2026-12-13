@@ -783,6 +783,47 @@ class HubViewModelTest {
             assertTrue("the first rows came with the hero's place held: $afterRecovery", afterRecovery.all { it.heroPlace })
         }
 
+    /** Each read of the trending list that feeds the hero waits for the test to answer it, so the order they land in is the test's. */
+    private class ScriptedTrending(
+        private val inner: TitleListRepository = Titles(),
+    ) : TitleListRepository by inner {
+        val calls = mutableListOf<CompletableDeferred<Unit>>()
+
+        override suspend fun load(
+            source: TitleSource,
+            page: Int,
+        ): TitlePage {
+            if (source != TitleSource.Trending) return inner.load(source, page)
+            val answer = CompletableDeferred<Unit>().also { calls += it }
+            answer.await()
+            return inner.load(source, page)
+        }
+    }
+
+    /**
+     * A hero read that was still running when the hub was read again, and fails after it, ends the slot the newer read holds: the hub
+     * drops the hero's place and shows its rows alone, and the hero that then arrives is inserted above rows in view.
+     */
+    @Test
+    fun `an older hero read that fails after a refresh began does not take away the place the newer read holds`() =
+        runTest {
+            val titles = ScriptedTrending()
+            val model = vm(FakeSliders(SliderListState.Ready(listOf(slider(1, STUDIOS)))), titles)
+            val seen = mutableListOf<DiscoverHubUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
+            model.refresh()
+            assertEquals("the first read and the refresh each asked", 2, titles.calls.size)
+
+            titles.calls[0].completeExceptionally(IllegalStateException("down"))
+            advanceUntilIdle()
+            assertTrue("the place is still held for the newer read", seen.ready().isEmpty() || seen.ready().all { it.heroPlace })
+            assertTrue(seen.last() is DiscoverHubUiState.Loading || (seen.last() as DiscoverHubUiState.Ready).heroPlace)
+
+            titles.calls[1].complete(Unit)
+            val shown = model.uiState.first { it is DiscoverHubUiState.Ready && it.hero.isNotEmpty() } as DiscoverHubUiState.Ready
+            assertEquals(listOf(1), shown.hero.map { it.tmdbId })
+        }
+
     @Test
     fun `a server with no trending list never has a hero place`() =
         runTest {
