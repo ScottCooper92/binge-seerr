@@ -46,6 +46,7 @@ import com.binge.designsystem.formatRelativeOrAbsolute
 import com.binge.designsystem.layout.LayoutAnchors
 import com.binge.designsystem.layout.layoutAnchorIf
 import com.binge.designsystem.template.PagedPhase
+import com.binge.designsystem.template.ScreenAction
 import com.cooper.binge.companion.seerr.feature.admin.R
 import com.cooper.binge.companion.seerr.ui.state.EmptyScreen
 import com.cooper.binge.companion.seerr.ui.state.PagedPullToRefresh
@@ -79,6 +80,8 @@ fun RequestsBody(
     /** A pull, beside the list's own refresh: what else on the page it refreshes. */
     onPull: () -> Unit,
     onOpenTitle: ((RequestItem) -> Unit)? = null,
+    /** See [RequestsActions.onTurnOnDiscovery]; the button shows only on an unfiltered empty list of the viewer's own requests, for one who may request. */
+    onTurnOnDiscovery: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     pullState: PullToRefreshState? = null,
@@ -124,6 +127,10 @@ fun RequestsBody(
                         message = stringResource(filter.emptyMessageRes(scope.permissions.canViewRequests)),
                         modifier = fill.padding(contentPadding),
                         icon = Icons.Filled.Inbox,
+                        action =
+                            onTurnOnDiscovery
+                                ?.takeIf { offersDiscovery(filter, scope) }
+                                ?.let { ScreenAction(stringResource(R.string.requests_turn_on_discovery), it) },
                     )
                 }
         }
@@ -265,3 +272,15 @@ private fun RequestByline(
         )
     }
 }
+
+/**
+ * Whether an empty list is the viewer's own with nothing in it and the viewer may request: unfiltered, so not a filter that found nothing, and
+ * without `canViewRequests`, so not the whole server's. Only then is there something Discovery would give them to do.
+ */
+fun offersDiscovery(
+    filter: RequestFilter,
+    scope: ModerationScope,
+): Boolean =
+    filter == RequestFilter.All &&
+        !scope.permissions.canViewRequests &&
+        (scope.permissions.canRequestMovie || scope.permissions.canRequestSeries)

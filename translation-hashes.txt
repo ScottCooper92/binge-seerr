@@ -743,6 +743,7 @@ feature/admin:requests_refresh_failed  1a02d2e4782c
 feature/admin:requests_sort_added  7459b8690410
 feature/admin:requests_sort_cd  7e817324a953
 feature/admin:requests_sort_modified  474b2a869ac1
+feature/admin:requests_turn_on_discovery  092d92060a28
 feature/admin:server_settings_about_behind  16813cfc29da
 feature/admin:server_settings_about_commit  82a9c46ffa47
 feature/admin:server_settings_about_contribute  39abd3a3e9d9

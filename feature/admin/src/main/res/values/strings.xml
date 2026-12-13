@@ -31,6 +31,7 @@
     <string name="requests_filter_available">Available</string>
     <string name="requests_filter_unavailable">Unavailable</string>
     <string name="requests_filter_failed">Failed</string>
+    <string name="requests_turn_on_discovery">Turn on Discovery</string>
     <string name="requests_empty_all">No requests on your server yet.</string>
     <string name="requests_empty_pending">No requests waiting for approval.</string>
     <string name="requests_empty_approved">No approved requests.</string>
