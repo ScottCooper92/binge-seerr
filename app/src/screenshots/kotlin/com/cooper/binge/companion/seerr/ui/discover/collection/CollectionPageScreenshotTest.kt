@@ -8,13 +8,17 @@ import com.cooper.binge.companion.seerr.preview.SeerrScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
 import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTabletPanesPreview
+import com.cooper.binge.companion.seerr.preview.SheetFrame
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import kotlinx.coroutines.flow.emptyFlow
 
 private val NO_ACTIONS = CollectionPageActions({}, {}, {}, {}, {}, {}, {}, {}, {})
 
 @Composable
-private fun Frame(state: CollectionPageUiState) = CollectionPageScreen(state, emptyFlow(), NO_ACTIONS)
+private fun Frame(
+    state: CollectionPageUiState,
+    genreNames: Map<Int, String> = emptyMap(),
+) = CollectionPageScreen(state, emptyFlow(), NO_ACTIONS, genreNames = genreNames, today = FRAME_TODAY)
 
 /** The collection page: the layout once across the device matrix, then each state of it on the phone. */
 class CollectionPageScreenshotTest {
@@ -92,4 +96,34 @@ class CollectionPageScreenshotTest {
     @SeerrSpanishPreviews
     @Composable
     fun longSpanish() = Frame(CollectionPageUiState.Ready(longCollection()))
+
+    /** A film not out yet shows its full release date and no rating; the years, the shared genres and the average sit under the title. */
+    @PreviewTest
+    @SeerrScreenStatePreview
+    @Composable
+    fun upcomingFilm() = Frame(CollectionPageUiState.Ready(upcomingCollection(), mayRequest = true), FRAME_GENRES)
+
+    /** The same at font scale 2: the line under the title wraps to the design system's two lines, and its end is cut there. */
+    @PreviewTest
+    @SeerrFontScalePreviews
+    @Composable
+    fun upcomingFilmLargeFonts() = Frame(CollectionPageUiState.Ready(upcomingCollection(), mayRequest = true), FRAME_GENRES)
+
+    /** The wide layout, where the films sit beside the title: the one not out yet shows its full date and no rating. */
+    @PreviewTest
+    @SeerrTabletPanesPreview
+    @Composable
+    fun upcomingFilmWide() = Frame(CollectionPageUiState.Ready(upcomingCollection(), mayRequest = true), FRAME_GENRES)
+
+    /** The overflow's sheet for a collection that can be blocked: one destructive row. */
+    @PreviewTest
+    @SeerrScreenStatePreview
+    @Composable
+    fun moreSheetBlock() = SheetFrame { CollectionMoreContent(blocked = false) }
+
+    /** The overflow's sheet for a blocked collection: a plain Unblock row. */
+    @PreviewTest
+    @SeerrScreenStatePreview
+    @Composable
+    fun moreSheetUnblock() = SheetFrame { CollectionMoreContent(blocked = true) }
 }

@@ -16,12 +16,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.LocalDate
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 class CollectionDetailMappingTest {
     private val resources = ApplicationProvider.getApplicationContext<Context>().resources
 
-    private fun content(state: CollectionPageUiState) = (state.toDetailState(resources) as CollectionDetailState.Content).collection
+    private fun content(
+        state: CollectionPageUiState,
+        genres: Map<Int, String> = emptyMap(),
+    ) = (
+        state.toDetailState(
+            resources,
+            genreNames = genres,
+            locale = Locale.US,
+            today = LocalDate.of(2026, 6, 15),
+        ) as CollectionDetailState.Content
+    ).collection
 
     @Test
     fun `loading and failure map to the template's states with the failure's kind and a retry`() {
@@ -53,14 +65,17 @@ class CollectionDetailMappingTest {
         val detail = content(CollectionPageUiState.Ready(collectionFixture()))
 
         assertEquals("The Collection", detail.title)
-        assertEquals("2 films", detail.metaText)
+        assertEquals("2 films \u00b7 2001\u20132002 \u00b7 \u2605 7.5", detail.metaText)
         assertNull(detail.posterUrl)
         assertEquals(listOf("1", "2"), detail.parts.map { it.key })
     }
 
     @Test
     fun `the count says how many are left to request only for a viewer who may request`() {
-        assertEquals("2 films · 2 to request", content(CollectionPageUiState.Ready(collectionFixture(), mayRequest = true)).metaText)
+        assertEquals(
+            "2 films \u00b7 2001\u20132002 \u00b7 \u2605 7.5 \u00b7 2 to request",
+            content(CollectionPageUiState.Ready(collectionFixture(), mayRequest = true)).metaText,
+        )
     }
 
     @Test
@@ -74,5 +89,17 @@ class CollectionDetailMappingTest {
         assertEquals("A hacker.", result.blurb)
         assertNull(film.copy(rating = 0.0, overview = " ").toResult().rating)
         assertNull(film.copy(overview = " ").toResult().blurb)
+    }
+
+    @Test
+    fun `the genres the films share are named under the title when the names are known, and left off when they are not`() {
+        val films = listOf(partFixture(1).copy(genreIds = listOf(878, 12)), partFixture(2).copy(genreIds = listOf(878)))
+        val state = CollectionPageUiState.Ready(collectionFixture(films))
+
+        assertEquals(
+            "2 films \u00b7 2001\u20132002 \u00b7 Science Fiction, Adventure \u00b7 \u2605 7.5",
+            content(state, mapOf(878 to "Science Fiction", 12 to "Adventure")).metaText,
+        )
+        assertEquals("2 films \u00b7 2001\u20132002 \u00b7 \u2605 7.5", content(state).metaText)
     }
 }

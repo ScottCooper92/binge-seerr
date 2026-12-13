@@ -25,6 +25,8 @@ data class TitleResult(
     val mediaId: Int?,
     /** The TMDB genre ids the list gave, in its order; empty where it gave none. */
     val genreIds: List<Int> = emptyList(),
+    /** The full release date as the server gave it (`yyyy-MM-dd`), where it gave one; [year] is its first four digits. */
+    val releaseDate: String? = null,
 )
 
 /** One page of a list. Pages count from 1. */

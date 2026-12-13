@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.BingeActionFooter
@@ -32,6 +33,7 @@ import com.cooper.binge.companion.seerr.ui.state.rememberErrorReporter
 import com.cooper.homelab.core.uiandroid.connect.rememberAllowLocalNetwork
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import java.time.LocalDate
 
 class CollectionPageActions(
     val onBack: () -> Unit,
@@ -56,9 +58,14 @@ fun CollectionPageScreen(
     events: Flow<CollectionPageEvent>,
     actions: CollectionPageActions,
     modifier: Modifier = Modifier,
+    /** TMDB's genre names by id, for the genres under the title; empty until read, and the line is then left off. */
+    genreNames: Map<Int, String> = emptyMap(),
+    /** The day a film's release is judged against; a frame fixes it. */
+    today: LocalDate = LocalDate.now(),
 ) {
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
     CollectionEventSnackbars(events, snackbar)
     val ready = state as? CollectionPageUiState.Ready
     val denied = (state as? CollectionPageUiState.Error)?.error == SeerrError.LocalNetworkDenied
@@ -66,7 +73,9 @@ fun CollectionPageScreen(
     val allow = if (denied) rememberAllowLocalNetwork(actions.onRetry) else null
     val allowLabel = allow?.let { stringResource(it.label) }.orEmpty()
     val detail =
-        remember(state, resources, allow, allowLabel) { state.toDetailState(resources, allow?.let { ScreenAction(allowLabel, it.run) }) }
+        remember(state, resources, allow, allowLabel, genreNames, locale, today) {
+            state.toDetailState(resources, allow?.let { ScreenAction(allowLabel, it.run) }, genreNames, locale, today)
+        }
     val partsByKey =
         remember(ready?.collection) {
             ready

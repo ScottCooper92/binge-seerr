@@ -36,6 +36,21 @@ private const val DEMO_COLLECTION_NAME = "The Demo Collection"
 private const val DEMO_SPARSE_COLLECTION_ID = 9501
 private const val DEMO_SPARSE_COLLECTION_FILMS = 2
 private const val DEMO_BARE_COLLECTION_ID = 9502
+private const val DEMO_UPCOMING_MEDIA_ID = 9599
+private const val DEMO_UPCOMING_TMDB_ID = 9599
+private const val DEMO_UPCOMING_YEAR = 2099
+
+/** A film in the demo collection that is not out yet, and never will be, so the collection page can show a release date. */
+private val DEMO_UPCOMING_FILM =
+    DemoTitle(
+        DEMO_UPCOMING_MEDIA_ID,
+        DEMO_UPCOMING_TMDB_ID,
+        MOVIE_TYPE,
+        "The Demo Collection: Next Chapter",
+        DEMO_UPCOMING_YEAR,
+        "A film that has not been made yet.",
+        "",
+    )
 
 /** Hand-authored people and places, so no real name or address is in the demo. */
 private val DEMO_CAST =
@@ -71,7 +86,13 @@ private val DEMO_COLLECTIONS =
     DEMO_TITLES.filter { it.isMovie }.let { movies ->
         val sparse = movies.drop(DEMO_COLLECTION_FILMS).take(DEMO_SPARSE_COLLECTION_FILMS)
         listOf(
-            DemoCollection(DEMO_COLLECTION_ID, DEMO_COLLECTION_NAME, DEMO_COLLECTION, withOverview = true, withArtwork = true),
+            DemoCollection(
+                DEMO_COLLECTION_ID,
+                DEMO_COLLECTION_NAME,
+                DEMO_COLLECTION + DEMO_UPCOMING_FILM,
+                withOverview = true,
+                withArtwork = true,
+            ),
             DemoCollection(DEMO_SPARSE_COLLECTION_ID, "The Quiet Collection", sparse, withOverview = false, withArtwork = true),
             DemoCollection(
                 DEMO_BARE_COLLECTION_ID,

@@ -38,7 +38,7 @@ private const val DEMO_KEYWORD_ID = 2
 private const val DEMO_KEYWORD_NAME = "short film"
 
 /** The collection page's count, which the film page does not show. */
-private const val DEMO_COLLECTION_FILMS = "3 films"
+private const val DEMO_COLLECTION_FILMS = "4 films"
 
 /**
  * The title pages through the real nav host, on the demo server: each route the title entries register still resolves to their

@@ -23,7 +23,8 @@ class DemoCollectionTest {
             val collection = api.collection(reference.id)
 
             assertEquals(reference.name, collection.name)
-            assertEquals(3, collection.parts.size)
+            assertEquals(4, collection.parts.size)
+            assertTrue("one film is not out yet", collection.parts.count { it.releaseDate.orEmpty() > "2090" } == 1)
             assertTrue(collection.parts.any { it.id == FIRST_DEMO_FILM })
             assertTrue(collection.parts.all { it.mediaType == "movie" && it.mediaInfo != null })
         }

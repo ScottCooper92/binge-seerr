@@ -23,6 +23,7 @@ import com.binge.designsystem.component.DetailRoundAction
 import com.binge.designsystem.component.ExpressiveIconButton
 import com.binge.designsystem.component.IconButtonTone
 import com.binge.designsystem.component.ItemGroup
+import com.binge.designsystem.component.ListItem
 import com.binge.designsystem.theme.BingeTheme
 import com.cooper.binge.companion.seerr.feature.discover.R
 import com.cooper.binge.companion.seerr.ui.state.actionItem
@@ -144,6 +145,38 @@ fun TitleMoreSheet(
     onBlock: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
+    MoreMenuSheet(onDismiss) { close ->
+        listOfNotNull(
+            onTrailer?.let { externalItem(Icons.Filled.Theaters, stringResource(R.string.title_page_action_trailer), close(it)) },
+            onShare?.let { actionItem(Icons.Filled.Share, stringResource(R.string.title_page_action_share), onClick = close(it)) },
+            onOpenInBrowser?.let {
+                externalItem(
+                    Icons.Filled.OpenInBrowser,
+                    stringResource(R.string.title_page_action_open_browser),
+                    close(it),
+                )
+            },
+            onBlock?.let {
+                actionItem(
+                    Icons.Filled.Block,
+                    stringResource(R.string.title_page_action_block),
+                    destructive = true,
+                    onClick = close(it),
+                )
+            },
+        )
+    }
+}
+
+/**
+ * The sheet a More button opens, here and on the collection page: one group of rows over [BingeAdaptiveSheet]. [rows] is given `close`,
+ * which wraps a row's action so a tap closes the sheet first and then acts.
+ */
+@Composable
+fun MoreMenuSheet(
+    onDismiss: () -> Unit,
+    rows: @Composable (close: (() -> Unit) -> () -> Unit) -> List<ListItem>,
+) {
     val close: (() -> Unit) -> () -> Unit = { action ->
         {
             onDismiss()
@@ -151,46 +184,18 @@ fun TitleMoreSheet(
         }
     }
     BingeAdaptiveSheet(kind = BingeSheetKind.Menu, onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .padding(horizontal = dimensionResource(DesR.dimen.padding_m))
-                .padding(bottom = dimensionResource(DesR.dimen.padding_l)),
-        ) {
-            ItemGroup(
-                title = null,
-                rows =
-                    listOfNotNull(
-                        onTrailer?.let {
-                            externalItem(
-                                Icons.Filled.Theaters,
-                                stringResource(R.string.title_page_action_trailer),
-                                close(it),
-                            )
-                        },
-                        onShare?.let {
-                            actionItem(
-                                Icons.Filled.Share,
-                                stringResource(R.string.title_page_action_share),
-                                onClick = close(it),
-                            )
-                        },
-                        onOpenInBrowser?.let {
-                            externalItem(
-                                Icons.Filled.OpenInBrowser,
-                                stringResource(R.string.title_page_action_open_browser),
-                                close(it),
-                            )
-                        },
-                        onBlock?.let {
-                            actionItem(
-                                Icons.Filled.Block,
-                                stringResource(R.string.title_page_action_block),
-                                destructive = true,
-                                onClick = close(it),
-                            )
-                        },
-                    ),
-            )
-        }
+        MoreMenuContent(rows(close))
+    }
+}
+
+/** The inside of a More sheet: its one group of rows, with the sheet's own padding. A frame draws this alone, as the dialog is not captured. */
+@Composable
+fun MoreMenuContent(rows: List<ListItem>) {
+    Column(
+        Modifier
+            .padding(horizontal = dimensionResource(DesR.dimen.padding_m))
+            .padding(bottom = dimensionResource(DesR.dimen.padding_l)),
+    ) {
+        ItemGroup(title = null, rows = rows)
     }
 }
