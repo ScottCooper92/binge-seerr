@@ -54,6 +54,8 @@ data class SeriesDetails(
     val originalLanguage: String?,
     val spokenLanguageCodes: List<String>,
     val networks: List<TitleCompany>,
+    /** The production companies behind the show, after its [networks]: a TV grid opens by network only, so these have none to open. */
+    val studios: List<TitleCompany> = emptyList(),
     val creators: List<TitlePerson>,
     val seasonCount: Int?,
     val episodeCount: Int?,

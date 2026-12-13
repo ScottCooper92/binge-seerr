@@ -10,6 +10,7 @@ import com.binge.designsystem.tv.template.TvKeyword
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.title.TitleCompany
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 
@@ -37,6 +38,7 @@ internal fun previewTitleView(
     similarAvailability: TitleAvailability = TitleAvailability.None,
     withRatings: Boolean = false,
     withCrew: Boolean = false,
+    studios: List<TvStudio> = emptyList(),
     watchlist: TvWatchlistAction? = null,
     canBlock: Boolean = false,
     genres: List<TvKeyword> = emptyList(),
@@ -63,6 +65,7 @@ internal fun previewTitleView(
     collection = collection,
     watchlist = watchlist,
     canBlock = canBlock,
+    studios = studios,
     genres = genres,
     keywords = keywords,
     scores = previewScores(withRatings),
@@ -138,3 +141,12 @@ internal fun previewChips(
 ): List<TvKeyword> = labels.map { label -> TvKeyword(label, onClick = onClick?.let { open -> { open(label) } }) }
 
 private fun previewCrew() = List(PREVIEW_CAST) { TitlePerson(PREVIEW_CREW_ID + it, "Crew $it", PREVIEW_JOBS[it % PREVIEW_JOBS.size], null) }
+
+/** Studio tiles with no logo, which draw their name on the plate: a logo the preview cannot load would leave the plate blank. */
+internal fun previewStudios(onClick: ((TitleCompany) -> Unit)? = null): List<TvStudio> =
+    listOf("Warner Bros.", "Village Roadshow Pictures", "Silver Pictures", "Groucho II Film Partnership").mapIndexed { index, name ->
+        val company = TitleCompany(PREVIEW_STUDIO_ID + index, name)
+        TvStudio(company, onClick?.let { open -> { open(company) } })
+    }
+
+private const val PREVIEW_STUDIO_ID = 700

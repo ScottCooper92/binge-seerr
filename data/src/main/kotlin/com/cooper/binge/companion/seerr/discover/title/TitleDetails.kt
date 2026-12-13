@@ -202,4 +202,6 @@ data class TitleKeyword(
 data class TitleCompany(
     val id: Int,
     val name: String,
+    /** The company's logo as a full URL, where the server has one; many companies have none. */
+    val logoUrl: String? = null,
 )

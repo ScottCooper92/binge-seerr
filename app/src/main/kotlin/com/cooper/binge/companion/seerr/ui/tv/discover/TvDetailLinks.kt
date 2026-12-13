@@ -6,16 +6,19 @@ import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.template.TvKeyword
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
+import com.cooper.binge.companion.seerr.discover.title.TitleCompany
 import com.cooper.binge.companion.seerr.discover.title.TitleGenre
 import com.cooper.binge.companion.seerr.discover.title.TitleKeyword
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 
 /**
- * Where a chip on the Details tab leads, as the page's entry wires it: a genre or a keyword opens the grid of what else carries it. A null
+ * Where a chip or a tile on the title page leads, as the page's entry wires it: a genre, a keyword, a studio or a network opens the grid of what
+ * else carries it. A null
  * callback leaves that kind of chip as plain text. The facts below the chips lead nowhere: people are reached through Cast, studios and
  * networks and where to watch through their own tabs.
  */
 internal class TvDetailLinks(
+    val onOpenCompany: ((TitleCompany) -> Unit)? = null,
     val onOpenKeyword: ((TitleKeyword) -> Unit)? = null,
     val onOpenGenre: ((TitleGenre) -> Unit)? = null,
 )
@@ -25,6 +28,7 @@ internal fun tvDetailLinks(
     kind: TitleKind,
     onOpenGrid: (DiscoverGridRoute) -> Unit,
 ) = TvDetailLinks(
+    onOpenCompany = { company -> onOpenGrid(DiscoverGridRoute(kind, GridPreset.Company(company.id), company.name)) },
     onOpenKeyword = { keyword -> onOpenGrid(DiscoverGridRoute(kind, GridPreset.Keyword(keyword.id), keyword.name)) },
     onOpenGenre = { genre -> onOpenGrid(DiscoverGridRoute(kind, GridPreset.Genre(genre.id), genre.name)) },
 )

@@ -33,6 +33,7 @@ data class SeerrTvDetailsDto(
     @SerialName("genres") val genres: List<SeerrNamedDto> = emptyList(),
     @SerialName("keywords") val keywords: List<SeerrNamedDto> = emptyList(),
     @SerialName("networks") val networks: List<SeerrNamedDto> = emptyList(),
+    @SerialName("productionCompanies") val productionCompanies: List<SeerrNamedDto> = emptyList(),
     @SerialName("createdBy") val createdBy: List<SeerrNamedDto> = emptyList(),
     @SerialName("contentRatings") val contentRatings: SeerrContentRatingsDto? = null,
     @SerialName("seasons") val seasons: List<SeerrTvSeasonDto> = emptyList(),

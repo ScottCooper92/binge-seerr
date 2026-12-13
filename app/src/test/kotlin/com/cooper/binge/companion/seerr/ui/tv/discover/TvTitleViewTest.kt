@@ -171,19 +171,54 @@ class TvTitleViewTest {
     }
 
     @Test
-    fun theFactsAreAllPlainTextWithNoLinkEvenForStudiosAndPeople() {
+    fun theFactsAreAllPlainTextWithNoLinkAndHoldNoStudios() {
         val movie =
             movieFixture().copy(
                 studios = listOf(TitleCompany(STUDIO_ID, "Studio One"), TitleCompany(STUDIO_ID + 1, "Studio Two")),
                 keyCrew = listOf(TitlePerson(DIRECTOR_ID, "Dana Director", "Director", null)),
                 companiesOpen = true,
             )
-        val links = TvDetailLinks(onOpenKeyword = {}, onOpenGenre = {})
+        val links = TvDetailLinks(onOpenKeyword = {}, onOpenGenre = {}, onOpenCompany = {})
         val view = movieViewsWith(links, TitlePageUiState.Ready(movie)).single()
 
-        assertEquals("Studio One, Studio Two", fact(view, DiscoverR.string.title_page_fact_studios)?.value)
         assertEquals("Dana Director", fact(view, DiscoverR.string.title_page_fact_director)?.value)
+        assertNull(fact(view, DiscoverR.string.title_page_fact_studios))
         assertTrue(view.info.all { it.onClick == null })
+    }
+
+    @Test
+    fun aFilmsStudiosAreTilesThatOpenTheirGridWhereTheServerCanListThem() {
+        var opened: TitleCompany? = null
+        val studios = listOf(TitleCompany(STUDIO_ID, "Studio One"), TitleCompany(STUDIO_ID + 1, "Studio Two"))
+        val links = TvDetailLinks(onOpenCompany = { opened = it })
+        val (browsable, plain) =
+            movieViewsWith(
+                links,
+                TitlePageUiState.Ready(movieFixture().copy(studios = studios, companiesOpen = true)),
+                TitlePageUiState.Ready(movieFixture().copy(studios = studios, companiesOpen = false)),
+            )
+
+        assertEquals(listOf("Studio One", "Studio Two"), browsable.studios.map { it.company.name })
+        val last = browsable.studios.last()
+        last.onClick!!.invoke()
+        assertEquals(STUDIO_ID + 1, opened?.id)
+        assertTrue(plain.studios.all { it.onClick == null })
+    }
+
+    @Test
+    fun aFilmWithNoStudiosHasNoStudiosTab() {
+        assertTrue(movieView(TitlePageUiState.Ready(movieFixture().copy(studios = emptyList()))).studios.isEmpty())
+    }
+
+    @Test
+    fun aShowsNetworksComeFirstAndOpenAndItsCompaniesFollowWithoutOpeningOrRepeatingANetwork() {
+        val networks = listOf(TitleCompany(49, "HBO"), TitleCompany(2, "Showtime"))
+        val companies = listOf(TitleCompany(3268, "hbo"), TitleCompany(7, "Some Production Co"))
+
+        val tiles = studioTiles(networks, companies) { }
+
+        assertEquals(listOf("HBO", "Showtime", "Some Production Co"), tiles.map { it.company.name })
+        assertEquals(listOf(true, true, false), tiles.map { it.onClick != null })
     }
 
     @Test
