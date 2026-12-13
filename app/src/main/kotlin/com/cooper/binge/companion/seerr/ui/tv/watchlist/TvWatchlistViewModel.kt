@@ -1,0 +1,160 @@
+package com.cooper.binge.companion.seerr.ui.tv.watchlist
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
+import androidx.paging.cachedIn
+import androidx.paging.filter
+import com.binge.companion.sdk.attempt
+import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.title.OwnWatchlistRepository
+import com.cooper.binge.companion.seerr.discover.title.SeriesDetailsRepository
+import com.cooper.binge.companion.seerr.discover.title.TitleDetailsRepository
+import com.cooper.binge.companion.seerr.discover.title.WatchlistEntry
+import com.cooper.binge.companion.seerr.discover.title.WatchlistTitleFacts
+import com.cooper.binge.companion.seerr.discover.title.WatchlistTitleFactsSource
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+
+/** A watchlist title's key: its kind and TMDB id, since a movie and a series can share an id. */
+internal fun WatchlistEntry.key(): String = "${kind.name}-$tmdbId"
+
+/**
+ * What the watchlist screen holds besides its list. It is a flat class because the screen is interactive from its first frame, as a list
+ * with nothing in it still is: loading and failure belong to the paging flow, not to this state.
+ *
+ * [facts] are the per-title reads by title key, where a key that is present has been read and a null value is a read that failed.
+ * [removed] are the titles taken off in this visit, which the list hides, and [total] is the server's count with them taken off.
+ * [removing] is the title whose removal is in flight, and [removalFailed] the one whose removal the server refused.
+ */
+@Immutable
+internal data class TvWatchlistUiState(
+    val facts: Map<String, WatchlistTitleFacts?> = emptyMap(),
+    val removed: Set<String> = emptySet(),
+    val total: Int? = null,
+    val removing: String? = null,
+    val removalFailed: String? = null,
+)
+
+/** What the screen is told once. */
+internal sealed interface TvWatchlistEvent {
+    /** [key]'s title is off the watchlist: the sheet that asked closes and focus moves on. */
+    data class Removed(
+        val key: String,
+    ) : TvWatchlistEvent
+}
+
+/**
+ * The signed-in user's own watchlist as a management list (#3194): the pages the server lists it in, the facts of each title read as its
+ * card comes into view, and taking a title off. A removal goes through the title repositories' own watchlist call, so a title page open
+ * elsewhere shows it too.
+ */
+@HiltViewModel
+internal class TvWatchlistViewModel
+    @Inject
+    constructor(
+        private val watchlist: OwnWatchlistRepository,
+        private val factsSource: WatchlistTitleFactsSource,
+        private val movies: TitleDetailsRepository,
+        private val series: SeriesDetailsRepository,
+    ) : ViewModel() {
+        private val state = MutableStateFlow(TvWatchlistUiState())
+        val uiState: StateFlow<TvWatchlistUiState> = state.asStateFlow()
+
+        private val eventChannel = Channel<TvWatchlistEvent>(Channel.BUFFERED)
+        val events: Flow<TvWatchlistEvent> = eventChannel.receiveAsFlow()
+
+        private val asked = ConcurrentHashMap.newKeySet<String>()
+
+        private val pages =
+            Pager(PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false)) {
+                WatchlistPagingSource(watchlist) { total -> state.update { it.copy(total = total) } }
+            }.flow.cachedIn(viewModelScope)
+
+        /** The list in the server's order, less what this visit took off. */
+        val entries: Flow<PagingData<WatchlistEntry>> =
+            combine(pages, state.map { it.removed }.distinctUntilChanged()) { data, removed -> data.filter { it.key() !in removed } }
+
+        /** A title's facts are wanted, as its card comes into view. Does nothing when they are loaded or loading. */
+        fun onNeedFacts(entry: WatchlistEntry) {
+            val key = entry.key()
+            if (!asked.add(key)) return
+            viewModelScope.launch {
+                val read = attempt { factsSource.load(entry.kind, entry.tmdbId) }.getOrNull()
+                // A failed read is asked again the next time the card is seen.
+                if (read == null) asked.remove(key)
+                state.update { it.copy(facts = it.facts + (key to read)) }
+            }
+        }
+
+        /** Takes [entry] off the watchlist. Only what Seerr's own list holds can go; a media server's item is refused here as the sheet refuses it. */
+        fun remove(entry: WatchlistEntry) {
+            if (!entry.removable) return
+            val key = entry.key()
+            if (state.value.removing != null) return
+            state.update { it.copy(removing = key, removalFailed = null) }
+            viewModelScope.launch {
+                val name =
+                    entry.title ?: state.value.facts[key]
+                        ?.name
+                        .orEmpty()
+                val done =
+                    attempt {
+                        if (entry.kind == TitleKind.Series) {
+                            series.setWatchlist(entry.tmdbId, name, false)
+                        } else {
+                            movies.setWatchlist(entry.tmdbId, name, false)
+                        }
+                    }.isSuccess
+                if (done) {
+                    state.update { it.copy(removed = it.removed + key, total = it.total?.minus(1), removing = null) }
+                    eventChannel.send(TvWatchlistEvent.Removed(key))
+                } else {
+                    state.update { it.copy(removing = null, removalFailed = key) }
+                }
+            }
+        }
+
+        /** The sheet was left: a removal that failed there is forgotten. */
+        fun clearRemovalFailure() = state.update { it.copy(removalFailed = null) }
+
+        private companion object {
+            const val PAGE_SIZE = 20
+        }
+    }
+
+/** The watchlist's pages by page number, from 1. [onTotal] is told the whole list's size when the server says it. */
+private class WatchlistPagingSource(
+    private val watchlist: OwnWatchlistRepository,
+    private val onTotal: (Int?) -> Unit,
+) : PagingSource<Int, WatchlistEntry>() {
+    override fun getRefreshKey(state: PagingState<Int, WatchlistEntry>): Int? = null
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, WatchlistEntry> {
+        val page = params.key ?: 1
+        return attempt { watchlist.load(page) }.fold(
+            onSuccess = {
+                onTotal(it.totalResults)
+                LoadResult.Page(data = it.entries, prevKey = null, nextKey = (page + 1).takeIf { next -> next <= it.totalPages })
+            },
+            onFailure = { LoadResult.Error(it) },
+        )
+    }
+}

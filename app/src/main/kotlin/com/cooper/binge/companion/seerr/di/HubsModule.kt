@@ -16,8 +16,12 @@ import com.cooper.binge.companion.seerr.discover.sliders.SeerrHubFirstFrames
 import com.cooper.binge.companion.seerr.discover.sliders.SeerrHubMediaSource
 import com.cooper.binge.companion.seerr.discover.sliders.SeerrHubScoreSource
 import com.cooper.binge.companion.seerr.discover.sliders.SeerrHubTitleExtras
+import com.cooper.binge.companion.seerr.discover.title.OwnWatchlistRepository
+import com.cooper.binge.companion.seerr.discover.title.SeerrOwnWatchlistRepository
+import com.cooper.binge.companion.seerr.discover.title.SeerrWatchlistTitleFacts
 import com.cooper.binge.companion.seerr.discover.title.SeriesDetailsRepository
 import com.cooper.binge.companion.seerr.discover.title.TitleDetailsRepository
+import com.cooper.binge.companion.seerr.discover.title.WatchlistTitleFactsSource
 import com.cooper.binge.companion.seerr.seerr.TitleCache
 import dagger.Module
 import dagger.Provides
@@ -92,6 +96,18 @@ object HubsModule {
         movies: TitleDetailsRepository,
         series: SeriesDetailsRepository,
     ): HubTitleExtrasSource = SeerrHubTitleExtras(movies, series)
+
+    @Provides
+    fun watchlistTitleFacts(
+        movies: TitleDetailsRepository,
+        series: SeriesDetailsRepository,
+    ): WatchlistTitleFactsSource = SeerrWatchlistTitleFacts(movies, series)
+
+    @Provides
+    fun ownWatchlist(
+        connection: SeerrConnection,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): OwnWatchlistRepository = SeerrOwnWatchlistRepository(api = connection::api, userId = { connection.authenticatedUser().id }, io = io)
 
     @Provides
     fun hubTileLoader(titles: TitleListRepository): HubTileLoader = HubTileLoader(titles)

@@ -77,4 +77,6 @@ data class SeerrWatchlistItemDto(
     @SerialName("tmdbId") val tmdbId: Int,
     @SerialName("mediaType") val mediaType: String,
     @SerialName("title") val title: String? = null,
+    /** When the server's own list took the title; absent on the media server's items (Plex), which Seerr cannot take off. */
+    @SerialName("createdAt") val createdAt: String? = null,
 )
