@@ -15,6 +15,7 @@ import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
 import com.cooper.binge.companion.seerr.preview.SeerrSpanishPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrSystemFontPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTabletPanesPreview
+import com.cooper.binge.companion.seerr.preview.SheetFrame
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import kotlinx.coroutines.flow.emptyFlow
@@ -456,4 +457,10 @@ class TitlePageScreenshotTest {
     @SeerrScreenStatePreview
     @Composable
     fun failedLocalNetworkDenied() = Frame(TitlePageUiState.Error(SeerrError.LocalNetworkDenied))
+
+    /** The title page's More sheet, on the design system's action sheet: Trailer and Open in browser leave the app, and Block is last and red. */
+    @PreviewTest
+    @SeerrScreenStatePreview
+    @Composable
+    fun moreSheet() = SheetFrame { TitleMoreContent(onTrailer = {}, onShare = {}, onOpenInBrowser = {}, onBlock = {}) }
 }

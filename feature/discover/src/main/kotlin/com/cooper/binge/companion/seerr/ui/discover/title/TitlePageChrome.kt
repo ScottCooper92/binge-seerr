@@ -1,8 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.discover.title
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.MoreVert
@@ -12,22 +10,18 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Theaters
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import com.binge.designsystem.component.BingeAdaptiveSheet
-import com.binge.designsystem.component.BingeSheetKind
+import com.binge.designsystem.component.BingeActionSheet
+import com.binge.designsystem.component.BingeActionSheetContent
 import com.binge.designsystem.component.DetailRoundAction
 import com.binge.designsystem.component.ExpressiveIconButton
 import com.binge.designsystem.component.IconButtonTone
-import com.binge.designsystem.component.ItemGroup
-import com.binge.designsystem.component.ListItem
+import com.binge.designsystem.component.OverflowItem
 import com.binge.designsystem.theme.BingeTheme
 import com.cooper.binge.companion.seerr.feature.discover.R
-import com.cooper.binge.companion.seerr.ui.state.actionItem
-import com.cooper.binge.companion.seerr.ui.state.externalItem
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
@@ -145,57 +139,32 @@ fun TitleMoreSheet(
     onBlock: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    MoreMenuSheet(onDismiss) { close ->
-        listOfNotNull(
-            onTrailer?.let { externalItem(Icons.Filled.Theaters, stringResource(R.string.title_page_action_trailer), close(it)) },
-            onShare?.let { actionItem(Icons.Filled.Share, stringResource(R.string.title_page_action_share), onClick = close(it)) },
-            onOpenInBrowser?.let {
-                externalItem(
-                    Icons.Filled.OpenInBrowser,
-                    stringResource(R.string.title_page_action_open_browser),
-                    close(it),
-                )
-            },
-            onBlock?.let {
-                actionItem(
-                    Icons.Filled.Block,
-                    stringResource(R.string.title_page_action_block),
-                    destructive = true,
-                    onClick = close(it),
-                )
-            },
-        )
-    }
+    BingeActionSheet(onDismissRequest = onDismiss, items = titleMoreItems(onTrailer, onShare, onOpenInBrowser, onBlock))
 }
 
-/**
- * The sheet a More button opens, here and on the collection page: one group of rows over [BingeAdaptiveSheet]. [rows] is given `close`,
- * which wraps a row's action so a tap closes the sheet first and then acts.
- */
+/** The sheet's inside alone, for a frame: the dialog is not captured. */
 @Composable
-fun MoreMenuSheet(
-    onDismiss: () -> Unit,
-    rows: @Composable (close: (() -> Unit) -> () -> Unit) -> List<ListItem>,
+fun TitleMoreContent(
+    onTrailer: (() -> Unit)?,
+    onShare: (() -> Unit)?,
+    onOpenInBrowser: (() -> Unit)?,
+    onBlock: (() -> Unit)?,
 ) {
-    val close: (() -> Unit) -> () -> Unit = { action ->
-        {
-            onDismiss()
-            action()
-        }
-    }
-    BingeAdaptiveSheet(kind = BingeSheetKind.Menu, onDismissRequest = onDismiss) {
-        MoreMenuContent(rows(close))
-    }
+    BingeActionSheetContent(items = titleMoreItems(onTrailer, onShare, onOpenInBrowser, onBlock), onDismissRequest = {})
 }
 
-/** The inside of a More sheet: its one group of rows, with the sheet's own padding. A frame draws this alone, as the dialog is not captured. */
 @Composable
-fun MoreMenuContent(rows: List<ListItem>) {
-    Column(
-        Modifier
-            .padding(horizontal = dimensionResource(DesR.dimen.padding_m))
-            .padding(bottom = dimensionResource(DesR.dimen.padding_l)),
-    ) {
-        ItemGroup(title = null, rows = rows)
-    }
-}
+private fun titleMoreItems(
+    onTrailer: (() -> Unit)?,
+    onShare: (() -> Unit)?,
+    onOpenInBrowser: (() -> Unit)?,
+    onBlock: (() -> Unit)?,
+): List<OverflowItem> =
+    listOfNotNull(
+        onTrailer?.let { OverflowItem(stringResource(R.string.title_page_action_trailer), Icons.Filled.Theaters, it, external = true) },
+        onShare?.let { OverflowItem(stringResource(R.string.title_page_action_share), Icons.Filled.Share, it) },
+        onOpenInBrowser?.let {
+            OverflowItem(stringResource(R.string.title_page_action_open_browser), Icons.Filled.OpenInBrowser, it, external = true)
+        },
+        onBlock?.let { OverflowItem(stringResource(R.string.title_page_action_block), Icons.Filled.Block, it, destructive = true) },
+    )

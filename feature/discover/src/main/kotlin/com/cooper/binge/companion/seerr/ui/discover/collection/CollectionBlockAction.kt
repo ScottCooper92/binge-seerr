@@ -13,15 +13,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import com.binge.designsystem.component.BingeActionSheet
+import com.binge.designsystem.component.BingeActionSheetContent
 import com.binge.designsystem.component.BingeConfirmDialog
 import com.binge.designsystem.component.ExpressiveIconButton
 import com.binge.designsystem.component.IconButtonTone
-import com.binge.designsystem.component.ListItem
+import com.binge.designsystem.component.OverflowItem
 import com.binge.designsystem.theme.BingeTheme
 import com.cooper.binge.companion.seerr.feature.discover.R
-import com.cooper.binge.companion.seerr.ui.discover.title.MoreMenuContent
-import com.cooper.binge.companion.seerr.ui.discover.title.MoreMenuSheet
-import com.cooper.binge.companion.seerr.ui.state.actionItem
 import com.binge.designsystem.R as DesR
 
 /** The page's overflow in the bar, opening the same sheet the title page's More does: block, or unblock, the whole collection. Only shown to a viewer who may. */
@@ -57,26 +56,26 @@ fun CollectionMoreSheet(
     onUnblock: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    MoreMenuSheet(onDismiss) { close -> collectionMoreRows(blocked, close(onBlock), close(onUnblock)) }
+    BingeActionSheet(onDismissRequest = onDismiss, items = collectionMoreItems(blocked, onBlock, onUnblock))
 }
 
 /** The sheet's inside alone, for a frame. */
 @Composable
 fun CollectionMoreContent(blocked: Boolean) {
-    MoreMenuContent(collectionMoreRows(blocked, onBlock = {}, onUnblock = {}))
+    BingeActionSheetContent(items = collectionMoreItems(blocked, onBlock = {}, onUnblock = {}), onDismissRequest = {})
 }
 
 @Composable
-private fun collectionMoreRows(
+private fun collectionMoreItems(
     blocked: Boolean,
     onBlock: () -> Unit,
     onUnblock: () -> Unit,
-): List<ListItem> =
+): List<OverflowItem> =
     listOf(
         if (blocked) {
-            actionItem(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.collection_page_unblock), onClick = onUnblock)
+            OverflowItem(stringResource(R.string.collection_page_unblock), Icons.AutoMirrored.Filled.Undo, onUnblock)
         } else {
-            actionItem(Icons.Filled.Block, stringResource(R.string.collection_page_block), destructive = true, onClick = onBlock)
+            OverflowItem(stringResource(R.string.collection_page_block), Icons.Filled.Block, onBlock, destructive = true)
         },
     )
 
