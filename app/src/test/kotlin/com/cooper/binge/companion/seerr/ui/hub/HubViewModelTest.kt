@@ -355,9 +355,15 @@ class HubViewModelTest {
         runTest {
             val vm = viewModelAfterAuthMeAnswers(503)
             vm.awaitReady { it.health == ConnectionHealth.CouldNotLoad }
+            seerr.awaitIdle()
+            val reads = seerr.requests.count { it.url.encodedPath == "/api/v1/auth/me" }
             healthyServer()
 
             vm.setShellVisible(true)
+            // Blocks rather than suspends, so no virtual time passes: only an immediate probe can have been sent by now.
+            seerr.awaitIdle()
+            val sent = seerr.requests.count { it.url.encodedPath == "/api/v1/auth/me" } - reads
+            assertTrue("a probe went out before the backoff's first wait, but $sent did", sent > 0)
 
             vm.awaitReady { it.overview.account != null && it.health == ConnectionHealth.Healthy }
         }
