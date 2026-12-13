@@ -5,6 +5,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
@@ -29,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -154,6 +157,24 @@ class TvAccountMenuTest {
 
         val loaded = composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).getUnclippedBoundsInRoot()
         assertEquals(loading.height, loaded.height)
+    }
+
+    /** At 1.5x text a long wording wraps, and the lines were sized for it, so the loaded quota is no taller than the loading one. */
+    @Test
+    fun theLinesHoldTheirHeightAtLargeText() {
+        val spent =
+            HubQuota(
+                movie = HubQuotaBucket(limit = 10, remaining = 0, days = 30),
+                tv = HubQuotaBucket(limit = 10, remaining = 0, days = 30),
+            )
+        setBar(detail = UserDetailUiState.Seeded(user()), fontScale = LARGE_TEXT)
+        focusAvatar()
+        val loading = composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).getUnclippedBoundsInRoot().height
+
+        detail = UserDetailUiState.Ready(detail(spent))
+        composeTestRule.waitForIdle()
+
+        assertEquals(loading, composeTestRule.onNodeWithTag(ACCOUNT_MENU_LINES_TAG).getUnclippedBoundsInRoot().height)
     }
 
     /** Before the account's own read has answered nothing is known of it but a dash, in the same one line. */
@@ -305,42 +326,45 @@ class TvAccountMenuTest {
         canOpenWatchlist: Boolean = false,
         canOpenSettings: Boolean = false,
         tabs: List<TvTab> = listOf(TvTab.Requests),
+        fontScale: Float = 1f,
     ) {
         this.detail = detail
         composeTestRule.setContent {
-            BingeTvTheme {
-                val page = remember { FocusRequester() }
-                TvTabShell(
-                    tab = TvTab.Requests,
-                    tabs = tabs,
-                    home = TvTab.Requests,
-                    onSelectTab = {},
-                    sheetOpen = false,
-                    onOpenSheet = {},
-                    onCloseSheet = {},
-                    account =
-                        tvAccountMenu(
-                            account = HubAccount(id = 7, name = "Scott", isAdmin = true, avatarUrl = null),
-                            detail = this@TvAccountMenuTest.detail,
-                            accountFailed = false,
-                            onRetry = { retries++ },
-                            onSignOut = if (canSignOut) ({ signOuts++ }) else null,
-                            onOpenWatchlist = if (canOpenWatchlist) ({ watchlistOpens++ }) else null,
-                            onOpenSettings = if (canOpenSettings) ({ settingsOpens++ }) else null,
-                            demo = false,
-                            whileOpen = { SideEffect { opened++ } },
-                        ),
-                    contentRequester = remember { FocusRequester() },
-                ) {
-                    Box(Modifier.fillMaxSize()) {
-                        Box(
-                            Modifier
-                                .align(Alignment.Center)
-                                .size(PAGE_SIZE)
-                                .tvShellArrivalTarget(page)
-                                .focusable()
-                                .testTag(PAGE),
-                        )
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                BingeTvTheme {
+                    val page = remember { FocusRequester() }
+                    TvTabShell(
+                        tab = TvTab.Requests,
+                        tabs = tabs,
+                        home = TvTab.Requests,
+                        onSelectTab = {},
+                        sheetOpen = false,
+                        onOpenSheet = {},
+                        onCloseSheet = {},
+                        account =
+                            tvAccountMenu(
+                                account = HubAccount(id = 7, name = "Scott", isAdmin = true, avatarUrl = null),
+                                detail = this@TvAccountMenuTest.detail,
+                                accountFailed = false,
+                                onRetry = { retries++ },
+                                onSignOut = if (canSignOut) ({ signOuts++ }) else null,
+                                onOpenWatchlist = if (canOpenWatchlist) ({ watchlistOpens++ }) else null,
+                                onOpenSettings = if (canOpenSettings) ({ settingsOpens++ }) else null,
+                                demo = false,
+                                whileOpen = { SideEffect { opened++ } },
+                            ),
+                        contentRequester = remember { FocusRequester() },
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.Center)
+                                    .size(PAGE_SIZE)
+                                    .tvShellArrivalTarget(page)
+                                    .focusable()
+                                    .testTag(PAGE),
+                            )
+                        }
                     }
                 }
             }
@@ -410,6 +434,7 @@ class TvAccountMenuTest {
 
     private companion object {
         const val PAGE = "page"
+        const val LARGE_TEXT = 1.5f
         val PAGE_SIZE: Dp = 48.dp
     }
 }
