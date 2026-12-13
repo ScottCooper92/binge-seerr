@@ -19,8 +19,8 @@ import com.cooper.homelab.core.server.connection.CredentialStore as LoginStore
 
 /**
  * The one-time move of the saved connection from the file the released versions wrote ([legacy]) into the registry and the
- * login store. The old file is only read and stays for one release, so a rollback still works. The secret is copied as the
- * blob it is, so nothing is decrypted: one that no longer decrypts imports as a saved server that is signed out, as does a
+ * login store. The old file is emptied once the registry holds the connection, so Disconnect and a later rollback find nothing of it. A
+ * file whose address cannot be read is kept, so a failed import loses nothing. The secret is copied as the blob it is, so nothing is decrypted: one that no longer decrypts imports as a saved server that is signed out, as does a
  * server the user had signed out of. [marker] makes it run once, so a user who signs out is not signed back in from the old
  * file. The server is saved under [serverId], so it has the id the rest of the app already keys by. This class only reads the old keys,
  * which the legacy store spells too.
@@ -35,16 +35,18 @@ class LegacyCredentialImport(
 ) {
     suspend fun importOnce() {
         if (marker.data.first()[DONE] == true) return
-        if (registry.current().servers.isEmpty()) importFile(legacy.data.first())
+        val kept = registry.current().servers.isEmpty() && !importFile(legacy.data.first())
+        if (!kept) legacy.edit { it.clear() }
         marker.edit { it[DONE] = true }
     }
 
-    private suspend fun importFile(old: Preferences) {
-        val url = old[BASE_URL]?.takeIf { it.isNotBlank() } ?: old[SIGNED_OUT_URL]?.takeIf { it.isNotBlank() } ?: return
+    /** Whether the old file is now spent: imported, or holding nothing to import. False for an address that cannot be read. */
+    private suspend fun importFile(old: Preferences): Boolean {
+        val url = old[BASE_URL]?.takeIf { it.isNotBlank() } ?: old[SIGNED_OUT_URL]?.takeIf { it.isNotBlank() } ?: return true
         val address = ServerAddress.parse(url)
         if (address == null) {
             logger.warn(TAG, "legacy-address-unreadable")
-            return
+            return false
         }
         val id = serverId.currentServerId()
         val signedIn = old[BASE_URL]?.isNotBlank() == true
@@ -63,6 +65,7 @@ class LegacyCredentialImport(
                 ),
             ),
         )
+        return true
     }
 
     /** The fields of the stored row in the shape [SeerrLoginCodec] writes, or null for a row that is not a login. */

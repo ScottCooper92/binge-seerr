@@ -445,7 +445,7 @@ class RegistryCredentialStoreTest {
         override fun decrypt(ciphertext: String): String? = if (keyLost) null else ciphertext.reversed()
     }
 
-    /** The old file is kept for a rollback, but a Disconnect is the user asking to forget the connection, so it leaves nothing there. */
+    /** A Disconnect is the user asking to forget the connection, so it leaves no address or secret in the old file. */
     @Test
     fun `disconnect leaves no address or secret in the old file`() =
         runTest {

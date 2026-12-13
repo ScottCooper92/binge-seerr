@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -190,8 +191,9 @@ class GeneralSettingsViewModelTest {
 
             val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/user/8/settings/main")).jsonObject
             assertEquals("Ana B", sent.getValue("username").jsonPrimitive.content)
-            assertNull(sent["movieQuotaLimit"])
-            assertNull(sent["movieQuotaDays"])
+            // An explicit null, not an absent key: the server clears a quota only on one (#3132).
+            assertEquals(JsonNull, sent["movieQuotaLimit"])
+            assertEquals(JsonNull, sent["movieQuotaDays"])
             assertEquals("3", sent.getValue("tvQuotaLimit").jsonPrimitive.content)
             assertEquals("7", sent.getValue("tvQuotaDays").jsonPrimitive.content)
             val ready = vm.awaitReady()
