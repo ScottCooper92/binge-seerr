@@ -25,6 +25,7 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestsScreen
 import com.cooper.binge.companion.seerr.ui.requests.RequestsViewModel
 import com.cooper.binge.companion.seerr.ui.requests.SheetDetailLoad
 import com.cooper.binge.companion.seerr.ui.requests.SiblingSheet
+import com.cooper.binge.companion.seerr.ui.settings.DiscoveryOfferViewModel
 
 @Composable
 internal fun RequestDetailEntry(
@@ -203,6 +204,7 @@ internal fun RequestsEntry(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val discovery = LocalDiscoveryEnabled.current
     val openTitle = LocalOpenTitle.current
+    val discoveryOffer = hiltViewModel<DiscoveryOfferViewModel>()
     // The chip counts refetch on arrival, so a moderation elsewhere shows without a poll.
     DisposableEffect(viewModel) {
         viewModel.setScreenVisible(true)
@@ -224,6 +226,7 @@ internal fun RequestsEntry(
                 onChanged = viewModel::listChanged,
                 detailSheet = { sheet -> SiblingRequestSheet(sheet, onOpenUser, onOpenServices) },
                 onOpenTitle = { item: RequestItem -> openTitle(item.mediaType.toTitleKind(), item.tmdbId, "") }.takeIf { discovery },
+                onTurnOnDiscovery = discoveryOffer::turnOn.takeUnless { discovery },
             ),
     )
 }

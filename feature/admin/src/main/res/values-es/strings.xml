@@ -29,6 +29,7 @@
     <string name="requests_filter_available">Disponibles</string>
     <string name="requests_filter_unavailable">No disponibles</string>
     <string name="requests_filter_failed">Fallidas</string>
+    <string name="requests_turn_on_discovery">Activar Descubrir</string>
     <string name="requests_empty_all">Aún no hay peticiones en tu servidor.</string>
     <string name="requests_empty_pending">No hay peticiones esperando aprobación.</string>
     <string name="requests_empty_approved">No hay peticiones aprobadas.</string>

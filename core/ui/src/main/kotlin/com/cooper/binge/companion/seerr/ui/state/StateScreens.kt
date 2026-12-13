@@ -37,8 +37,9 @@ fun EmptyScreen(
     modifier: Modifier = Modifier,
     title: String = stringResource(R.string.state_empty_title),
     icon: ImageVector = Icons.Filled.SearchOff,
+    action: ScreenAction? = null,
 ) {
-    DesignEmptyScreen(message = message, modifier = modifier, title = title, icon = icon)
+    DesignEmptyScreen(message = message, modifier = modifier, title = title, icon = icon, action = action)
 }
 
 /** The failure classified once in `SeerrErrors.kt`, with a retry where the caller offers one. */

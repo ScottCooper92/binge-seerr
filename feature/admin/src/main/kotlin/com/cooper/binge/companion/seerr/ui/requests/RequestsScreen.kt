@@ -55,6 +55,11 @@ class RequestsActions(
     val detailSheet: @Composable (SiblingSheet) -> Unit,
     /** A row's poster, tapped: the title's own page. Null where discovery is off, so the poster is no target and the row opens the request. */
     val onOpenTitle: ((RequestItem) -> Unit)? = null,
+    /**
+     * Turns Discovery on, offered on the phone's empty own-requests list while it is off. Null where there is nothing to turn on: Discovery
+     * is on, or the screen is the television's, which ignores the setting.
+     */
+    val onTurnOnDiscovery: (() -> Unit)? = null,
 )
 
 /**
@@ -192,6 +197,7 @@ private fun RequestsPage(
         now = state.now,
         onOpen = actions.onOpen,
         onOpenTitle = actions.onOpenTitle,
+        onTurnOnDiscovery = actions.onTurnOnDiscovery,
         onManage = onManage,
         onPull = actions.onRefreshCounts,
         modifier = Modifier.fillMaxSize(),
