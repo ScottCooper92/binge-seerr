@@ -1,6 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,17 +16,20 @@ import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasViewModel
  * A discovery tab: the hub the phone's tab of the same kind shows, on its own view model per [tab], so the two load and refresh apart.
  * A card opens its title's page through [onOpenTitle], and a genre, studio or network tile, or the See all card ending a row, its filtered grid through [onOpenGrid]; all are
  * pages on the overlay stack over the shell, which owns Back and the return of focus to the card. Try again also asks the shell's hub to
- * re-check through [onRecheckHub].
+ * re-check through [onRecheckHub], and [recoveries] counts the times the shell has seen the server answer again.
  */
 @Composable
 internal fun TvHubEntry(
     tab: HubTab,
     onRecheckHub: () -> Unit,
+    recoveries: Int,
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenGrid: (DiscoverGridRoute) -> Unit,
 ) {
     val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = "tv-hub-$tab", creationCallback = { it.create(tab) })
     val state by model.uiState.collectAsStateWithLifecycle()
+    // A page that failed while the server was down loads again once the shell has seen it answer, now or when the tab is next shown.
+    LaunchedEffect(recoveries) { model.recovered(recoveries) }
     // The hub's own extras cache, one per tab as the view model is, so the two tabs load and clear apart.
     val extrasModel = hiltViewModel<TitleExtrasViewModel>(key = "tv-hub-extras-$tab")
     val extras by extrasModel.uiState.collectAsStateWithLifecycle()

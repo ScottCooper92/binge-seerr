@@ -10,16 +10,22 @@ import com.cooper.binge.companion.seerr.util.FakeResponse
 import com.cooper.binge.companion.seerr.util.FakeSeerrServer
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.PlainCipher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import okhttp3.Headers.Companion.headersOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -112,7 +118,7 @@ class AccountBarLoaderTest {
     fun `the bar shows the new account after the connection is edited`() =
         runTest(UnconfinedTestDispatcher()) {
             val loader = loader()
-            val viewModel = AccountBarViewModel(loader, connection)
+            val viewModel = AccountBarViewModel(loader, connection, UnconfinedTestDispatcher(testScheduler))
             viewModel.uiState.launchIn(backgroundScope)
             val before = viewModel.uiState.first { it is AccountBarState.Ready } as AccountBarState.Ready
             assertEquals("Scott", before.bar.account.name)
@@ -123,4 +129,69 @@ class AccountBarLoaderTest {
             val after = viewModel.uiState.first { it is AccountBarState.Ready && it.bar.account.name == "Sam" }
             assertNotNull(after)
         }
+
+    private suspend fun TestScope.accountBar() = AccountBarViewModel(loader(), connection, UnconfinedTestDispatcher(testScheduler))
+
+    @Test
+    fun `a read that failed is read again while the shell shows, so the avatar arrives with no restart`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            meCode = 503
+            viewModel.uiState.launchIn(backgroundScope)
+            viewModel.uiState.first { it is AccountBarState.Absent }
+            viewModel.setShellVisible(true)
+
+            meCode = 200
+            advanceTimeBy(RETRY_WAIT_MS)
+
+            assertEquals("Scott", (viewModel.uiState.first { it is AccountBarState.Ready } as AccountBarState.Ready).bar.account.name)
+        }
+
+    @Test
+    fun `a read that failed is not read again while the shell is hidden`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            meCode = 503
+            viewModel.uiState.launchIn(backgroundScope)
+            viewModel.uiState.first { it is AccountBarState.Absent }
+            val reads = paths.count { it == "/api/v1/auth/me" }
+
+            advanceTimeBy(RETRY_WAIT_MS * 4)
+
+            assertEquals(reads, paths.count { it == "/api/v1/auth/me" })
+        }
+
+    @Test
+    fun `reloading reads the account again at once`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            meCode = 503
+            viewModel.uiState.launchIn(backgroundScope)
+            viewModel.uiState.first { it is AccountBarState.Absent }
+
+            meCode = 200
+            viewModel.reload()
+
+            assertNotNull(viewModel.uiState.first { it is AccountBarState.Ready })
+        }
+
+    @Test
+    fun `reloading a loaded account reads nothing, so it is never dropped for a Loading state`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            viewModel.uiState.launchIn(backgroundScope)
+            viewModel.uiState.first { it is AccountBarState.Ready }
+            advanceUntilIdle()
+            val requests = paths.size
+
+            viewModel.reload()
+            withContext(Dispatchers.Default) { delay(500) }
+            advanceUntilIdle()
+
+            assertEquals(paths.toString(), requests, paths.size)
+            assertTrue(viewModel.uiState.value is AccountBarState.Ready)
+        }
 }
+
+/** Past the auto-retry's first wait. */
+private const val RETRY_WAIT_MS = 2_500L

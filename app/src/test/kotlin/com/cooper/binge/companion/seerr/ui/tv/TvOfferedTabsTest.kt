@@ -1,7 +1,12 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
+import com.cooper.binge.companion.seerr.seerr.SeerrVariant
+import com.cooper.binge.companion.seerr.ui.hub.BingeStatus
+import com.cooper.binge.companion.seerr.ui.hub.ConnectionHealth
 import com.cooper.binge.companion.seerr.ui.hub.HubOverview
+import com.cooper.binge.companion.seerr.ui.hub.HubServer
+import com.cooper.binge.companion.seerr.ui.hub.HubUiState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -48,4 +53,23 @@ class TvOfferedTabsTest {
 
         assertEquals(Discovery + TvTab.Requests, offered(overview))
     }
+
+    @Test
+    fun `the hub is down on a failure, up once healthy, and neither while it checks`() {
+        assertEquals(HubReach.Unknown, HubUiState.Loading.reach())
+        assertEquals(HubReach.Down, HubUiState.Error(ConnectionHealth.Unreachable).reach())
+        assertEquals(HubReach.Down, ready(ConnectionHealth.CouldNotLoad).reach())
+        assertEquals(HubReach.Up, ready(ConnectionHealth.Healthy).reach())
+        assertEquals(HubReach.Unknown, ready(ConnectionHealth.Checking).reach())
+        assertEquals(HubReach.Unknown, ready(ConnectionHealth.Unauthorized).reach())
+    }
+
+    private fun ready(health: ConnectionHealth) =
+        HubUiState.Ready(
+            server = HubServer("https://s/", "Seerr", SeerrVariant.Seerr, null, false, 0),
+            health = health,
+            overview = HubOverview(),
+            downloading = emptyList(),
+            bingeStatus = BingeStatus.Hidden,
+        )
 }

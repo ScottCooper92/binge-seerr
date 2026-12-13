@@ -5,6 +5,7 @@ import com.cooper.homelab.core.flags.BooleanPreference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -14,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
 
 /** The Discovery setting's gate: it is offered always, the user's own preference alone decides, and a write goes back to the preference. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,5 +54,14 @@ class DiscoveryGateTest {
             gate.setPreference(true)
 
             assertEquals(true, gate.resolved.first { it == true })
+        }
+
+    @Test
+    fun `a preference that cannot be read settles on the fallback, so the splash waiting on it clears`() =
+        runTest {
+            val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+            val gate = UserPreferenceGate(flow { throw IOException("unreadable") }, store = {}, scope = scope)
+
+            assertEquals(true, gate.resolved.first { it != null })
         }
 }

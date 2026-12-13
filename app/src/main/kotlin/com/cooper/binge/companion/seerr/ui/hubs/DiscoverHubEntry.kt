@@ -10,13 +10,15 @@ import com.cooper.binge.companion.seerr.ui.discover.title.LocalOpenTitle
 
 /**
  * A hub in the tab bar. Each tab keeps its own view model, so Movies and TV load and refresh apart. A card opens the title's page, or with
- * the flag off the hand-off [LocalOpenTitle] falls back to.
+ * the flag off the hand-off [LocalOpenTitle] falls back to. A refresh also runs [onRetryAccount], so the Settings avatar a failed read left
+ * out comes back with the rows.
  */
 @Composable
 internal fun DiscoverHubEntry(
     tab: HubTab,
     onOpenGrid: (HubGrid, String) -> Unit,
     onOpenRequests: () -> Unit,
+    onRetryAccount: () -> Unit,
 ) {
     val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = tab.name, creationCallback = { it.create(tab) })
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -24,7 +26,10 @@ internal fun DiscoverHubEntry(
     DiscoverHubScreen(
         tab = tab,
         state = state,
-        onRefresh = model::refresh,
+        onRefresh = {
+            model.refresh()
+            onRetryAccount()
+        },
         onOpenTitle = { card -> openTitle(card.kind, card.tmdbId, card.webUrl) },
         onOpenGrid = onOpenGrid,
         onOpenRequests = onOpenRequests,
