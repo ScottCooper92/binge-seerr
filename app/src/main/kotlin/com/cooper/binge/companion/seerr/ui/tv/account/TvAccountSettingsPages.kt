@@ -148,19 +148,19 @@ internal fun ColumnScope.TvAccountPickerPage(
     }
     val kind = picker.list
     val list = kind?.let { ready.extras.lists[it] }
-    when (list) {
-        ListChoices.Failed -> {
+    when {
+        kind != null && list == ListChoices.Failed -> {
             TvSideSheetBody(stringResource(R.string.tv_account_settings_list_unavailable))
             TvSideSheetRows {
                 TvSideSheetRow(
                     label = stringResource(UiR.string.action_try_again),
                     icon = Icons.Filled.Refresh,
-                    onClick = { if (kind != null) general.loadList(kind) },
+                    onClick = { general.loadList(kind) },
                     modifier = nav.row(ROW_PICK_RELOAD),
                 )
             }
         }
-        ListChoices.Loading -> TvSideSheetBody(stringResource(AdminR.string.tv_loading))
+        list == ListChoices.Loading -> TvSideSheetBody(stringResource(AdminR.string.tv_loading))
         else -> {
             val codes = (list as? ListChoices.Ready)?.entries?.map { it.code }
             val (choices, selected) = pickerChoices(picker, ready.draft, ready.extras, codes)
