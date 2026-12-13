@@ -150,6 +150,27 @@ class TvTitleViewTest {
     }
 
     @Test
+    fun aFilmsHeroCarriesTheSameScoresAsTheDetailsHeader() {
+        val movie = movieView(TitlePageUiState.Ready(movieFixture(), extras(TitleRatings(CRITICS, AUDIENCE, IMDB))))
+
+        assertEquals(movie.scores, movie.detail.scores)
+        assertEquals(3, movie.detail.scores.size)
+    }
+
+    @Test
+    fun aShowsHeroCarriesTheSameScoresAsTheDetailsHeader() {
+        val series = seriesViews(SeriesPageUiState.Ready(seriesFixture(), extras(TitleRatings(CRITICS, null, IMDB)))).single()
+
+        assertEquals(series.scores, series.detail.scores)
+        assertEquals(2, series.detail.scores.size)
+    }
+
+    @Test
+    fun aTitleWithNoScoresLeavesTheMetaLineAsItWas() {
+        assertTrue(movieView(TitlePageUiState.Ready(movieFixture(), extras(ratings = null))).detail.scores.isEmpty())
+    }
+
+    @Test
     fun aShowHasItsScoresToo_andTheFactsHoldNoRatingLine() {
         val view = seriesViews(SeriesPageUiState.Ready(seriesFixture(), extras(TitleRatings(CRITICS, null, IMDB)))).single()
         assertEquals(2, view.scores.size)

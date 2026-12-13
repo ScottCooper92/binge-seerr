@@ -19,6 +19,7 @@ import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.tv.account.TvAccountRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCollectionRef
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvCrewRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.tvPage
@@ -268,5 +269,18 @@ class TvOverlayStackTest {
         val restored = TvOverlayStack(survivingKill(handle))
 
         assertEquals(listOf<Any>(TvShellRoute, TvAccountRef(7), movie), restored.backStack.toList())
+    }
+
+    @Test
+    fun aTitlesCrewOpensOverTheTitleAndComesBackAfterAKill() {
+        val handle = SavedStateHandle()
+        val stack = TvOverlayStack(handle)
+        stack.open(movie)
+        stack.openCrew(TitleKind.Movie, 1)
+        stack.openCrew(TitleKind.Movie, 1)
+
+        assertEquals(listOf<Any>(TvShellRoute, movie, TvCrewRef(TitleKind.Movie, 1)), stack.backStack.toList())
+        val restored = TvOverlayStack(survivingKill(handle))
+        assertEquals(listOf<Any>(TvShellRoute, movie, TvCrewRef(TitleKind.Movie, 1)), restored.backStack.toList())
     }
 }

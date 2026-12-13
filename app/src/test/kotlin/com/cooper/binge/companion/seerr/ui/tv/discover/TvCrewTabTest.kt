@@ -12,6 +12,8 @@ import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,6 +60,29 @@ class TvCrewTabTest {
 
         assertEquals(CREW_TAB_LIMIT, shown.size)
         assertEquals(1, shown.first().personId)
+    }
+
+    @Test
+    fun seeAllIsOfferedOnlyWhereTheCrewHoldsMoreThanTheTabShows() {
+        val key = listOf(person(1, "Director"))
+        val upToTheLimit = List(CREW_TAB_LIMIT - 1) { person(100 + it, "Editor") }
+
+        assertFalse("exactly the limit is everyone", crewTabHasMore(key, upToTheLimit))
+        assertTrue("one more is not shown", crewTabHasMore(key, upToTheLimit + person(999, "Gaffer")))
+        assertFalse(crewTabHasMore(emptyList(), emptyList()))
+    }
+
+    @Test
+    fun aPersonListedTwiceCountsOnceTowardsTheLimit() {
+        val key = listOf(person(1, "Director"))
+        val others = List(CREW_TAB_LIMIT - 1) { person(100 + it, "Editor") } + person(1, "Writer")
+
+        assertFalse(crewTabHasMore(key, others))
+    }
+
+    @Test
+    fun theTabKeepsAtMostTwentyPeopleSoSeeAllIsWithinReach() {
+        assertEquals(20, CREW_TAB_LIMIT)
     }
 
     @Test

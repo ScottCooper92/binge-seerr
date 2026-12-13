@@ -37,10 +37,11 @@ internal fun TvTitleEntry(
     onOpenPerson: (TvPersonRef) -> Unit,
     onOpenCollection: (TvCollectionRef) -> Unit,
     onOpenGrid: (DiscoverGridRoute) -> Unit,
+    onOpenCrew: (TvCrewRef) -> Unit,
 ) {
     when (ref.kind) {
-        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenGrid)
-        else -> TvMovieEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenCollection, onOpenGrid)
+        TitleKind.Series -> TvSeriesEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenGrid, onOpenCrew)
+        else -> TvMovieEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenCollection, onOpenGrid, onOpenCrew)
     }
 }
 
@@ -52,6 +53,7 @@ private fun TvMovieEntry(
     onOpenPerson: (TvPersonRef) -> Unit,
     onOpenCollection: (TvCollectionRef) -> Unit,
     onOpenGrid: (DiscoverGridRoute) -> Unit,
+    onOpenCrew: (TvCrewRef) -> Unit,
 ) {
     val viewModel =
         hiltViewModel<TitlePageViewModel, TitlePageViewModel.Factory>(key = "tv-movie-$tmdbId", creationCallback = { it.create(tmdbId) })
@@ -94,6 +96,7 @@ private fun TvMovieEntry(
                         onOpenPerson = onOpenPerson,
                         onStatus = viewModel::onPrimary,
                         onOpenCollection = onOpenCollection,
+                        onSeeAllCrew = { onOpenCrew(TvCrewRef(TitleKind.Movie, tmdbId)) },
                         onToggleWatchlist = {
                             failure = null
                             viewModel.toggleWatchlist()
@@ -175,6 +178,7 @@ private fun TvSeriesEntry(
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenPerson: (TvPersonRef) -> Unit,
     onOpenGrid: (DiscoverGridRoute) -> Unit,
+    onOpenCrew: (TvCrewRef) -> Unit,
 ) {
     val viewModel =
         hiltViewModel<SeriesPageViewModel, SeriesPageViewModel.Factory>(key = "tv-series-$tmdbId", creationCallback = { it.create(tmdbId) })
@@ -223,6 +227,7 @@ private fun TvSeriesEntry(
                         },
                         onOpenTitle = onOpenTitle,
                         onOpenPerson = onOpenPerson,
+                        onSeeAllCrew = { onOpenCrew(TvCrewRef(TitleKind.Series, tmdbId)) },
                         onSelectSeason = viewModel::selectSeason,
                         onRetryEpisodes = viewModel::retryEpisodes,
                         onStatus = viewModel::onPrimary,

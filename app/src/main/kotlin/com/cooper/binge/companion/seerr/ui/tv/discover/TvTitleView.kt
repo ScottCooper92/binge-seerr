@@ -7,6 +7,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.ExternalScore
+import com.binge.designsystem.component.WatchProviderUi
+import com.binge.designsystem.tv.component.TvDetailProviderFilter
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.template.TvDetailEpisode
 import com.binge.designsystem.tv.template.TvDetailSeason
@@ -89,8 +91,10 @@ internal class TvTitleView(
     val detail: TvDetailTitle,
     val info: List<TvInfoGroup>,
     val cast: List<TitlePerson>,
-    /** The crew the Crew tab draws: the key crew first, then the rest in the server's order, held to [CREW_TAB_LIMIT]; empty leaves the tab out. */
+    /** The crew the Crew tab draws: the key crew first, then the rest in the server's order, held to [CREW_TAB_LIMIT] so See all stays within reach; empty leaves the tab out. */
     val crew: List<TitlePerson> = emptyList(),
+    /** The Crew tab ends in See all: the crew holds people the tab does not show. */
+    val crewSeeAll: Boolean = false,
     val similar: List<TitleResult>,
     val request: TvRequestAction?,
     val seasons: TvSeasonsView? = null,
@@ -107,6 +111,10 @@ internal class TvTitleView(
     val studios: List<TvStudio> = emptyList(),
     /** The server's other ratings, as the TV Home hero draws them; the Details header holds them. */
     val scores: List<ExternalScore> = emptyList(),
+    /** The Where to watch tab's tiers, Stream and Buy, each with its providers in the server's order; empty leaves the tab out. */
+    val providers: List<TvDetailProviderFilter> = emptyList(),
+    /** The line crediting the source of [providers], drawn under them. */
+    val providersCredit: String? = null,
 )
 
 /** The film as the page draws it. A status the server holds of the title leads the meta line, since the page has no mark for one. */
@@ -121,14 +129,14 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         }
     val status = actions.primary.state.statusLabel()
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
-    val info =
-        movie.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups().withoutStudios(resources) +
-            movie.providers.providersGroups(resources)
+    val scores = extras?.ratings.toExternalScores(resources, locale)
+    val info = movie.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups().withoutStudios(resources)
     return TvTitleView(
-        detail = movie.toDetailTitle(facts = listOfNotNull(status, movie.year, runtime)),
+        detail = movie.toDetailTitle(facts = listOfNotNull(status, movie.year, runtime), scores = scores),
         info = info,
         cast = movie.cast,
         crew = crewTab(movie.keyCrew, movie.otherCrew),
+        crewSeeAll = crewTabHasMore(movie.keyCrew, movie.otherCrew),
         similar = extras.similarTitles(),
         request = request,
         status = statusAction(request, actions.primary.state, movie.canRequest),
@@ -141,7 +149,9 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         genres = genreChips(movie.genreTags, links.onOpenGenre),
         keywords = keywordChips(movie.keywords, movie.keywordsOpen, links.onOpenKeyword),
         studios = studioTiles(movie.studios, emptyList(), links.onOpenCompany.takeIf { movie.companiesOpen }),
-        scores = extras?.ratings.toExternalScores(resources, locale),
+        scores = scores,
+        providers = movie.providers.providerFilters(resources),
+        providersCredit = movie.providers.creditLine(resources),
     )
 }
 
@@ -154,14 +164,14 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
     val count = series.seasonCount?.let { pluralStringResource(DiscoverR.plurals.series_stat_seasons, it, it) }
     val status = actions.primary.state.statusLabel()
     val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
-    val info =
-        series.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups().withoutStudios(resources) +
-            series.providers.providersGroups(resources)
+    val scores = extras?.ratings.toExternalScores(resources, locale)
+    val info = series.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups().withoutStudios(resources)
     return TvTitleView(
-        detail = series.toDetailTitle(facts = listOfNotNull(status, series.firstAirYear, count)),
+        detail = series.toDetailTitle(facts = listOfNotNull(status, series.firstAirYear, count), scores = scores),
         info = info,
         cast = series.cast,
         crew = crewTab(series.keyCrew, series.otherCrew),
+        crewSeeAll = crewTabHasMore(series.keyCrew, series.otherCrew),
         similar = extras.similarTitles(),
         request = request,
         seasons = seasonsView(),
@@ -171,7 +181,9 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
         genres = genreChips(series.genreTags, links.onOpenGenre),
         keywords = keywordChips(series.keywords, series.keywordsOpen, links.onOpenKeyword),
         studios = studioTiles(series.networks, series.studios, links.onOpenCompany.takeIf { series.companiesOpen }),
-        scores = extras?.ratings.toExternalScores(resources, locale),
+        scores = scores,
+        providers = series.providers.providerFilters(resources),
+        providersCredit = series.providers.creditLine(resources),
     )
 }
 
@@ -186,30 +198,36 @@ private fun statusAction(
 @Composable
 private fun TitleState.statusLabel(): String? = toAvailability().statusStyle()?.let { stringResource(it.label) }
 
-private fun MovieDetails.toDetailTitle(facts: List<String>) =
-    TvDetailTitle(
-        title = title,
-        logoUrl = null,
-        backdropUrl = backdropUrl,
-        overview = overview.orEmpty(),
-        genres = genres,
-        facts = facts,
-        rating = voteAverage?.toFloat()?.takeIf { it > 0f },
-        certification = certification,
-        portraitUrl = null,
-    )
+private fun MovieDetails.toDetailTitle(
+    facts: List<String>,
+    scores: List<ExternalScore>,
+) = TvDetailTitle(
+    title = title,
+    logoUrl = null,
+    backdropUrl = backdropUrl,
+    overview = overview.orEmpty(),
+    genres = genres,
+    facts = facts,
+    rating = voteAverage?.toFloat()?.takeIf { it > 0f },
+    certification = certification,
+    portraitUrl = null,
+    scores = scores,
+)
 
-private fun SeriesDetails.toDetailTitle(facts: List<String>) =
-    TvDetailTitle(
-        title = name,
-        logoUrl = null,
-        backdropUrl = backdropUrl,
-        overview = overview.orEmpty(),
-        genres = genres,
-        facts = facts,
-        rating = voteAverage?.toFloat()?.takeIf { it > 0f },
-        certification = certification,
-    )
+private fun SeriesDetails.toDetailTitle(
+    facts: List<String>,
+    scores: List<ExternalScore>,
+) = TvDetailTitle(
+    title = name,
+    logoUrl = null,
+    backdropUrl = backdropUrl,
+    overview = overview.orEmpty(),
+    genres = genres,
+    facts = facts,
+    rating = voteAverage?.toFloat()?.takeIf { it > 0f },
+    certification = certification,
+    scores = scores,
+)
 
 private fun TitleExtras?.similarTitles(): List<TitleResult> = this?.moreLikeThis.orEmpty().filter { it.kind.hasTvTitlePage() }
 
@@ -239,27 +257,24 @@ private fun requestAction(
 }
 
 /**
- * Where the title can be watched in the server's region, as plain facts: one row each for the providers that stream it and that sell it,
- * in the server's order, then the credit the data needs. A TV cannot open a provider's page, so nothing here is a link. None where there are none.
+ * Where the title can be watched in the server's region, as the tiers the tab filters by: the providers that stream it, then those that
+ * sell it, each in the server's order and once. A tier with none is left out, and so is the whole list where there is none. The server
+ * does not list rentals apart from purchases, so there is no Rent tier to draw.
  */
-private fun TitleProviders?.providersGroups(resources: Resources): List<TvInfoGroup> {
+internal fun TitleProviders?.providerFilters(resources: Resources): List<TvDetailProviderFilter> {
     if (this == null || isEmpty) return emptyList()
-    val separator = resources.getString(DiscoverR.string.series_season_separator)
-    val rows =
-        availableKinds().map { kind ->
-            val label =
-                resources.getString(
-                    if (kind == WatchKind.Stream) DiscoverR.string.title_page_watch_stream else DiscoverR.string.title_page_watch_buy,
-                )
-            TvInfoGroup(label, forKind(kind).joinToString(separator) { it.name })
-        }
-    val credit =
-        TvInfoGroup(
-            resources.getString(DiscoverR.string.title_page_where_to_watch),
-            resources.getString(DiscoverR.string.title_page_justwatch),
-        )
-    return rows + credit
+    return availableKinds().map { kind ->
+        val label =
+            resources.getString(
+                if (kind == WatchKind.Stream) DiscoverR.string.title_page_watch_stream else DiscoverR.string.title_page_watch_buy,
+            )
+        TvDetailProviderFilter(kind.name, label, forKind(kind).map { WatchProviderUi(it.id, it.name, it.logoUrl.orEmpty()) })
+    }
 }
+
+/** The JustWatch credit the data needs, with the providers it names; null where there are none. */
+internal fun TitleProviders?.creditLine(resources: Resources): String? =
+    resources.getString(DiscoverR.string.title_page_justwatch).takeIf { this != null && !isEmpty }
 
 /** Where the server holds a season: the standard version's word, or the 4K one's where only that has anything; null for a season nobody asked for. */
 @Composable
@@ -297,15 +312,6 @@ private fun SeriesPageUiState.Ready.seasonsView(): TvSeasonsView? {
         }
     return TvSeasonsView(pills, current.toString(), episodes, (this.episodes[current] as? EpisodesState.Error)?.error)
 }
-
-/** How many people the Crew tab holds: a big film lists hundreds, mostly set dressers and stunt crew, and a strip that long is not a tab. */
-internal const val CREW_TAB_LIMIT = 40
-
-/** The people of the Crew tab: the key crew as the phone picks it, then everyone else in the server's order, one cell for each person. */
-internal fun crewTab(
-    key: List<TitlePerson>,
-    others: List<TitlePerson>,
-): List<TitlePerson> = (key + others).distinctBy { it.personId }.take(CREW_TAB_LIMIT)
 
 /** The facts without the studios and the networks, which have a tab of their own. */
 private fun List<TvInfoGroup>.withoutStudios(resources: Resources): List<TvInfoGroup> {

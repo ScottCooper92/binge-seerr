@@ -42,6 +42,8 @@ import com.cooper.binge.companion.seerr.ui.tv.account.TvAccountEntry
 import com.cooper.binge.companion.seerr.ui.tv.account.TvAccountRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCollectionEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCollectionRef
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvCrewEntry
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvCrewRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvDiscoverGridEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
@@ -59,7 +61,7 @@ internal data object TvShellRoute : NavKey
 /**
  * The pages open over the tab shell, in a view model so they outlive the shell entry (Navigation 3 disposes the entry under an overlay)
  * and a configuration change, and in its [saved] state so they come back after the process was killed. The shell is the base route and
- * is never popped; a title page ([TvTitleRef]), a person's page ([TvPersonRef]), a collection's page ([TvCollectionRef]), the account's page ([TvAccountRef]) and a tile's grid
+ * is never popped; a title page ([TvTitleRef]), a person's page ([TvPersonRef]), a collection's page ([TvCollectionRef]), the account's page ([TvAccountRef]), a title's whole crew ([TvCrewRef]) and a tile's grid
  * ([DiscoverGridRoute]) are pushed above it, a title opened from a grid, a person or a collection above that page, and a person or a
  * collection from a title above the title.
  */
@@ -96,6 +98,11 @@ internal class TvOverlayStack(
     /** The signed-in user's whole watchlist as a grid, under [title]. */
     fun openWatchlist(title: String) = open(DiscoverGridRoute(TitleKind.Movie, GridPreset.OwnWatchlist, title))
 
+    fun openCrew(
+        kind: TitleKind,
+        tmdbId: Int,
+    ) = open(TvCrewRef(kind, tmdbId))
+
     /** Closes the top page; false with none open, where Back belongs to the shell. */
     fun pop(): Boolean {
         if (!covered) return false
@@ -118,6 +125,7 @@ private const val GRID_PREFIX = "grid:"
 private const val PERSON_PREFIX = "person:"
 private const val COLLECTION_PREFIX = "collection:"
 private const val ACCOUNT_PREFIX = "account:"
+private const val CREW_PREFIX = "crew:"
 
 /** A page as saved state keeps it: a title by its kind and id, a person or a collection by its id, a grid by its route, which the app already serialises. */
 private fun encodePage(key: NavKey): String? =
@@ -126,6 +134,7 @@ private fun encodePage(key: NavKey): String? =
         is TvPersonRef -> PERSON_PREFIX + key.personId
         is TvCollectionRef -> COLLECTION_PREFIX + key.collectionId
         is TvAccountRef -> ACCOUNT_PREFIX + key.userId
+        is TvCrewRef -> CREW_PREFIX + key.kind.name + REQUEST_SEPARATOR + key.tmdbId
         is DiscoverGridRoute -> GRID_PREFIX + Json.encodeToString(serializer<DiscoverGridRoute>(), key)
         else -> null
     }
@@ -141,6 +150,12 @@ private fun decodePage(saved: String): NavKey? =
         saved.startsWith(PERSON_PREFIX) -> saved.removePrefix(PERSON_PREFIX).toIntOrNull()?.let(::TvPersonRef)
         saved.startsWith(COLLECTION_PREFIX) -> saved.removePrefix(COLLECTION_PREFIX).toIntOrNull()?.let(::TvCollectionRef)
         saved.startsWith(ACCOUNT_PREFIX) -> saved.removePrefix(ACCOUNT_PREFIX).toIntOrNull()?.let(::TvAccountRef)
+        saved.startsWith(CREW_PREFIX) ->
+            saved.removePrefix(CREW_PREFIX).split(REQUEST_SEPARATOR).takeIf { it.size == 2 }?.let { parts ->
+                val kind = TitleKind.entries.firstOrNull { it.name == parts[0] }
+                val id = parts[1].toIntOrNull()
+                if (kind != null && id != null) TvCrewRef(kind, id) else null
+            }
         saved.startsWith(GRID_PREFIX) -> Json.decodeFromString(serializer<DiscoverGridRoute>(), saved.removePrefix(GRID_PREFIX))
         else -> null
     }
@@ -165,6 +180,7 @@ internal fun TvOverlayHost(
             onOpenPerson = stack::open,
             onOpenCollection = stack::open,
             onOpenGrid = stack::open,
+            onOpenCrew = stack::open,
         )
     },
     personEntry: @Composable (TvPersonRef, TvOverlayCloser) -> Unit = { ref, _ ->
@@ -181,6 +197,9 @@ internal fun TvOverlayHost(
             onOpenGrid = stack::open,
             onSeeAllRequests = onSeeAllRequests,
         )
+    },
+    crewEntry: @Composable (TvCrewRef, TvOverlayCloser) -> Unit = { ref, _ ->
+        TvCrewEntry(ref = ref, onOpenPerson = stack::open)
     },
     gridEntry: @Composable (DiscoverGridRoute) -> Unit = { route ->
         TvDiscoverGridEntry(route = route, onOpenTitle = { stack.openTitle(it.kind, it.tmdbId) })
@@ -212,6 +231,7 @@ internal fun TvOverlayHost(
                 entry<TvPersonRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> personEntry(ref, closer) } }
                 entry<TvCollectionRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> collectionEntry(ref, closer) } }
                 entry<TvAccountRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> accountEntry(ref, closer) } }
+                entry<TvCrewRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> crewEntry(ref, closer) } }
                 entry<DiscoverGridRoute> { route -> TvOverlaySurface(onClose = { stack.pop() }) { gridEntry(route) } }
             },
     )

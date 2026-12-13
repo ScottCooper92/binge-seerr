@@ -2,6 +2,8 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import com.binge.designsystem.component.ExternalScore
 import com.binge.designsystem.component.ExternalScoreKind
+import com.binge.designsystem.component.WatchProviderUi
+import com.binge.designsystem.tv.component.TvDetailProviderFilter
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.template.TvDetailEpisode
 import com.binge.designsystem.tv.template.TvDetailSeason
@@ -10,7 +12,9 @@ import com.binge.designsystem.tv.template.TvKeyword
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.title.CreditsDepartment
 import com.cooper.binge.companion.seerr.discover.title.TitleCompany
+import com.cooper.binge.companion.seerr.discover.title.TitleCredits
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 
@@ -43,6 +47,8 @@ internal fun previewTitleView(
     canBlock: Boolean = false,
     genres: List<TvKeyword> = emptyList(),
     keywords: List<TvKeyword> = emptyList(),
+    withProviders: Boolean = false,
+    onlyBuy: Boolean = false,
 ) = TvTitleView(
     detail =
         TvDetailTitle(
@@ -57,6 +63,7 @@ internal fun previewTitleView(
         ),
     info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")),
     crew = if (withCrew) previewCrew() else emptyList(),
+    crewSeeAll = withCrew,
     cast = if (withPeople) List(PREVIEW_CAST) { TitlePerson(it, "Actor $it", "Role $it", null) } else emptyList(),
     similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it, similarAvailability) } else emptyList(),
     request = request,
@@ -69,6 +76,8 @@ internal fun previewTitleView(
     genres = genres,
     keywords = keywords,
     scores = previewScores(withRatings),
+    providers = if (withProviders) previewProviders().filter { !onlyBuy || it.key == "Buy" } else emptyList(),
+    providersCredit = PREVIEW_PROVIDERS_CREDIT.takeIf { withProviders },
 )
 
 /** A title the list gave nothing but its name for, with nothing to request: the page keeps its name and tabs. */
@@ -150,3 +159,34 @@ internal fun previewStudios(onClick: ((TitleCompany) -> Unit)? = null): List<TvS
     }
 
 private const val PREVIEW_STUDIO_ID = 700
+
+internal const val PREVIEW_PROVIDERS_CREDIT = "Data provided by JustWatch"
+
+/** Stream and Buy tiers with no logos, so each tile draws its name: a logo the preview cannot load would leave the plate blank. */
+internal fun previewProviders(): List<TvDetailProviderFilter> =
+    listOf(
+        TvDetailProviderFilter("Stream", "Stream", previewProviders("Netflix", "Disney+", "Prime Video")),
+        TvDetailProviderFilter("Buy", "Buy", previewProviders("Google Play", "Apple TV", first = 10)),
+    )
+
+private fun previewProviders(
+    vararg names: String,
+    first: Int = 0,
+) = names.mapIndexed { index, name -> WatchProviderUi(first + index, name, "") }
+
+/** A crew in three departments, one person in two of them, as the full crew page groups them. */
+internal fun previewCrewCredits() =
+    TitleCredits(
+        cast = emptyList(),
+        departments =
+            listOf(
+                CreditsDepartment("Directing", listOf(TitlePerson(1, "Ada Director", "Director", null))),
+                CreditsDepartment(
+                    "Writing",
+                    listOf(TitlePerson(2, "Bo Writer", "Screenplay", null), TitlePerson(1, "Ada Director", "Story", null)),
+                ),
+                CreditsDepartment("Sound", List(PREVIEW_SOUND_CREW) { TitlePerson(10 + it, "Sound Crew $it", "Sound Editor", null) }),
+            ),
+    )
+
+private const val PREVIEW_SOUND_CREW = 7
