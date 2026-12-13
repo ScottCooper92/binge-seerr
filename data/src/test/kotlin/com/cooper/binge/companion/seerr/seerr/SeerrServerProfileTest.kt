@@ -222,6 +222,13 @@ class SeerrServerProfileTest {
     ): SeerrServerProfile = SeerrServerProfile.from(SeerrStatusDto(version = version), settings)
 
     @Test
+    fun `the display title is the administrator's title where set, else the edition's name`() {
+        assertEquals("Home", profile("1.33.2", SeerrPublicSettings(applicationTitle = "Home")).displayTitle)
+        assertEquals("Overseerr", profile("1.33.2", SeerrPublicSettings(applicationTitle = "  ")).displayTitle)
+        assertEquals("Overseerr", profile("1.33.2").displayTitle)
+    }
+
+    @Test
     fun `the watchlist can be edited from Jellyseerr 1_6 and never on Overseerr`() {
         fun on(
             variant: SeerrVariant,

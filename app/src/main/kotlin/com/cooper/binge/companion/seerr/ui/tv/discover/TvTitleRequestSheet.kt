@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import android.content.res.Resources
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,15 +18,17 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.tv.component.TvCheckboxRow
-import com.binge.designsystem.tv.component.TvOptionRow
 import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
+import com.binge.designsystem.tv.component.TvSideSheetNav
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.binge.designsystem.tv.component.TvSideSheetTitle
+import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.request.RequestQuota
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.request.SeasonChoice
+import com.cooper.binge.companion.seerr.ui.discover.request.RequestProblemCause
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetEvent
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetUiState
@@ -35,11 +38,13 @@ import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
+import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
-/** The rows focus lands on: Try again where the sheet failed to open, and Request once its form is there. */
+/** The request sheet's first page, and the rows focus lands on: Try again where the sheet failed to open, and Request once its form is there. */
+internal const val REQUEST_PAGE_ROOT = "request"
 private const val RETRY_ROW = "retry"
 private const val SUBMIT_ROW = "submit"
 
@@ -56,15 +61,13 @@ private fun RequestSheetUiState.Ready.arrivalRow(): String {
 }
 
 /**
- * A title's request as a side sheet, over the phone's request view model: the version where both are open, a show's seasons where the
- * server takes only some, and Request. [onResult] is told of any answer that leaves nothing more to ask. A send that fails stands in the sheet,
- * with the cause where the server gave one and Try again, so the sheet is never left without a button to press. The destination, tags and
- * who the request is for stay on the phone.
+ * A title's request as a side sheet, over the phone's request view model and the server's name and icon. [onResult] is told of any answer
+ * that leaves nothing more to ask.
  */
 @Composable
 internal fun ColumnScope.TvTitleRequestSheet(
     target: RequestSheetTarget,
-    rows: TvSheetRows,
+    nav: TvSideSheetNav,
     onResult: (RequestResult) -> Unit,
 ) {
     val viewModel =
@@ -72,61 +75,101 @@ internal fun ColumnScope.TvTitleRequestSheet(
             key = "tv-request-${target.kind}-${target.tmdbId}-${target.standardOpen}-${target.fourKOpen}",
             creationCallback = { factory -> factory.create(target) },
         )
+    val server by hiltViewModel<TvRequestServerViewModel>().uiState.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnResult by rememberUpdatedState(onResult)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event -> if (event is RequestSheetEvent.Done) currentOnResult(event.result) }
     }
-    TvSideSheetTitle(target.title)
-    target.meta?.let { TvSideSheetBody(it) }
-    when (val current = state) {
+    val actions =
+        remember(viewModel) {
+            TvRequestSheetActions(
+                onUse4k = viewModel::setUse4k,
+                onToggleSeason = viewModel::toggleSeasons,
+                onSelectServer = viewModel::selectServer,
+                onSelectProfile = viewModel::selectProfile,
+                onSelectFolder = viewModel::selectRootFolder,
+                onRetryRead = viewModel::retry,
+                onSubmit = viewModel::submit,
+                onReload = viewModel::load,
+            )
+        }
+    TvRequestSheetPages(target, state, server, nav.page, nav.toSheetRows(), { nav.push(it, it) }, actions)
+}
+
+/**
+ * The sheet's pages over a state: the form, and a page of choices for each row that opens one. A page open for something the state no
+ * longer holds draws the form, so a page is never left empty.
+ */
+@Composable
+internal fun ColumnScope.TvRequestSheetPages(
+    target: RequestSheetTarget,
+    state: RequestSheetUiState,
+    server: TvRequestServerState,
+    page: String,
+    rows: TvSheetRows,
+    onOpen: (page: String) -> Unit,
+    actions: TvRequestSheetActions,
+) {
+    val ready = state as? RequestSheetUiState.Ready
+    if (ready != null && page in CHOICE_PAGES) {
+        TvSideSheetTitle(choicePageTitle(page))
+        TvRequestChoicePage(page, ready, actions, rows)
+        return
+    }
+    TvRequestSheetHeader(target.title, target.meta, server)
+    // A page that opens on the form is arrived at by the stack: on its arrival row, or on the row that opened a page when it is
+    // gone back to. Only a page that swaps its rows in as they load must ask for the focus itself.
+    val openedOnForm = remember { state is RequestSheetUiState.Ready }
+    when (state) {
         RequestSheetUiState.Loading -> TvSideSheetBody(stringResource(AdminR.string.tv_loading))
         is RequestSheetUiState.Error ->
             TvSideSheetRows {
-                TvSideSheetBody(stringResource(current.error.messageRes()))
+                TvSideSheetBody(stringResource(state.error.messageRes()))
                 TvSideSheetRow(
                     label = stringResource(UiR.string.action_try_again),
-                    onClick = viewModel::load,
+                    onClick = actions.onReload,
                     modifier = rows.modifier(RETRY_ROW),
                 )
                 ArriveOnRows(rows, RETRY_ROW)
             }
         is RequestSheetUiState.Ready -> {
-            TvRequestForm(current, viewModel, rows)
+            TvRequestForm(state, actions, rows, onOpen)
             // Fixed when the form first draws: a tick that enables Request must not move focus off the row being ticked.
-            val arrival = remember { current.arrivalRow() }
-            ArriveOnRows(rows, arrival)
+            val arrival = remember { state.arrivalRow() }
+            if (openedOnForm) rows.arriveAt(arrival) else ArriveOnRows(rows, arrival)
         }
     }
 }
 
+private val CHOICE_PAGES = setOf(VERSION_ROW, SERVER_ROW, PROFILE_ROW, FOLDER_ROW)
+
+@Composable
+private fun choicePageTitle(page: String): String =
+    when (page) {
+        VERSION_ROW -> stringResource(R.string.tv_request_version)
+        SERVER_ROW -> stringResource(UiR.string.advanced_server)
+        PROFILE_ROW -> stringResource(UiR.string.advanced_profile)
+        else -> stringResource(UiR.string.advanced_root_folder)
+    }
+
 @Composable
 private fun ColumnScope.TvRequestForm(
     state: RequestSheetUiState.Ready,
-    viewModel: RequestSheetViewModel,
+    actions: TvRequestSheetActions,
     rows: TvSheetRows,
+    onOpen: (page: String) -> Unit,
 ) {
     val seasons = state.seasons
     val resources = LocalContext.current.resources
     TvSideSheetRows {
-        if (state.canToggle4k) {
-            TvOptionRow(
-                label = stringResource(DiscoverR.string.request_sheet_submit),
-                selected = !state.use4k,
-                onClick = { viewModel.setUse4k(false) },
-            )
-            TvOptionRow(
-                label = stringResource(DiscoverR.string.request_sheet_submit_4k),
-                selected = state.use4k,
-                onClick = { viewModel.setUse4k(true) },
-            )
-        }
+        if (state.canToggle4k) TvVersionRow(state.use4k, onOpen = { onOpen(VERSION_ROW) }, rows = rows)
         if (seasons != null && seasons.partialAllowed) {
             seasons.seasons.forEach { season ->
                 TvSeasonRow(
                     season,
                     checked = season.number in seasons.picked,
-                    onToggle = { viewModel.toggleSeasons(season.number) },
+                    onToggle = { actions.onToggleSeason(season.number) },
                     modifier = rows.modifier(seasonRowKey(season.number)),
                 )
             }
@@ -138,17 +181,28 @@ private fun ColumnScope.TvRequestForm(
                 else -> null
             }?.let { TvSideSheetBody(it) }
         }
+        TvDestinationRows(state, actions, rows, onOpen)
         if (state.quotaSpent) TvSideSheetBody(stringResource(DiscoverR.string.request_sheet_quota_spent))
         state.knownQuota?.let { quota -> TvQuotaDetail(quota) }
         state.problem?.let { problem -> TvSideSheetBody(problem.toDialogMessage(resources::getString).body) }
         TvSaveStatus(
             status = if (state.failure != null) SaveStatus.Failed else SaveStatus.Idle,
-            onRetry = viewModel::submit,
+            onRetry = actions.onSubmit,
+            failedText =
+                stringResource(
+                    if (state.failure?.cause == RequestProblemCause.Unreachable) {
+                        DiscoverR.string.request_sheet_failed_unreachable
+                    } else {
+                        DiscoverR.string.request_sheet_failed_other
+                    },
+                ),
         )
-        // Kept focusable while it sends, so focus is not dropped from under the press; the view model ignores a second send.
+        // Kept focusable while it sends, so focus is not dropped from under the press; a second press does nothing.
         TvSideSheetRow(
             label = stringResource(if (state.use4k) DiscoverR.string.request_sheet_submit_4k else DiscoverR.string.request_sheet_submit),
-            onClick = viewModel::submit,
+            icon = Icons.Filled.Add,
+            saving = state.submitting,
+            onClick = { if (!state.submitting) actions.onSubmit() },
             enabled = state.canSubmit || state.submitting,
             modifier = rows.modifier(SUBMIT_ROW),
         )

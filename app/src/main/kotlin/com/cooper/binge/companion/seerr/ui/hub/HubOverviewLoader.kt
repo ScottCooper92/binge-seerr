@@ -44,10 +44,9 @@ class HubOverviewLoader
         suspend fun server(): HubServer {
             val profile =
                 connection.refreshProfileOrFail().getOrElse { throw HubServerUnavailableException().apply { initCause(it) } }
-            val settings = profile.settings
             return HubServer(
                 baseUrl = connection.current().baseUrl,
-                title = settings.applicationTitle?.takeIf { it.isNotBlank() } ?: profile.variant.displayName,
+                title = profile.displayTitle,
                 variant = profile.variant,
                 versionLabel = profile.versionLabel,
                 updateAvailable = profile.updateAvailable || profile.commitsBehind > 0,

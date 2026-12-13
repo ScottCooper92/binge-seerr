@@ -57,7 +57,7 @@ class SettingsLoader
         suspend fun server(): ServerSummary {
             val profile = connection.refreshProfile()
             return ServerSummary(
-                title = profile.settings.applicationTitle?.takeIf { it.isNotBlank() } ?: profile.variant.displayName,
+                title = profile.displayTitle,
                 variant = profile.variant,
                 versionLabel = profile.versionLabel,
                 updateAvailable = profile.updateAvailable || profile.commitsBehind > 0,

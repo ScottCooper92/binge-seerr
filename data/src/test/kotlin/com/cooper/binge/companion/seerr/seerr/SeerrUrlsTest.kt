@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.seerr
 import com.cooper.homelab.core.server.network.isLocalOrPrivateHost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -101,5 +102,19 @@ class SeerrUrlsTest {
         assertFalse(isOpenableSite("binge://title/movie/603"))
         assertFalse(isOpenableSite("not a url"))
         assertFalse(isOpenableSite(""))
+    }
+
+    @Test
+    fun `the server's icon is joined to the saved address and keeps a sub-path`() {
+        assertEquals("https://seerr.example.com/android-chrome-192x192.png", "https://seerr.example.com/".toServerIconUrl())
+        assertEquals("https://example.com/seerr/android-chrome-192x192.png", "https://example.com/seerr/".toServerIconUrl())
+        assertEquals("https://example.com/seerr/android-chrome-192x192.png", "https://example.com/seerr".toServerIconUrl())
+        assertEquals("http://192.168.1.20:5055/android-chrome-192x192.png", "http://192.168.1.20:5055/".toServerIconUrl())
+    }
+
+    @Test
+    fun `an address that is not one has no icon`() {
+        assertNull("".toServerIconUrl())
+        assertNull("not a url".toServerIconUrl())
     }
 }
