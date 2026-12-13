@@ -6,6 +6,9 @@ import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.auth.SeerrHealth
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
+import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
+import com.cooper.binge.companion.seerr.ui.hubs.couldNotReachServer
 import com.cooper.binge.companion.seerr.util.FakeResponse
 import com.cooper.binge.companion.seerr.util.FakeSeerrServer
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
@@ -14,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -173,6 +177,103 @@ class AccountBarLoaderTest {
             viewModel.reload()
 
             assertNotNull(viewModel.uiState.first { it is AccountBarState.Ready })
+        }
+
+    @Test
+    fun `coming back to the front reads a failed account at once, not after the backoff's first wait`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            meCode = 503
+            viewModel.uiState.launchIn(backgroundScope)
+            viewModel.uiState.first { it is AccountBarState.Absent }
+            viewModel.setShellVisible(true)
+            viewModel.setShellVisible(false)
+            meCode = 200
+            val reads = paths.count { it == "/api/v1/auth/me" }
+
+            viewModel.setShellVisible(true)
+
+            assertNotNull(viewModel.uiState.first { it is AccountBarState.Ready })
+            assertTrue("with no virtual time passed", paths.count { it == "/api/v1/auth/me" } > reads)
+        }
+
+    @Test
+    fun `coming back to the front with the account loaded reads nothing`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            viewModel.uiState.launchIn(backgroundScope)
+            viewModel.uiState.first { it is AccountBarState.Ready }
+            advanceUntilIdle()
+            val requests = paths.size
+
+            viewModel.setShellVisible(true)
+            viewModel.setShellVisible(false)
+            viewModel.setShellVisible(true)
+            advanceUntilIdle()
+
+            assertEquals(paths.toString(), requests, paths.size)
+        }
+
+    @Test
+    fun `a tab that could not reach the server has the account read again, and the bar never changes what it draws`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            val seen = mutableListOf<AccountBarState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { seen += it } }
+            val loaded = viewModel.uiState.first { it is AccountBarState.Ready } as AccountBarState.Ready
+            viewModel.setShellVisible(true)
+            meCode = 503
+            viewModel.tabCouldNotReach()
+            advanceTimeBy(RETRY_WAIT_MS)
+            assertTrue("still the account it drew, while the server does not answer", viewModel.uiState.value is AccountBarState.Ready)
+
+            meCode = 200
+            advanceTimeBy(RETRY_WAIT_MS * 2)
+
+            val after = viewModel.uiState.first { it is AccountBarState.Ready && it.recoveries == 1 } as AccountBarState.Ready
+            assertEquals(loaded.bar, after.bar)
+            assertTrue("no Loading or Absent between", seen.drop(1).all { it is AccountBarState.Ready })
+        }
+
+    @Test
+    fun `a tab failure that is not a lost connection starts no probing`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            viewModel.uiState.launchIn(backgroundScope)
+            viewModel.uiState.first { it is AccountBarState.Ready }
+            viewModel.setShellVisible(true)
+            advanceUntilIdle()
+            val requests = paths.size
+
+            // A 500 from one list while the server answers the account: the entry reports nothing, so nothing marks the account failing.
+            assertEquals(false, DiscoverHubUiState.Error(SeerrError.Server).couldNotReachServer())
+            assertEquals(true, DiscoverHubUiState.Error(SeerrError.Unreachable).couldNotReachServer())
+            advanceTimeBy(RETRY_WAIT_MS * 10)
+
+            assertEquals(paths.toString(), requests, paths.size)
+        }
+
+    @Test
+    fun `a tab that keeps failing cannot have the account read again for ever`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            viewModel.uiState.launchIn(backgroundScope)
+            viewModel.uiState.first { it is AccountBarState.Ready }
+            viewModel.setShellVisible(true)
+
+            repeat(10) { mark ->
+                viewModel.tabCouldNotReach()
+                advanceTimeBy(RETRY_WAIT_MS)
+                if (mark < 3) viewModel.uiState.first { it is AccountBarState.Ready && it.recoveries == mark + 1 }
+            }
+            withContext(Dispatchers.Default) { delay(300) }
+            advanceUntilIdle()
+
+            assertEquals(
+                "each mark is read once, and the marks are capped",
+                3,
+                (viewModel.uiState.value as AccountBarState.Ready).recoveries,
+            )
         }
 
     @Test

@@ -66,6 +66,8 @@ sealed interface DiscoverHubUiState {
         val heroPlace: Boolean = true,
         /** Whether the "Browse all" row shows: it promises filters, which the grid only has on a server that takes them. */
         val browseAll: Boolean = true,
+        /** Some of what the server answers did not load because it could not be reached; what did load is kept, and a recovery reads the rest. */
+        val unreachable: Boolean = false,
     ) : DiscoverHubUiState
 
     /** No row has anything to show: every slider is off, or the library is empty. */
@@ -124,7 +126,15 @@ class HubViewModel
                 viewModelScope,
                 dispatcher,
                 { it.toServerFailure() },
-            ) { row -> listOfNotNull(rowUi(row, cards, tiles)) }
+            ) { row ->
+                attempt { listOfNotNull(rowUi(row, cards, tiles)) }
+                    .onSuccess { unreached.record(row, null) }
+                    .onFailure { unreached.record(row, it.toSeerrError()) }
+                    .getOrThrow()
+            }
+
+        /** The rows that failed because the server could not be reached. */
+        private val unreached = HubUnreached()
 
         /** The hero's place and the reads that fill it. */
         private val hero = HubHeroSlot(heroes, tab, viewModelScope)
@@ -146,6 +156,10 @@ class HubViewModel
                 toUiState(list, rows, refreshing, hero, browseAll, firstFrame)
             }.combine(more) { state, more ->
                 state.withMore(more)
+            }.combine(unreached.rows) { state, down ->
+                state to down
+            }.combine(hero.unreachable) { (state, down), heroDown ->
+                state.withReach(down, heroDown)
             }.combine(statuses.statuses) { state, held ->
                 state.overlaid(held)
             }.onEach(::readAgainIfRecoveryWasMissed)
@@ -162,6 +176,7 @@ class HubViewModel
                     if (list is SliderListState.Ready) {
                         // The list came back from outside this hub (the app's own re-read on return): the hero and the filter answer failed
                         // with it, so they are asked for again, with the hero's place held before the first rows show.
+                        unreached.keep(list.sliders.rowsFor(tab))
                         if (listFailed && hero.listRecovered()) viewModelScope.launch { readBrowseAll() }
                         listFailed = false
                         loader.show(list.sliders.rowsFor(tab))
@@ -226,12 +241,22 @@ class HubViewModel
             loader.refresh()
         }
 
+        /**
+         * A hub that kept the rows that loaded reads what the server did not answer: every row again, which the loader does with the old items
+         * on screen, and the hero, which holds nothing until it answers. The slider list is not asked for and no skeleton is shown.
+         */
+        private fun readMissing() {
+            epoch++
+            hero.read()
+            loader.refresh()
+        }
+
         /** The last recovery count this hub has acted on. */
         private var recoveries = 0
 
         /**
-         * The server has answered again after failing, [count] times in all. A hub that is showing its failure reads again; one with rows is
-         * left as it is, and a count already seen does nothing, so a hub that fails again is not read in a loop. One still on its first
+         * The server has answered again after failing, [count] times in all. A hub that is showing its failure reads again, and one that kept
+         * only the rows that loaded reads the rest; one with every row is left as it is, and a count already seen does nothing, so a hub that fails again is not read in a loop. One still on its first
          * read reads again once if that read fails.
          */
         fun recovered(count: Int) {
@@ -240,6 +265,7 @@ class HubViewModel
             when (uiState.value) {
                 is DiscoverHubUiState.Error -> refresh()
                 is DiscoverHubUiState.Loading -> recoveryWaiting = true
+                is DiscoverHubUiState.Ready -> if ((uiState.value as DiscoverHubUiState.Ready).unreachable) readMissing()
                 else -> Unit
             }
         }
