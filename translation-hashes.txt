@@ -305,7 +305,14 @@ app:shell_tab_search  49c266baaaa7
 app:shell_tab_settings  74a883a037bc
 app:shell_tab_tv  ca62d5e073f5
 app:tv_account  7e1b0d5641f2
+app:tv_account_display_language  11a045e402c3
+app:tv_account_loading  59b2b2a32652
+app:tv_account_no_rows  07d417d868a4
+app:tv_account_notifications  788011833a5a
 app:tv_account_requests_empty  1bea507092bb
+app:tv_account_settings  7760b0238e10
+app:tv_account_settings_list_unavailable  7e67f79366b6
+app:tv_account_settings_unavailable  66a1e59a978e
 app:tv_account_sign_out  48f0d3d397d4
 app:tv_account_sign_out_message  4035dd486889
 app:tv_account_sign_out_title  c1c084addfcc

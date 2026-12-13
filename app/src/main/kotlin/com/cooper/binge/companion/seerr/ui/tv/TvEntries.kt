@@ -16,12 +16,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.binge.designsystem.tv.nav.TvPageWithOverlay
 import com.cooper.binge.companion.seerr.demo.isDemoOrigin
-import com.cooper.binge.companion.seerr.discover.TitleKind
-import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.telemetry.LocalAnalytics
 import com.cooper.binge.companion.seerr.telemetry.screenName
-import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.ScopedViewModels
 import com.cooper.binge.companion.seerr.ui.hub.HubOverview
 import com.cooper.binge.companion.seerr.ui.hub.HubSection
@@ -103,7 +100,7 @@ internal fun TvConnectedShell(
     val destination = tab.destination
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
     val content = remember { FocusRequester() }
-    TvOverlayHost(stack) {
+    TvOverlayHost(stack, onSeeAllRequests = { pages.showMine(stack, onShown = { chosenTab = TvTab.Requests }) }) {
         TvTabShell(
             tab = tab,
             tabs = tabs,
@@ -121,11 +118,8 @@ internal fun TvConnectedShell(
                     demo = (hub as? HubUiState.Ready)?.server?.baseUrl?.isDemoOrigin() == true,
                     // Only a session sign-in has a session to end; a server's API key has nothing to sign out of.
                     onSignOut = settingsViewModel::signOut.takeIf { settings.signsInWithSession() },
-                    onOpenAccount = {
-                        chosenTab = TvTab.Requests
-                        pages[TvDestination.Hub].seeAll = SEE_ALL_MINE
-                    },
-                    onOpenWatchlist = { stack.open(DiscoverGridRoute(TitleKind.Movie, GridPreset.OwnWatchlist, watchlistTitle)) },
+                    onOpenAccount = { account?.id?.let(stack::openAccount) },
+                    onOpenWatchlist = { stack.openWatchlist(watchlistTitle) },
                 ),
             contentRequester = content,
             topLayer =
@@ -227,6 +221,16 @@ private fun rememberSheetOpener(
     return { opened ->
         if (opened == TvDestination.Settings && settings !is SettingsUiState.Ready) settingsPending = true else open(opened)
     }
+}
+
+/** The requests' grid lives over Home, so the account's page closes onto the shell and the grid opens there. */
+private fun TvOpenPages.showMine(
+    stack: TvOverlayStack,
+    onShown: () -> Unit,
+) {
+    stack.pop()
+    onShown()
+    this[TvDestination.Hub].seeAll = SEE_ALL_MINE
 }
 
 /** Home's see-all key for the signed-in user's own requests, which belong to no filter. */
