@@ -98,7 +98,7 @@ internal fun SeerrServerPreview.toSetupServer(): SetupServer {
     val modes = MODE_ORDER.filter { it in profile.signInModes }
     return SetupServer(
         baseUrl = baseUrl,
-        title = settings.applicationTitle?.takeIf { it.isNotBlank() } ?: profile.variant.displayName,
+        title = profile.displayTitle,
         variant = profile.variant,
         versionLabel = profile.versionLabel,
         mediaServerName = settings.jellyfinServerName?.takeIf { it.isNotBlank() },

@@ -64,6 +64,13 @@ data class SeerrServerProfile(
                 ?: settings.vapidPublic?.takeIf { it.isNotBlank() }?.let { "v" + sha256Hex(it).take(VAPID_ID_LENGTH) }
 
     /**
+     * The name the app shows for this server: the title its administrator set, else the edition's name. The one choice Home, Settings and
+     * Setup share. [serverTitle] is the same name for a caller that wants null where the edition is not recognised.
+     */
+    val displayTitle: String
+        get() = settings.applicationTitle?.takeIf { it.isNotBlank() } ?: variant.displayName
+
+    /**
      * What the user calls this server: the title its administrator set, else the edition's name, else null for an
      * edition not recognised (#1913). A name for the user to read, so never a version or an address.
      */
