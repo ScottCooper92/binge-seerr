@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import androidx.compose.runtime.Composable
 import com.android.tools.screenshot.PreviewTest
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
+import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.preview.BACKDROP_HEIGHT_PX
@@ -12,6 +13,8 @@ import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.preview.WithPreviewArtwork
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
+import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasState
+import com.cooper.binge.companion.seerr.ui.hubs.titleExtrasKey
 import com.cooper.binge.companion.seerr.ui.tv.PreviewTabShell
 import com.cooper.binge.companion.seerr.ui.tv.TvHubSkeleton
 import com.cooper.binge.companion.seerr.ui.tv.TvTab
@@ -28,6 +31,7 @@ class TvMoviesScreenshotTest {
         state: DiscoverHubUiState,
         focusedRow: String? = null,
         bare: Boolean = false,
+        answers: TitleExtrasState = TitleExtrasState(),
     ) {
         PreviewTabShell(
             account = TvTopBarAccount(name = "Scott Cooper", avatarUrl = null),
@@ -41,6 +45,7 @@ class TvMoviesScreenshotTest {
                     onRetry = {},
                     onOpenTitle = {},
                     initialFocusedKey = focusedRow,
+                    extras = answers,
                     initialExtras = if (focusedRow == null) previewHeroExtras(state, HubTab.Movies, bare) else emptyMap(),
                 )
             }
@@ -131,6 +136,27 @@ class TvMoviesScreenshotTest {
     @SeerrTvScreenPreviews
     @Composable
     fun HeroAndRowsNoFields() = Hub(readyState(hero = listOf(bareHero()), bare = true), bare = true)
+
+    /**
+     * An open card whose list gave it only a name and a poster, drawn from the title's own details: the backdrop and synopsis its list
+     * lacks, beside the rating, with the card's key and size as they were.
+     */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun RowFocusedFilledFromDetails() {
+        val key = titleExtrasKey(TitleKind.Movie, POPULAR_FIRST)
+        Hub(
+            readyState(hero = emptyList(), bare = true),
+            focusedRow = "slider-1",
+            answers =
+                TitleExtrasState(
+                    mapOf(
+                        key to previewCardDetails(),
+                    ),
+                ),
+        )
+    }
 
     @PreviewTest
     @SeerrTvScreenPreviews
