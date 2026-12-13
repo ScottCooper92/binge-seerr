@@ -26,6 +26,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.discover.sliders.seeAll
 import com.cooper.binge.companion.seerr.discover.sliders.titleKind
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
@@ -109,7 +110,7 @@ internal fun TvDiscoverHub(
                 val resources = LocalResources.current
                 TvExpandingRowsHub(
                     rows = rows,
-                    item = { it.toHubItem(resources, ratings) },
+                    item = { it.toHubItem(resources, ratings, extras.answers) },
                     onItemClick = { id -> ready?.hero?.firstOrNull { it.tmdbId == id }?.let { onOpenTitle(it.toCard()) } },
                     onRowItemClick = { _, title ->
                         when (title) {
@@ -222,9 +223,13 @@ internal fun TvHubTitle.Tile.tileItem(): TvHubItem {
 private fun TvHubTitle.toHubItem(
     resources: Resources,
     ratings: Map<String, Float>,
+    answers: Map<String, HubTitleExtras?>,
 ): TvHubItem =
     when (this) {
-        is TvHubTitle.Card -> card.cardItem(resources, ratings[hubKey(card.kind, card.tmdbId)] ?: card.rating)
+        is TvHubTitle.Card ->
+            card
+                .cardItem(resources, ratings[hubKey(card.kind, card.tmdbId)] ?: card.rating)
+                .withDetailsOf(answers[hubKey(card.kind, card.tmdbId)])
         is TvHubTitle.Tile -> tileItem()
     }
 

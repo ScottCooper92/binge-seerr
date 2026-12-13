@@ -95,7 +95,19 @@ class SeerrHubTitleExtrasTest {
         runTest {
             val extras = SeerrHubTitleExtras(Movies(), Shows()).load(TitleKind.Movie, 603)
 
-            assertEquals(HubTitleExtras("A hacker.", "1999", 136, null, "R", voteAverage = 8.2f), extras)
+            assertEquals(
+                HubTitleExtras(
+                    "A hacker.",
+                    "1999",
+                    136,
+                    null,
+                    "R",
+                    voteAverage = 8.2f,
+                    backdropUrl = movieFixture().backdropUrl,
+                    genres = movieFixture().genres,
+                ),
+                extras,
+            )
         }
 
     @Test
@@ -175,4 +187,15 @@ class SeerrHubTitleExtrasTest {
 
         assertFalse(provider.isAnnotationPresent(Singleton::class.java))
     }
+
+    @Test
+    fun `a title's backdrop and genre names come with its extras, for a card whose list had none`() =
+        runTest {
+            val source = SeerrHubTitleExtras(Movies(), Shows())
+
+            assertEquals(movieFixture().backdropUrl, source.load(TitleKind.Movie, 603)?.backdropUrl)
+            assertEquals(movieFixture().genres, source.load(TitleKind.Movie, 603)?.genres)
+            assertEquals(seriesFixture().backdropUrl, source.load(TitleKind.Series, 1399)?.backdropUrl)
+            assertEquals(seriesFixture().genres, source.load(TitleKind.Series, 1399)?.genres)
+        }
 }

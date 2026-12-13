@@ -45,6 +45,24 @@ internal fun Map<String, HubTitleExtras?>.detailRatings(): Map<String, Float> =
 internal fun List<TvHubItem>.withDetailRatings(ratings: Map<String, Float>): List<TvHubItem> =
     map { item -> ratings[item.key]?.let { item.copy(rating = it) } ?: item }
 
+/**
+ * A card with what its title's own details add: the rating they carry (the title page shows that value), and a backdrop, a synopsis and
+ * genres where the list gave the card none, since Seerr's own lists (Recently added, Recent requests, the watchlist) carry none of them.
+ * A value the list did give stays as it is, and a read that failed ([read] null) leaves the card as the list drew it. The key, and so the
+ * card's focus and size, do not change.
+ */
+internal fun TvHubItem.withDetailsOf(read: HubTitleExtras?): TvHubItem =
+    if (read == null) {
+        this
+    } else {
+        copy(
+            rating = read.voteAverage ?: rating,
+            backdropUrl = backdropUrl?.takeIf { it.isNotBlank() } ?: read.backdropUrl,
+            overview = overview?.takeIf { it.isNotBlank() } ?: read.overview,
+            genres = genres.ifEmpty { read.genres },
+        )
+    }
+
 /** A card's key names its kind and TMDB id, as the hub, a person's credits and a collection's parts build it; null for any other key. */
 internal fun parseTitleKey(key: String): Pair<TitleKind, Int>? {
     val kind = TitleKind.entries.firstOrNull { key.startsWith(it.name + "-") } ?: return null
