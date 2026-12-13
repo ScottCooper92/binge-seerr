@@ -29,6 +29,7 @@ internal fun TvWatchlistGrid(
     onRetryLoad: () -> Unit,
     onBack: () -> Unit,
     now: Long = System.currentTimeMillis(),
+    initialFocusedIndex: Int? = null,
 ) {
     val label = stringResource(AdminR.string.user_watchlist)
     TvPagedGridScreen(
@@ -38,6 +39,7 @@ internal fun TvWatchlistGrid(
         onRetryLoad = onRetryLoad,
         onBack = onBack,
         detailOpen = detailOpen,
+        initialFocusedIndex = initialFocusedIndex,
         artwork = { entry -> facts(entry).let { TvBackdropArtwork(it?.backdropUrl, it?.posterUrl) } },
         copy = { entry -> TvWatchlistCopy(entry, facts(entry), now) },
     ) { entry, isFocused, onFocusChanged, cellModifier ->
