@@ -15,6 +15,7 @@ import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.discover.grid.GridRequest
 import com.cooper.binge.companion.seerr.discover.grid.cleared
 import com.cooper.binge.companion.seerr.discover.grid.clearedKeeping
+import com.cooper.binge.companion.seerr.discover.grid.isFilterable
 import com.cooper.binge.companion.seerr.discover.grid.keeps
 import com.cooper.binge.companion.seerr.discover.grid.setGroups
 import com.cooper.binge.companion.seerr.discover.grid.startingFilters
@@ -71,12 +72,13 @@ class DiscoverGridViewModel
         @Assisted("upcomingFrom") upcomingFrom: String,
         @Assisted private val initialFilters: DiscoverFilters?,
         @Assisted private val initialSort: DiscoverSort?,
+        @Assisted private val keywordNames: Map<Int, String> = emptyMap(),
         statuses: TitleStatusStore = TitleStatusStore(),
         private val analytics: Analytics = NoOpAnalytics,
     ) : ViewModel() {
         private val starting = preset.startingFilters(upcomingFrom)
         private val sortFilter = SortFilterState(initialFilters ?: starting, initialSort ?: preset.startingSort(kind))
-        private val loader = FilterVocabularyLoader(viewModelScope, kind, grid, lookups)
+        private val loader = FilterVocabularyLoader(viewModelScope, kind, grid, lookups, keywordNames)
         private val refinable = MutableStateFlow<Boolean?>(null)
         private val eventFlow = MutableSharedFlow<DiscoverGridEvent>(extraBufferCapacity = 1)
         val events: SharedFlow<DiscoverGridEvent> = eventFlow.asSharedFlow()
@@ -101,12 +103,12 @@ class DiscoverGridViewModel
                 refinable,
                 loader.vocabulary,
             ) { page, query, canRefine, words ->
-                val controls = controls(query, canRefine == true, words)
+                val controls = controls(query, canRefine, words)
                 toUiState(page, controls, emptyReason(preset, controls))
             }.stateIn(
                 viewModelScope,
                 SharingStarted.Lazily,
-                DiscoverGridUiState.Loading(controls(sortFilter.query.value, false, FilterVocabulary())),
+                DiscoverGridUiState.Loading(controls(sortFilter.query.value, null, FilterVocabulary(keywordNames = keywordNames))),
             )
 
         init {
@@ -136,10 +138,13 @@ class DiscoverGridViewModel
 
         private fun controls(
             query: SortFilterQuery<DiscoverFilters, DiscoverSort>,
-            canRefine: Boolean,
+            refinableAnswer: Boolean?,
             words: FilterVocabulary,
-        ): GridControls =
-            GridControls(
+        ): GridControls {
+            // Before the server has answered, a list that takes filters at all is taken to refine, so the bar is in the first frame; the
+            // rare server that cannot refine takes it away once it says so.
+            val canRefine = refinableAnswer ?: preset.isFilterable
+            return GridControls(
                 sort = query.sort.takeIf { canRefine },
                 filters = query.filters,
                 vocabulary = words,
@@ -147,6 +152,7 @@ class DiscoverGridViewModel
                 added = if (canRefine) query.filters.without(starting) else DiscoverFilters(),
                 chip = if (canRefine && !starting.isEmpty && query.filters.keeps(starting)) preset.toChip(title) else null,
             )
+        }
 
         /** Applies the order and the filters the sheet edited as one change, so the list starts again once. */
         fun onApply(
@@ -219,6 +225,7 @@ class DiscoverGridViewModel
                 @Assisted("upcomingFrom") upcomingFrom: String,
                 initialFilters: DiscoverFilters?,
                 initialSort: DiscoverSort?,
+                keywordNames: Map<Int, String>,
             ): DiscoverGridViewModel
         }
     }

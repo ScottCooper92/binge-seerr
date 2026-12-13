@@ -51,7 +51,9 @@ internal fun DiscoverGridEntry(
     val model =
         hiltViewModel<DiscoverGridViewModel, DiscoverGridViewModel.Factory>(
             key = modelKey,
-            creationCallback = { it.create(route.kind, route.preset, route.title, tomorrow, route.filters, route.sort) },
+            creationCallback = {
+                it.create(route.kind, route.preset, route.title, tomorrow, route.filters, route.sort, route.keywordNames)
+            },
         )
     val state by model.uiState.collectAsStateWithLifecycle()
     val controls = state.controls
@@ -83,7 +85,7 @@ internal fun DiscoverGridEntry(
                 onApply = model::onApply,
                 onSwitchKind = { kind, sort, filters ->
                     onKindSwitched()
-                    backStack.replaceTop(route, route.carriedTo(kind, sort, filters))
+                    backStack.replaceTop(route, route.carriedTo(kind, sort, filters, controls.vocabulary.keywordNames))
                 },
                 loads = FilterLoads(model::onProvidersNeeded, model::onKeywordQuery, model::onKeywordsNeeded, model::onFilterSheetOpened),
                 onResetFilters = model::onResetFilters,
