@@ -495,6 +495,40 @@ class HubViewModelTest {
         }
 
     @Test
+    fun `a hub that fails after a recovery it had not acted on reads again once, and no more`() =
+        runTest {
+            val sliders = FakeSliders(SliderListState.Loading)
+            val model = vm(sliders)
+            assertEquals(1, sliders.refreshes)
+
+            model.recovered(1)
+            assertEquals("nothing failed yet, so nothing is read again", 1, sliders.refreshes)
+
+            sliders.state.value = SliderListState.Failed(IllegalStateException("x"))
+            assertTrue(model.settled() is DiscoverHubUiState.Error)
+            assertEquals(2, sliders.refreshes)
+
+            model.recovered(1)
+            sliders.state.value = SliderListState.Failed(IllegalStateException("y"))
+            assertEquals("a failing server is not read in a loop", 2, sliders.refreshes)
+        }
+
+    @Test
+    fun `a recovery seen while the first read was running does not read a hub again that then loaded`() =
+        runTest {
+            val sliders = FakeSliders(SliderListState.Loading)
+            val model = vm(sliders)
+            model.recovered(1)
+
+            sliders.state.value = SliderListState.Ready(listOf(slider(1, TRENDING)))
+            assertTrue(model.settled() is DiscoverHubUiState.Ready)
+            sliders.state.value = SliderListState.Failed(IllegalStateException("x"))
+            assertTrue(model.settled() is DiscoverHubUiState.Error)
+
+            assertEquals(1, sliders.refreshes)
+        }
+
+    @Test
     fun `a hub that has its rows is not read again when the server has answered again`() =
         runTest {
             val sliders = FakeSliders(SliderListState.Ready(listOf(slider(1, TRENDING))))
