@@ -227,7 +227,11 @@ class HubViewModel
         fun recovered(count: Int) {
             if (count <= recoveries) return
             recoveries = count
-            if (uiState.value is DiscoverHubUiState.Error) refresh() else recoveryWaiting = true
+            when (uiState.value) {
+                is DiscoverHubUiState.Error -> refresh()
+                is DiscoverHubUiState.Loading -> recoveryWaiting = true
+                else -> Unit
+            }
         }
 
         /** A recovery arrived while the first read was still running: if that read then fails, it is read once more. */
