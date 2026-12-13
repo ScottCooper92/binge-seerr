@@ -98,10 +98,10 @@ internal class DemoData(
         mediaType: String,
         tmdbId: Int,
     ): DemoTitle =
-        DEMO_TITLES.firstOrNull { it.tmdbId == tmdbId && it.mediaType == mediaType }
+        (DEMO_TITLES + DEMO_UPCOMING_FILM).firstOrNull { it.tmdbId == tmdbId && it.mediaType == mediaType }
             ?: madeUp.getOrPut(mediaType to tmdbId) { madeUpTitle(resources.nextId(), mediaType, tmdbId) }
 
-    fun titleForMedia(mediaId: Int): DemoTitle? = (DEMO_TITLES + madeUp.values).firstOrNull { it.mediaId == mediaId }
+    fun titleForMedia(mediaId: Int): DemoTitle? = (DEMO_TITLES + DEMO_UPCOMING_FILM + madeUp.values).firstOrNull { it.mediaId == mediaId }
 
     fun user(id: Int?): SeerrRequestUserDto? =
         users.firstOrNull { it.id == id }?.let {

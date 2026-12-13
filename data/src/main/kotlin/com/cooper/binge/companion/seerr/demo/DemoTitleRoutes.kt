@@ -41,7 +41,7 @@ private const val DEMO_UPCOMING_TMDB_ID = 9599
 private const val DEMO_UPCOMING_YEAR = 2099
 
 /** A film in the demo collection that is not out yet, and never will be, so the collection page can show a release date. */
-private val DEMO_UPCOMING_FILM =
+internal val DEMO_UPCOMING_FILM =
     DemoTitle(
         DEMO_UPCOMING_MEDIA_ID,
         DEMO_UPCOMING_TMDB_ID,
@@ -134,7 +134,7 @@ private fun DemoData.collection(id: Int?): DemoAnswer {
         SeerrCollectionDto(
             id = found.id,
             name = found.name,
-            overview = "Three demo films that belong together.".takeIf { found.withOverview },
+            overview = "Four demo films that belong together.".takeIf { found.withOverview },
             posterPath = first?.poster.takeIf { found.withArtwork },
             backdropPath = first?.backdrop.takeIf { found.id == DEMO_COLLECTION_ID },
             parts = found.films.map { toResult(it) },
