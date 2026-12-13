@@ -146,6 +146,12 @@ class TvTitleScreenshotTest {
     @Composable
     fun DetailsTabWithoutRatings() = Page(detailsView(withRatings = false), expandedOn = "details")
 
+    /** The Crew tab: the same portrait cells as Cast, with each person's job as the caption. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun CrewTab() = Page(previewTitleView(withCrew = true), expandedOn = "crew")
+
     /** A film's collection as the single expanding row, its first film open; the card at the end that opens the whole collection is further along. */
     @PreviewTest
     @SeerrTvScreenPreviews
