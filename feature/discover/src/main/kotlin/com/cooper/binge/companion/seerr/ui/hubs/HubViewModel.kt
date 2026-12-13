@@ -29,7 +29,6 @@ import com.cooper.binge.companion.seerr.discover.withoutOffWatchlist
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.seerr.toServerFailure
-import com.cooper.binge.companion.seerr.ui.discover.title.HERO_SETTLE_MS
 import com.cooper.homelab.core.presentation.hub.HubLoader
 import com.cooper.homelab.core.presentation.hub.HubState
 import dagger.assisted.Assisted
@@ -110,7 +109,7 @@ class HubViewModel
         private val sliders: DiscoverSliderRepository,
         private val cards: HubCardLoader,
         tiles: HubTileLoader,
-        private val heroes: HubHeroLoader,
+        heroes: HubHeroLoader,
         private val grid: DiscoverGridRepository,
         @IoDispatcher dispatcher: CoroutineDispatcher,
         @Assisted private val tab: HubTab,
@@ -127,8 +126,8 @@ class HubViewModel
                 { it.toServerFailure() },
             ) { row -> listOfNotNull(rowUi(row, cards, tiles)) }
 
-        /** Null until the server says whether it has a trending list; the hub waits for that like it does for [browseAll]. */
-        private val hero = MutableStateFlow<HeroSlot?>(null)
+        /** The hero's place and the reads that fill it. */
+        private val hero = HubHeroSlot(heroes, tab, viewModelScope)
 
         /**
          * Whether the Browse all row shows. Null until the server says whether it can filter, and the hub waits for that, up to
@@ -143,7 +142,7 @@ class HubViewModel
         private var epoch = 0
 
         val uiState: StateFlow<DiscoverHubUiState> =
-            combine(sliders.sliders, loader.state, loader.refreshing, hero, browseAll) { list, rows, refreshing, hero, browseAll ->
+            combine(sliders.sliders, loader.state, loader.refreshing, hero.state, browseAll) { list, rows, refreshing, hero, browseAll ->
                 toUiState(list, rows, refreshing, hero, browseAll, firstFrame)
             }.combine(more) { state, more ->
                 state.withMore(more)
@@ -158,12 +157,12 @@ class HubViewModel
                 sliders.sliders.collect { list ->
                     if (list is SliderListState.Failed) {
                         listFailed = true
-                        heroReadSinceListFailed = false
+                        hero.listFailed()
                     }
                     if (list is SliderListState.Ready) {
                         // The list came back from outside this hub (the app's own re-read on return): the hero and the filter answer failed
                         // with it, so they are asked for again, with the hero's place held before the first rows show.
-                        if (listFailed) readAgainAfterListRecovered()
+                        if (listFailed && hero.listRecovered()) viewModelScope.launch { readBrowseAll() }
                         listFailed = false
                         loader.show(list.sliders.rowsFor(tab))
                     }
@@ -173,7 +172,7 @@ class HubViewModel
                 loader.state.first { it is HubState.Ready }
                 delay(BROWSE_ALL_WAIT_MILLIS)
                 browseAll.update { it ?: true }
-                hero.update { it ?: HeroSlot.Loading }
+                hero.holdPlace()
             }
             load()
         }
@@ -221,7 +220,7 @@ class HubViewModel
         fun refresh() {
             epoch++
             // A hero that failed is read again, so its place is held from the first rows: one that answered "none" stays gone.
-            hero.update { if (it == HeroSlot.Failed) HeroSlot.Loading else it }
+            hero.holdPlaceAgain()
             more.value = emptyMap()
             load()
             loader.refresh()
@@ -260,22 +259,7 @@ class HubViewModel
 
         private fun load() {
             viewModelScope.launch { attempt { sliders.refresh() } }
-            viewModelScope.launch { loadHero() }
-            viewModelScope.launch { readBrowseAll() }
-        }
-
-        /** How many hero reads are running, and whether one began after the list last failed, so a list that recovers does not start a second. */
-        private var heroReadsRunning = 0
-        private var heroReadSinceListFailed = false
-
-        private fun readAgainAfterListRecovered() {
-            val slot = hero.value
-            // A hero that failed, or one still waiting on a read that began before the list failed, is asked for again; one that is shown,
-            // gone, or waiting on a read that began after the failure (a refresh of this hub) is left alone.
-            if (slot != HeroSlot.Failed && !(slot == HeroSlot.Loading && !heroReadSinceListFailed)) return
-            hero.value = HeroSlot.Loading
-            if (heroReadsRunning > 0 && heroReadSinceListFailed) return
-            viewModelScope.launch { loadHero() }
+            hero.read()
             viewModelScope.launch { readBrowseAll() }
         }
 
@@ -285,52 +269,11 @@ class HubViewModel
             browseAll.update { answer ?: it ?: true }
         }
 
-        /** The hero read that holds the slot: an older read that lands after a newer one began leaves the slot as it is. */
-        private var heroRead = 0
-
-        /** A server with no trending list has no hero place at all; otherwise the place stays until the answer says there is nothing. */
-        private suspend fun loadHero() {
-            heroReadsRunning++
-            heroReadSinceListFailed = true
-            try {
-                readHero()
-            } finally {
-                heroReadsRunning--
-            }
-        }
-
-        private suspend fun readHero() {
-            val mine = ++heroRead
-            if (hero.value == null) hero.value = if (attempt { heroes.supported() }.getOrDefault(true)) HeroSlot.Loading else HeroSlot.Gone
-            // A failed hero leaves the last one, or none: it never holds the rows.
-            attempt { heroes.load(tab) }
-                .onSuccess { titles ->
-                    // The scores are in a slide's first frame or not at all: they are read for a short, bounded wait before the hero shows,
-                    // because a score line that lands after it moves the slide's bottom-anchored copy.
-                    val scored = if (titles.isEmpty()) titles else heroes.withScores(titles, HERO_SETTLE_MS)
-                    if (mine == heroRead) hero.value = if (titles.isEmpty()) HeroSlot.Gone else HeroSlot.Shown(scored)
-                }.onFailure { if (mine == heroRead) hero.update { if (it is HeroSlot.Shown) it else HeroSlot.Failed } }
-        }
-
         @AssistedFactory
         interface Factory {
             fun create(tab: HubTab): HubViewModel
         }
     }
-
-/** What the hero's place holds: kept while it loads, filled with the titles, or gone where the answer is that there are none. */
-private sealed interface HeroSlot {
-    data object Loading : HeroSlot
-
-    data class Shown(
-        val titles: List<HubHero>,
-    ) : HeroSlot
-
-    data object Gone : HeroSlot
-
-    /** The read failed: no place is held for it, so it never holds the rows, but a refresh holds the place again. */
-    data object Failed : HeroSlot
-}
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
