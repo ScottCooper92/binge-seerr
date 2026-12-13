@@ -33,6 +33,7 @@ internal fun rememberTvAccount(
     demo: Boolean,
     onSignOut: (() -> Unit)?,
     onOpenAccount: () -> Unit,
+    onOpenWatchlist: () -> Unit,
 ): TvTopBarAccount {
     val account = (hub as? HubUiState.Ready)?.overview?.account
     if (account == null) {
@@ -56,6 +57,7 @@ internal fun rememberTvAccount(
         onSignOut = onSignOut,
         demo = demo,
         onOpenAccount = onOpenAccount,
+        onOpenWatchlist = onOpenWatchlist,
         whileOpen = {
             DisposableEffect(viewModel) {
                 viewModel.setScreenVisible(true)
