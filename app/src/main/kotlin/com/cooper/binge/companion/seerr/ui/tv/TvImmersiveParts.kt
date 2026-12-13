@@ -90,7 +90,6 @@ internal fun <T : Any> TvPagedGridScreen(
     detailOpen: Boolean,
     artwork: @Composable (T) -> Unit,
     copy: @Composable ColumnScope.(T) -> Unit,
-    initialFocusedIndex: Int? = null,
     cell: @Composable (item: T, isFocused: Boolean, onFocusChanged: (Boolean) -> Unit, cellModifier: Modifier) -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -117,7 +116,6 @@ internal fun <T : Any> TvPagedGridScreen(
                 // A see-all grid is shown above Home, so it claims focus itself and takes the full overscan margin.
                 // Said here rather than read from the shell, so the frames and the tests host it the way it is shown.
                 hosting = TvPageHosting.Overlay,
-                initialFocusedIndex = initialFocusedIndex,
                 cell = cell,
             )
         }

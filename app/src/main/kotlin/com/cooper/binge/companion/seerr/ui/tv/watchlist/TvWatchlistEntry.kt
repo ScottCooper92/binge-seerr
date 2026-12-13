@@ -3,7 +3,6 @@ package com.cooper.binge.companion.seerr.ui.tv.watchlist
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,17 +46,6 @@ internal fun TvWatchlistEntry(
     )
 }
 
-private data class OpenedCard(
-    val index: Int,
-    val count: Int,
-)
-
-/** [index] is the card the grid arrives on when it is made again for [generation]; null leaves it to the grid. */
-private data class GridArrival(
-    val generation: Int,
-    val index: Int?,
-)
-
 /** What the watchlist screen asks of its host. */
 internal class TvWatchlistScreenActions(
     val onNeedFacts: (WatchlistEntry) -> Unit,
@@ -82,30 +70,17 @@ internal fun TvWatchlistScreen(
     now: Long = remember { System.currentTimeMillis() },
 ) {
     var opened by remember { mutableStateOf<WatchlistEntry?>(null) }
-    // Where the pressed card sat and how many were loaded, so a removal knows whether it was the last one.
-    var openedAt by remember { mutableStateOf(OpenedCard(0, 0)) }
-    // Past the last card there is none to land on, so the grid is made again on the one before it and arrives there once.
-    var arrival by remember { mutableStateOf(GridArrival(0, null)) }
-    // Index keys, so a card taken off leaves the grid's memory on the card that slides into its place instead of retiring it.
-    val indexed = TvPagedRows(rows.count, rows.at, itemKey = { it }, refresh = rows.refresh, append = rows.append)
-    key(arrival.generation) {
-        TvWatchlistGrid(
-            count = state.total,
-            rows = indexed,
-            facts = { state.facts[it.key()] },
-            onNeedFacts = actions.onNeedFacts,
-            detailOpen = opened != null,
-            onOpen = { pressed ->
-                openedAt =
-                    OpenedCard(index = (0 until rows.count).firstOrNull { rows.at(it)?.key() == pressed.key() } ?: 0, count = rows.count)
-                opened = pressed
-            },
-            onRetryLoad = onRetryLoad,
-            onBack = actions.onBack,
-            now = now,
-            initialFocusedIndex = arrival.index,
-        )
-    }
+    TvWatchlistGrid(
+        count = state.total,
+        rows = rows,
+        facts = { state.facts[it.key()] },
+        onNeedFacts = actions.onNeedFacts,
+        detailOpen = opened != null,
+        onOpen = { opened = it },
+        onRetryLoad = onRetryLoad,
+        onBack = actions.onBack,
+        now = now,
+    )
     opened?.let { entry ->
         val key = entry.key()
         val closer =
@@ -117,13 +92,7 @@ internal fun TvWatchlistScreen(
                 },
             )
         LaunchedEffect(events) {
-            events.collect { event ->
-                if (event is TvWatchlistEvent.Removed && event.key == key) {
-                    val last = openedAt.index == openedAt.count - 1 && openedAt.count > 1
-                    if (last) arrival = GridArrival(arrival.generation + 1, openedAt.index - 1)
-                    closer.close()
-                }
-            }
+            events.collect { event -> if (event is TvWatchlistEvent.Removed && event.key == key) closer.close() }
         }
         val facts = state.facts[key]
         TvWatchlistSheet(
