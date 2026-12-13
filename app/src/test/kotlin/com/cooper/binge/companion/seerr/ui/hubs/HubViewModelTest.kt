@@ -495,6 +495,40 @@ class HubViewModelTest {
         }
 
     @Test
+    fun `a hub that fails after a recovery it had not acted on reads again once, and no more`() =
+        runTest {
+            val sliders = FakeSliders(SliderListState.Loading)
+            val model = vm(sliders)
+            assertEquals(1, sliders.refreshes)
+
+            model.recovered(1)
+            assertEquals("nothing failed yet, so nothing is read again", 1, sliders.refreshes)
+
+            sliders.state.value = SliderListState.Failed(IllegalStateException("x"))
+            assertTrue(model.settled() is DiscoverHubUiState.Error)
+            assertEquals(2, sliders.refreshes)
+
+            model.recovered(1)
+            sliders.state.value = SliderListState.Failed(IllegalStateException("y"))
+            assertEquals("a failing server is not read in a loop", 2, sliders.refreshes)
+        }
+
+    @Test
+    fun `a recovery seen while the first read was running does not read a hub again that then loaded`() =
+        runTest {
+            val sliders = FakeSliders(SliderListState.Loading)
+            val model = vm(sliders)
+            model.recovered(1)
+
+            sliders.state.value = SliderListState.Ready(listOf(slider(1, TRENDING)))
+            assertTrue(model.settled() is DiscoverHubUiState.Ready)
+            sliders.state.value = SliderListState.Failed(IllegalStateException("x"))
+            assertTrue(model.settled() is DiscoverHubUiState.Error)
+
+            assertEquals(1, sliders.refreshes)
+        }
+
+    @Test
     fun `a hub that has its rows is not read again when the server has answered again`() =
         runTest {
             val sliders = FakeSliders(SliderListState.Ready(listOf(slider(1, TRENDING))))
@@ -685,6 +719,55 @@ class HubViewModelTest {
     }
 
     private fun List<DiscoverHubUiState>.ready() = filterIsInstance<DiscoverHubUiState.Ready>()
+
+    /** A server that is down for the first read and then answers: every read fails while [down]. */
+    private class Flaky(
+        private val inner: TitleListRepository = Titles(),
+    ) : TitleListRepository by inner {
+        var down = true
+
+        /** When set, the trending list that feeds the hero answers only once this does, as it does behind the scores' wait. */
+        var heroGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun load(
+            source: TitleSource,
+            page: Int,
+        ): TitlePage {
+            if (down) error("down")
+            if (source == TitleSource.Trending) heroGate?.await()
+            return inner.load(source, page)
+        }
+    }
+
+    /** The hero's place is held from the first state after a recovery, or the hero is inserted above rows that are already in view. */
+    @Test
+    fun `a hub that failed keeps the hero's place from its first state once the server answers`() =
+        runTest {
+            val titles = Flaky()
+            val model =
+                HubViewModel(
+                    searchRow(),
+                    HubCardLoader(titles, NoMedia),
+                    HubTileLoader(titles),
+                    HubHeroLoader(titles, NoMedia),
+                    FakeGrid(),
+                    dispatcher,
+                    HubTab.Movies,
+                )
+            val seen = mutableListOf<DiscoverHubUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
+            assertTrue(model.settled() is DiscoverHubUiState.Error)
+
+            val heroGate = CompletableDeferred<Unit>().also { titles.heroGate = it }
+            titles.down = false
+            model.refresh()
+            model.uiState.first { it is DiscoverHubUiState.Ready }
+            heroGate.complete(Unit)
+            model.uiState.first { it is DiscoverHubUiState.Ready && it.hero.isNotEmpty() }
+
+            val afterRecovery = seen.dropWhile { it is DiscoverHubUiState.Error }.ready()
+            assertTrue("the first rows came with the hero's place held: $afterRecovery", afterRecovery.all { it.heroPlace })
+        }
 
     @Test
     fun `a server with no trending list never has a hero place`() =

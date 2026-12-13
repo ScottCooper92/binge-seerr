@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -148,7 +149,8 @@ class HubViewModel
                 state.withMore(more)
             }.combine(statuses.statuses) { state, held ->
                 state.overlaid(held)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), firstFrame.loading())
+            }.onEach(::readAgainIfRecoveryWasMissed)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), firstFrame.loading())
 
         init {
             viewModelScope.launch {
@@ -207,6 +209,8 @@ class HubViewModel
         /** Reads the slider list, the hero and every row again, as a pull to refresh does. */
         fun refresh() {
             epoch++
+            // A hero that failed is read again, so its place is held from the first rows: one that answered "none" stays gone.
+            hero.update { if (it == HeroSlot.Failed) HeroSlot.Loading else it }
             more.value = emptyMap()
             load()
             loader.refresh()
@@ -217,12 +221,26 @@ class HubViewModel
 
         /**
          * The server has answered again after failing, [count] times in all. A hub that is showing its failure reads again; one with rows is
-         * left as it is, and a count already seen does nothing, so a hub that fails again is not read in a loop.
+         * left as it is, and a count already seen does nothing, so a hub that fails again is not read in a loop. One still on its first
+         * read reads again once if that read fails.
          */
         fun recovered(count: Int) {
             if (count <= recoveries) return
             recoveries = count
-            if (uiState.value is DiscoverHubUiState.Error) refresh()
+            if (uiState.value is DiscoverHubUiState.Error) refresh() else recoveryWaiting = true
+        }
+
+        /** A recovery arrived while the first read was still running: if that read then fails, it is read once more. */
+        private var recoveryWaiting = false
+
+        private fun readAgainIfRecoveryWasMissed(state: DiscoverHubUiState) {
+            when {
+                state is DiscoverHubUiState.Error && recoveryWaiting -> {
+                    recoveryWaiting = false
+                    refresh()
+                }
+                state !is DiscoverHubUiState.Loading -> recoveryWaiting = false
+            }
         }
 
         private fun load() {
@@ -245,7 +263,7 @@ class HubViewModel
                     // because a score line that lands after it moves the slide's bottom-anchored copy.
                     val scored = if (titles.isEmpty()) titles else heroes.withScores(titles, HERO_SETTLE_MS)
                     hero.value = if (titles.isEmpty()) HeroSlot.Gone else HeroSlot.Shown(scored)
-                }.onFailure { hero.update { if (it is HeroSlot.Shown) it else HeroSlot.Gone } }
+                }.onFailure { hero.update { if (it is HeroSlot.Shown) it else HeroSlot.Failed } }
         }
 
         @AssistedFactory
@@ -263,6 +281,9 @@ private sealed interface HeroSlot {
     ) : HeroSlot
 
     data object Gone : HeroSlot
+
+    /** The read failed: no place is held for it, so it never holds the rows, but a refresh holds the place again. */
+    data object Failed : HeroSlot
 }
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
@@ -298,7 +319,7 @@ private fun toUiState(
                             rows.pending,
                             refreshing,
                             titles,
-                            hero != HeroSlot.Gone,
+                            hero == HeroSlot.Loading || hero is HeroSlot.Shown,
                             browseAll,
                         )
                     }
