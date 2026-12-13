@@ -30,11 +30,15 @@ enum class HubSection(
     val icon: ImageVector,
     val badgeCount: (HubOverview) -> Int? = { null },
     val isVisible: (HubOverview) -> Boolean = { true },
+    /** A line for a viewer the default one would mislead, or null to keep [descriptionRes]. */
+    val descriptionFor: (HubOverview) -> Int? = { null },
 ) {
     Requests(
         titleRes = AdminR.string.hub_section_requests,
         descriptionRes = R.string.hub_section_requests_desc,
         icon = Icons.Filled.Inbox,
+        // Approving and declining are `MANAGE_REQUESTS`; without it the row only tracks the viewer's own.
+        descriptionFor = { overview -> R.string.hub_section_requests_desc_own.takeUnless { overview.permissions.canManageRequests } },
         // `request/count` counts the whole server. A viewer whose list is theirs alone would see a badge their Pending list
         // does not show, so the badge reads the same gate as the Requests screen's chips (#977, #980).
         badgeCount = { overview -> overview.pendingRequestCount?.takeIf { overview.permissions.canViewRequests } },
@@ -74,6 +78,10 @@ enum class HubSection(
         // About the app, not the server, so it is the one section every viewer has.
     ),
 }
+
+/** The line under this section's title for this viewer. */
+@StringRes
+fun HubSection.description(overview: HubOverview): Int = descriptionFor(overview) ?: descriptionRes
 
 /** The sections the overview admits, in order. */
 fun HubOverview.visibleSections(): List<HubSection> = HubSection.entries.filter { it.isVisible(this) }

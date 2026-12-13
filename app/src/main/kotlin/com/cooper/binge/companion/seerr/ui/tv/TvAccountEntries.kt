@@ -19,6 +19,7 @@ import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsGridContent
 import com.cooper.binge.companion.seerr.ui.users.UserDetailUiState
 import com.cooper.binge.companion.seerr.ui.users.UserDetailViewModel
 import com.cooper.binge.companion.seerr.ui.users.requestsRefresh
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /**
  * Who is signed in, as the bar's account menu (#1916): the hub's account for the header, and the account's own detail once it has an
@@ -129,7 +130,7 @@ internal fun TvAccountRequestsGridOverlay(
     val heading = stringResource(R.string.tv_account_your_requests)
     TvRequestsGridContent(
         heading = if (count != null) stringResource(R.string.tv_filter_with_count, heading, count) else heading,
-        emptyBody = stringResource(R.string.tv_account_requests_empty),
+        emptyBody = stringResource(UiR.string.requests_empty_own),
         rows = requests.toRows(refresh) { it.id },
         detailOpen = detailOpen,
         onOpenDetail = onOpenRequest,

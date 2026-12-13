@@ -10,6 +10,7 @@
     <string name="hub_local_network_headline">Local network access is off</string>
     <string name="hub_local_network_body">Android is blocking this app from reaching your server on your local network. Allow local network access and it will reconnect.</string>
 
+    <string name="requests_empty_own">You have not made any requests yet.</string>
     <string name="state_empty_title">Nothing here yet</string>
     <string name="state_error_not_connected_title">No server connected</string>
     <string name="state_error_not_connected_message">Connect a server to see this.</string>

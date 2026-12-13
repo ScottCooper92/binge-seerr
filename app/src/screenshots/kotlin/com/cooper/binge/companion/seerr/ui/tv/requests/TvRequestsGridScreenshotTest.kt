@@ -51,6 +51,7 @@ private fun GridFrame(rows: TvPagedRows<RequestItem>) =
     TvRequestsGrid(
         filter = RequestFilter.Pending,
         counts = GridCounts,
+        seesEveryonesRequests = true,
         rows = rows,
         detailOpen = false,
         onOpenDetail = {},

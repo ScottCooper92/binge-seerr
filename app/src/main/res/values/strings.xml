@@ -68,6 +68,7 @@
     <string name="hub_downloading_now">Downloading now (%1$d)</string>
     <string name="hub_manage">Manage</string>
     <string name="hub_section_requests_desc">Approve, decline and track</string>
+    <string name="hub_section_requests_desc_own">Track your requests</string>
     <string name="hub_section_issues_desc">Reports from your users</string>
     <string name="hub_section_users_desc">Roles and quotas</string>
     <string name="hub_section_blocklist_desc">Titles hidden from requests</string>
@@ -312,7 +313,6 @@
     <string name="tv_see_all">See all</string>
     <string name="tv_account">Account</string>
     <string name="tv_account_your_requests">Your requests</string>
-    <string name="tv_account_requests_empty">You have not made any requests yet.</string>
     <string name="setup_api_key_hint">Find this in Seerr, under Settings → General.</string>
     <string name="setup_api_key_admin_note">An API key signs in as the server administrator. Any app you allow to use this companion can act with that access.</string>
     <string name="settings_group_app">This app</string>

@@ -142,6 +142,7 @@ class TvBoardsClippingTest {
         TvRequestsGrid(
             filter = RequestFilter.Pending,
             counts = RequestCounts(total = 12_840, pending = 1_204, approved = 9_000, processing = 1_200, available = 7_000),
+            seesEveryonesRequests = true,
             rows = rows((1..8).map { longRequest(it) }),
             detailOpen = false,
             onOpenDetail = {},
