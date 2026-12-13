@@ -5,15 +5,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BookmarkRemove
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.SaveStatus
-import com.binge.designsystem.formatRelativeOrAbsolute
 import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
-import com.binge.designsystem.tv.component.TvSideSheetReadout
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.binge.designsystem.tv.component.TvSideSheetStack
@@ -105,11 +102,6 @@ internal fun ColumnScope.TvWatchlistPage(
         )
     }
     TvSideSheetRows {
-        entry.addedAtMillis?.let { added ->
-            formatRelativeOrAbsolute(added, now)?.let {
-                TvSideSheetReadout(label = stringResource(R.string.tv_watchlist_added, it), icon = Icons.Filled.Schedule)
-            }
-        }
         TvSideSheetRow(
             label = stringResource(R.string.tv_watchlist_view),
             icon = Icons.AutoMirrored.Filled.OpenInNew,

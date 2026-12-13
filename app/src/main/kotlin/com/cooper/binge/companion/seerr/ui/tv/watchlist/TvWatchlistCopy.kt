@@ -40,7 +40,11 @@ internal fun watchlistStatus(
 ): String {
     val separator = stringResource(UiR.string.hub_meta_separator)
     val status = facts?.availability?.statusStyle()?.let { stringResource(it.label) }
-    val added = formatRelativeOrAbsolute(entry.addedAtMillis, now)?.let { stringResource(R.string.tv_watchlist_added, it) }
+    // A relative date can open with a capital ("Yesterday"), which reads oddly after "Added".
+    val added =
+        formatRelativeOrAbsolute(entry.addedAtMillis, now)?.let {
+            stringResource(R.string.tv_watchlist_added, it.replaceFirstChar { first -> first.lowercase() })
+        }
     return listOfNotNull(status, added).joinToString(separator).ifEmpty { NO_BREAK_SPACE }
 }
 
