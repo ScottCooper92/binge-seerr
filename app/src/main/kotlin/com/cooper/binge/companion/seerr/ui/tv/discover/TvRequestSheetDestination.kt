@@ -1,13 +1,15 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Hd
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import com.binge.designsystem.tv.component.TvOptionGroup
+import com.binge.designsystem.tv.component.TvOptionRow
 import com.binge.designsystem.tv.component.TvSideSheetRow
+import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.DestinationIcons
 import com.cooper.binge.companion.seerr.ui.discover.request.ChoicesState
@@ -176,7 +178,7 @@ private fun FailedRow(
 
 /** The page of one choice the form opened: the options with the current one ticked, applied as it is pressed. */
 @Composable
-internal fun TvRequestChoicePage(
+internal fun ColumnScope.TvRequestChoicePage(
     page: String,
     state: RequestSheetUiState.Ready,
     actions: TvRequestSheetActions,
@@ -184,45 +186,57 @@ internal fun TvRequestChoicePage(
 ) {
     val pick = state.pick
     val choices = (pick?.choices as? ChoicesState.Ready)?.choices
-    val modifier = rows.modifier(CHOICES_ROW)
     when (page) {
         VERSION_ROW ->
-            TvOptionGroup(
-                title = stringResource(R.string.tv_request_version),
-                choices = listOf(false to versionName(false), true to versionName(true)),
-                selected = state.use4k,
-                onSelect = actions.onUse4k,
-                modifier = modifier,
-                choiceIcon = { Icons.Filled.Hd },
+            ChoiceRows(
+                listOf(false to versionName(false), true to versionName(true)),
+                state.use4k,
+                Icons.Filled.Hd,
+                actions.onUse4k,
+                rows,
             )
         SERVER_ROW ->
-            TvOptionGroup(
-                title = stringResource(UiR.string.advanced_server),
-                choices = state.servers4k.map { it.id to it.name },
-                selected = pick?.serverId,
-                onSelect = actions.onSelectServer,
-                modifier = modifier,
-                choiceIcon = { DestinationIcons.server },
-            )
+            ChoiceRows(state.servers4k.map { it.id to it.name }, pick?.serverId, DestinationIcons.server, actions.onSelectServer, rows)
         PROFILE_ROW ->
-            TvOptionGroup(
-                title = stringResource(UiR.string.advanced_profile),
-                choices = choices?.let { c -> c.profiles.map { it.id to c.profileLabel(it, pick.anime) } }.orEmpty(),
-                selected = pick?.profileId,
-                onSelect = actions.onSelectProfile,
-                modifier = modifier,
-                choiceIcon = { DestinationIcons.profile },
+            ChoiceRows(
+                choices?.let { c -> c.profiles.map { it.id to c.profileLabel(it, pick.anime) } }.orEmpty(),
+                pick?.profileId,
+                DestinationIcons.profile,
+                actions.onSelectProfile,
+                rows,
             )
         FOLDER_ROW ->
-            TvOptionGroup(
-                title = stringResource(UiR.string.advanced_root_folder),
-                choices = choices?.let { c -> c.rootFolders.map { it to c.folderLabel(it) } }.orEmpty(),
-                selected = pick?.rootFolder,
-                onSelect = actions.onSelectFolder,
-                modifier = modifier,
-                choiceIcon = { DestinationIcons.rootFolder },
+            ChoiceRows(
+                choices?.let { c -> c.rootFolders.map { it to c.folderLabel(it) } }.orEmpty(),
+                pick?.rootFolder,
+                DestinationIcons.rootFolder,
+                actions.onSelectFolder,
+                rows,
             )
     }
 }
 
-private const val CHOICES_ROW = "choices"
+/** One row per choice, each its own key so focus opens on the ticked one; the page's title above them is the heading. */
+@Composable
+private fun <T> ColumnScope.ChoiceRows(
+    choices: List<Pair<T, String>>,
+    selected: T?,
+    icon: ImageVector,
+    onSelect: (T) -> Unit,
+    rows: TvSheetRows,
+) {
+    TvSideSheetRows {
+        choices.forEachIndexed { index, (key, label) ->
+            TvOptionRow(
+                label = label,
+                selected = key == selected,
+                icon = icon,
+                onClick = { if (key != selected) onSelect(key) },
+                modifier = rows.modifier(CHOICE_ROW_PREFIX + index),
+            )
+        }
+    }
+    rows.arriveAt(CHOICE_ROW_PREFIX + choices.indexOfFirst { it.first == selected }.coerceAtLeast(0))
+}
+
+private const val CHOICE_ROW_PREFIX = "choice-"

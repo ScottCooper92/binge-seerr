@@ -45,8 +45,8 @@ internal fun previewRequestState(
     submitting: Boolean = false,
     failed: Boolean = false,
     pickedSeasons: Set<Int> = emptySet(),
-    title: String = "Heat",
-    meta: String? = "1995 · 2h 50m",
+    title: String = if (show) "Severance" else "Heat",
+    meta: String? = if (show) "2022 · 2 seasons" else "1995 · 2h 50m",
 ): RequestSheetUiState.Ready {
     val seasons =
         listOf(

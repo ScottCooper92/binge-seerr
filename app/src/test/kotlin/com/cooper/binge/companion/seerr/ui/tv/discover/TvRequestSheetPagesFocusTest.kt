@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
@@ -169,6 +170,25 @@ class TvRequestSheetPagesFocusTest {
             row(string(label)).assertIsFocused()
         }
         assertEquals(0, dismissed)
+    }
+
+    @Test
+    fun aChoicePageNamesItselfOnceAndOpensOnTheTickedChoice() {
+        open(previewRequestState(destination = PreviewDestination.Ready, use4k = false))
+        row(string(UiR.string.advanced_profile)).requestFocus()
+        composeTestRule.waitForIdle()
+
+        press()
+
+        composeTestRule.onAllNodes(hasText(string(UiR.string.advanced_profile))).assertCountEquals(1)
+        row("HD - 1080p (default)").assertIsFocused()
+    }
+
+    @Test
+    fun aFailedSendSaysSoInTheSendsWords() {
+        open(previewRequestState(failed = true))
+
+        composeTestRule.onNode(hasText(string(DiscoverR.string.request_sheet_failed_unreachable))).assertExists()
     }
 
     @Test
