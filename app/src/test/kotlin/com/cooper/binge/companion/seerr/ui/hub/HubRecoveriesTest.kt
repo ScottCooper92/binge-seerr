@@ -106,4 +106,41 @@ class HubRecoveriesTest {
 
         assertEquals(1, accountCount)
     }
+
+    private var accountState by mutableStateOf<AccountBarState>(AccountBarState.Loading)
+    private var accountCount = 0
+
+    private fun startAccount() {
+        rule.setContent { accountCount = rememberAccountRecoveries(accountState) }
+        rule.waitForIdle()
+    }
+
+    private fun account(recoveries: Int = 0) = AccountBarState.Ready(AccountBar(HubAccount(1, "Scott", false, null), null), recoveries)
+
+    @Test
+    fun `an account that failed and loaded is one recovery`() {
+        startAccount()
+
+        accountState = AccountBarState.Absent
+        rule.waitForIdle()
+        accountState = account()
+        rule.waitForIdle()
+
+        assertEquals(1, accountCount)
+    }
+
+    @Test
+    fun `a loaded account the bar read again after a tab failed counts each answer, though it never stopped drawing`() {
+        startAccount()
+        accountState = account()
+        rule.waitForIdle()
+        assertEquals(0, accountCount)
+
+        accountState = account(recoveries = 1)
+        rule.waitForIdle()
+        accountState = account(recoveries = 2)
+        rule.waitForIdle()
+
+        assertEquals(2, accountCount)
+    }
 }

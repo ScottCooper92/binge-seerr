@@ -27,6 +27,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubTileLoader
 import com.cooper.binge.companion.seerr.discover.sliders.SliderListState
 import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.seerr.HydratedTitle
+import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestMediaDto
 import com.cooper.binge.companion.seerr.ui.discover.title.HERO_SETTLE_MS
@@ -865,6 +866,127 @@ class HubViewModelTest {
     @Test
     fun `a recovery just after the list comes back does not read the hero twice`() =
         runTest { listRecoversFromOutside(recoveredFirst = false) }
+
+    /** A server that answers some lists and not others: a read of a source in [failing] throws [error], and every read is counted by source. */
+    private class Partial(
+        private val inner: TitleListRepository = Titles(),
+        var failing: Set<TitleSource> = emptySet(),
+        var error: Throwable = java.net.ConnectException("refused"),
+    ) : TitleListRepository by inner {
+        val reads = mutableListOf<TitleSource>()
+
+        override suspend fun load(
+            source: TitleSource,
+            page: Int,
+        ): TitlePage {
+            reads += source
+            if (source in failing) throw error
+            return inner.load(source, page)
+        }
+    }
+
+    private fun alienSlider(id: Int) = DiscoverSlider(id, SEARCH, null, false, true, "alien")
+
+    private fun TestScope.reachModel(
+        vararg rows: DiscoverSlider,
+        titles: Partial,
+    ): Pair<HubViewModel, MutableList<DiscoverHubUiState>> {
+        val model = vm(FakeSliders(SliderListState.Ready(rows.toList())), titles)
+        val seen = mutableListOf<DiscoverHubUiState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
+        return model to seen
+    }
+
+    /**
+     * The slider list is already Ready from the other tab, so a lost connection fails each server row and leaves the studios, which ask
+     * nothing: the hub has rows, but none of them came from the server. It is the failure page, as if every row had failed.
+     */
+    @Test
+    fun `a hub whose only rows are the ones that need no server shows the failure page when the rest were unreachable`() =
+        runTest {
+            val titles = Partial(failing = setOf(TitleSource.Trending, TitleSource.Search("alien")))
+            val (model, seen) = reachModel(slider(1, TRENDING), slider(2, STUDIOS), titles = titles)
+            advanceUntilIdle()
+            assertEquals(DiscoverHubUiState.Error(SeerrError.Unreachable), model.uiState.value)
+
+            titles.failing = emptySet()
+            model.recovered(1)
+            advanceUntilIdle()
+
+            val ready = model.uiState.value as DiscoverHubUiState.Ready
+            assertEquals(2, ready.rows.size)
+            assertFalse(ready.unreachable)
+            assertTrue(seen.isNotEmpty())
+        }
+
+    @Test
+    fun `a hub that kept some server rows is incomplete, and the next recovery reads the rest once with what loaded kept`() =
+        runTest {
+            val titles = Partial(failing = setOf(TitleSource.Trending))
+            val (model, seen) = reachModel(alienSlider(1), slider(2, TRENDING), slider(3, STUDIOS), titles = titles)
+            advanceUntilIdle()
+            val incomplete = model.uiState.value as DiscoverHubUiState.Ready
+            assertTrue(incomplete.unreachable)
+            assertTrue(incomplete.couldNotReachServer())
+            val before = seen.size
+
+            titles.failing = emptySet()
+            model.recovered(1)
+            advanceUntilIdle()
+
+            val complete = model.uiState.value as DiscoverHubUiState.Ready
+            assertFalse(complete.unreachable)
+            assertEquals("the row that failed came back", 3, complete.rows.size)
+            assertTrue("what loaded stayed on screen: ${seen.drop(before)}", seen.drop(before).all { it is DiscoverHubUiState.Ready })
+            assertTrue(
+                "and no skeleton held the place of the hero",
+                seen.drop(before).filterIsInstance<DiscoverHubUiState.Ready>().all {
+                    it.rows.isNotEmpty()
+                },
+            )
+
+            val reads = titles.reads.size
+            model.recovered(2)
+            advanceUntilIdle()
+            assertEquals("a complete hub reads nothing on a later recovery", reads, titles.reads.size)
+        }
+
+    @Test
+    fun `a hub whose hero alone was unreachable says so, and a recovery reads the hero without a skeleton`() =
+        runTest {
+            val titles = Partial(failing = setOf(TitleSource.Trending))
+            val (model, seen) = reachModel(alienSlider(1), titles = titles)
+            advanceUntilIdle()
+            assertTrue((model.uiState.value as DiscoverHubUiState.Ready).unreachable)
+            val before = seen.size
+
+            titles.failing = emptySet()
+            model.recovered(1)
+            advanceUntilIdle()
+
+            val ready = model.uiState.value as DiscoverHubUiState.Ready
+            assertFalse(ready.unreachable)
+            assertEquals(listOf(1), ready.hero.map { it.tmdbId })
+            assertTrue(seen.drop(before).all { it is DiscoverHubUiState.Ready })
+        }
+
+    @Test
+    fun `a failure the server answered, a 500 from one list, changes nothing and starts no reads`() =
+        runTest {
+            val server = retrofit2.HttpException(retrofit2.Response.error<Any>(500, okhttp3.ResponseBody.create(null, "")))
+            val titles = Partial(failing = setOf(TitleSource.Trending), error = server)
+            val (model, _) = reachModel(alienSlider(1), slider(2, TRENDING), slider(3, STUDIOS), titles = titles)
+            advanceUntilIdle()
+            val ready = model.uiState.value as DiscoverHubUiState.Ready
+            assertFalse(ready.unreachable)
+            assertFalse(ready.couldNotReachServer())
+            val reads = titles.reads.size
+
+            model.recovered(1)
+            advanceUntilIdle()
+
+            assertEquals(reads, titles.reads.size)
+        }
 
     @Test
     fun `a server with no trending list never has a hero place`() =
