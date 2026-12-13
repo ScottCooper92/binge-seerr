@@ -48,6 +48,7 @@ internal fun previewTitleView(
     genres: List<TvKeyword> = emptyList(),
     keywords: List<TvKeyword> = emptyList(),
     withProviders: Boolean = false,
+    onlyBuy: Boolean = false,
 ) = TvTitleView(
     detail =
         TvDetailTitle(
@@ -62,6 +63,7 @@ internal fun previewTitleView(
         ),
     info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")),
     crew = if (withCrew) previewCrew() else emptyList(),
+    crewSeeAll = withCrew,
     cast = if (withPeople) List(PREVIEW_CAST) { TitlePerson(it, "Actor $it", "Role $it", null) } else emptyList(),
     similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it, similarAvailability) } else emptyList(),
     request = request,
@@ -74,7 +76,7 @@ internal fun previewTitleView(
     genres = genres,
     keywords = keywords,
     scores = previewScores(withRatings),
-    providers = if (withProviders) previewProviders() else emptyList(),
+    providers = if (withProviders) previewProviders().filter { !onlyBuy || it.key == "Buy" } else emptyList(),
     providersCredit = PREVIEW_PROVIDERS_CREDIT.takeIf { withProviders },
 )
 

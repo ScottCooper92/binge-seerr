@@ -1,8 +1,12 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.Dp
 import com.binge.designsystem.tv.component.TvDetailProvidersSection
 import com.binge.designsystem.tv.template.TvCastCell
 import com.binge.designsystem.tv.template.TvDetailCast
@@ -10,6 +14,8 @@ import com.binge.designsystem.tv.template.TvExpandingSingleRow
 import com.binge.designsystem.tv.template.TvHubItem
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
+import com.binge.designsystem.R as DesR
+import com.binge.designsystem.tv.R as TvR
 
 /** People as portraits, each opening their page: the cast's, or the crew's with each one's job as the caption line. */
 @Composable
@@ -28,8 +34,19 @@ internal fun TvPeopleTab(
 /** The providers as logo tiles by tier, with the credit under them. The tab names the set, so the section has no title of its own. */
 @Composable
 internal fun TvProvidersTab(view: TvTitleView) {
-    TvDetailProvidersSection(header = null, filters = view.providers, credit = view.providersCredit)
+    // Two tiers name themselves in the chips; a lone one has no chip, so its name is the section's header and nothing reads as streaming
+    // where it is for sale. The section starts below the page's top fade, with room for the focus ring above it.
+    TvDetailProvidersSection(
+        header = view.providers.singleOrNull()?.label,
+        filters = view.providers,
+        credit = view.providersCredit,
+        modifier = Modifier.padding(top = providersTopInset()),
+    )
 }
+
+/** Where the Where to watch section starts: below the detail page's top fade (the first row's top edge is faded within it), and a ring's room clear of it. */
+@Composable
+internal fun providersTopInset(): Dp = dimensionResource(TvR.dimen.tv_detail_top_fade) + dimensionResource(DesR.dimen.padding_m)
 
 /**
  * The collection's films as the single expanding row, each opening its own page; the card at the end opens the collection's page, with its

@@ -163,6 +163,12 @@ class TvTitleScreenshotTest {
     @Composable
     fun WhereToWatchTabLargeText() = Page(previewTitleView(withProviders = true), expandedOn = "providers")
 
+    /** One tier has no chips, so its name heads the section: tiles for sale are not read as streaming. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun WhereToWatchTabOneBuyTier() = Page(previewTitleView(withProviders = true, onlyBuy = true), expandedOn = "providers")
+
     /** The Studios tab: tiles with the name on the plate where there is no logo. */
     @PreviewTest
     @SeerrTvScreenPreviews

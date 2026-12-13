@@ -38,7 +38,7 @@ internal fun TvTitleEntry(
     onOpenPerson: (TvPersonRef) -> Unit,
     onOpenCollection: (TvCollectionRef) -> Unit,
     onOpenGrid: (DiscoverGridRoute) -> Unit,
-    onOpenCrew: (TvCrewRef) -> Unit = {},
+    onOpenCrew: (TvCrewRef) -> Unit,
 ) {
     when (ref.kind) {
         TitleKind.Series -> TvSeriesEntry(ref.tmdbId, ref.openRequestId, onOpenTitle, onOpenPerson, onOpenGrid, onOpenCrew)
