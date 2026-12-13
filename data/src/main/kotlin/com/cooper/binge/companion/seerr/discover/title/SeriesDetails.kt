@@ -46,6 +46,8 @@ data class SeriesDetails(
     val voteAverage: Double?,
     val voteCount: Int?,
     val genres: List<String>,
+    /** The same genres with the ids their discover filter takes, in the same order, for a page that opens a genre's grid. */
+    val genreTags: List<TitleGenre> = emptyList(),
     val keywords: List<TitleKeyword>,
     val status: String?,
     val inProduction: Boolean,

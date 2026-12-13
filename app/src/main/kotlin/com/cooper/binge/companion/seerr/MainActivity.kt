@@ -20,6 +20,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import com.binge.companion.kit.isTelevision
 import com.binge.companion.sdk.attempt
 import com.binge.designsystem.shell.KeepPlaceOnGateChange
+import com.binge.designsystem.tv.theme.LocalTvStyle
+import com.binge.designsystem.tv.theme.TvStyle
 import com.cooper.binge.companion.seerr.appearance.SystemFontSetting
 import com.cooper.binge.companion.seerr.auth.ConnectionRestore
 import com.cooper.binge.companion.seerr.auth.ForegroundUserRefresh
@@ -116,7 +118,12 @@ class MainActivity : ComponentActivity() {
             // back stack, so of the links it follows only a request's, opening its page over Home.
             if (LocalConfiguration.current.isTelevision()) {
                 val linkedRequests = remember { deepLinks.backStacks.mapNotNull { it.linkedRequestId() } }
-                CompositionLocalProvider(LocalAnalytics provides analytics, LocalFlags provides flags) {
+                // The television is white-focus throughout: every focus fill and ring follows the style rather than the brand colour.
+                CompositionLocalProvider(
+                    LocalAnalytics provides analytics,
+                    LocalFlags provides flags,
+                    LocalTvStyle provides TvStyle.Monochrome,
+                ) {
                     TvSeerrShell(linkedRequests = linkedRequests)
                 }
                 return@setContent

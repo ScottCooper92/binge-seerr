@@ -8,6 +8,7 @@ import com.cooper.binge.companion.seerr.discover.title.SeasonEpisode
 import com.cooper.binge.companion.seerr.discover.title.SeriesDetails
 import com.cooper.binge.companion.seerr.discover.title.SeriesDetailsRepository
 import com.cooper.binge.companion.seerr.discover.title.TitleExtras
+import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
@@ -57,6 +58,10 @@ sealed interface SeriesPageUiState {
     data class Ready(
         val series: SeriesDetails,
         val extras: TitleExtras? = null,
+        /** The extras have answered, or failed, so the TV page, which holds its skeleton until every part has, may draw. */
+        val settled: Boolean = true,
+        /** The ratings came after the page was drawn: the phone's hero leaves the scores out rather than move, and the TV page waited. */
+        val ratingsLate: Boolean = false,
         val requestSheetOpen: Boolean = false,
         /** The request sheet was opened by Request in 4K, so it starts on that version whatever the standard one still allows. */
         val requestSheetFourK: Boolean = false,
@@ -80,6 +85,9 @@ sealed interface SeriesPageUiState {
         val selectedSeason: Int? = null,
         val episodes: Map<Int, EpisodesState> = emptyMap(),
     ) : SeriesPageUiState {
+        /** The ratings the phone's hero draws: none that came late, which would move its copy. */
+        val heroRatings: TitleRatings? get() = if (ratingsLate) null else extras?.ratings
+
         /** The Request button shows while either version still has a season to ask for. */
         val mayRequest: Boolean get() = series.standard.mayRequest || series.fourK?.mayRequest == true
     }
@@ -148,10 +156,13 @@ class SeriesPageViewModel
                         val first = (series.seasons.firstOrNull { it.number > 0 } ?: series.seasons.firstOrNull())?.number
                         val extrasLoad = async { attempt { repository.extras(tmdbId) }.getOrNull() }
                         val extras = withTimeoutOrNull(HERO_SETTLE_MS) { extrasLoad.await() }
-                        state.value = SeriesPageUiState.Ready(series, selectedSeason = first, extras = extras)
+                        state.value = SeriesPageUiState.Ready(series, selectedSeason = first, extras = extras, settled = extras != null)
                         if (extras == null) {
-                            // Extras that missed the wait fill the rails but not the hero's scores, which would move the copy the page already shows.
-                            launch { extrasLoad.await()?.let { late -> updateReady { it.copy(extras = late.copy(ratings = null)) } } }
+                            // Extras that missed the wait fill the rails; their ratings are marked late, so the phone's hero does not move.
+                            launch {
+                                val late = extrasLoad.await()
+                                updateReady { it.copy(extras = late ?: it.extras, settled = true, ratingsLate = late != null) }
+                            }
                         }
                         first?.let(::loadEpisodes)
                     },
