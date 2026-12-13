@@ -41,6 +41,15 @@ class SeerrTabsStartTest {
     }
 
     @Test
+    fun `with discovery off no composition ever selects Movies on the way to Settings`() {
+        val seen = mutableListOf<SeerrTab>()
+        compose.setContent { seen += rememberSeerrTabs(discovery = false).selected }
+        compose.waitForIdle()
+
+        assertEquals(setOf(SeerrTab.Settings), seen.toSet())
+    }
+
+    @Test
     fun `Back from Settings goes to Movies with discovery on and Back at Movies is not claimed`() {
         val tabs = cold(discovery = true)
         compose.runOnIdle { tabs.show(SeerrTab.Settings) }
