@@ -169,6 +169,7 @@ internal fun TvTabShell(
             accountInitiallyConfirmingRowKey = account.initiallyConfirmingRowKey,
             pendingKeys = pendingTabs,
             gearReturnEpoch = gearReturn,
+            accountReturnEpoch = accountReturnEpoch,
             contentBehindBar = tab.behindBar,
         ) {
             // Closing a layer disposes the focused node and focus parks inside the page, where a request into the group would skip its routing:
