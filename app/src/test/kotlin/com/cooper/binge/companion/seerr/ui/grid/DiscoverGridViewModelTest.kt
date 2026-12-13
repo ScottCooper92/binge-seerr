@@ -191,6 +191,21 @@ class DiscoverGridViewModelTest {
         }
 
     @Test
+    fun `a grid opened on a keyword names it in its filter row from the first state`() =
+        runTest {
+            val state = firstState(GridPreset.Keyword(240315), "martial arts")
+
+            assertEquals("martial arts", state.controls.vocabulary.keywordNames[240315])
+        }
+
+    @Test
+    fun `a keyword grid keeps that name once the vocabulary has loaded`() {
+        runVm(preset = GridPreset.Keyword(7)) { vm ->
+            assertEquals("Drama", vm.uiState.value.controls.vocabulary.keywordNames[7])
+        }
+    }
+
+    @Test
     fun `a list that takes no filters has no bar in the first state either`() =
         runTest {
             val controls = firstState(GridPreset.Trending, null).controls
@@ -615,9 +630,9 @@ class DiscoverGridViewModelTest {
         }
 
     @Test
-    fun `keywords the grid was opened with are named`() =
+    fun `keywords the grid was opened with, with no name given, are looked up`() =
         runTest {
-            val vm = DiscoverGridViewModel(grid, lookups, media, TitleKind.Movie, GridPreset.Keyword(7), "x", "2026-11-19", null, null)
+            val vm = DiscoverGridViewModel(grid, lookups, media, TitleKind.Movie, GridPreset.Keyword(7), null, "2026-11-19", null, null)
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
             advanceUntilIdle()
             val words = (vm.uiState.value as DiscoverGridUiState.Ready).controls.vocabulary
