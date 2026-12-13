@@ -142,17 +142,6 @@ internal fun ColumnScope.TvRequestSheetPages(
     }
 }
 
-/** A send that got no answer, in the words the phone's footer uses: this sheet sends a request, it does not save a change. */
-@Composable
-private fun failedSendText(state: RequestSheetUiState.Ready): String =
-    stringResource(
-        if (state.failure?.cause == RequestProblemCause.Unreachable) {
-            DiscoverR.string.request_sheet_failed_unreachable
-        } else {
-            DiscoverR.string.request_sheet_failed_other
-        },
-    )
-
 private val CHOICE_PAGES = setOf(VERSION_ROW, SERVER_ROW, PROFILE_ROW, FOLDER_ROW)
 
 @Composable
@@ -199,9 +188,15 @@ private fun ColumnScope.TvRequestForm(
         TvSaveStatus(
             status = if (state.failure != null) SaveStatus.Failed else SaveStatus.Idle,
             onRetry = actions.onSubmit,
-            failedText = failedSendText(state),
+            failedText =
+                stringResource(
+                    if (state.failure?.cause == RequestProblemCause.Unreachable) {
+                        DiscoverR.string.request_sheet_failed_unreachable
+                    } else {
+                        DiscoverR.string.request_sheet_failed_other
+                    },
+                ),
         )
-        state.failure?.detail?.let { TvSideSheetBody(it) }
         // Kept focusable while it sends, so focus is not dropped from under the press; a second press does nothing.
         TvSideSheetRow(
             label = stringResource(if (state.use4k) DiscoverR.string.request_sheet_submit_4k else DiscoverR.string.request_sheet_submit),

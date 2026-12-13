@@ -18,6 +18,7 @@ import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetUiState
 import com.cooper.binge.companion.seerr.ui.discover.request.ServersState
 import com.cooper.binge.companion.seerr.ui.discover.request.folderLabel
 import com.cooper.binge.companion.seerr.ui.discover.request.profileLabel
+import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
@@ -188,37 +189,43 @@ internal fun ColumnScope.TvRequestChoicePage(
     val choices = (pick?.choices as? ChoicesState.Ready)?.choices
     when (page) {
         VERSION_ROW ->
-            ChoiceRows(
-                listOf(false to versionName(false), true to versionName(true)),
-                state.use4k,
-                Icons.Filled.Hd,
-                actions.onUse4k,
-                rows,
+            TvChoiceRows(
+                choices = listOf(false to versionName(false), true to versionName(true)),
+                selected = state.use4k,
+                icon = Icons.Filled.Hd,
+                onSelect = actions.onUse4k,
+                rows = rows,
             )
         SERVER_ROW ->
-            ChoiceRows(state.servers4k.map { it.id to it.name }, pick?.serverId, DestinationIcons.server, actions.onSelectServer, rows)
+            TvChoiceRows(
+                choices = state.servers4k.map { it.id to it.name },
+                selected = pick?.serverId,
+                icon = DestinationIcons.server,
+                onSelect = actions.onSelectServer,
+                rows = rows,
+            )
         PROFILE_ROW ->
-            ChoiceRows(
-                choices?.let { c -> c.profiles.map { it.id to c.profileLabel(it, pick.anime) } }.orEmpty(),
-                pick?.profileId,
-                DestinationIcons.profile,
-                actions.onSelectProfile,
-                rows,
+            TvChoiceRows(
+                choices = choices?.let { c -> c.profiles.map { it.id to c.profileLabel(it, pick.anime) } }.orEmpty(),
+                selected = pick?.profileId,
+                icon = DestinationIcons.profile,
+                onSelect = actions.onSelectProfile,
+                rows = rows,
             )
         FOLDER_ROW ->
-            ChoiceRows(
-                choices?.let { c -> c.rootFolders.map { it to c.folderLabel(it) } }.orEmpty(),
-                pick?.rootFolder,
-                DestinationIcons.rootFolder,
-                actions.onSelectFolder,
-                rows,
+            TvChoiceRows(
+                choices = choices?.let { c -> c.rootFolders.map { it to c.folderLabel(it) } }.orEmpty(),
+                selected = pick?.rootFolder,
+                icon = DestinationIcons.rootFolder,
+                onSelect = actions.onSelectFolder,
+                rows = rows,
             )
     }
 }
 
-/** One row per choice, each its own key so focus opens on the ticked one; the page's title above them is the heading. */
+/** One option row for each choice, the current one ticked, and focus arriving on it. The page's own title is the heading above. */
 @Composable
-private fun <T> ColumnScope.ChoiceRows(
+private fun <T> ColumnScope.TvChoiceRows(
     choices: List<Pair<T, String>>,
     selected: T?,
     icon: ImageVector,
@@ -231,12 +238,14 @@ private fun <T> ColumnScope.ChoiceRows(
                 label = label,
                 selected = key == selected,
                 icon = icon,
-                onClick = { if (key != selected) onSelect(key) },
+                onClick = { onSelect(key) },
                 modifier = rows.modifier(CHOICE_ROW_PREFIX + index),
             )
         }
     }
-    rows.arriveAt(CHOICE_ROW_PREFIX + choices.indexOfFirst { it.first == selected }.coerceAtLeast(0))
+    if (choices.isNotEmpty()) {
+        ArriveOnRows(rows, CHOICE_ROW_PREFIX + choices.indexOfFirst { it.first == selected }.coerceAtLeast(0))
+    }
 }
 
 private const val CHOICE_ROW_PREFIX = "choice-"
