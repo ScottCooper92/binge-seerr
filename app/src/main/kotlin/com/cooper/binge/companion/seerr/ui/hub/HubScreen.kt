@@ -256,7 +256,7 @@ private fun Dashboard(
                         icon = section.icon,
                         iconTint = section.iconTint(),
                         label = stringResource(section.titleRes),
-                        detail = stringResource(section.descriptionRes),
+                        detail = stringResource(section.description(state.overview)),
                         // Two lines, so a longer description (This app's) is read in full rather than cut after its third word.
                         supportingMaxLines = 2,
                         badgeCount = section.badgeCount(state.overview),

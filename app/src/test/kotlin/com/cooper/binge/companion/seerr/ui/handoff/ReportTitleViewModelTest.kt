@@ -291,6 +291,8 @@ class ReportTitleViewModelTest {
     @Test
     fun `closing the form while a send is in flight leaves it sending, so the form cannot post twice`() =
         runTest {
+            // The server's answer is held until the form is closed and checked, so a slow runner cannot finish the send first.
+            val held = seerr.serveHeld("POST /api/v1/issue")
             val vm = viewModel(here())
             vm.settled()
 
@@ -298,6 +300,7 @@ class ReportTitleViewModelTest {
             vm.dismiss()
             assertEquals(IssueReport.Sending, (vm.uiState.value as ReportTitleUiState.Ready).report)
             vm.send(IssueType.Video, "Black screen.")
+            held.release()
             vm.uiState.first { (it as? ReportTitleUiState.Ready)?.report == IssueReport.Sent }
 
             assertEquals(1, seerr.count("POST", "/api/v1/issue"))
