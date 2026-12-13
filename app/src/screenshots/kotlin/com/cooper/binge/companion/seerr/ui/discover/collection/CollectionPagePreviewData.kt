@@ -9,7 +9,7 @@ private const val FIRST_YEAR = 1999
 private const val RATING = 8.2
 private const val REPEATS = 6
 
-private fun film(
+internal fun film(
     index: Int,
     name: String,
     availability: TitleAvailability,
@@ -64,3 +64,44 @@ internal fun longCollection() =
 
 internal fun blockedCollection() =
     mixedCollection().let { it.copy(parts = it.parts.map { part -> part.copy(availability = TitleAvailability.Blocklisted) }) }
+
+/** The frames' day, so a film's release is judged the same whenever they are drawn. */
+internal val FRAME_TODAY: java.time.LocalDate = java.time.LocalDate.of(2026, 12, 13)
+
+/** The names for the genre ids the films below carry. */
+internal val FRAME_GENRES = mapOf(878 to "Science Fiction", 12 to "Adventure", 28 to "Action")
+
+/**
+ * Three films out, rated, sharing genres, and a fourth that is not out yet: it shows its date and no rating, and no average counts it.
+ * The unreleased one is listed first so the frame shows it above the fold; the page itself lists films by year.
+ */
+internal fun upcomingCollection() =
+    mixedCollection().let { base ->
+        base.copy(
+            name = "The Matrix Collection",
+            parts =
+                listOf(
+                    film(3, "The Matrix Awakens", TitleAvailability.None).copy(
+                        year = "2027",
+                        genreIds = listOf(878),
+                        rating = 9.1,
+                        releaseDate = "2027-03-26",
+                    ),
+                    film(
+                        0,
+                        "The Matrix",
+                        TitleAvailability.Available,
+                    ).copy(genreIds = listOf(878, 28), rating = 8.2, releaseDate = "1999-03-31"),
+                    film(
+                        1,
+                        "The Matrix Reloaded",
+                        TitleAvailability.Available,
+                    ).copy(genreIds = listOf(878, 12), rating = 7.2, releaseDate = "2003-05-15"),
+                    film(
+                        2,
+                        "The Matrix Revolutions",
+                        TitleAvailability.Pending,
+                    ).copy(genreIds = listOf(878, 12), rating = 6.7, releaseDate = "2003-11-05"),
+                ),
+        )
+    }

@@ -10,6 +10,7 @@ import org.junit.Test
 private const val FULL_ID = 9500
 private const val QUIET_ID = 9501
 private const val BARE_ID = 9502
+private const val UPCOMING_ID = 9599
 
 /** The demo serves a collection with all of its page, one with its films and poster only, and one with nothing but its films. */
 class DemoCollectionTest {
@@ -37,5 +38,14 @@ class DemoCollectionTest {
 
             assertEquals(ids.size, ids.distinct().size)
             assertTrue(ids.isNotEmpty())
+        }
+
+    @Test
+    fun `the upcoming film opens as itself with its release date`() =
+        demo { api ->
+            val film = api.movieDetails(UPCOMING_ID)
+
+            assertEquals("The Demo Collection: Next Chapter", film.title)
+            assertEquals("2099-01-01", film.releaseDate)
         }
 }

@@ -32,6 +32,7 @@ internal fun SeerrTitleResultDto.toTitleResult(defaultKind: TitleKind?): TitleRe
         availability = cardAvailability(mediaInfo?.status, mediaInfo?.status4k),
         mediaId = mediaInfo?.id,
         genreIds = genreIds,
+        releaseDate = date?.takeIf { it.isNotBlank() },
     )
 }
 

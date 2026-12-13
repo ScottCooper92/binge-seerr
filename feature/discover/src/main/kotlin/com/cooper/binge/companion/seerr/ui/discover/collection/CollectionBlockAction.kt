@@ -1,15 +1,10 @@
 package com.cooper.binge.companion.seerr.ui.discover.collection
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,11 +16,15 @@ import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.BingeConfirmDialog
 import com.binge.designsystem.component.ExpressiveIconButton
 import com.binge.designsystem.component.IconButtonTone
+import com.binge.designsystem.component.ListItem
 import com.binge.designsystem.theme.BingeTheme
 import com.cooper.binge.companion.seerr.feature.discover.R
+import com.cooper.binge.companion.seerr.ui.discover.title.MoreMenuContent
+import com.cooper.binge.companion.seerr.ui.discover.title.MoreMenuSheet
+import com.cooper.binge.companion.seerr.ui.state.actionItem
 import com.binge.designsystem.R as DesR
 
-/** The page's overflow in the bar: block, or unblock, the whole collection. Only shown to a viewer who may. */
+/** The page's overflow in the bar, opening the same sheet the title page's More does: block, or unblock, the whole collection. Only shown to a viewer who may. */
 @Composable
 fun CollectionOverflowAction(
     glassBackgroundAlpha: Float,
@@ -34,30 +33,52 @@ fun CollectionOverflowAction(
     onBlock: () -> Unit,
     onUnblock: () -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        ExpressiveIconButton(
-            onClick = { expanded = true },
-            icon = Icons.Filled.MoreVert,
-            contentDescription = stringResource(R.string.overflow_menu),
-            tint = lerp(BingeTheme.colors.onScrim, MaterialTheme.colorScheme.onBackground, 1f - glassBackgroundAlpha),
-            tone = IconButtonTone.Glass,
-            size = dimensionResource(DesR.dimen.top_bar_icon_size),
-            glassBackgroundAlpha = glassBackgroundAlpha,
-            enabled = enabled,
-        )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(if (blocked) R.string.collection_page_unblock else R.string.collection_page_block)) },
-                leadingIcon = { Icon(if (blocked) Icons.AutoMirrored.Filled.Undo else Icons.Filled.Block, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    if (blocked) onUnblock() else onBlock()
-                },
-            )
-        }
+    var open by remember { mutableStateOf(false) }
+    ExpressiveIconButton(
+        onClick = { open = true },
+        icon = Icons.Filled.MoreVert,
+        contentDescription = stringResource(R.string.overflow_menu),
+        tint = lerp(BingeTheme.colors.onScrim, MaterialTheme.colorScheme.onBackground, 1f - glassBackgroundAlpha),
+        tone = IconButtonTone.Glass,
+        size = dimensionResource(DesR.dimen.top_bar_icon_size),
+        glassBackgroundAlpha = glassBackgroundAlpha,
+        enabled = enabled,
+    )
+    if (open) {
+        CollectionMoreSheet(blocked = blocked, onBlock = onBlock, onUnblock = onUnblock, onDismiss = { open = false })
     }
 }
+
+/** What the overflow offers: Block, destructive, or Unblock where the collection is blocked. A tap closes the sheet first, then acts. */
+@Composable
+fun CollectionMoreSheet(
+    blocked: Boolean,
+    onBlock: () -> Unit,
+    onUnblock: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    MoreMenuSheet(onDismiss) { close -> collectionMoreRows(blocked, close(onBlock), close(onUnblock)) }
+}
+
+/** The sheet's inside alone, for a frame. */
+@Composable
+fun CollectionMoreContent(blocked: Boolean) {
+    MoreMenuContent(collectionMoreRows(blocked, onBlock = {}, onUnblock = {}))
+}
+
+@Composable
+private fun collectionMoreRows(
+    blocked: Boolean,
+    onBlock: () -> Unit,
+    onUnblock: () -> Unit,
+): List<ListItem> =
+    listOf(
+        if (blocked) {
+            actionItem(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.collection_page_unblock), onClick = onUnblock)
+        } else {
+            actionItem(Icons.Filled.Block, stringResource(R.string.collection_page_block), destructive = true, onClick = onBlock)
+        },
+    )
 
 /** Blocking stops every film in the collection being requested, so it asks first. */
 @Composable
