@@ -20,7 +20,7 @@ internal fun DiscoverHubEntry(
     onOpenGrid: (HubGrid, String) -> Unit,
     onOpenRequests: () -> Unit,
     onRetryAccount: () -> Unit,
-    /** How many times the shell's hub has seen the server answer again; a hub showing its failure reads again on each. */
+    /** How many times the account has loaded after failing; a hub showing its failure reads again on each. */
     recoveries: Int,
 ) {
     val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = tab.name, creationCallback = { it.create(tab) })

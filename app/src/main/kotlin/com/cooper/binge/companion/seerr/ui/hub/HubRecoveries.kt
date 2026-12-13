@@ -43,3 +43,23 @@ internal fun rememberHubRecoveries(hub: HubUiState): Int {
     }
     return recoveries
 }
+
+/**
+ * How many times the account read has been seen to load after failing, on the phone. The account bar probes the server on its own bounded
+ * backoff while the shell shows, so this follows its failed to loaded change and the dashboard is not read for it.
+ */
+@Composable
+internal fun rememberAccountRecoveries(account: AccountBarState): Int {
+    var recoveries by rememberSaveable { mutableIntStateOf(0) }
+    var down by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(account) {
+        when {
+            account == AccountBarState.Absent -> down = true
+            account is AccountBarState.Ready && down -> {
+                down = false
+                recoveries++
+            }
+        }
+    }
+    return recoveries
+}

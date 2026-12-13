@@ -85,4 +85,25 @@ class HubRecoveriesTest {
 
         assertEquals(2, count)
     }
+
+    @Test
+    fun `an account that loads after failing is one recovery`() {
+        var account by mutableStateOf<AccountBarState>(AccountBarState.Loading)
+        var accountCount = 0
+        rule.setContent { accountCount = rememberAccountRecoveries(account) }
+        val bar = AccountBarState.Ready(AccountBar(HubAccount(1, "a", false, null), null))
+
+        account = bar
+        rule.waitForIdle()
+        assertEquals(0, accountCount)
+
+        account = AccountBarState.Absent
+        rule.waitForIdle()
+        account = AccountBarState.Absent
+        rule.waitForIdle()
+        account = bar
+        rule.waitForIdle()
+
+        assertEquals(1, accountCount)
+    }
 }
