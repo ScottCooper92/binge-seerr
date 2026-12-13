@@ -78,7 +78,9 @@ class DiscoverGridViewModel
     ) : ViewModel() {
         private val starting = preset.startingFilters(upcomingFrom)
         private val sortFilter = SortFilterState(initialFilters ?: starting, initialSort ?: preset.startingSort(kind))
-        private val loader = FilterVocabularyLoader(viewModelScope, kind, grid, lookups, keywordNames)
+
+        /** A grid opened from a keyword knows its name already, as the row's title, so its filter row says it from the first frame. */
+        private val loader = FilterVocabularyLoader(viewModelScope, kind, grid, lookups, keywordNames + preset.keywordName(title))
         private val refinable = MutableStateFlow<Boolean?>(null)
         private val eventFlow = MutableSharedFlow<DiscoverGridEvent>(extraBufferCapacity = 1)
         val events: SharedFlow<DiscoverGridEvent> = eventFlow.asSharedFlow()
@@ -108,7 +110,9 @@ class DiscoverGridViewModel
             }.stateIn(
                 viewModelScope,
                 SharingStarted.Lazily,
-                DiscoverGridUiState.Loading(controls(sortFilter.query.value, null, FilterVocabulary(keywordNames = keywordNames))),
+                DiscoverGridUiState.Loading(
+                    controls(sortFilter.query.value, null, FilterVocabulary(keywordNames = keywordNames + preset.keywordName(title))),
+                ),
             )
 
         init {
@@ -287,3 +291,7 @@ private fun GridPreset.analyticsName(): String =
         is GridPreset.Keyword -> "keyword"
         is GridPreset.Provider -> "provider"
     }
+
+/** The name of the keyword a grid was opened on, by its id, where the row was given one: what its filter row calls that keyword. */
+private fun GridPreset.keywordName(title: String?): Map<Int, String> =
+    if (this is GridPreset.Keyword && !title.isNullOrBlank()) mapOf(id to title) else emptyMap()
