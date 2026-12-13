@@ -10,17 +10,22 @@ import com.cooper.binge.companion.seerr.util.FakeResponse
 import com.cooper.binge.companion.seerr.util.FakeSeerrServer
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.PlainCipher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import okhttp3.Headers.Companion.headersOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -168,6 +173,23 @@ class AccountBarLoaderTest {
             viewModel.reload()
 
             assertNotNull(viewModel.uiState.first { it is AccountBarState.Ready })
+        }
+
+    @Test
+    fun `reloading a loaded account reads nothing, so it is never dropped for a Loading state`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            viewModel.uiState.launchIn(backgroundScope)
+            viewModel.uiState.first { it is AccountBarState.Ready }
+            advanceUntilIdle()
+            val requests = paths.size
+
+            viewModel.reload()
+            withContext(Dispatchers.Default) { delay(500) }
+            advanceUntilIdle()
+
+            assertEquals(paths.toString(), requests, paths.size)
+            assertTrue(viewModel.uiState.value is AccountBarState.Ready)
         }
 }
 

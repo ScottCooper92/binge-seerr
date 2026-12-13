@@ -23,7 +23,7 @@ data class AccountBar(
     val quota: HubQuota?,
 )
 
-/** The account in a title bar: read once per saved connection, and absent where the read fails, so a bar without it is simply a bar. */
+/** The account in a title bar: read once per saved connection, and read again while the shell shows if it fails. Absent where the read fails, so a bar without it is simply a bar. */
 sealed interface AccountBarState {
     data object Loading : AccountBarState
 
@@ -80,8 +80,8 @@ class AccountBarViewModel
             shellVisible.value = visible
         }
 
-        /** Reads the account again: the discovery tabs' Try again. */
+        /** Reads a failed account again: the discovery tabs' Try again. It does nothing while the account has loaded, so a pull never drops it. */
         fun reload() {
-            reads.value++
+            if (failing.value) reads.value++
         }
     }
