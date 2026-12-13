@@ -83,13 +83,14 @@ internal fun TvAccountEntry(
         )
     val watchlist = detail?.watchlist.orEmpty()
     val recent = detail?.watch?.recentlyWatched.orEmpty()
+    val accountExtras = TvAccountExtras(accountKeyTitles(shown, watchlist, recent), rememberTvRowExtras("tv-account-extras-${ref.userId}"))
     val rows =
         TvAccountRows(
             requests =
                 TvHubRow(
                     key = KEY_MY_REQUESTS,
                     title = requestsHeading,
-                    items = shown.map { it.toHubItem() },
+                    items = shown.map { accountExtras.filled(requestCardKey(it), it.toHubItem()) },
                     onSeeAll = onSeeAllRequests.takeIf { (detail?.item?.requestCount ?: requestRows.count) > TV_ROW_ITEM_CAP },
                     failure = requestRows.hubFailure(requests::retry),
                     loops = false,
@@ -98,7 +99,7 @@ internal fun TvAccountEntry(
                 TvHubRow(
                     key = KEY_WATCHLIST,
                     title = withCount(watchlistTitle, detail?.watchlistCount),
-                    items = watchlist.map { it.toHubItem(KEY_WATCHLIST) },
+                    items = watchlist.map { accountExtras.filled(titleCardKey(KEY_WATCHLIST, it), it.toHubItem(KEY_WATCHLIST)) },
                     onSeeAll =
                         { onOpenGrid(DiscoverGridRoute(TitleKind.Movie, GridPreset.OwnWatchlist, watchlistTitle)) }
                             .takeIf { (detail?.watchlistCount ?: watchlist.size) > watchlist.size },
@@ -108,11 +109,10 @@ internal fun TvAccountEntry(
                 TvHubRow(
                     key = KEY_RECENTLY_WATCHED,
                     title = recentTitle,
-                    items = recent.map { it.toHubItem(KEY_RECENTLY_WATCHED) },
+                    items = recent.map { accountExtras.filled(titleCardKey(KEY_RECENTLY_WATCHED, it), it.toHubItem(KEY_RECENTLY_WATCHED)) },
                     loops = false,
                 ),
         )
-    val accountExtras = TvAccountExtras(accountKeyTitles(shown, watchlist, recent), rememberTvRowExtras("tv-account-extras-${ref.userId}"))
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val pageFocus = remember { FocusRequester() }
     val profile = view.toProfileState(rows, TvAccountActions(onOpenSettings = { settingsOpen = true }, onRetry = viewModel::reload))

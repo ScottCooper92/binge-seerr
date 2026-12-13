@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.tv.account
 
 import com.binge.designsystem.tv.template.TvTitleExtras
 import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.RequestMediaType
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvRowExtras
@@ -79,5 +80,75 @@ class TvAccountKeyTitlesTest {
 
         assertEquals(emptyList<String>(), asked)
         assertNull(extras.extrasFor("request-9"))
+    }
+
+    private val details =
+        HubTitleExtras(
+            overview = "The details' synopsis.",
+            year = "2024",
+            runtimeMinutes = null,
+            seasons = null,
+            certification = null,
+            voteAverage = 7.1f,
+            backdropUrl = "https://image.test/backdrop.jpg",
+            genres = listOf("Drama"),
+        )
+
+    private fun extrasWith(
+        requests: List<RequestItem>,
+        watchlist: List<TitleCardItem>,
+        recent: List<TitleCardItem>,
+        answered: Map<String, HubTitleExtras?>,
+    ) = TvAccountExtras(
+        accountKeyTitles(requests, watchlist, recent),
+        TvRowExtras(extras = { null }, onNeed = {}, ratings = emptyMap(), details = { answered[it] }),
+    )
+
+    @Test
+    fun aRequestCardWithNoBackdropOrSynopsisGainsBothFromItsTitlesDetails() {
+        val request = request(1, 5)
+        val extras = extrasWith(listOf(request), emptyList(), emptyList(), mapOf("Movie-5" to details))
+
+        val card = extras.filled("request-1", request.toHubItem())
+
+        assertEquals("https://image.test/backdrop.jpg", card.backdropUrl)
+        assertEquals("The details' synopsis.", card.overview)
+        assertEquals(listOf("Drama"), card.genres)
+    }
+
+    @Test
+    fun aRequestThatCarriesItsOwnBackdropAndSynopsisKeepsThem() {
+        val own = request(1, 5).copy(backdropUrl = "https://image.test/own.jpg", overview = "Its own.")
+        val extras = extrasWith(listOf(own), emptyList(), emptyList(), mapOf("Movie-5" to details))
+
+        val card = extras.filled("request-1", own.toHubItem())
+
+        assertEquals("https://image.test/own.jpg", card.backdropUrl)
+        assertEquals("Its own.", card.overview)
+    }
+
+    @Test
+    fun theWatchlistAndRecentlyWatchedCardsGainThemToo() {
+        val watched = TitleCardItem(603, RequestMediaType.Movie, "A", null)
+        val recent = TitleCardItem(604, RequestMediaType.Movie, "B", null)
+        val extras =
+            extrasWith(emptyList(), listOf(watched), listOf(recent), mapOf("Movie-603" to details, "Movie-604" to details))
+
+        val onList = extras.filled(titleCardKey(KEY_WATCHLIST, watched), watched.toHubItem(KEY_WATCHLIST))
+        val played = extras.filled(titleCardKey(KEY_RECENTLY_WATCHED, recent), recent.toHubItem(KEY_RECENTLY_WATCHED))
+
+        assertEquals("https://image.test/backdrop.jpg", onList.backdropUrl)
+        assertEquals("The details' synopsis.", onList.overview)
+        assertEquals("https://image.test/backdrop.jpg", played.backdropUrl)
+        assertEquals("The details' synopsis.", played.overview)
+    }
+
+    @Test
+    fun aTitleWhoseDetailsHaveNotArrivedOrFailedLeavesTheCardAsItWas() {
+        val request = request(1, 5)
+        val extras = extrasWith(listOf(request), emptyList(), emptyList(), emptyMap())
+
+        assertEquals(request.toHubItem(), extras.filled("request-1", request.toHubItem()))
+        assertNull(extras.filled("request-1", request.toHubItem()).backdropUrl)
     }
 }

@@ -13,6 +13,7 @@ import com.cooper.binge.companion.seerr.ui.hubs.titleExtrasKey
 import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.RequestMediaType
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvRowExtras
+import com.cooper.binge.companion.seerr.ui.tv.discover.withDetailsOf
 import com.cooper.binge.companion.seerr.ui.users.TitleCardItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,13 +71,27 @@ internal class TvAccountExtras(
 ) {
     fun extrasFor(cardKey: String): TvTitleExtras? = keyTitles[cardKey]?.let { (kind, id) -> cache.extras(titleExtrasKey(kind, id)) }
 
+    /** [item] with what its title's details add where its list lacked a backdrop, a synopsis or genres, once the cache has them. */
+    fun filled(
+        cardKey: String,
+        item: TvHubItem,
+    ): TvHubItem = item.withDetailsOf(keyTitles[cardKey]?.let { (kind, id) -> cache.details(titleExtrasKey(kind, id)) })
+
     fun need(cardKey: String) {
         keyTitles[cardKey]?.let { (kind, id) -> cache.onNeed(titleExtrasKey(kind, id)) }
     }
 }
 
 internal fun RequestItem.toHubItem() =
-    TvHubItem(key = requestCardKey(this), title = title.orEmpty(), posterUrl = posterUrl, rating = rating, year = year)
+    TvHubItem(
+        key = requestCardKey(this),
+        title = title.orEmpty(),
+        posterUrl = posterUrl,
+        rating = rating,
+        year = year,
+        backdropUrl = backdropUrl,
+        overview = overview,
+    )
 
 internal fun TitleCardItem.toHubItem(row: String) =
     TvHubItem(key = titleCardKey(row, this), title = title.orEmpty(), posterUrl = posterUrl, rating = null)
