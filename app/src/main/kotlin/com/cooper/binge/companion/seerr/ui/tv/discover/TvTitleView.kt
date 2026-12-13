@@ -197,35 +197,33 @@ private fun TitleState.statusLabel(): String? = toAvailability().statusStyle()?.
 private fun MovieDetails.toDetailTitle(
     facts: List<String>,
     scores: List<ExternalScore>,
-) =
-    TvDetailTitle(
-        title = title,
-        logoUrl = null,
-        backdropUrl = backdropUrl,
-        overview = overview.orEmpty(),
-        genres = genres,
-        facts = facts,
-        rating = voteAverage?.toFloat()?.takeIf { it > 0f },
-        certification = certification,
-        portraitUrl = null,
-        scores = scores,
-    )
+) = TvDetailTitle(
+    title = title,
+    logoUrl = null,
+    backdropUrl = backdropUrl,
+    overview = overview.orEmpty(),
+    genres = genres,
+    facts = facts,
+    rating = voteAverage?.toFloat()?.takeIf { it > 0f },
+    certification = certification,
+    portraitUrl = null,
+    scores = scores,
+)
 
 private fun SeriesDetails.toDetailTitle(
     facts: List<String>,
     scores: List<ExternalScore>,
-) =
-    TvDetailTitle(
-        title = name,
-        logoUrl = null,
-        backdropUrl = backdropUrl,
-        overview = overview.orEmpty(),
-        genres = genres,
-        facts = facts,
-        rating = voteAverage?.toFloat()?.takeIf { it > 0f },
-        certification = certification,
-        scores = scores,
-    )
+) = TvDetailTitle(
+    title = name,
+    logoUrl = null,
+    backdropUrl = backdropUrl,
+    overview = overview.orEmpty(),
+    genres = genres,
+    facts = facts,
+    rating = voteAverage?.toFloat()?.takeIf { it > 0f },
+    certification = certification,
+    scores = scores,
+)
 
 private fun TitleExtras?.similarTitles(): List<TitleResult> = this?.moreLikeThis.orEmpty().filter { it.kind.hasTvTitlePage() }
 

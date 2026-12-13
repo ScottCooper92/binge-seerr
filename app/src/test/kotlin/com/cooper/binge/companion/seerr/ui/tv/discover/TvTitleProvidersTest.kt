@@ -39,14 +39,16 @@ class TvTitleProvidersTest {
     fun theTiersAreStreamThenBuyEachInTheServersOrder() {
         val tabs = view(TitleProviders("GB", null, streaming = listOf(provider(2), provider(1)), buy = listOf(provider(3)))).providers
 
-        assertEquals(listOf(string(DiscoverR.string.title_page_watch_stream), string(DiscoverR.string.title_page_watch_buy)), tabs.map { it.label })
+        val labels = listOf(string(DiscoverR.string.title_page_watch_stream), string(DiscoverR.string.title_page_watch_buy))
+        assertEquals(labels, tabs.map { it.label })
         assertEquals(listOf(2, 1), tabs[0].providers.map { it.id })
         assertEquals(listOf(3), tabs[1].providers.map { it.id })
     }
 
     @Test
     fun aProviderWithNoLogoPassesAnEmptyOneSoTheTileDrawsItsName() {
-        val tab = view(TitleProviders("GB", null, listOf(provider(1, "https://image.test/1.png"), provider(2)), emptyList())).providers.single()
+        val listed = listOf(provider(1, "https://image.test/1.png"), provider(2))
+        val tab = view(TitleProviders("GB", null, listed, emptyList())).providers.single()
 
         assertEquals(listOf("https://image.test/1.png", ""), tab.providers.map { it.logoUrl })
         assertEquals(listOf("Provider 1", "Provider 2"), tab.providers.map { it.name })

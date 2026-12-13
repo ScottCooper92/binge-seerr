@@ -163,14 +163,14 @@ internal const val PREVIEW_PROVIDERS_CREDIT = "Data provided by JustWatch"
 /** Stream and Buy tiers with no logos, so each tile draws its name: a logo the preview cannot load would leave the plate blank. */
 internal fun previewProviders(): List<TvDetailProviderFilter> =
     listOf(
-        TvDetailProviderFilter("Stream", "Stream", listOf("Netflix", "Disney+", "Prime Video").mapIndexed { i, n -> previewProvider(i, n) }),
-        TvDetailProviderFilter("Buy", "Buy", listOf("Google Play", "Apple TV").mapIndexed { i, n -> previewProvider(10 + i, n) }),
+        TvDetailProviderFilter("Stream", "Stream", previewProviders("Netflix", "Disney+", "Prime Video")),
+        TvDetailProviderFilter("Buy", "Buy", previewProviders("Google Play", "Apple TV", first = 10)),
     )
 
-private fun previewProvider(
-    id: Int,
-    name: String,
-) = WatchProviderUi(id, name, "")
+private fun previewProviders(
+    vararg names: String,
+    first: Int = 0,
+) = names.mapIndexed { index, name -> WatchProviderUi(first + index, name, "") }
 
 /** A crew in three departments, one person in two of them, as the full crew page groups them. */
 internal fun previewCrewCredits() =

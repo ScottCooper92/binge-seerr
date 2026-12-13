@@ -115,7 +115,9 @@ internal fun TvTitlePage(
                 )
             },
             view.cast.takeIf { it.isNotEmpty() }?.let { cast -> TvDetailTab(CAST, castLabel) { TvPeopleTab(cast, actions) } },
-            view.crew.takeIf { it.isNotEmpty() }?.let { crew -> TvDetailTab(CREW, crewLabel) { TvPeopleTab(crew, actions, actions.onSeeAllCrew) } },
+            view.crew.takeIf { it.isNotEmpty() }?.let { crew ->
+                TvDetailTab(CREW, crewLabel) { TvPeopleTab(crew, actions, actions.onSeeAllCrew) }
+            },
             view.providers.takeIf { it.isNotEmpty() }?.let { TvDetailTab(PROVIDERS, providersLabel) { TvProvidersTab(view) } },
             view.studios.takeIf { it.isNotEmpty() }?.let { studios -> TvDetailTab(STUDIOS, studiosLabel) { TvStudiosTab(studios, rows) } },
             view.collection?.let { collection -> TvDetailTab(COLLECTION, collectionLabel) { TvCollectionTab(collection, actions, rows) } },
