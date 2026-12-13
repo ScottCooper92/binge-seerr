@@ -61,6 +61,7 @@ internal fun TvConnectedShell(
     // The hub state the account menu reads, for the signed-in user's id and which tabs are offered.
     val hub by hubViewModel.uiState.collectAsStateWithLifecycle()
     RetryWhileShellShows(hubViewModel)
+    val recoveries = rememberHubRecoveries(hub)
     val overview = (hub as? HubUiState.Ready)?.overview
     val account = overview?.account
     val pages = rememberTvOpenPages()
@@ -145,7 +146,7 @@ internal fun TvConnectedShell(
         ) { current ->
             val overlay = seeAllPage?.let { tabPages(it, pages, seeAllAccountId = account?.id, onOpenRequest = openRequest) }
             TvPageWithOverlay(overlay) {
-                TvTabPage(current, pages, stack, onReconnect = { editingConnection = true }, onOpenRequest = openRequest)
+                TvTabPage(current, pages, stack, recoveries, onReconnect = { editingConnection = true }, onOpenRequest = openRequest)
             }
         }
     }
@@ -190,6 +191,7 @@ private fun TvTabPage(
     tab: TvTab,
     pages: TvOpenPages,
     stack: TvOverlayStack,
+    recoveries: Int,
     onReconnect: () -> Unit,
     onOpenRequest: (RequestItem) -> Unit,
     // The shell's hub, which a discovery tab's Try again re-checks beside its own rows.
@@ -209,8 +211,22 @@ private fun TvTabPage(
                 onOpenIssue = { pages[TvDestination.Issues].detailId = it },
                 onSeeAll = { pages[TvDestination.Issues].seeAll = it.name },
             )
-        TvTab.Movies -> TvHubEntry(HubTab.Movies, onRecheckHub = hubViewModel::recheck, onOpenTitle = stack::open, onOpenGrid = stack::open)
-        TvTab.Tv -> TvHubEntry(HubTab.Series, onRecheckHub = hubViewModel::recheck, onOpenTitle = stack::open, onOpenGrid = stack::open)
+        TvTab.Movies ->
+            TvHubEntry(
+                HubTab.Movies,
+                onRecheckHub = hubViewModel::recheck,
+                recoveries = recoveries,
+                onOpenTitle = stack::open,
+                onOpenGrid = stack::open,
+            )
+        TvTab.Tv ->
+            TvHubEntry(
+                HubTab.Series,
+                onRecheckHub = hubViewModel::recheck,
+                recoveries = recoveries,
+                onOpenTitle = stack::open,
+                onOpenGrid = stack::open,
+            )
         TvTab.Search -> TvSearchEntry(onOpen = stack::open)
     }
 }

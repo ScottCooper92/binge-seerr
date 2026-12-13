@@ -14,7 +14,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
+import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private const val EMPTY_PAGE = """{"pageInfo":{"pages":0,"results":0},"results":[]}"""
 
@@ -157,6 +159,39 @@ class TvShellJourneysTest {
             }
             Thread.sleep(25)
         }
+    }
+
+    /** The server is down at the start, so the account and Movies both fail; it comes back and nothing is pressed. */
+    private fun startWithTheServerDown() {
+        serveHome()
+        host.seerr.unreachable()
+        host.saveConnection()
+        host.launch()
+        host.awaitShowing(host.string(UiR.string.state_error_unreachable_title))
+        awaitNoMoreAccountReads()
+    }
+
+    private fun serverComesBack() {
+        host.seerr.reachable()
+        host.seerr.viewer(id = 1, permissions = ADMIN)
+        host.seerr.serve(
+            "GET /api/v1/settings/discover",
+            """[{"id":1,"type":5,"title":null,"isBuiltIn":true,"enabled":true,"data":null}]""",
+        )
+        host.seerr.serve(
+            "GET /api/v1/discover/movies",
+            """{"page":1,"totalPages":1,"totalResults":1,"results":[{"id":603,"mediaType":"movie","title":"The Matrix"}]}""",
+        )
+    }
+
+    @Test
+    fun `the Movies page that failed with the server loads by itself once the shell sees the server answer`() {
+        startWithTheServerDown()
+
+        serverComesBack()
+
+        host.awaitShowing(host.string(DiscoverR.string.hubs_row_popular_movies))
+        assertFalse("the unreachable page stayed", host.isShowing(host.string(UiR.string.state_error_unreachable_title)))
     }
 
     private val issues get() = host.string(AdminR.string.hub_section_issues)

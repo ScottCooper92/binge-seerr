@@ -338,6 +338,35 @@ class TvMoviesTabFocusTest {
         assertEquals(1, retries)
     }
 
+    /** The page is replaced under the focused Try again by the rows a recovery loads: focus lands in the page, where Try again's own reload puts it. */
+    @Test
+    fun rowsThatLoadUnderTheFocusedTryAgainTakeFocusInThePage() {
+        state = DiscoverHubUiState.Error(SeerrError.Unreachable)
+        setShell()
+        composeTestRule.onNode(hasTextExactly(string(UiR.string.action_try_again)) and isFocusable()).requestFocus()
+        composeTestRule.waitForIdle()
+
+        state = readyState()
+        composeTestRule.waitForIdle()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        assertEquals(listOf(HERO_ID), opened)
+    }
+
+    @Test
+    fun rowsThatLoadWhileFocusIsOnTheTabBarLeaveItThere() {
+        state = DiscoverHubUiState.Error(SeerrError.Unreachable)
+        setShell()
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        item(R.string.shell_tab_movies).assertIsFocused()
+
+        state = readyState()
+        composeTestRule.waitForIdle()
+
+        item(R.string.shell_tab_movies).assertIsFocused()
+        assertTrue(opened.isEmpty())
+    }
+
     @Test
     fun anEmptyHubSaysSoAndLeavesFocusOnTheBar() {
         setShell()
