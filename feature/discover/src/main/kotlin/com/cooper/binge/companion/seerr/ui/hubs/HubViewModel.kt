@@ -212,6 +212,19 @@ class HubViewModel
             loader.refresh()
         }
 
+        /** The last recovery count this hub has acted on. */
+        private var recoveries = 0
+
+        /**
+         * The server has answered again after failing, [count] times in all. A hub that is showing its failure reads again; one with rows is
+         * left as it is, and a count already seen does nothing, so a hub that fails again is not read in a loop.
+         */
+        fun recovered(count: Int) {
+            if (count <= recoveries) return
+            recoveries = count
+            if (uiState.value is DiscoverHubUiState.Error) refresh()
+        }
+
         private fun load() {
             viewModelScope.launch { attempt { sliders.refresh() } }
             viewModelScope.launch { loadHero() }
