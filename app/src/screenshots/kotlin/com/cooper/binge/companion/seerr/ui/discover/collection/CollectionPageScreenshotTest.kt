@@ -103,7 +103,7 @@ class CollectionPageScreenshotTest {
     @Composable
     fun upcomingFilm() = Frame(CollectionPageUiState.Ready(upcomingCollection(), mayRequest = true), FRAME_GENRES)
 
-    /** The same at font scale 2: the line under the title wraps to the design system's two lines, and its end is cut there. */
+    /** The same at font scale 2: the line under the title wraps onto more lines and is shown in full. */
     @PreviewTest
     @SeerrFontScalePreviews
     @Composable
