@@ -1,13 +1,15 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Hd
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import com.binge.designsystem.tv.component.TvOptionGroup
+import com.binge.designsystem.tv.component.TvOptionRow
 import com.binge.designsystem.tv.component.TvSideSheetRow
+import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.DestinationIcons
 import com.cooper.binge.companion.seerr.ui.discover.request.ChoicesState
@@ -16,6 +18,7 @@ import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetUiState
 import com.cooper.binge.companion.seerr.ui.discover.request.ServersState
 import com.cooper.binge.companion.seerr.ui.discover.request.folderLabel
 import com.cooper.binge.companion.seerr.ui.discover.request.profileLabel
+import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
@@ -176,7 +179,7 @@ private fun FailedRow(
 
 /** The page of one choice the form opened: the options with the current one ticked, applied as it is pressed. */
 @Composable
-internal fun TvRequestChoicePage(
+internal fun ColumnScope.TvRequestChoicePage(
     page: String,
     state: RequestSheetUiState.Ready,
     actions: TvRequestSheetActions,
@@ -184,45 +187,65 @@ internal fun TvRequestChoicePage(
 ) {
     val pick = state.pick
     val choices = (pick?.choices as? ChoicesState.Ready)?.choices
-    val modifier = rows.modifier(CHOICES_ROW)
     when (page) {
         VERSION_ROW ->
-            TvOptionGroup(
-                title = stringResource(R.string.tv_request_version),
+            TvChoiceRows(
                 choices = listOf(false to versionName(false), true to versionName(true)),
                 selected = state.use4k,
+                icon = Icons.Filled.Hd,
                 onSelect = actions.onUse4k,
-                modifier = modifier,
-                choiceIcon = { Icons.Filled.Hd },
+                rows = rows,
             )
         SERVER_ROW ->
-            TvOptionGroup(
-                title = stringResource(UiR.string.advanced_server),
+            TvChoiceRows(
                 choices = state.servers4k.map { it.id to it.name },
                 selected = pick?.serverId,
+                icon = DestinationIcons.server,
                 onSelect = actions.onSelectServer,
-                modifier = modifier,
-                choiceIcon = { DestinationIcons.server },
+                rows = rows,
             )
         PROFILE_ROW ->
-            TvOptionGroup(
-                title = stringResource(UiR.string.advanced_profile),
+            TvChoiceRows(
                 choices = choices?.let { c -> c.profiles.map { it.id to c.profileLabel(it, pick.anime) } }.orEmpty(),
                 selected = pick?.profileId,
+                icon = DestinationIcons.profile,
                 onSelect = actions.onSelectProfile,
-                modifier = modifier,
-                choiceIcon = { DestinationIcons.profile },
+                rows = rows,
             )
         FOLDER_ROW ->
-            TvOptionGroup(
-                title = stringResource(UiR.string.advanced_root_folder),
+            TvChoiceRows(
                 choices = choices?.let { c -> c.rootFolders.map { it to c.folderLabel(it) } }.orEmpty(),
                 selected = pick?.rootFolder,
+                icon = DestinationIcons.rootFolder,
                 onSelect = actions.onSelectFolder,
-                modifier = modifier,
-                choiceIcon = { DestinationIcons.rootFolder },
+                rows = rows,
             )
     }
 }
 
-private const val CHOICES_ROW = "choices"
+/** One option row for each choice, the current one ticked, and focus arriving on it. The page's own title is the heading above. */
+@Composable
+private fun <T> ColumnScope.TvChoiceRows(
+    choices: List<Pair<T, String>>,
+    selected: T?,
+    icon: ImageVector,
+    onSelect: (T) -> Unit,
+    rows: TvSheetRows,
+) {
+    TvSideSheetRows {
+        choices.forEachIndexed { index, (key, label) ->
+            TvOptionRow(
+                label = label,
+                selected = key == selected,
+                icon = icon,
+                onClick = { onSelect(key) },
+                modifier = rows.modifier(CHOICE_ROW_PREFIX + index),
+            )
+        }
+    }
+    if (choices.isNotEmpty()) {
+        ArriveOnRows(rows, CHOICE_ROW_PREFIX + choices.indexOfFirst { it.first == selected }.coerceAtLeast(0))
+    }
+}
+
+private const val CHOICE_ROW_PREFIX = "choice-"

@@ -28,6 +28,7 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.request.RequestQuota
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.request.SeasonChoice
+import com.cooper.binge.companion.seerr.ui.discover.request.RequestProblemCause
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetEvent
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetUiState
@@ -187,6 +188,14 @@ private fun ColumnScope.TvRequestForm(
         TvSaveStatus(
             status = if (state.failure != null) SaveStatus.Failed else SaveStatus.Idle,
             onRetry = actions.onSubmit,
+            failedText =
+                stringResource(
+                    if (state.failure?.cause == RequestProblemCause.Unreachable) {
+                        DiscoverR.string.request_sheet_failed_unreachable
+                    } else {
+                        DiscoverR.string.request_sheet_failed_other
+                    },
+                ),
         )
         // Kept focusable while it sends, so focus is not dropped from under the press; a second press does nothing.
         TvSideSheetRow(
