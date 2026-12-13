@@ -5,8 +5,10 @@ import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.binge.companion.seerr.ui.hub.BingeStatus
 import com.cooper.binge.companion.seerr.ui.hub.ConnectionHealth
 import com.cooper.binge.companion.seerr.ui.hub.HubOverview
+import com.cooper.binge.companion.seerr.ui.hub.HubReach
 import com.cooper.binge.companion.seerr.ui.hub.HubServer
 import com.cooper.binge.companion.seerr.ui.hub.HubUiState
+import com.cooper.binge.companion.seerr.ui.hub.reach
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

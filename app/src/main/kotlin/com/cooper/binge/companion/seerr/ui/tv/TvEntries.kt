@@ -25,6 +25,7 @@ import com.cooper.binge.companion.seerr.ui.hub.HubSection
 import com.cooper.binge.companion.seerr.ui.hub.HubUiState
 import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
 import com.cooper.binge.companion.seerr.ui.hub.ShellVisibleWhileResumed
+import com.cooper.binge.companion.seerr.ui.hub.rememberHubRecoveries
 import com.cooper.binge.companion.seerr.ui.issues.IssueFilter
 import com.cooper.binge.companion.seerr.ui.issues.IssuesViewModel
 import com.cooper.binge.companion.seerr.ui.requests.RequestFilter

@@ -1,6 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.hubs
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,10 +20,13 @@ internal fun DiscoverHubEntry(
     onOpenGrid: (HubGrid, String) -> Unit,
     onOpenRequests: () -> Unit,
     onRetryAccount: () -> Unit,
+    /** How many times the account has loaded after failing; a hub showing its failure reads again on each. */
+    recoveries: Int,
 ) {
     val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = tab.name, creationCallback = { it.create(tab) })
     val state by model.uiState.collectAsStateWithLifecycle()
     val openTitle = LocalOpenTitle.current
+    LaunchedEffect(recoveries) { model.recovered(recoveries) }
     DiscoverHubScreen(
         tab = tab,
         state = state,
