@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import com.binge.designsystem.tv.component.TvSideSheetNav
@@ -60,9 +61,9 @@ internal fun TvSettingsEntry(
     }
     // The hub view model is shared with Home and is `Lazily`, so it re-reads the server's health for the summary only when
     // told it is visible. Settings draws no downloads strip, so it leaves the downloads poll off (#837).
-    DisposableEffect(hubViewModel) {
+    LifecycleResumeEffect(hubViewModel) {
         hubViewModel.setScreenVisible(true, downloads = false)
-        onDispose { hubViewModel.setScreenVisible(false) }
+        onPauseOrDispose { hubViewModel.setScreenVisible(false) }
     }
     val actions =
         TvSettingsActions(
