@@ -96,7 +96,7 @@ internal class TvOverlayStack(
     fun openAccount(userId: Int) = open(TvAccountRef(userId))
 
     /** The signed-in user's whole watchlist as a grid, under [title]. */
-    fun openWatchlist(title: String) = open(DiscoverGridRoute(TitleKind.Movie, GridPreset.OwnWatchlist, title))
+    fun openWatchlist(title: String) = open(ownWatchlistRoute(title))
 
     fun openCrew(
         kind: TitleKind,
@@ -115,6 +115,9 @@ internal class TvOverlayStack(
         saved[SAVED_PAGES] = ArrayList(backStack.drop(1).mapNotNull(::encodePage))
     }
 }
+
+/** The signed-in user's whole watchlist as a grid under [title], which the account menu and the account page both open. */
+internal fun ownWatchlistRoute(title: String) = DiscoverGridRoute(TitleKind.Movie, GridPreset.OwnWatchlist, title)
 
 private const val FADE_MILLIS = 220
 private const val SAVED_PAGES = "pages"

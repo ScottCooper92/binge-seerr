@@ -17,13 +17,13 @@ import com.binge.designsystem.tv.template.TvHubRow
 import com.binge.designsystem.tv.template.TvProfilePage
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleKind
-import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.requests.RequestMediaType
 import com.cooper.binge.companion.seerr.ui.tv.TV_ROW_ITEM_CAP
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.rememberTvRowExtras
 import com.cooper.binge.companion.seerr.ui.tv.hubFailure
+import com.cooper.binge.companion.seerr.ui.tv.ownWatchlistRoute
 import com.cooper.binge.companion.seerr.ui.tv.requests.KEY_MY_REQUESTS
 import com.cooper.binge.companion.seerr.ui.tv.requests.titleRef
 import com.cooper.binge.companion.seerr.ui.tv.toRows
@@ -98,7 +98,7 @@ internal fun TvAccountEntry(
                     title = withCount(watchlistTitle, detail?.watchlistCount),
                     items = watchlist.map { accountExtras.filled(titleCardKey(KEY_WATCHLIST, it), it.toHubItem(KEY_WATCHLIST)) },
                     onSeeAll =
-                        { onOpenGrid(DiscoverGridRoute(TitleKind.Movie, GridPreset.OwnWatchlist, watchlistTitle)) }
+                        { onOpenGrid(ownWatchlistRoute(watchlistTitle)) }
                             .takeIf { (detail?.watchlistCount ?: watchlist.size) > watchlist.size },
                     loops = false,
                 ),
