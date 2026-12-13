@@ -392,6 +392,7 @@ class HubViewModelTest {
             vm.awaitReady { it.health == ConnectionHealth.CouldNotLoad }
             vm.setShellVisible(true)
             vm.setShellVisible(false)
+            seerr.awaitIdle()
             healthyServer()
 
             advanceTimeBy(RETRY_WAIT_MS)
