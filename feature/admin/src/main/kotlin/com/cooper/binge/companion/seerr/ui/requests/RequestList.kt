@@ -121,7 +121,7 @@ fun RequestsBody(
             PagedPhase.Empty ->
                 PullableMessage { fill ->
                     EmptyScreen(
-                        message = stringResource(filter.emptyMessageRes()),
+                        message = stringResource(filter.emptyMessageRes(scope.permissions.canViewRequests)),
                         modifier = fill.padding(contentPadding),
                         icon = Icons.Filled.Inbox,
                     )

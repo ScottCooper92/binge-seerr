@@ -149,6 +149,7 @@ internal fun TvRequestsGridOverlay(
     TvRequestsGrid(
         filter = filter,
         counts = ready?.counts,
+        seesEveryonesRequests = ready?.scope?.permissions?.canViewRequests ?: true,
         rows = lazyItems.toRows(ready?.refreshes?.get(filter)) { it.id },
         detailOpen = detailOpen,
         now = ready?.now ?: System.currentTimeMillis(),

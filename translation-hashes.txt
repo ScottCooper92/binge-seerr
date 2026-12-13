@@ -87,6 +87,7 @@ app:hub_scan_tv_code_detail  1aa7c1ff8497
 app:hub_section_blocklist_desc  573d63d35a3e
 app:hub_section_issues_desc  3e5e2bf8cdfe
 app:hub_section_requests_desc  6064d2ed7fa6
+app:hub_section_requests_desc_own  f9e80276fedb
 app:hub_section_settings  74a883a037bc
 app:hub_section_settings_desc  db15887ef2b0
 app:hub_section_this_app  0982cb1775e6
@@ -309,7 +310,6 @@ app:tv_account_display_language  11a045e402c3
 app:tv_account_loading  59b2b2a32652
 app:tv_account_no_rows  07d417d868a4
 app:tv_account_notifications  788011833a5a
-app:tv_account_requests_empty  1bea507092bb
 app:tv_account_settings  7760b0238e10
 app:tv_account_settings_list_unavailable  7e67f79366b6
 app:tv_account_settings_unavailable  66a1e59a978e
@@ -481,6 +481,7 @@ core/ui:request_state_queued  661ff40a07e0
 core/ui:request_tags  1331275bc537
 core/ui:request_tags_none  dc937b598926
 core/ui:request_title_blocked  7b777b7bb251
+core/ui:requests_empty_own  1bea507092bb
 core/ui:requests_load_more_failed  ea41cca861da
 core/ui:requests_requester_unknown  864c855e3d64
 core/ui:requests_seasons  bd03814e7d73

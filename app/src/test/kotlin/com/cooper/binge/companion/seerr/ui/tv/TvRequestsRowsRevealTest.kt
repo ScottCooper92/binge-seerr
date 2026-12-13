@@ -24,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private const val HEAT = "Heat"
@@ -118,7 +119,29 @@ class TvRequestsRowsRevealTest {
         composeTestRule.onNode(hasContentDescription(string(AdminR.string.tv_loading))).assertDoesNotExist()
     }
 
-    private fun setBoard(empty: Boolean = false) {
+    @Test
+    fun anEmptyBoardForAViewerWhoSeesOnlyTheirOwnRequestsSaysTheyHaveMadeNone() {
+        setBoard(empty = true, permissions = SeerrPermissions(canRequestMovie = true))
+        composeTestRule.mainClock.advanceTimeBy(TV_ROWS_REVEAL_TIMEOUT_MS + 100)
+        settle()
+
+        composeTestRule.onNode(hasText(string(UiR.string.requests_empty_own))).assertExists()
+        composeTestRule.onNode(hasText(string(AdminR.string.requests_empty_all))).assertDoesNotExist()
+    }
+
+    @Test
+    fun anEmptyBoardForAViewerWhoCanOnlyViewEveryonesRequestsKeepsTheServerWording() {
+        setBoard(empty = true, permissions = SeerrPermissions(canViewRequests = true))
+        composeTestRule.mainClock.advanceTimeBy(TV_ROWS_REVEAL_TIMEOUT_MS + 100)
+        settle()
+
+        composeTestRule.onNode(hasText(string(AdminR.string.requests_empty_all))).assertExists()
+    }
+
+    private fun setBoard(
+        empty: Boolean = false,
+        permissions: SeerrPermissions = SeerrPermissions(canManageRequests = true, canViewRequests = true),
+    ) {
         // The timeout is the only thing the clock may not run ahead of: it is advanced by hand.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
@@ -131,7 +154,7 @@ class TvRequestsRowsRevealTest {
                             counts = RequestCounts(total = 2, pending = 1, approved = 1, processing = 0, available = 0),
                             scope =
                                 ModerationScope(
-                                    permissions = SeerrPermissions(canManageRequests = true),
+                                    permissions = permissions,
                                     currentUserId = 7,
                                     hasBlocklist = false,
                                 ),

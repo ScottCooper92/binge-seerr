@@ -38,10 +38,11 @@ fun RequestFilter.labelRes(): Int =
         RequestFilter.Failed -> R.string.requests_filter_failed
     }
 
+/** [seesEveryonesRequests] is `canViewRequests`: without it the list is the viewer's own, so an empty All is theirs alone. */
 @StringRes
-fun RequestFilter.emptyMessageRes(): Int =
+fun RequestFilter.emptyMessageRes(seesEveryonesRequests: Boolean = true): Int =
     when (this) {
-        RequestFilter.All -> R.string.requests_empty_all
+        RequestFilter.All -> if (seesEveryonesRequests) R.string.requests_empty_all else UiR.string.requests_empty_own
         RequestFilter.Pending -> R.string.requests_empty_pending
         RequestFilter.Approved -> R.string.requests_empty_approved
         RequestFilter.Processing -> R.string.requests_empty_processing

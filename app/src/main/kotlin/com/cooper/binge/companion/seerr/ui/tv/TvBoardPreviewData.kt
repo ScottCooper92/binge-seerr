@@ -147,7 +147,11 @@ internal val SampleRequests =
     )
 
 internal val ManagerScope =
-    ModerationScope(permissions = SeerrPermissions(canManageRequests = true), currentUserId = 7, hasBlocklist = true)
+    ModerationScope(
+        permissions = SeerrPermissions(canManageRequests = true, canViewRequests = true),
+        currentUserId = 7,
+        hasBlocklist = true,
+    )
 
 internal fun requestsReady() =
     RequestsUiState.Ready(

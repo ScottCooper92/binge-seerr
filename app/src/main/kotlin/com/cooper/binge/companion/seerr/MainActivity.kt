@@ -100,8 +100,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Installed before super.onCreate, per the API's contract. Held until the Block Store restore,
         // which decides setup-versus-hub, has been tried; ConnectionRestore settles in a `finally`,
-        // so this clears on every path, a failed probe included.
-        installSplashScreen().setKeepOnScreenCondition { !connectionRestore.settled.value }
+        // so this clears on every path, a failed probe included. See [splashHeld] for the Discovery wait.
+        val television = resources.configuration.isTelevision()
+        installSplashScreen().setKeepOnScreenCondition {
+            splashHeld(connectionRestore.settled.value, television, discoveryGate.resolved.value)
+        }
         super.onCreate(savedInstanceState)
         // Keyed on the link, not on the saved state: after process death the launch intent is still
         // the notification's, and a rotation must not open it a second time.
@@ -132,6 +135,7 @@ class MainActivity : ComponentActivity() {
             val resolved by discoveryGate.resolved.collectAsStateWithLifecycle()
             val discovery = resolved ?: discoveryGate.fallback
             val tabs = rememberSeerrTabs(discovery = discovery)
+            // The setting is known before the first frame, so the tabs start right; this keeps the user's place when it changes while running.
             KeepPlaceOnGateChange(resolved, tabs, offTab = SeerrTab.Settings)
             LaunchedEffect(backStack) {
                 screenNames(backStack, selectedTab = { tabs.selected }).collect { analytics.screen(it) }

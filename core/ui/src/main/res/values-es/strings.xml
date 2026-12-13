@@ -9,6 +9,7 @@
     <string name="user_role_owner">Propietario</string>
     <string name="hub_local_network_headline">El acceso a la red local está desactivado</string>
     <string name="hub_local_network_body">Android impide que esta aplicación llegue a tu servidor en tu red local. Permite el acceso a la red local y se volverá a conectar.</string>
+    <string name="requests_empty_own">Todavía no has hecho ninguna petición.</string>
     <string name="state_empty_title">Aún no hay nada aquí</string>
     <string name="state_error_not_connected_title">Ningún servidor conectado</string>
     <string name="state_error_not_connected_message">Conecta un servidor para ver esto.</string>

@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.ui
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -131,7 +132,12 @@ private fun EntryProviderScope<NavKey>.homeEntries(
     entry<ShellRoute>(metadata = ShellPane) {
         if (connected() == true && tabs != null) {
             val hubBeside = panes.hubBeside()
-            val account by hiltViewModel<AccountBarViewModel>().uiState.collectAsStateWithLifecycle()
+            val accountBar = hiltViewModel<AccountBarViewModel>()
+            val account by accountBar.uiState.collectAsStateWithLifecycle()
+            DisposableEffect(accountBar) {
+                accountBar.setShellVisible(true)
+                onDispose { accountBar.setShellVisible(false) }
+            }
             val stack = backStack.toList()
             LaunchedEffect(tabs.selected, hubBeside, stack) {
                 if (hubBeside) {
@@ -151,6 +157,7 @@ private fun EntryProviderScope<NavKey>.homeEntries(
                     DiscoverHubEntry(
                         it,
                         onOpenGrid = { grid, title -> backStack.push(DiscoverGridRoute(grid.kind, grid.preset, title)) },
+                        onRetryAccount = accountBar::reload,
                         onOpenRequests = {
                             if (panes.hubBeside()) tabs.show(SeerrTab.Settings)
                             backStack.openSection(HubSection.Requests)

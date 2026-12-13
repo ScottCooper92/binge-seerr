@@ -52,6 +52,7 @@
     <string name="hub_downloading_now">Descargando ahora (%1$d)</string>
     <string name="hub_manage">Gestionar</string>
     <string name="hub_section_requests_desc">Aprobar, rechazar y seguir</string>
+    <string name="hub_section_requests_desc_own">Sigue tus peticiones</string>
     <string name="hub_section_issues_desc">Avisos de tus usuarios</string>
     <string name="hub_section_users_desc">Roles y cuotas</string>
     <string name="hub_section_blocklist_desc">Títulos ocultos a las peticiones</string>
@@ -289,7 +290,6 @@
     <string name="tv_see_all">Ver todo</string>
     <string name="tv_account">Cuenta</string>
     <string name="tv_account_your_requests">Tus peticiones</string>
-    <string name="tv_account_requests_empty">Todavía no has hecho ninguna petición.</string>
     <string name="setup_api_key_hint">Lo encontrarás en Seerr, en Ajustes → General.</string>
     <string name="setup_api_key_admin_note">Una clave de API inicia sesión como administrador del servidor. Cualquier app a la que permitas usar esta app complementaria puede actuar con ese acceso.</string>
     <string name="settings_group_app">Esta aplicación</string>

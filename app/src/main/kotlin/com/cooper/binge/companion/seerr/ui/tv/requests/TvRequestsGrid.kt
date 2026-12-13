@@ -18,6 +18,7 @@ import com.cooper.binge.companion.seerr.ui.tv.TvPagedRows
 internal fun TvRequestsGrid(
     filter: RequestFilter,
     counts: RequestCounts?,
+    seesEveryonesRequests: Boolean,
     rows: TvPagedRows<RequestItem>,
     detailOpen: Boolean,
     onOpenDetail: (RequestItem) -> Unit,
@@ -29,7 +30,7 @@ internal fun TvRequestsGrid(
     val count = counts?.countFor(filter)
     TvRequestsGridContent(
         heading = if (count != null) stringResource(R.string.tv_filter_with_count, label, count) else label,
-        emptyBody = stringResource(filter.emptyMessageRes()),
+        emptyBody = stringResource(filter.emptyMessageRes(seesEveryonesRequests)),
         rows = rows,
         detailOpen = detailOpen,
         onOpenDetail = onOpenDetail,

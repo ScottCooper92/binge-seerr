@@ -14,6 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
+import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private const val ADMIN = 2
 private const val REQUEST = 32
@@ -228,5 +229,21 @@ class RequestMappingsTest {
         assertFalse(pending.actions(blocker.copy(hasBlocklist = false)).canBlock)
         assertFalse(pending.copy(mediaStatus = SeerrMediaStatusCode.Blocklisted).actions(blocker).canBlock)
         assertFalse(pending.actions(ModerationScope(SeerrPermissions.fromBits(ADMIN), 1, hasBlocklist = false)).canBlock)
+    }
+
+    @Test
+    fun `an empty All list says the server has none for a viewer who sees every request`() {
+        assertEquals(AdminR.string.requests_empty_all, RequestFilter.All.emptyMessageRes(seesEveryonesRequests = true))
+        assertEquals(AdminR.string.requests_empty_all, RequestFilter.All.emptyMessageRes())
+    }
+
+    @Test
+    fun `an empty All list says you have made none for a viewer whose list is their own`() {
+        assertEquals(UiR.string.requests_empty_own, RequestFilter.All.emptyMessageRes(seesEveryonesRequests = false))
+    }
+
+    @Test
+    fun `a status filter keeps its own wording whoever the viewer is`() {
+        assertEquals(AdminR.string.requests_empty_pending, RequestFilter.Pending.emptyMessageRes(seesEveryonesRequests = false))
     }
 }
