@@ -53,6 +53,8 @@ data class SeerrExternalIdsDto(
 data class SeerrNamedDto(
     @SerialName("id") val id: Int,
     @SerialName("name") val name: String = "",
+    /** Only a production company or a network carries one, and many have none. */
+    @SerialName("logoPath") val logoPath: String? = null,
 )
 
 @Serializable

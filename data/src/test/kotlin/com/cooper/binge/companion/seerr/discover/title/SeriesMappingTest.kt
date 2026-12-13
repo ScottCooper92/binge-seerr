@@ -180,6 +180,24 @@ class SeriesMappingTest {
     }
 
     @Test
+    fun `a show keeps its networks and its production companies apart, each with its logo where it has one`() {
+        val dto =
+            show().copy(
+                networks = listOf(SeerrNamedDto(49, "HBO", "/hbo.png")),
+                productionCompanies = listOf(SeerrNamedDto(3268, "HBO Entertainment", null)),
+            )
+
+        val series = map(dto)
+
+        assertEquals(listOf(49), series.networks.map { it.id })
+        val network = series.networks.single()
+        assertEquals(true, network.logoUrl?.endsWith("/hbo.png"))
+        assertEquals(listOf(3268), series.studios.map { it.id })
+        val studio = series.studios.single()
+        assertEquals(null, studio.logoUrl)
+    }
+
+    @Test
     fun `the partial requests setting is carried`() {
         assertFalse(map(show(), SeerrPublicSettings(partialRequestsEnabled = false)).partialRequests)
     }
