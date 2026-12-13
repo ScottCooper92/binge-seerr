@@ -1,7 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,9 +81,9 @@ private fun TvHubEntry(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The problem page needs the auto-retry and nothing of the dashboard's, so no downloads poll and no counts (#827).
-    DisposableEffect(viewModel) {
+    LifecycleResumeEffect(viewModel) {
         viewModel.setScreenVisible(true, dashboard = false)
-        onDispose { viewModel.setScreenVisible(false) }
+        onPauseOrDispose { viewModel.setScreenVisible(false) }
     }
     TvHubBoard(
         state = state,

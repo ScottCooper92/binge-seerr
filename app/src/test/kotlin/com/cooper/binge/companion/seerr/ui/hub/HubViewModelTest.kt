@@ -351,12 +351,48 @@ class HubViewModelTest {
         }
 
     @Test
+    fun `coming back to the front while the server is not answering probes at once, not after the backoff`() =
+        runTest {
+            val vm = viewModelAfterAuthMeAnswers(503)
+            vm.awaitReady { it.health == ConnectionHealth.CouldNotLoad }
+            seerr.awaitIdle()
+            val reads = seerr.requests.count { it.url.encodedPath == "/api/v1/auth/me" }
+            healthyServer()
+
+            vm.setShellVisible(true)
+            // Blocks rather than suspends, so no virtual time passes: only an immediate probe can have been sent by now.
+            seerr.awaitIdle()
+            val sent = seerr.requests.count { it.url.encodedPath == "/api/v1/auth/me" } - reads
+            assertTrue("a probe went out before the backoff's first wait, but $sent did", sent > 0)
+
+            vm.awaitReady { it.overview.account != null && it.health == ConnectionHealth.Healthy }
+        }
+
+    @Test
+    fun `coming back to the front while the server answers probes nothing`() =
+        runTest {
+            healthyServer()
+            val vm = viewModel()
+            vm.awaitReady()
+            seerr.awaitIdle()
+            val reads = seerr.requests.count { it.url.encodedPath == "/api/v1/auth/me" }
+
+            vm.setShellVisible(true)
+            vm.setShellVisible(false)
+            vm.setShellVisible(true)
+            seerr.awaitIdle()
+
+            assertEquals(reads, seerr.requests.count { it.url.encodedPath == "/api/v1/auth/me" })
+        }
+
+    @Test
     fun `a failed account read is not retried while neither the shell nor a screen is showing`() =
         runTest {
             val vm = viewModelAfterAuthMeAnswers(503)
             vm.awaitReady { it.health == ConnectionHealth.CouldNotLoad }
             vm.setShellVisible(true)
             vm.setShellVisible(false)
+            seerr.awaitIdle()
             healthyServer()
 
             advanceTimeBy(RETRY_WAIT_MS)

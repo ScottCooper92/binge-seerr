@@ -244,13 +244,24 @@ class HubViewModel
         }
 
         /**
-         * Whether the TV shell, which draws the account and the tabs this hub decides, is showing. Visible, a failed account read retries
-         * whichever tab is open. It fetches nothing and starts no poll, and it is separate from [setScreenVisible] because a tab's page
+         * Whether the shell, which draws the account and the tabs this hub decides, is in front of the user: true while the app is resumed.
+         * Visible, a failed account read retries whichever tab is open. Coming back to the front while the server is not answering probes at
+         * once rather than after the backoff's first wait. It starts no poll, and it is separate from [setScreenVisible] because a tab's page
          * calls that and switches itself off when it leaves.
          */
         fun setShellVisible(visible: Boolean) {
+            val wasVisible = shellVisible.value
             shellVisible.value = visible
+            if (visible && !wasVisible && isNotAnswering()) recheck()
         }
+
+        /** The hub is showing a problem page, or a dashboard whose account read failed: the server is not answering. */
+        private fun isNotAnswering(): Boolean =
+            when (val state = uiState.value) {
+                is HubUiState.Error -> true
+                is HubUiState.Ready -> state.health.isProblem()
+                HubUiState.Loading -> false
+            }
 
         /**
          * The dashboard's pull: re-reads what becoming visible does, the pending count and whether Binge is installed,
