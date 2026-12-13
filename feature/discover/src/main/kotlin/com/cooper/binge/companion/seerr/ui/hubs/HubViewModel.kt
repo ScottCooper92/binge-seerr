@@ -257,12 +257,8 @@ class HubViewModel
             }
         }
 
-        /** The hero read that holds the slot: an older read that lands after a newer one began leaves the slot as it is. */
-        private var heroRead = 0
-
         /** A server with no trending list has no hero place at all; otherwise the place stays until the answer says there is nothing. */
         private suspend fun loadHero() {
-            val mine = ++heroRead
             if (hero.value == null) hero.value = if (attempt { heroes.supported() }.getOrDefault(true)) HeroSlot.Loading else HeroSlot.Gone
             // A failed hero leaves the last one, or none: it never holds the rows.
             attempt { heroes.load(tab) }
@@ -270,8 +266,8 @@ class HubViewModel
                     // The scores are in a slide's first frame or not at all: they are read for a short, bounded wait before the hero shows,
                     // because a score line that lands after it moves the slide's bottom-anchored copy.
                     val scored = if (titles.isEmpty()) titles else heroes.withScores(titles, HERO_SETTLE_MS)
-                    if (mine == heroRead) hero.value = if (titles.isEmpty()) HeroSlot.Gone else HeroSlot.Shown(scored)
-                }.onFailure { if (mine == heroRead) hero.update { if (it is HeroSlot.Shown) it else HeroSlot.Failed } }
+                    hero.value = if (titles.isEmpty()) HeroSlot.Gone else HeroSlot.Shown(scored)
+                }.onFailure { hero.update { if (it is HeroSlot.Shown) it else HeroSlot.Failed } }
         }
 
         @AssistedFactory
