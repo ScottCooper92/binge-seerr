@@ -686,6 +686,55 @@ class HubViewModelTest {
 
     private fun List<DiscoverHubUiState>.ready() = filterIsInstance<DiscoverHubUiState.Ready>()
 
+    /** A server that is down for the first read and then answers: every read fails while [down]. */
+    private class Flaky(
+        private val inner: TitleListRepository = Titles(),
+    ) : TitleListRepository by inner {
+        var down = true
+
+        /** When set, the trending list that feeds the hero answers only once this does, as it does behind the scores' wait. */
+        var heroGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun load(
+            source: TitleSource,
+            page: Int,
+        ): TitlePage {
+            if (down) error("down")
+            if (source == TitleSource.Trending) heroGate?.await()
+            return inner.load(source, page)
+        }
+    }
+
+    /** The hero's place is held from the first state after a recovery, or the hero is inserted above rows that are already in view. */
+    @Test
+    fun `a hub that failed keeps the hero's place from its first state once the server answers`() =
+        runTest {
+            val titles = Flaky()
+            val model =
+                HubViewModel(
+                    searchRow(),
+                    HubCardLoader(titles, NoMedia),
+                    HubTileLoader(titles),
+                    HubHeroLoader(titles, NoMedia),
+                    FakeGrid(),
+                    dispatcher,
+                    HubTab.Movies,
+                )
+            val seen = mutableListOf<DiscoverHubUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
+            assertTrue(model.settled() is DiscoverHubUiState.Error)
+
+            val heroGate = CompletableDeferred<Unit>().also { titles.heroGate = it }
+            titles.down = false
+            model.refresh()
+            model.uiState.first { it is DiscoverHubUiState.Ready }
+            heroGate.complete(Unit)
+            model.uiState.first { it is DiscoverHubUiState.Ready && it.hero.isNotEmpty() }
+
+            val afterRecovery = seen.dropWhile { it is DiscoverHubUiState.Error }.ready()
+            assertTrue("the first rows came with the hero's place held: $afterRecovery", afterRecovery.all { it.heroPlace })
+        }
+
     @Test
     fun `a server with no trending list never has a hero place`() =
         runTest {

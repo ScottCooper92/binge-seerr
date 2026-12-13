@@ -207,6 +207,8 @@ class HubViewModel
         /** Reads the slider list, the hero and every row again, as a pull to refresh does. */
         fun refresh() {
             epoch++
+            // A hero that failed is read again, so its place is held from the first rows: one that answered "none" stays gone.
+            hero.update { if (it == HeroSlot.Failed) HeroSlot.Loading else it }
             more.value = emptyMap()
             load()
             loader.refresh()
@@ -245,7 +247,7 @@ class HubViewModel
                     // because a score line that lands after it moves the slide's bottom-anchored copy.
                     val scored = if (titles.isEmpty()) titles else heroes.withScores(titles, HERO_SETTLE_MS)
                     hero.value = if (titles.isEmpty()) HeroSlot.Gone else HeroSlot.Shown(scored)
-                }.onFailure { hero.update { if (it is HeroSlot.Shown) it else HeroSlot.Gone } }
+                }.onFailure { hero.update { if (it is HeroSlot.Shown) it else HeroSlot.Failed } }
         }
 
         @AssistedFactory
@@ -263,6 +265,9 @@ private sealed interface HeroSlot {
     ) : HeroSlot
 
     data object Gone : HeroSlot
+
+    /** The read failed: no place is held for it, so it never holds the rows, but a refresh holds the place again. */
+    data object Failed : HeroSlot
 }
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
@@ -298,7 +303,7 @@ private fun toUiState(
                             rows.pending,
                             refreshing,
                             titles,
-                            hero != HeroSlot.Gone,
+                            hero == HeroSlot.Loading || hero is HeroSlot.Shown,
                             browseAll,
                         )
                     }
