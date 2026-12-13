@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -39,6 +41,7 @@ import com.cooper.binge.companion.seerr.ui.tv.requests.opensDecision
 import com.cooper.binge.companion.seerr.ui.tv.requests.titleRef
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 /**
  * The connected television: the account avatar, the tabs and the Settings gear across the design system's top bar, each tab bound to the
@@ -57,6 +60,7 @@ internal fun TvConnectedShell(
 ) {
     // The hub state the account menu reads, for the signed-in user's id and which tabs are offered.
     val hub by hubViewModel.uiState.collectAsStateWithLifecycle()
+    RetryWhileShellShows(hubViewModel)
     val overview = (hub as? HubUiState.Ready)?.overview
     val account = overview?.account
     val pages = rememberTvOpenPages()
@@ -90,6 +94,7 @@ internal fun TvConnectedShell(
     LaunchedEffect(tab, sheet) { analytics.screen(screen) }
     var editingConnection by rememberSaveable { mutableStateOf(false) }
     val stack = viewModel<TvOverlayStack>()
+    val watchlistTitle = stringResource(AdminR.string.user_watchlist)
     val openTitle: (RequestItem) -> Unit = { item -> stack.open(item.titleRef()) }
     val openRequest: (RequestItem) -> Unit = { item ->
         if (item.opensDecision()) pages[TvDestination.Hub].detailId = item.id else openTitle(item)
@@ -97,7 +102,7 @@ internal fun TvConnectedShell(
     val destination = tab.destination
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
     val content = remember { FocusRequester() }
-    TvOverlayHost(stack) {
+    TvOverlayHost(stack, onSeeAllRequests = { pages.showMine(stack, onShown = { chosenTab = TvTab.Requests }) }) {
         TvTabShell(
             tab = tab,
             tabs = tabs,
@@ -115,10 +120,8 @@ internal fun TvConnectedShell(
                     demo = (hub as? HubUiState.Ready)?.server?.baseUrl?.isDemoOrigin() == true,
                     // Only a session sign-in has a session to end; a server's API key has nothing to sign out of.
                     onSignOut = settingsViewModel::signOut.takeIf { settings.signsInWithSession() },
-                    onOpenAccount = {
-                        chosenTab = TvTab.Requests
-                        pages[TvDestination.Hub].seeAll = SEE_ALL_MINE
-                    },
+                    onOpenAccount = { account?.id?.let(stack::openAccount) },
+                    onOpenWatchlist = { stack.openWatchlist(watchlistTitle) },
                 ),
             contentRequester = content,
             topLayer =
@@ -145,6 +148,18 @@ internal fun TvConnectedShell(
                 TvTabPage(current, pages, stack, onReconnect = { editingConnection = true }, onOpenRequest = openRequest)
             }
         }
+    }
+}
+
+/**
+ * The account and the tabs the server decides come from [hub], so a failed read of them retries for as long as the shell is composed, on
+ * whichever tab is open. A tab's own page that reads the same hub switches itself off when it leaves, which this does not follow.
+ */
+@Composable
+private fun RetryWhileShellShows(hub: HubViewModel) {
+    DisposableEffect(hub) {
+        hub.setShellVisible(true)
+        onDispose { hub.setShellVisible(false) }
     }
 }
 
@@ -177,6 +192,8 @@ private fun TvTabPage(
     stack: TvOverlayStack,
     onReconnect: () -> Unit,
     onOpenRequest: (RequestItem) -> Unit,
+    // The shell's hub, which a discovery tab's Try again re-checks beside its own rows.
+    hubViewModel: HubViewModel = hiltViewModel(),
 ) {
     when (tab) {
         // Requests is what needs attention: the rows over a backdrop, once the server answers.
@@ -192,8 +209,8 @@ private fun TvTabPage(
                 onOpenIssue = { pages[TvDestination.Issues].detailId = it },
                 onSeeAll = { pages[TvDestination.Issues].seeAll = it.name },
             )
-        TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = stack::open, onOpenGrid = stack::open)
-        TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = stack::open, onOpenGrid = stack::open)
+        TvTab.Movies -> TvHubEntry(HubTab.Movies, onRecheckHub = hubViewModel::recheck, onOpenTitle = stack::open, onOpenGrid = stack::open)
+        TvTab.Tv -> TvHubEntry(HubTab.Series, onRecheckHub = hubViewModel::recheck, onOpenTitle = stack::open, onOpenGrid = stack::open)
         TvTab.Search -> TvSearchEntry(onOpen = stack::open)
     }
 }
@@ -220,6 +237,16 @@ private fun rememberSheetOpener(
     return { opened ->
         if (opened == TvDestination.Settings && settings !is SettingsUiState.Ready) settingsPending = true else open(opened)
     }
+}
+
+/** The requests' grid lives over Home, so the account's page closes onto the shell and the grid opens there. */
+private fun TvOpenPages.showMine(
+    stack: TvOverlayStack,
+    onShown: () -> Unit,
+) {
+    stack.pop()
+    onShown()
+    this[TvDestination.Hub].seeAll = SEE_ALL_MINE
 }
 
 /** Home's see-all key for the signed-in user's own requests, which belong to no filter. */

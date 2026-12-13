@@ -53,6 +53,7 @@ internal fun TvDiscoverGridEntry(
         kind = route.kind,
         state = state,
         defaultSort = route.preset.startingSort(route.kind),
+        heading = route.title,
         today = today,
         actions =
             TvDiscoverGridActions(

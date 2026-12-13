@@ -64,6 +64,8 @@ internal fun TvDiscoverGridPage(
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
     seed: TvFilterSeed = TvFilterSeed(),
+    /** The page's heading where it has no filters to offer, such as the watchlist: the grid then takes the whole width under it. */
+    heading: String? = null,
 ) {
     val controls = state.controls
     val sort = controls.sort ?: defaultSort
@@ -127,6 +129,7 @@ internal fun TvDiscoverGridPage(
             onRetry = actions.onRetry,
             onVisitEnded = actions.onVisitEnded,
             ranges = gridRanges(controls.filters, controls.vocabulary, today, words) { actions.onApply(sort, it) },
+            heading = heading,
             loadingShell = state is DiscoverGridUiState.Loading && controls.vocabulary.genres.isEmpty() && controls.sort == null,
         )
     }

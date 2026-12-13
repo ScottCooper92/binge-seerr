@@ -77,6 +77,8 @@ internal class TvRowExtras(
     val extras: (String) -> TvTitleExtras?,
     val onNeed: (String) -> Unit,
     val ratings: Map<String, Float>,
+    /** The raw details the cache holds for a title, by its key, for a card to take what its list lacked; null while it has none. */
+    val details: (String) -> HubTitleExtras? = { null },
 ) {
     companion object {
         val None = TvRowExtras(extras = { null }, onNeed = {}, ratings = emptyMap())
@@ -93,5 +95,6 @@ internal fun rememberTvRowExtras(key: String): TvRowExtras {
         extras = { rowKey -> extras.answers.tvExtrasFor(rowKey, listYear = null) },
         onNeed = { rowKey -> parseTitleKey(rowKey)?.let { (kind, id) -> model.onNeedExtras(kind, id) } },
         ratings = ratings,
+        details = { rowKey -> extras.answers[rowKey] },
     )
 }

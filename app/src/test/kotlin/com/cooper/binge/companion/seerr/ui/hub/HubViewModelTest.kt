@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.Headers.Companion.headersOf
@@ -46,6 +47,9 @@ private const val ADMIN = 2
 private const val REQUEST = 32
 private const val LATCH_SECONDS = 5L
 private const val HELD_ANSWER_LIMIT_SECONDS = 20L
+
+/** Past the auto-retry's first wait, which is two seconds. */
+private const val RETRY_WAIT_MS = 2_500L
 
 /**
  * The hub over an in-memory connection, scripted by path, because the overview fans its calls out
@@ -327,6 +331,38 @@ class HubViewModelTest {
 
             assertEquals(ConnectionHealth.CouldNotLoad, ready.health)
             assertEquals(listOf(HubSection.Requests, HubSection.ThisApp), ready.overview.visibleSections())
+        }
+
+    /** The TV shell draws the account from this hub on every tab; a tab's own page leaving must not stop the retry that heals it. */
+    @Test
+    fun `a failed account read keeps retrying for the shell after the screen that asked for it leaves`() =
+        runTest {
+            val vm = viewModelAfterAuthMeAnswers(503)
+            vm.awaitReady { it.health == ConnectionHealth.CouldNotLoad }
+            vm.setShellVisible(true)
+            vm.setScreenVisible(true, dashboard = false)
+            vm.setScreenVisible(false)
+            healthyServer()
+
+            advanceTimeBy(RETRY_WAIT_MS)
+            runCurrent()
+
+            vm.awaitReady { it.overview.account != null && it.health == ConnectionHealth.Healthy }
+        }
+
+    @Test
+    fun `a failed account read is not retried while neither the shell nor a screen is showing`() =
+        runTest {
+            val vm = viewModelAfterAuthMeAnswers(503)
+            vm.awaitReady { it.health == ConnectionHealth.CouldNotLoad }
+            vm.setShellVisible(true)
+            vm.setShellVisible(false)
+            healthyServer()
+
+            advanceTimeBy(RETRY_WAIT_MS)
+            runCurrent()
+
+            assertEquals(ConnectionHealth.CouldNotLoad, (vm.uiState.value as HubUiState.Ready).health)
         }
 
     @Test

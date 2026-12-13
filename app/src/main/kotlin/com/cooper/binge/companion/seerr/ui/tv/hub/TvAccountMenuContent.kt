@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
@@ -27,13 +28,14 @@ import com.cooper.binge.companion.seerr.ui.users.UserDetailUiState
 import com.cooper.binge.companion.seerr.ui.users.UserItem
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
+import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.ui.state.labelRes as roleLabelRes
 import com.cooper.binge.companion.seerr.ui.users.labelRes as originLabelRes
 
 /**
  * The bar's account, assembled for the menu (#1916). The header is [account]'s name with its role, and the origin once the
- * account's own read has it. The rows are Retry when the account could not be read, Account (the user's own requests) when [onOpenAccount]
- * is given, and Sign out last when [onSignOut] is given
+ * account's own read has it. The rows are Retry when the account could not be read, Account (the user's own page) when [onOpenAccount]
+ * is given, Watchlist after it when [onOpenWatchlist] is given and the server lets this account open one, and Sign out last when [onSignOut] is given
  * (a session sign-in has a session to end; a server's API key has nothing to sign out of), asking first.
  *
  * [whileOpen] is composed with the menu's lines, so only while the menu is open: a place to mark the account's ViewModel visible.
@@ -47,6 +49,7 @@ internal fun tvAccountMenu(
     onSignOut: (() -> Unit)?,
     demo: Boolean,
     onOpenAccount: (() -> Unit)? = null,
+    onOpenWatchlist: (() -> Unit)? = null,
     whileOpen: @Composable () -> Unit = {},
     initiallyOpen: Boolean = false,
     initiallyFocusedRowKey: Any? = null,
@@ -66,6 +69,8 @@ internal fun tvAccountMenu(
     val failed = accountFailed || detail is UserDetailUiState.Error
     val retry = stringResource(UiR.string.action_try_again)
     val accountLabel = stringResource(R.string.tv_account)
+    val watchlistLabel = stringResource(AdminR.string.user_watchlist)
+    val mayOpenWatchlist = onOpenWatchlist != null && (detail as? UserDetailUiState.Ready)?.detail?.mayOpenWatchlist == true
     val signOut = stringResource(R.string.tv_account_sign_out)
     val signOutTitle = stringResource(R.string.tv_account_sign_out_title)
     val signOutMessage = stringResource(R.string.tv_account_sign_out_message)
@@ -74,6 +79,9 @@ internal fun tvAccountMenu(
             if (failed) add(TvAccountMenuRow(key = RETRY_KEY, label = retry, icon = Icons.Filled.Refresh, onClick = onRetry))
             if (onOpenAccount != null && account != null) {
                 add(TvAccountMenuRow(key = ACCOUNT_KEY, label = accountLabel, icon = Icons.Filled.Person, onClick = onOpenAccount))
+            }
+            if (mayOpenWatchlist && onOpenWatchlist != null) {
+                add(TvAccountMenuRow(key = WATCHLIST_KEY, label = watchlistLabel, icon = Icons.Filled.Bookmark, onClick = onOpenWatchlist))
             }
             if (onSignOut != null && account != null) {
                 add(
@@ -104,6 +112,7 @@ internal fun tvAccountMenu(
 }
 
 private const val ACCOUNT_KEY = "account"
+private const val WATCHLIST_KEY = "watchlist"
 private const val RETRY_KEY = "retry"
 internal const val SIGN_OUT_KEY = "sign-out"
 
