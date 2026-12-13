@@ -40,12 +40,14 @@ import com.binge.designsystem.tv.template.tvDetailLoadingTabs
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private const val DETAILS = "details"
 private const val CAST = "cast"
+private const val CREW = "crew"
 private const val COLLECTION = "collection"
 private const val SEASONS = "seasons"
 private const val MORE_LIKE_THIS = "more"
@@ -92,6 +94,7 @@ internal fun TvTitlePage(
     val seasonsLabel = stringResource(DiscoverR.string.request_sheet_seasons)
     val detailsLabel = stringResource(DiscoverR.string.title_page_details)
     val castLabel = stringResource(DiscoverR.string.title_page_cast)
+    val crewLabel = stringResource(DiscoverR.string.title_credits_crew)
     val moreLabel = stringResource(DiscoverR.string.title_page_more_like_this)
     val genresLabel = stringResource(DiscoverR.string.grid_filter_genres)
     val keywordsLabel = stringResource(DiscoverR.string.title_page_keywords)
@@ -111,14 +114,8 @@ internal fun TvTitlePage(
                     keywords = view.keywords,
                 )
             },
-            view.cast.takeIf { it.isNotEmpty() }?.let { cast ->
-                TvDetailTab(CAST, castLabel) {
-                    TvDetailCast(
-                        people = cast.map { TvCastCell(it.personId.toString(), it.name, it.role, it.photoUrl) },
-                        onCastClick = { index -> cast.getOrNull(index)?.let { actions.onOpenPerson(TvPersonRef(it.personId)) } },
-                    )
-                }
-            },
+            view.cast.takeIf { it.isNotEmpty() }?.let { cast -> TvDetailTab(CAST, castLabel) { TvPeopleTab(cast, actions) } },
+            view.crew.takeIf { it.isNotEmpty() }?.let { crew -> TvDetailTab(CREW, crewLabel) { TvPeopleTab(crew, actions) } },
             view.collection?.let { collection -> TvDetailTab(COLLECTION, collectionLabel) { TvCollectionTab(collection, actions, rows) } },
             view.similar.takeIf { it.isNotEmpty() }?.let { TvDetailTab(MORE_LIKE_THIS, moreLabel) { TvSimilarTab(view, actions, rows) } },
         )
@@ -246,6 +243,18 @@ private fun TvSeasonsTab(
         // The sheet's closer asks for this to return to the episode that opened it. The emulator lands on that episode; a direct request for
         // focus on the JVM lands on the first season pill, which is why no test covers the return.
         modifier = Modifier.focusRequester(episodesFocus),
+    )
+}
+
+/** People as portraits, each opening their page: the cast's, or the crew's with each one's job as the caption line. */
+@Composable
+private fun TvPeopleTab(
+    people: List<TitlePerson>,
+    actions: TvTitlePageActions,
+) {
+    TvDetailCast(
+        people = people.map { TvCastCell(it.personId.toString(), it.name, it.role, it.photoUrl) },
+        onCastClick = { index -> people.getOrNull(index)?.let { actions.onOpenPerson(TvPersonRef(it.personId)) } },
     )
 }
 

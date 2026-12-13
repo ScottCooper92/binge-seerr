@@ -82,6 +82,8 @@ internal class TvTitleView(
     val detail: TvDetailTitle,
     val info: List<TvInfoGroup>,
     val cast: List<TitlePerson>,
+    /** The crew the Crew tab draws: the key crew first, then the rest in the server's order, held to [CREW_TAB_LIMIT]; empty leaves the tab out. */
+    val crew: List<TitlePerson> = emptyList(),
     val similar: List<TitleResult>,
     val request: TvRequestAction?,
     val seasons: TvSeasonsView? = null,
@@ -117,6 +119,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         detail = movie.toDetailTitle(facts = listOfNotNull(status, movie.year, runtime)),
         info = info,
         cast = movie.cast,
+        crew = crewTab(movie.keyCrew, movie.otherCrew),
         similar = extras.similarTitles(),
         request = request,
         status = statusAction(request, actions.primary.state, movie.canRequest),
@@ -148,6 +151,7 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
         detail = series.toDetailTitle(facts = listOfNotNull(status, series.firstAirYear, count)),
         info = info,
         cast = series.cast,
+        crew = crewTab(series.keyCrew, series.otherCrew),
         similar = extras.similarTitles(),
         request = request,
         seasons = seasonsView(),
@@ -282,3 +286,12 @@ private fun SeriesPageUiState.Ready.seasonsView(): TvSeasonsView? {
         }
     return TvSeasonsView(pills, current.toString(), episodes, (this.episodes[current] as? EpisodesState.Error)?.error)
 }
+
+/** How many people the Crew tab holds: a big film lists hundreds, mostly set dressers and stunt crew, and a strip that long is not a tab. */
+internal const val CREW_TAB_LIMIT = 40
+
+/** The people of the Crew tab: the key crew as the phone picks it, then everyone else in the server's order, one cell for each person. */
+internal fun crewTab(
+    key: List<TitlePerson>,
+    others: List<TitlePerson>,
+): List<TitlePerson> = (key + others).distinctBy { it.personId }.take(CREW_TAB_LIMIT)

@@ -22,6 +22,8 @@ private const val PREVIEW_CAST = 4
 private const val PREVIEW_SIMILAR = 3
 private const val PREVIEW_SEASONS = 2
 private const val PREVIEW_EPISODES = 3
+private const val PREVIEW_CREW_ID = 500
+private val PREVIEW_JOBS = listOf("Director", "Writer, Producer", "Original Music Composer", "Director of Photography", "Editor")
 private val PREVIEW_SEASON_STATES = listOf("Available", "Requested")
 
 /** A title with every field the page draws, as a frame or a test has it with no server. */
@@ -34,6 +36,7 @@ internal fun previewTitleView(
     collection: TvCollectionView? = null,
     similarAvailability: TitleAvailability = TitleAvailability.None,
     withRatings: Boolean = false,
+    withCrew: Boolean = false,
     watchlist: TvWatchlistAction? = null,
     canBlock: Boolean = false,
     genres: List<TvKeyword> = emptyList(),
@@ -51,6 +54,7 @@ internal fun previewTitleView(
             certification = "12A",
         ),
     info = listOf(TvInfoGroup("Status", "Released"), TvInfoGroup("Studios", "One Studio, Another")),
+    crew = if (withCrew) previewCrew() else emptyList(),
     cast = if (withPeople) List(PREVIEW_CAST) { TitlePerson(it, "Actor $it", "Role $it", null) } else emptyList(),
     similar = if (withPeople) List(PREVIEW_SIMILAR) { previewSimilar(PREVIEW_SIMILAR_ID + it, similarAvailability) } else emptyList(),
     request = request,
@@ -132,3 +136,5 @@ internal fun previewChips(
     vararg labels: String,
     onClick: ((String) -> Unit)? = null,
 ): List<TvKeyword> = labels.map { label -> TvKeyword(label, onClick = onClick?.let { open -> { open(label) } }) }
+
+private fun previewCrew() = List(PREVIEW_CAST) { TitlePerson(PREVIEW_CREW_ID + it, "Crew $it", PREVIEW_JOBS[it % PREVIEW_JOBS.size], null) }
