@@ -91,7 +91,6 @@ internal fun TvConnectedShell(
             linkedRequest = id
         }
     }
-    val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val analytics = LocalAnalytics.current
     val screen = (if (sheet) TvDestination.Settings else tab.destination ?: TvDestination.Hub).screenName()
     LaunchedEffect(tab, sheet) { analytics.screen(screen) }
