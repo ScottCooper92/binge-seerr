@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -118,7 +117,7 @@ class AccountBarLoaderTest {
     fun `the bar shows the new account after the connection is edited`() =
         runTest(UnconfinedTestDispatcher()) {
             val loader = loader()
-            val viewModel = AccountBarViewModel(loader, connection, UnconfinedTestDispatcher(testScheduler))
+            val viewModel = AccountBarViewModel(loader, connection)
             viewModel.uiState.launchIn(backgroundScope)
             val before = viewModel.uiState.first { it is AccountBarState.Ready } as AccountBarState.Ready
             assertEquals("Scott", before.bar.account.name)
@@ -130,35 +129,51 @@ class AccountBarLoaderTest {
             assertNotNull(after)
         }
 
-    private suspend fun TestScope.accountBar() = AccountBarViewModel(loader(), connection, UnconfinedTestDispatcher(testScheduler))
+    private suspend fun TestScope.accountBar() = AccountBarViewModel(loader(), connection)
 
     @Test
-    fun `a read that failed is read again while the shell shows, so the avatar arrives with no restart`() =
+    fun `a read that failed is read again when the shell's hub sees the server answer again, so the avatar arrives with no tap`() =
         runTest(UnconfinedTestDispatcher()) {
             val viewModel = accountBar()
             meCode = 503
             viewModel.uiState.launchIn(backgroundScope)
             viewModel.uiState.first { it is AccountBarState.Absent }
-            viewModel.setShellVisible(true)
 
             meCode = 200
-            advanceTimeBy(RETRY_WAIT_MS)
+            viewModel.recovered(1)
 
             assertEquals("Scott", (viewModel.uiState.first { it is AccountBarState.Ready } as AccountBarState.Ready).bar.account.name)
         }
 
     @Test
-    fun `a read that failed is not read again while the shell is hidden`() =
+    fun `a count already seen reads nothing, so an account that keeps failing is not read in a loop`() =
         runTest(UnconfinedTestDispatcher()) {
             val viewModel = accountBar()
             meCode = 503
             viewModel.uiState.launchIn(backgroundScope)
             viewModel.uiState.first { it is AccountBarState.Absent }
+            viewModel.recovered(1)
+            viewModel.uiState.first { it is AccountBarState.Absent }
             val reads = paths.count { it == "/api/v1/auth/me" }
 
-            advanceTimeBy(RETRY_WAIT_MS * 4)
+            viewModel.recovered(1)
+            viewModel.recovered(1)
 
             assertEquals(reads, paths.count { it == "/api/v1/auth/me" })
+        }
+
+    @Test
+    fun `an account that has loaded is not read again on a recovery`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = accountBar()
+            viewModel.uiState.launchIn(backgroundScope)
+            viewModel.uiState.first { it is AccountBarState.Ready }
+            val reads = paths.count { it == "/api/v1/auth/me" }
+
+            viewModel.recovered(1)
+
+            assertEquals(reads, paths.count { it == "/api/v1/auth/me" })
+            assertTrue(viewModel.uiState.value is AccountBarState.Ready)
         }
 
     @Test
@@ -192,6 +207,3 @@ class AccountBarLoaderTest {
             assertTrue(viewModel.uiState.value is AccountBarState.Ready)
         }
 }
-
-/** Past the auto-retry's first wait. */
-private const val RETRY_WAIT_MS = 2_500L

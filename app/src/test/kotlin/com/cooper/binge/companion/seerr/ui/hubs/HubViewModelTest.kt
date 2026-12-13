@@ -529,6 +529,20 @@ class HubViewModelTest {
         }
 
     @Test
+    fun `a hub that has rows sees a recovery and then fails, and is not read again`() =
+        runTest {
+            val sliders = FakeSliders(SliderListState.Ready(listOf(slider(1, TRENDING))))
+            val model = vm(sliders)
+            assertTrue(model.settled() is DiscoverHubUiState.Ready)
+
+            model.recovered(1)
+            sliders.state.value = SliderListState.Failed(IllegalStateException("x"))
+            assertTrue(model.settled() is DiscoverHubUiState.Error)
+
+            assertEquals("a recovery it needed nothing from is not saved for a later failure", 1, sliders.refreshes)
+        }
+
+    @Test
     fun `a hub that has its rows is not read again when the server has answered again`() =
         runTest {
             val sliders = FakeSliders(SliderListState.Ready(listOf(slider(1, TRENDING))))

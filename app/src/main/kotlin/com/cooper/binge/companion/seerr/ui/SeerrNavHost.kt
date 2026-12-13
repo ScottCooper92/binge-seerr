@@ -3,7 +3,6 @@ package com.cooper.binge.companion.seerr.ui
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -11,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
@@ -33,6 +33,7 @@ import com.cooper.binge.companion.seerr.ui.grid.DiscoverTabEntry
 import com.cooper.binge.companion.seerr.ui.grid.discoverGridEntries
 import com.cooper.binge.companion.seerr.ui.hub.AccountBarViewModel
 import com.cooper.binge.companion.seerr.ui.hub.HubSection
+import com.cooper.binge.companion.seerr.ui.hub.rememberHubRecoveries
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubEntry
 import com.cooper.binge.companion.seerr.ui.requests.LocalRequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailFromViewModel
@@ -41,6 +42,7 @@ import com.cooper.binge.companion.seerr.ui.shell.KeepDiscoverAcrossFold
 import com.cooper.binge.companion.seerr.ui.shell.SeerrTab
 import com.cooper.binge.companion.seerr.ui.shell.SeerrTabShell
 import com.cooper.binge.companion.seerr.ui.state.LoadingScreen
+import com.cooper.binge.companion.seerr.ui.hub.HubViewModel as DashboardHubViewModel
 
 /**
  * The one [NavDisplay]. Every screen is an entry here; the ViewModel-store decorator gives each
@@ -134,10 +136,16 @@ private fun EntryProviderScope<NavKey>.homeEntries(
             val hubBeside = panes.hubBeside()
             val accountBar = hiltViewModel<AccountBarViewModel>()
             val account by accountBar.uiState.collectAsStateWithLifecycle()
-            DisposableEffect(accountBar) {
-                accountBar.setShellVisible(true)
-                onDispose { accountBar.setShellVisible(false) }
+            val shellHub = hiltViewModel<DashboardHubViewModel>()
+            val shellHubState = shellHub.uiState.collectAsStateWithLifecycle().value
+            val recoveries = rememberHubRecoveries(shellHubState)
+            // The shell's hub probes a server that is not answering while the app is in front, on its bounded backoff, so a recovery is seen
+            // from any tab; the Movies and TV tabs and the avatar read again from it. Backgrounded, it stops.
+            LifecycleResumeEffect(shellHub) {
+                shellHub.setShellVisible(true)
+                onPauseOrDispose { shellHub.setShellVisible(false) }
             }
+            LaunchedEffect(recoveries) { accountBar.recovered(recoveries) }
             val stack = backStack.toList()
             LaunchedEffect(tabs.selected, hubBeside, stack) {
                 if (hubBeside) {
@@ -157,7 +165,11 @@ private fun EntryProviderScope<NavKey>.homeEntries(
                     DiscoverHubEntry(
                         it,
                         onOpenGrid = { grid, title -> backStack.push(DiscoverGridRoute(grid.kind, grid.preset, title)) },
-                        onRetryAccount = accountBar::reload,
+                        onRetryAccount = {
+                            accountBar.reload()
+                            shellHub.recheck()
+                        },
+                        recoveries = recoveries,
                         onOpenRequests = {
                             if (panes.hubBeside()) tabs.show(SeerrTab.Settings)
                             backStack.openSection(HubSection.Requests)
