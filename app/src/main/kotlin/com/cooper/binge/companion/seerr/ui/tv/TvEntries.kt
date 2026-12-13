@@ -2,7 +2,6 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +24,7 @@ import com.cooper.binge.companion.seerr.ui.hub.HubOverview
 import com.cooper.binge.companion.seerr.ui.hub.HubSection
 import com.cooper.binge.companion.seerr.ui.hub.HubUiState
 import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
+import com.cooper.binge.companion.seerr.ui.hub.ShellVisibleWhileResumed
 import com.cooper.binge.companion.seerr.ui.issues.IssueFilter
 import com.cooper.binge.companion.seerr.ui.issues.IssuesViewModel
 import com.cooper.binge.companion.seerr.ui.requests.RequestFilter
@@ -153,15 +153,13 @@ internal fun TvConnectedShell(
 }
 
 /**
- * The account and the tabs the server decides come from [hub], so a failed read of them retries for as long as the shell is composed, on
- * whichever tab is open. A tab's own page that reads the same hub switches itself off when it leaves, which this does not follow.
+ * The account and the tabs the server decides come from [hub], so a failed read of them retries while the shell is in front, on whichever
+ * tab is open, and stops when the app leaves the front. A tab's own page that reads the same hub switches itself off when it leaves, which
+ * this does not follow.
  */
 @Composable
 private fun RetryWhileShellShows(hub: HubViewModel) {
-    DisposableEffect(hub) {
-        hub.setShellVisible(true)
-        onDispose { hub.setShellVisible(false) }
-    }
+    ShellVisibleWhileResumed(hub, hub::setShellVisible)
 }
 
 /** The layer over the whole shell, if one is open: the connection form, a linked request on its way to its title, or the tab's open page. */

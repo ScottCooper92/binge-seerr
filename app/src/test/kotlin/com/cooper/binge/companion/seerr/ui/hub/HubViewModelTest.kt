@@ -351,6 +351,35 @@ class HubViewModelTest {
         }
 
     @Test
+    fun `coming back to the front while the server is not answering probes at once, not after the backoff`() =
+        runTest {
+            val vm = viewModelAfterAuthMeAnswers(503)
+            vm.awaitReady { it.health == ConnectionHealth.CouldNotLoad }
+            healthyServer()
+
+            vm.setShellVisible(true)
+
+            vm.awaitReady { it.overview.account != null && it.health == ConnectionHealth.Healthy }
+        }
+
+    @Test
+    fun `coming back to the front while the server answers probes nothing`() =
+        runTest {
+            healthyServer()
+            val vm = viewModel()
+            vm.awaitReady()
+            seerr.awaitIdle()
+            val reads = seerr.requests.count { it.url.encodedPath == "/api/v1/auth/me" }
+
+            vm.setShellVisible(true)
+            vm.setShellVisible(false)
+            vm.setShellVisible(true)
+            seerr.awaitIdle()
+
+            assertEquals(reads, seerr.requests.count { it.url.encodedPath == "/api/v1/auth/me" })
+        }
+
+    @Test
     fun `a failed account read is not retried while neither the shell nor a screen is showing`() =
         runTest {
             val vm = viewModelAfterAuthMeAnswers(503)
