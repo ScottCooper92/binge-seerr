@@ -17,6 +17,7 @@ import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.discover.title.MovieDetails
 import com.cooper.binge.companion.seerr.discover.title.SeasonInfo
 import com.cooper.binge.companion.seerr.discover.title.SeriesDetails
+import com.cooper.binge.companion.seerr.discover.title.TitleCompany
 import com.cooper.binge.companion.seerr.discover.title.TitleExtras
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.discover.title.TitleProviders
@@ -65,6 +66,12 @@ internal class TvSeasonsView(
     val failed: SeerrError?,
 )
 
+/** One tile of the Studios tab: the company, and what OK does on it, which is null where it opens nothing (a server that cannot list what a company made). */
+internal class TvStudio(
+    val company: TitleCompany,
+    val onClick: (() -> Unit)? = null,
+)
+
 /** The collection a film belongs to, with the films it holds as the phone's rail has them: its id for the page, its films for the tab. */
 internal class TvCollectionView(
     val id: Int,
@@ -96,6 +103,8 @@ internal class TvTitleView(
     val genres: List<TvKeyword> = emptyList(),
     /** The keywords as chips under the genres. */
     val keywords: List<TvKeyword> = emptyList(),
+    /** The Studios tab's tiles: a film's production companies, or a show's networks and then its companies; empty leaves the tab out. */
+    val studios: List<TvStudio> = emptyList(),
     /** The server's other ratings, as the TV Home hero draws them; the Details header holds them. */
     val scores: List<ExternalScore> = emptyList(),
 )
@@ -113,7 +122,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
     val status = actions.primary.state.statusLabel()
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
     val info =
-        movie.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups() +
+        movie.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups().withoutStudios(resources) +
             movie.providers.providersGroups(resources)
     return TvTitleView(
         detail = movie.toDetailTitle(facts = listOfNotNull(status, movie.year, runtime)),
@@ -131,6 +140,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
             },
         genres = genreChips(movie.genreTags, links.onOpenGenre),
         keywords = keywordChips(movie.keywords, movie.keywordsOpen, links.onOpenKeyword),
+        studios = studioTiles(movie.studios, emptyList(), links.onOpenCompany.takeIf { movie.companiesOpen }),
         scores = extras?.ratings.toExternalScores(resources, locale),
     )
 }
@@ -145,7 +155,7 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
     val status = actions.primary.state.statusLabel()
     val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
     val info =
-        series.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups() +
+        series.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups().withoutStudios(resources) +
             series.providers.providersGroups(resources)
     return TvTitleView(
         detail = series.toDetailTitle(facts = listOfNotNull(status, series.firstAirYear, count)),
@@ -160,6 +170,7 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
         canBlock = actions.canBlock,
         genres = genreChips(series.genreTags, links.onOpenGenre),
         keywords = keywordChips(series.keywords, series.keywordsOpen, links.onOpenKeyword),
+        studios = studioTiles(series.networks, series.studios, links.onOpenCompany.takeIf { series.companiesOpen }),
         scores = extras?.ratings.toExternalScores(resources, locale),
     )
 }
@@ -295,3 +306,28 @@ internal fun crewTab(
     key: List<TitlePerson>,
     others: List<TitlePerson>,
 ): List<TitlePerson> = (key + others).distinctBy { it.personId }.take(CREW_TAB_LIMIT)
+
+/** The facts without the studios and the networks, which have a tab of their own. */
+private fun List<TvInfoGroup>.withoutStudios(resources: Resources): List<TvInfoGroup> {
+    val own =
+        setOf(
+            resources.getString(DiscoverR.string.title_page_fact_studios),
+            resources.getString(DiscoverR.string.series_fact_networks),
+        )
+    return filterNot { it.label in own }
+}
+
+/**
+ * The Studios tab's tiles in the server's order: [first] (a film's studios, or a show's networks) and then [second] (a show's production
+ * companies). A company that is also a network appears once, matched by name since the two are different TMDB lists. Only [first] opens a
+ * grid, through [open] where it is given: a TV grid filters by network, so a show's production companies have none to open.
+ */
+internal fun studioTiles(
+    first: List<TitleCompany>,
+    second: List<TitleCompany>,
+    open: ((TitleCompany) -> Unit)?,
+): List<TvStudio> {
+    val named = first.map { it.name.lowercase() }.toSet()
+    return first.map { company -> TvStudio(company, open?.let { { it(company) } }) } +
+        second.filter { it.name.lowercase() !in named }.map { TvStudio(it) }
+}

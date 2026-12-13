@@ -19,28 +19,22 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.binge.companion.sdk.attempt
 import com.binge.designsystem.tv.component.TvDetailAction
 import com.binge.designsystem.tv.component.TvDetailActionRow
 import com.binge.designsystem.tv.template.TV_DETAIL_LOADING_TITLE
-import com.binge.designsystem.tv.template.TvCastCell
-import com.binge.designsystem.tv.template.TvDetailCast
 import com.binge.designsystem.tv.template.TvDetailEpisodes
 import com.binge.designsystem.tv.template.TvDetailLoading
 import com.binge.designsystem.tv.template.TvDetailOverview
 import com.binge.designsystem.tv.template.TvDetailOverviewLayout
 import com.binge.designsystem.tv.template.TvDetailTab
 import com.binge.designsystem.tv.template.TvDetailTitle
-import com.binge.designsystem.tv.template.TvExpandingSingleRow
 import com.binge.designsystem.tv.template.TvPageHosting
 import com.binge.designsystem.tv.template.TvTitleDetailPage
 import com.binge.designsystem.tv.template.tvDetailLoadingTabs
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
-import com.cooper.binge.companion.seerr.discover.TitleResult
-import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
@@ -48,6 +42,7 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 private const val DETAILS = "details"
 private const val CAST = "cast"
 private const val CREW = "crew"
+private const val STUDIOS = "studios"
 private const val COLLECTION = "collection"
 private const val SEASONS = "seasons"
 private const val MORE_LIKE_THIS = "more"
@@ -95,6 +90,7 @@ internal fun TvTitlePage(
     val detailsLabel = stringResource(DiscoverR.string.title_page_details)
     val castLabel = stringResource(DiscoverR.string.title_page_cast)
     val crewLabel = stringResource(DiscoverR.string.title_credits_crew)
+    val studiosLabel = stringResource(R.string.tv_title_studios)
     val moreLabel = stringResource(DiscoverR.string.title_page_more_like_this)
     val genresLabel = stringResource(DiscoverR.string.grid_filter_genres)
     val keywordsLabel = stringResource(DiscoverR.string.title_page_keywords)
@@ -116,6 +112,7 @@ internal fun TvTitlePage(
             },
             view.cast.takeIf { it.isNotEmpty() }?.let { cast -> TvDetailTab(CAST, castLabel) { TvPeopleTab(cast, actions) } },
             view.crew.takeIf { it.isNotEmpty() }?.let { crew -> TvDetailTab(CREW, crewLabel) { TvPeopleTab(crew, actions) } },
+            view.studios.takeIf { it.isNotEmpty() }?.let { studios -> TvDetailTab(STUDIOS, studiosLabel) { TvStudiosTab(studios, rows) } },
             view.collection?.let { collection -> TvDetailTab(COLLECTION, collectionLabel) { TvCollectionTab(collection, actions, rows) } },
             view.similar.takeIf { it.isNotEmpty() }?.let { TvDetailTab(MORE_LIKE_THIS, moreLabel) { TvSimilarTab(view, actions, rows) } },
         )
@@ -243,71 +240,5 @@ private fun TvSeasonsTab(
         // The sheet's closer asks for this to return to the episode that opened it. The emulator lands on that episode; a direct request for
         // focus on the JVM lands on the first season pill, which is why no test covers the return.
         modifier = Modifier.focusRequester(episodesFocus),
-    )
-}
-
-/** People as portraits, each opening their page: the cast's, or the crew's with each one's job as the caption line. */
-@Composable
-private fun TvPeopleTab(
-    people: List<TitlePerson>,
-    actions: TvTitlePageActions,
-) {
-    TvDetailCast(
-        people = people.map { TvCastCell(it.personId.toString(), it.name, it.role, it.photoUrl) },
-        onCastClick = { index -> people.getOrNull(index)?.let { actions.onOpenPerson(TvPersonRef(it.personId)) } },
-    )
-}
-
-/**
- * The collection's films as the single expanding row, each opening its own page; the card at the end opens the collection's page, with its
- * overview and the whole of it. The films are in the order the server gave them, which is release order.
- */
-@Composable
-private fun TvCollectionTab(
-    collection: TvCollectionView,
-    actions: TvTitlePageActions,
-    rows: TvRowExtras,
-) {
-    TvTitleRow(
-        titles = collection.parts,
-        rows = rows,
-        onOpen = { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) },
-        onSeeAll = { actions.onOpenCollection(TvCollectionRef(collection.id)) },
-        seeAllCount = collection.total,
-    )
-}
-
-@Composable
-private fun TvSimilarTab(
-    view: TvTitleView,
-    actions: TvTitlePageActions,
-    rows: TvRowExtras,
-) {
-    TvTitleRow(titles = view.similar, rows = rows, onOpen = { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) })
-}
-
-/** Titles as the single row the hubs and a person's credits use, built through the one card mapping, so a card reads the same on every page. */
-@Composable
-private fun TvTitleRow(
-    titles: List<TitleResult>,
-    rows: TvRowExtras,
-    onOpen: (TitleResult) -> Unit,
-    onSeeAll: (() -> Unit)? = null,
-    seeAllCount: Int? = null,
-) {
-    val resources = LocalResources.current
-    val items =
-        remember(titles, rows.ratings, resources) {
-            titles.map { it.toTitleCard().toHubItem(resources) }.withDetailRatings(rows.ratings)
-        }
-    TvExpandingSingleRow(
-        title = "",
-        items = items,
-        item = { it },
-        onItemClick = { index, _ -> titles.getOrNull(index)?.let(onOpen) },
-        extras = rows.extras,
-        onNeedExtras = rows.onNeed,
-        onSeeAll = onSeeAll,
-        seeAllCount = seeAllCount,
     )
 }
