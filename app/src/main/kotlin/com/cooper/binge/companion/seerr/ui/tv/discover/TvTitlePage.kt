@@ -42,6 +42,7 @@ import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 private const val DETAILS = "details"
 private const val CAST = "cast"
 private const val CREW = "crew"
+private const val PROVIDERS = "providers"
 private const val STUDIOS = "studios"
 private const val COLLECTION = "collection"
 private const val SEASONS = "seasons"
@@ -60,6 +61,8 @@ internal class TvTitlePageActions(
     val onStatus: () -> Unit = {},
     val onOpenPerson: (TvPersonRef) -> Unit = {},
     val onOpenCollection: (TvCollectionRef) -> Unit = {},
+    /** The See all card at the end of the Crew tab: the whole crew by department. */
+    val onSeeAllCrew: () -> Unit = {},
     val onSelectSeason: (Int) -> Unit = {},
     val onRetryEpisodes: () -> Unit = {},
     val onToggleWatchlist: () -> Unit = {},
@@ -90,6 +93,7 @@ internal fun TvTitlePage(
     val detailsLabel = stringResource(DiscoverR.string.title_page_details)
     val castLabel = stringResource(DiscoverR.string.title_page_cast)
     val crewLabel = stringResource(DiscoverR.string.title_credits_crew)
+    val providersLabel = stringResource(DiscoverR.string.title_page_where_to_watch)
     val studiosLabel = stringResource(R.string.tv_title_studios)
     val moreLabel = stringResource(DiscoverR.string.title_page_more_like_this)
     val genresLabel = stringResource(DiscoverR.string.grid_filter_genres)
@@ -111,7 +115,8 @@ internal fun TvTitlePage(
                 )
             },
             view.cast.takeIf { it.isNotEmpty() }?.let { cast -> TvDetailTab(CAST, castLabel) { TvPeopleTab(cast, actions) } },
-            view.crew.takeIf { it.isNotEmpty() }?.let { crew -> TvDetailTab(CREW, crewLabel) { TvPeopleTab(crew, actions) } },
+            view.crew.takeIf { it.isNotEmpty() }?.let { crew -> TvDetailTab(CREW, crewLabel) { TvPeopleTab(crew, actions, actions.onSeeAllCrew) } },
+            view.providers.takeIf { it.isNotEmpty() }?.let { TvDetailTab(PROVIDERS, providersLabel) { TvProvidersTab(view) } },
             view.studios.takeIf { it.isNotEmpty() }?.let { studios -> TvDetailTab(STUDIOS, studiosLabel) { TvStudiosTab(studios, rows) } },
             view.collection?.let { collection -> TvDetailTab(COLLECTION, collectionLabel) { TvCollectionTab(collection, actions, rows) } },
             view.similar.takeIf { it.isNotEmpty() }?.let { TvDetailTab(MORE_LIKE_THIS, moreLabel) { TvSimilarTab(view, actions, rows) } },

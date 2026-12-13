@@ -152,6 +152,17 @@ class TvTitleScreenshotTest {
     @Composable
     fun CrewTab() = Page(previewTitleView(withCrew = true), expandedOn = "crew")
 
+    /** The Where to watch tab: the Stream and Buy tiers as logo tiles, with the credit under them. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun WhereToWatchTab() = Page(previewTitleView(withProviders = true), expandedOn = "providers")
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun WhereToWatchTabLargeText() = Page(previewTitleView(withProviders = true), expandedOn = "providers")
+
     /** The Studios tab: tiles with the name on the plate where there is no logo. */
     @PreviewTest
     @SeerrTvScreenPreviews

@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
+import com.binge.designsystem.tv.component.TvDetailProvidersSection
 import com.binge.designsystem.tv.template.TvCastCell
 import com.binge.designsystem.tv.template.TvDetailCast
 import com.binge.designsystem.tv.template.TvExpandingSingleRow
@@ -15,11 +16,19 @@ import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 internal fun TvPeopleTab(
     people: List<TitlePerson>,
     actions: TvTitlePageActions,
+    onSeeAll: (() -> Unit)? = null,
 ) {
     TvDetailCast(
         people = people.map { TvCastCell(it.personId.toString(), it.name, it.role, it.photoUrl) },
         onCastClick = { index -> people.getOrNull(index)?.let { actions.onOpenPerson(TvPersonRef(it.personId)) } },
+        onSeeAll = onSeeAll,
     )
+}
+
+/** The providers as logo tiles by tier, with the credit under them. The tab names the set, so the section has no title of its own. */
+@Composable
+internal fun TvProvidersTab(view: TvTitleView) {
+    TvDetailProvidersSection(header = null, filters = view.providers, credit = view.providersCredit)
 }
 
 /**

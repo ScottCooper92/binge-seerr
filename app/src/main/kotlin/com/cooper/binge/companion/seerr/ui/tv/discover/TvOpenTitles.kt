@@ -31,6 +31,13 @@ internal data class TvCollectionRef(
     val collectionId: Int,
 ) : NavKey
 
+/** A title's whole crew the television opens a page for, and the route of that page on the overlay stack: the people by department. */
+@Serializable
+internal data class TvCrewRef(
+    val kind: TitleKind,
+    val tmdbId: Int,
+) : NavKey
+
 /**
  * The page a result of this kind opens on the overlay stack: a film's or a show's, a person's, or a collection's. [id] is the TMDB id,
  * which a person and a collection have as well.
