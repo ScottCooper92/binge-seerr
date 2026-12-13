@@ -63,6 +63,9 @@ class HubViewModel
         private val isProbing = MutableStateFlow(false)
         private val screenVisible = MutableStateFlow(false)
 
+        /** The TV shell is composed and reads the account: held apart from [screenVisible], so a tab's leaving cannot switch the retry off for it. */
+        private val shellVisible = MutableStateFlow(false)
+
         /** A pull's re-read is running; a second pull meanwhile is dropped. */
         private val pulling = MutableStateFlow(false)
 
@@ -214,7 +217,7 @@ class HubViewModel
             HubAutoRetry(
                 scope = viewModelScope,
                 health = effectiveHealth,
-                visible = screenVisible,
+                visible = combine(screenVisible, shellVisible) { screen, shell -> screen || shell },
                 dispatcher = dispatcher,
                 retry = ::recheck,
             )
@@ -238,6 +241,15 @@ class HubViewModel
                 installedTrigger.value = installCheck.isInstalled()
                 viewModelScope.launch(dispatcher) { rereadPendingCount() }
             }
+        }
+
+        /**
+         * Whether the TV shell, which draws the account and the tabs this hub decides, is showing. Visible, a failed account read retries
+         * whichever tab is open. It fetches nothing and starts no poll, and it is separate from [setScreenVisible] because a tab's page
+         * calls that and switches itself off when it leaves.
+         */
+        fun setShellVisible(visible: Boolean) {
+            shellVisible.value = visible
         }
 
         /**

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.DeepLinks
+import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import org.junit.Assert.assertFalse
@@ -16,6 +17,9 @@ import org.robolectric.annotation.Config
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private const val EMPTY_PAGE = """{"pageInfo":{"pages":0,"results":0},"results":[]}"""
+
+/** How long the account goes unread before a cold start's reads are taken as done; under the auto-retry's first wait. */
+private const val QUIET_MILLIS = 800L
 private const val OVERVIEW = "Work-life balance."
 
 /**
@@ -120,4 +124,40 @@ class TvShellJourneysTest {
         host.awaitShowing(OVERVIEW)
         assertFalse("the sheet stayed open", host.isWorded(settings))
     }
+
+    @Test
+    fun `the account and the Issues tab come back on their own when the server answers after a failed start, whichever tab is open`() {
+        serveHome()
+        host.seerr.serve("GET /api/v1/auth/me", "{}", code = 500)
+        host.saveConnection()
+        host.launch()
+        host.awaitShowing(host.string(R.string.tv_account))
+        // The failed read has to have landed before the server comes back, or this proves nothing.
+        check(
+            host.seerr.awaitCountHoldingTime("GET", "/api/v1/auth/me", moreThan = 0, timeoutMillis = 10_000),
+        ) { "the account was never read" }
+        awaitNoMoreAccountReads()
+        assertFalse("the Issues tab was offered before the server had answered", host.isShowing(issues))
+
+        // The server is back: nothing on screen is touched, and the shell's own retry has to find it.
+        host.seerr.viewer(id = 1, permissions = ADMIN)
+        host.awaitShowing(issues)
+    }
+
+    /** The cold start reads the account a few times, in an order that varies; the server comes back only once those have all failed. */
+    private fun awaitNoMoreAccountReads() {
+        var seen = -1
+        var since = System.nanoTime()
+        while (System.nanoTime() - since < QUIET_MILLIS * 1_000_000) {
+            host.seerr.awaitCallbacks()
+            val now = host.seerr.count("GET", "/api/v1/auth/me")
+            if (now != seen) {
+                seen = now
+                since = System.nanoTime()
+            }
+            Thread.sleep(25)
+        }
+    }
+
+    private val issues get() = host.string(AdminR.string.hub_section_issues)
 }
