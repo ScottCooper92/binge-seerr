@@ -155,6 +155,11 @@ class ScriptedSeerr(
         dropAfterMillis = afterMillis
     }
 
+    /** The server answers again, after [unreachable]. */
+    fun reachable() {
+        dropAfterMillis = null
+    }
+
     fun remove(key: String) {
         responses.remove(key)
     }
