@@ -42,7 +42,7 @@ fun seriesDetailModel(
             genres = series.genres,
             overview = series.overview,
             stats = series.titleStats(locale),
-            scores = state.extras?.ratings.toExternalScores(context.resources, locale),
+            scores = state.heroRatings.toExternalScores(context.resources, locale),
             cast = series.cast,
             crew = series.keyCrew,
             keywords = series.keywords,

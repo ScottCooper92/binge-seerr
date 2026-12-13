@@ -168,6 +168,60 @@ class DiscoverGridViewModelTest {
             assertEquals(DiscoverSort.PopularityDesc, state.controls.sort)
         }
 
+    /** The bar is part of the first frame: the state before the server has answered already has the row's chip, named, and its order. */
+    private fun firstState(
+        preset: GridPreset,
+        title: String?,
+        kind: TitleKind = TitleKind.Movie,
+        keywordNames: Map<Int, String> = emptyMap(),
+        filters: DiscoverFilters? = null,
+    ): DiscoverGridUiState {
+        val vm = DiscoverGridViewModel(grid, lookups, media, kind, preset, title, "2026-11-19", filters, null, keywordNames)
+        return vm.uiState.value
+    }
+
+    @Test
+    fun `a grid opened on a keyword, a genre or a studio has its named chip and order in the first state`() =
+        runTest {
+            val keyword = firstState(GridPreset.Keyword(7), "martial arts")
+            assertEquals(ActiveFilterChip(ChipKind.Keyword, "martial arts"), keyword.controls.chip)
+            assertEquals(DiscoverSort.PopularityDesc, keyword.controls.sort)
+            assertEquals(ActiveFilterChip(ChipKind.Genre, "Drama"), firstState(GridPreset.Genre(18), "Drama").controls.chip)
+            assertEquals(ActiveFilterChip(ChipKind.Company, "A24"), firstState(GridPreset.Company(41), "A24").controls.chip)
+        }
+
+    @Test
+    fun `a list that takes no filters has no bar in the first state either`() =
+        runTest {
+            val controls = firstState(GridPreset.Trending, null).controls
+
+            assertNull(controls.chip)
+            assertNull(controls.sort)
+        }
+
+    @Test
+    fun `a server that cannot refine takes the chip away once it says so`() {
+        grid.refinable = false
+        runVm(preset = GridPreset.Keyword(7)) { vm ->
+            assertNull(vm.uiState.value.controls.chip)
+            assertNull(vm.uiState.value.controls.sort)
+        }
+    }
+
+    @Test
+    fun `keyword names the opener held are in the first state, with the keyword chip they name`() =
+        runTest {
+            val state =
+                firstState(
+                    GridPreset.Popular,
+                    null,
+                    filters = DiscoverFilters(keywords = setOf(9)),
+                    keywordNames = mapOf(9 to "silent film"),
+                )
+
+            assertEquals("silent film", state.controls.vocabulary.keywordNames[9])
+        }
+
     @Test
     fun `clearing the chip shows the whole list from its first page`() =
         runVm { vm ->

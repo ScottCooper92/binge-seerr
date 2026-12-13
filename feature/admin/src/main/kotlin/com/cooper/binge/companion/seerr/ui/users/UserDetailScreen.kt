@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.PlayArrow
@@ -50,8 +48,6 @@ import com.binge.designsystem.component.BingeSheetKind
 import com.binge.designsystem.component.BingeTag
 import com.binge.designsystem.component.DetailStat
 import com.binge.designsystem.component.DetailStatRow
-import com.binge.designsystem.component.ItemGroup
-import com.binge.designsystem.component.ListItem
 import com.binge.designsystem.component.MediaCard
 import com.binge.designsystem.component.MediaCarousel
 import com.binge.designsystem.component.SectionHeader
@@ -160,37 +156,6 @@ fun UserDetailScreen(
 @Composable
 private fun formatCount(count: Int): String = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(count)
 
-/** The row that opens the viewer's own watchlist, on the page of a user whose list this is. */
-private fun LazyListScope.watchlistRow(
-    detail: UserDetail?,
-    onOpen: (() -> Unit)?,
-    sides: PaddingValues,
-) {
-    if (detail?.mayOpenWatchlist == true && onOpen != null) item { WatchlistRow(detail.watchlistCount, onOpen, Modifier.padding(sides)) }
-}
-
-/** The row that opens the viewer's whole watchlist as a grid, with how many titles it holds where the server says. */
-@Composable
-fun WatchlistRow(
-    count: Int?,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ItemGroup(
-        title = null,
-        modifier = modifier,
-        rows =
-            listOf(
-                ListItem(
-                    icon = Icons.Filled.Bookmark,
-                    label = stringResource(R.string.user_watchlist),
-                    detail = count?.let { pluralStringResource(R.plurals.user_watchlist_count, it, formatCount(it)) },
-                    onClick = onOpen,
-                ),
-            ),
-    )
-}
-
 @Composable
 private fun UserDetailContent(
     item: UserItem,
@@ -245,12 +210,11 @@ private fun UserDetailContent(
                 }
             }
         }
-        watchlistRow(detail, actions.onOpenWatchlist, sides)
         detail?.watch?.takeIf { it.recentlyWatched.isNotEmpty() }?.let { watch ->
             item { TitleCarousel(stringResource(R.string.user_recently_watched), watch.recentlyWatched, detail.serverUrl) }
         }
         if (detail != null && detail.watchlist.isNotEmpty()) {
-            item { TitleCarousel(stringResource(R.string.user_watchlist), detail.watchlist, detail.serverUrl) }
+            item { WatchlistCarousel(detail, actions.onOpenWatchlist) }
         }
         // Shown while the page is only seeded, and hidden once it has loaded for a viewer the server would refuse the list.
         if (detail?.canViewRequests != false) {
@@ -365,15 +329,36 @@ fun UserActionsContent(
     )
 }
 
+/**
+ * The user's watchlist as one section. On the viewer's own page, where the grid is on offer, its header names the size of the list where the
+ * server says and opens the whole list as a grid; on any other page it is a plain carousel.
+ */
+@Composable
+private fun WatchlistCarousel(
+    detail: UserDetail,
+    onOpen: (() -> Unit)?,
+) {
+    val label = stringResource(R.string.user_watchlist)
+    val count = detail.watchlistCount?.let { pluralStringResource(R.plurals.user_watchlist_count, it, formatCount(it)) }
+    val canOpen = detail.mayOpenWatchlist && onOpen != null
+    TitleCarousel(
+        title = if (canOpen && count != null) "$label · $count" else label,
+        items = detail.watchlist,
+        serverRoot = detail.serverUrl,
+        onMore = onOpen.takeIf { canOpen },
+    )
+}
+
 /** A carousel of titles; each card opens the title's page, or with discovery off in Binge, or on the server where Binge is not installed. */
 @Composable
 private fun TitleCarousel(
     title: String,
     items: List<TitleCardItem>,
     serverRoot: String,
+    onMore: (() -> Unit)? = null,
 ) {
     val openTitle = LocalOpenTitle.current
-    MediaCarousel(title = title, items = items, itemKey = { it.mediaType.name + it.tmdbId }, onMoreClick = null) { _, item ->
+    MediaCarousel(title = title, items = items, itemKey = { it.mediaType.name + it.tmdbId }, onMoreClick = onMore) { _, item ->
         MediaCard(
             posterUrl = item.posterUrl,
             title =

@@ -172,7 +172,6 @@ class TvAccountMenuTest {
     fun aFailedReadOffersRetry() {
         setBar(detail = UserDetailUiState.Error(SeerrError.Unreachable))
         focusAvatar()
-        composeTestRule.pressOnRoot(Key.DirectionDown)
 
         retryRow().assertIsFocused()
         composeTestRule.pressOnRoot(Key.DirectionCenter)
@@ -180,12 +179,11 @@ class TvAccountMenuTest {
         assertEquals(1, retries)
     }
 
-    /** The Account row opens the user's own requests, sits above Sign out, and Sign out stays last. */
+    /** The menu opens on its first row, the Account row, which opens the user's own requests, sits above Sign out, and Sign out stays last. */
     @Test
     fun accountIsTheFirstRowAboveSignOut() {
         setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
         focusAvatar()
-        composeTestRule.pressOnRoot(Key.DirectionDown)
         accountRow().assertIsFocused()
         composeTestRule.pressOnRoot(Key.DirectionDown)
         signOutRow().assertIsFocused()
@@ -226,13 +224,11 @@ class TvAccountMenuTest {
         assertEquals(1, signOuts)
     }
 
-    /** Down walks the menu to Sign out, Select asks first, and each Back undoes one layer: the dialog onto its row, then the menu onto the avatar. */
+    /** The menu opens on its first row, Down walks it to Sign out, Select asks first, and each Back undoes one layer: the dialog onto its row, then the menu onto the avatar. */
     @Test
     fun theMenuAndItsConfirmReturnFocusOneLayerAtATime() {
         setBar(detail = UserDetailUiState.Ready(detail()), canOpenAccount = true)
         focusAvatar()
-        avatar().assertIsFocused()
-        composeTestRule.pressOnRoot(Key.DirectionDown)
         accountRow().assertIsFocused()
         composeTestRule.pressOnRoot(Key.DirectionDown)
         signOutRow().assertIsFocused()
@@ -269,7 +265,7 @@ class TvAccountMenuTest {
         composeTestRule.onNodeWithTag(PAGE).assertIsFocused()
     }
 
-    /** The menu is open while the avatar is focused, with no Select: the remote's arrival alone opens it, as in the other TV app. */
+    /** The remote's arrival on the avatar alone opens the menu, with no Select, as in the other TV app, and focus goes in to its first row. */
     @Test
     fun arrivingOnTheAvatarFromTheFirstTabOpensTheMenu() {
         setBar(detail = UserDetailUiState.Ready(detail()), tabs = listOf(TvTab.Requests, TvTab.Issues))
@@ -277,7 +273,7 @@ class TvAccountMenuTest {
         composeTestRule.waitForIdle()
         composeTestRule.pressOnRoot(Key.DirectionLeft)
 
-        avatar().assertIsFocused()
+        signOutRow().assertIsFocused()
         composeTestRule.onNodeWithText("Scott", useUnmergedTree = true).assertExists()
     }
 

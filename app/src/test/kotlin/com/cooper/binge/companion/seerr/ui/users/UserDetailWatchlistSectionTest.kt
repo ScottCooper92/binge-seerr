@@ -1,12 +1,15 @@
 package com.cooper.binge.companion.seerr.ui.users
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.paging.PagingData
 import com.cooper.binge.companion.seerr.seerr.ManageablePermission
 import com.cooper.binge.companion.seerr.theme.SeerrTheme
+import com.cooper.binge.companion.seerr.ui.requests.RequestMediaType
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
@@ -17,10 +20,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The viewer's own page has a Watchlist row with the list's size, which opens the grid; no other page has one. */
+/** The viewer's own page has one Watchlist section whose header names the list's size and opens the grid; no other page opens it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xhdpi")
-class UserDetailWatchlistRowTest {
+class UserDetailWatchlistSectionTest {
     @get:Rule
     val rule: ComposeContentTestRule = createSeerrComposeRule()
 
@@ -50,11 +53,12 @@ class UserDetailWatchlistRowTest {
     }
 
     @Test
-    fun `the row names the list's size and opens it`() {
+    fun `the section names the list's size once and its header opens the grid`() {
         show(mayOpen = true, count = 12)
 
-        rule.onNodeWithText("Watchlist").assertIsDisplayed()
-        rule.onNodeWithText("12 titles").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Watchlist · 12 titles").assertIsDisplayed()
+        rule.onAllNodesWithText("Watchlist", substring = true).assertCountEquals(1)
+        rule.onAllNodesWithText("See all")[0].performClick()
 
         assertEquals(1, opened)
     }
@@ -63,30 +67,33 @@ class UserDetailWatchlistRowTest {
     fun `a single title reads in the singular`() {
         show(mayOpen = true, count = 1)
 
-        rule.onNodeWithText("1 title").assertIsDisplayed()
+        rule.onNodeWithText("Watchlist · 1 title").assertIsDisplayed()
     }
 
     @Test
-    fun `where the size is unknown the row has no count and still opens`() {
+    fun `where the size is unknown the header has no count and still opens`() {
         show(mayOpen = true, count = null)
 
-        rule.onNodeWithText("Watchlist").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Watchlist").assertIsDisplayed()
+        rule.onAllNodesWithText("See all")[0].performClick()
 
         assertEquals(1, opened)
     }
 
     @Test
-    fun `with the grid not on offer, which is the discovery flag off, the page has no row`() {
+    fun `with the grid not on offer, which is the discovery flag off, the section is a plain carousel`() {
         show(mayOpen = true, count = 12, offered = false)
 
-        rule.onNodeWithText("Watchlist").assertDoesNotExist()
+        rule.onNodeWithText("Watchlist").assertIsDisplayed()
+        rule.onAllNodesWithText("See all").assertCountEquals(0)
     }
 
     @Test
-    fun `a page that is not the viewer's own has no row`() {
+    fun `a page that is not the viewer's own shows the carousel without a count or the grid`() {
         show(mayOpen = false, count = 12)
 
-        rule.onNodeWithText("Watchlist").assertDoesNotExist()
+        rule.onNodeWithText("Watchlist").assertIsDisplayed()
+        rule.onAllNodesWithText("See all").assertCountEquals(0)
     }
 
     private fun detail(
@@ -109,7 +116,7 @@ class UserDetailWatchlistRowTest {
             permissions = setOf(ManageablePermission.Admin),
             quota = null,
             watch = null,
-            watchlist = emptyList(),
+            watchlist = listOf(TitleCardItem(603, RequestMediaType.Movie, "The Matrix", null)),
             isSelf = mayOpen,
             canEditSettings = false,
             canDelete = false,

@@ -216,6 +216,7 @@ internal fun SeerrTvDetailsDto.toSeriesDetails(
         voteAverage = voteAverage?.takeIf { it > 0.0 },
         voteCount = voteCount?.takeIf { it > 0 },
         genres = genres.map { it.name },
+        genreTags = genres.map { TitleGenre(it.id, it.name) },
         keywords = keywords.map { TitleKeyword(it.id, it.name) },
         status = status?.takeIf { it.isNotBlank() },
         inProduction = inProduction,

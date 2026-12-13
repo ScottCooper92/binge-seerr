@@ -32,5 +32,6 @@ private fun sampleValue(type: Class<*>): Any =
         type == Double::class.javaPrimitiveType || type == Double::class.javaObjectType -> 1.0
         List::class.java.isAssignableFrom(type) -> emptyList<Any>()
         Set::class.java.isAssignableFrom(type) -> emptySet<Any>()
+        Map::class.java.isAssignableFrom(type) -> emptyMap<Any, Any>()
         else -> sampleOf(type)
     }

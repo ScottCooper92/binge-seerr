@@ -11,7 +11,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.binge.designsystem.tv.component.TvInfoGroup
+import com.binge.designsystem.tv.template.TvKeyword
 import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -69,15 +69,14 @@ class TvTitleJourneyFocusTest {
         owned: TvOverlayStack,
     ) {
         TvTitlePage(
-            view = previewTitleView(request = null, links = if (withLink) listOf(linkGroup(owned)) else emptyList()),
+            view = previewTitleView(request = null, keywords = if (withLink) listOf(keywordChip(owned)) else emptyList()),
             actions = TvTitlePageActions(onRequest = {}, onOpenTitle = owned::open),
             actionsFocus = remember(ref) { FocusRequester() },
         )
     }
 
-    /** A keyword link that opens a title over the page, as the real ones open a grid. */
-    private fun linkGroup(owned: TvOverlayStack) =
-        TvInfoGroup("Keywords", LINK_TEXT, onClick = { owned.openTitle(TitleKind.Movie, LINKED_TITLE_ID) })
+    /** A keyword chip that opens a title over the page, as the real ones open a grid. */
+    private fun keywordChip(owned: TvOverlayStack) = TvKeyword(LINK_TEXT, onClick = { owned.openTitle(TitleKind.Movie, LINKED_TITLE_ID) })
 
     private fun linkHasFocus() =
         composeTestRule
@@ -149,7 +148,7 @@ class TvTitleJourneyFocusTest {
     }
 
     @Test
-    fun backFromALinkOnTheDetailsTabLandsOnThatLink() {
+    fun backFromAKeywordChipOnTheDetailsTabLandsOnThatChip() {
         withLink = true
         setHost()
         openTitle()

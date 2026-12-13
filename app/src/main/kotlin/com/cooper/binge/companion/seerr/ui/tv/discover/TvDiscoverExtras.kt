@@ -1,9 +1,15 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.binge.designsystem.tv.template.TvHubItem
 import com.binge.designsystem.tv.template.TvTitleExtras
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
+import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasViewModel
 
 /**
  * What the design system's hub draws for a title, from the answer the extras cache holds. The server has no logo, so the name is drawn as
@@ -43,4 +49,31 @@ internal fun List<TvHubItem>.withDetailRatings(ratings: Map<String, Float>): Lis
 internal fun parseTitleKey(key: String): Pair<TitleKind, Int>? {
     val kind = TitleKind.entries.firstOrNull { key.startsWith(it.name + "-") } ?: return null
     return key.removePrefix(kind.name + "-").toIntOrNull()?.let { kind to it }
+}
+
+/**
+ * What the single rows of a title's page draw for a card beyond the list's own: the extras the cache holds ([extras], asked through
+ * [onNeed]) and the rating each title's own details carry ([ratings]). [None] is a page drawn alone, as a frame or a test draws it.
+ */
+internal class TvRowExtras(
+    val extras: (String) -> TvTitleExtras?,
+    val onNeed: (String) -> Unit,
+    val ratings: Map<String, Float>,
+) {
+    companion object {
+        val None = TvRowExtras(extras = { null }, onNeed = {}, ratings = emptyMap())
+    }
+}
+
+/** The row extras of the page keyed by [key], from a cache of the page's own that ends with it. */
+@Composable
+internal fun rememberTvRowExtras(key: String): TvRowExtras {
+    val model = hiltViewModel<TitleExtrasViewModel>(key = key)
+    val extras by model.uiState.collectAsStateWithLifecycle()
+    val ratings = remember(extras) { extras.answers.detailRatings() }
+    return TvRowExtras(
+        extras = { rowKey -> extras.answers.tvExtrasFor(rowKey, listYear = null) },
+        onNeed = { rowKey -> parseTitleKey(rowKey)?.let { (kind, id) -> model.onNeedExtras(kind, id) } },
+        ratings = ratings,
+    )
 }
