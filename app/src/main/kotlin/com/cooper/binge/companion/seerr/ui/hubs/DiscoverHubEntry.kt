@@ -7,7 +7,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cooper.binge.companion.seerr.discover.sliders.HubGrid
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
-import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.discover.title.LocalOpenTitle
 
 /**
@@ -44,6 +43,3 @@ internal fun DiscoverHubEntry(
         onOpenRequests = onOpenRequests,
     )
 }
-
-/** The tab failed because the server could not be reached; a failure the server answered, such as a 500 from one list, is the tab's own. */
-internal fun DiscoverHubUiState.couldNotReachServer(): Boolean = (this as? DiscoverHubUiState.Error)?.error == SeerrError.Unreachable

@@ -4,6 +4,8 @@ import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.discover.sliders.HubHero
 import com.cooper.binge.companion.seerr.discover.sliders.HubHeroLoader
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
+import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.ui.discover.title.HERO_SETTLE_MS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +39,11 @@ internal class HubHeroSlot(
 ) {
     private val slot = MutableStateFlow<HeroSlot?>(null)
     val state: StateFlow<HeroSlot?> = slot
+
+    private val down = MutableStateFlow(false)
+
+    /** The latest read failed because the server could not be reached. */
+    val unreachable: StateFlow<Boolean> = down
 
     /** The latest read, which alone writes the slot. */
     private var latestRead = 0
@@ -99,7 +106,15 @@ internal class HubHeroSlot(
                 // The scores are in a slide's first frame or not at all: they are read for a short, bounded wait before the hero shows,
                 // because a score line that lands after it moves the slide's bottom-anchored copy.
                 val scored = if (titles.isEmpty()) titles else heroes.withScores(titles, HERO_SETTLE_MS)
-                if (mine == latestRead) slot.value = if (titles.isEmpty()) HeroSlot.Gone else HeroSlot.Shown(scored)
-            }.onFailure { if (mine == latestRead) slot.update { if (it is HeroSlot.Shown) it else HeroSlot.Failed } }
+                if (mine == latestRead) {
+                    slot.value = if (titles.isEmpty()) HeroSlot.Gone else HeroSlot.Shown(scored)
+                    down.value = false
+                }
+            }.onFailure { error ->
+                if (mine == latestRead) {
+                    slot.update { if (it is HeroSlot.Shown) it else HeroSlot.Failed }
+                    down.value = error.toSeerrError() == SeerrError.Unreachable
+                }
+            }
     }
 }
