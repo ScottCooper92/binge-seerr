@@ -15,7 +15,10 @@ import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchViewModel
  * collection opens through [onOpen], which the overlay stack answers.
  */
 @Composable
-internal fun TvSearchEntry(onOpen: (NavKey) -> Unit) {
+internal fun TvSearchEntry(
+    onOpen: (NavKey) -> Unit,
+    onRecheckHub: () -> Unit,
+) {
     val model = hiltViewModel<TitleSearchViewModel>(key = TV_SEARCH_KEY)
     val state by model.uiState.collectAsStateWithLifecycle()
     val open by rememberUpdatedState(onOpen)
@@ -34,7 +37,10 @@ internal fun TvSearchEntry(onOpen: (NavKey) -> Unit) {
                 onQueryChange = model::onQueryChange,
                 onSubmit = model::onSubmit,
                 onRecent = model::onRecent,
-                onRetry = model::onRetry,
+                onRetry = {
+                    model.onRetry()
+                    onRecheckHub()
+                },
                 onLoadMore = model::onLoadMore,
                 onOpenTitle = model::onOpenTitle,
             ),
