@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -44,7 +43,6 @@ import com.cooper.binge.companion.seerr.ui.tv.requests.opensDecision
 import com.cooper.binge.companion.seerr.ui.tv.requests.titleRef
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 /**
  * The connected television: the account avatar, the tabs and the Settings gear across the design system's top bar, each tab bound to the
@@ -101,7 +99,6 @@ internal fun TvConnectedShell(
     LaunchedEffect(tab, sheet) { analytics.screen(screen) }
     var editingConnection by rememberSaveable { mutableStateOf(false) }
     val stack = viewModel<TvOverlayStack>()
-    val watchlistTitle = stringResource(AdminR.string.user_watchlist)
     val openTitle: (RequestItem) -> Unit = { item -> stack.open(item.titleRef()) }
     val openRequest: (RequestItem) -> Unit = { item ->
         if (item.opensDecision()) pages[TvDestination.Hub].detailId = item.id else openTitle(item)
@@ -129,7 +126,7 @@ internal fun TvConnectedShell(
                     demo = (hub as? HubUiState.Ready)?.server?.baseUrl?.isDemoOrigin() == true,
                     // Only a session sign-in has a session to end; a server's API key has nothing to sign out of.
                     onSignOut = settingsViewModel::signOut.takeIf { settings.signsInWithSession() },
-                    onOpenWatchlist = { stack.openWatchlist(watchlistTitle) },
+                    onOpenWatchlist = stack::openWatchlist,
                     onOpenSettings = { accountSettings = true },
                 ),
             contentRequester = content,
