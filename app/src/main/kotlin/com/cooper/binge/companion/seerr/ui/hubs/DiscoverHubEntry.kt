@@ -7,6 +7,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cooper.binge.companion.seerr.discover.sliders.HubGrid
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
+import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.discover.title.LocalOpenTitle
 
 /**
@@ -20,6 +21,8 @@ internal fun DiscoverHubEntry(
     onOpenGrid: (HubGrid, String) -> Unit,
     onOpenRequests: () -> Unit,
     onRetryAccount: () -> Unit,
+    /** The tab could not reach the server: the account bar's backoff reads the account again, and the tab reads again when it answers. */
+    onCouldNotReach: () -> Unit,
     /** How many times the account has loaded after failing; a hub showing its failure reads again on each. */
     recoveries: Int,
 ) {
@@ -27,6 +30,8 @@ internal fun DiscoverHubEntry(
     val state by model.uiState.collectAsStateWithLifecycle()
     val openTitle = LocalOpenTitle.current
     LaunchedEffect(recoveries) { model.recovered(recoveries) }
+    val unreachable = state.couldNotReachServer()
+    LaunchedEffect(unreachable) { if (unreachable) onCouldNotReach() }
     DiscoverHubScreen(
         tab = tab,
         state = state,
@@ -39,3 +44,6 @@ internal fun DiscoverHubEntry(
         onOpenRequests = onOpenRequests,
     )
 }
+
+/** The tab failed because the server could not be reached; a failure the server answered, such as a 500 from one list, is the tab's own. */
+internal fun DiscoverHubUiState.couldNotReachServer(): Boolean = (this as? DiscoverHubUiState.Error)?.error == SeerrError.Unreachable
