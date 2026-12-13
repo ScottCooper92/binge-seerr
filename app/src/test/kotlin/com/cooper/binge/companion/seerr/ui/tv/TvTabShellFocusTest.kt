@@ -39,6 +39,8 @@ import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private val Tabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Requests, TvTab.Issues)
 
+private val DiscoveryTabs = listOf(TvTab.Search, TvTab.Movies, TvTab.Tv)
+
 /** The tabs before the start tab, Requests: Left walks them, then lands on the avatar at the start of the bar. */
 private const val TABS_BEFORE_START = 2
 
@@ -58,6 +60,8 @@ class TvTabShellFocusTest {
     val composeTestRule = createSeerrKeyboardAndroidComposeRule<ComponentActivity>()
 
     private var tab by mutableStateOf(TvTab.Requests)
+    private var tabs by mutableStateOf(Tabs)
+    private var home = TvTab.Requests
     private var sheetOpen by mutableStateOf(false)
     private var topLayerOpen by mutableStateOf(false)
     private var plainPage = false
@@ -69,8 +73,8 @@ class TvTabShellFocusTest {
                 val requester = remember { FocusRequester() }
                 TvTabShell(
                     tab = tab,
-                    tabs = Tabs,
-                    home = TvTab.Requests,
+                    tabs = tabs,
+                    home = home,
                     onSelectTab = { tab = it },
                     sheetOpen = sheetOpen,
                     onOpenSheet = { sheetOpen = true },
@@ -334,6 +338,35 @@ class TvTabShellFocusTest {
         composeTestRule.pressOnRoot(Key.DirectionDown)
 
         item(AdminR.string.hub_section_issues).assertIsFocused()
+    }
+
+    @Test
+    fun tabsTheServerAddsLateLeaveFocusOnThePage() {
+        home = TvTab.Movies
+        tab = TvTab.Movies
+        tabs = DiscoveryTabs
+        setShell()
+        page(TvTab.Movies).assertIsFocused()
+
+        tabs = Tabs
+        composeTestRule.waitForIdle()
+
+        page(TvTab.Movies).assertIsFocused()
+    }
+
+    @Test
+    fun tabsTheServerAddsLateLeaveFocusOnTheTabItIsOn() {
+        home = TvTab.Movies
+        tab = TvTab.Movies
+        tabs = DiscoveryTabs
+        setShell()
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        item(R.string.shell_tab_movies).assertIsFocused()
+
+        tabs = Tabs
+        composeTestRule.waitForIdle()
+
+        item(R.string.shell_tab_movies).assertIsFocused()
     }
 
     private fun page(tab: TvTab) = composeTestRule.onNodeWithTag("page-${tab.name}")

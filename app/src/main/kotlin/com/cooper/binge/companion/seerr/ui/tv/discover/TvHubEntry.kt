@@ -14,11 +14,13 @@ import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasViewModel
 /**
  * A discovery tab: the hub the phone's tab of the same kind shows, on its own view model per [tab], so the two load and refresh apart.
  * A card opens its title's page through [onOpenTitle], and a genre, studio or network tile, or the See all card ending a row, its filtered grid through [onOpenGrid]; all are
- * pages on the overlay stack over the shell, which owns Back and the return of focus to the card.
+ * pages on the overlay stack over the shell, which owns Back and the return of focus to the card. Try again also asks the shell's hub to
+ * re-check through [onRecheckHub].
  */
 @Composable
 internal fun TvHubEntry(
     tab: HubTab,
+    onRecheckHub: () -> Unit,
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenGrid: (DiscoverGridRoute) -> Unit,
 ) {
@@ -30,7 +32,11 @@ internal fun TvHubEntry(
     TvDiscoverHub(
         tab = tab,
         state = state,
-        onRetry = model::refresh,
+        onRetry = {
+            model.refresh()
+            // The account and the tabs the server decides ride the shell's hub, which failed with the same server.
+            onRecheckHub()
+        },
         onOpenTitle = { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) },
         onOpenTile = { row, tile -> row.tileGrid(tile)?.let { onOpenGrid(DiscoverGridRoute(it.kind, it.preset, tile.name)) } },
         onSeeAll = { row, title -> row.seeAll()?.let { onOpenGrid(DiscoverGridRoute(it.kind, it.preset, title)) } },

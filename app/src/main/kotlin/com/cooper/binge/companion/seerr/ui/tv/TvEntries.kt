@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,7 @@ internal fun TvConnectedShell(
 ) {
     // The hub state the account menu reads, for the signed-in user's id and which tabs are offered.
     val hub by hubViewModel.uiState.collectAsStateWithLifecycle()
+    RetryWhileShellShows(hubViewModel)
     val overview = (hub as? HubUiState.Ready)?.overview
     val account = overview?.account
     val pages = rememberTvOpenPages()
@@ -149,6 +151,18 @@ internal fun TvConnectedShell(
     }
 }
 
+/**
+ * The account and the tabs the server decides come from [hub], so a failed read of them retries for as long as the shell is composed, on
+ * whichever tab is open. A tab's own page that reads the same hub switches itself off when it leaves, which this does not follow.
+ */
+@Composable
+private fun RetryWhileShellShows(hub: HubViewModel) {
+    DisposableEffect(hub) {
+        hub.setShellVisible(true)
+        onDispose { hub.setShellVisible(false) }
+    }
+}
+
 /** The layer over the whole shell, if one is open: the connection form, a linked request on its way to its title, or the tab's open page. */
 private fun topLayer(
     editingConnection: Boolean,
@@ -178,6 +192,8 @@ private fun TvTabPage(
     stack: TvOverlayStack,
     onReconnect: () -> Unit,
     onOpenRequest: (RequestItem) -> Unit,
+    // The shell's hub, which a discovery tab's Try again re-checks beside its own rows.
+    hubViewModel: HubViewModel = hiltViewModel(),
 ) {
     when (tab) {
         // Requests is what needs attention: the rows over a backdrop, once the server answers.
@@ -193,8 +209,8 @@ private fun TvTabPage(
                 onOpenIssue = { pages[TvDestination.Issues].detailId = it },
                 onSeeAll = { pages[TvDestination.Issues].seeAll = it.name },
             )
-        TvTab.Movies -> TvHubEntry(HubTab.Movies, onOpenTitle = stack::open, onOpenGrid = stack::open)
-        TvTab.Tv -> TvHubEntry(HubTab.Series, onOpenTitle = stack::open, onOpenGrid = stack::open)
+        TvTab.Movies -> TvHubEntry(HubTab.Movies, onRecheckHub = hubViewModel::recheck, onOpenTitle = stack::open, onOpenGrid = stack::open)
+        TvTab.Tv -> TvHubEntry(HubTab.Series, onRecheckHub = hubViewModel::recheck, onOpenTitle = stack::open, onOpenGrid = stack::open)
         TvTab.Search -> TvSearchEntry(onOpen = stack::open)
     }
 }
