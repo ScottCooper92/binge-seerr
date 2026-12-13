@@ -2,7 +2,13 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -13,6 +19,7 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.hub.HubUiState
 import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
 import com.cooper.binge.companion.seerr.ui.requests.RequestItem
+import com.cooper.binge.companion.seerr.ui.tv.account.TvAccountSettingsSheet
 import com.cooper.binge.companion.seerr.ui.tv.hub.tvAccountMenu
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvMyRequests
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsGridContent
@@ -141,3 +148,38 @@ internal fun TvAccountRequestsGridOverlay(
         now = (state as? UserDetailUiState.Ready)?.now ?: System.currentTimeMillis(),
     )
 }
+
+/**
+ * The account's own settings sheet, which the avatar's menu opens (Your settings), and the epoch that hands focus back to the avatar once it
+ * has closed. Only an account that may edit its settings has the row, so the sheet is only ever asked for by one.
+ */
+@Stable
+internal class TvAccountSettings(
+    open: Boolean,
+) {
+    var open by mutableStateOf(open)
+        private set
+
+    /** Moves each time the sheet closes, which the bar reads as "put focus on the avatar once". */
+    var returnEpoch by mutableIntStateOf(0)
+        private set
+
+    fun show() {
+        open = true
+    }
+
+    fun close() {
+        open = false
+        returnEpoch++
+    }
+
+    /** The sheet for [userId], while it is open and the account is known. */
+    @Composable
+    fun Sheet(userId: Int?) {
+        if (open && userId != null) TvAccountSettingsSheet(userId = userId, restoreTo = null, onClosed = ::close)
+    }
+}
+
+@Composable
+internal fun rememberTvAccountSettings(): TvAccountSettings =
+    rememberSaveable(saver = Saver(save = { it.open }, restore = { TvAccountSettings(it) })) { TvAccountSettings(false) }
