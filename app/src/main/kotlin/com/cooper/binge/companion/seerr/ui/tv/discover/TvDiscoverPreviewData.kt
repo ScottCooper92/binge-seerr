@@ -12,6 +12,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubHero
 import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.FilterVocabulary
@@ -101,6 +102,19 @@ internal fun previewHeroExtras(
         }
     return (state as? DiscoverHubUiState.Ready)?.hero.orEmpty().associate { "hero_${it.tmdbId}" to extras }
 }
+
+/** What a card's own title details hold that its list lacked: a backdrop, a synopsis, genres and the title page's rating. */
+internal fun previewCardDetails() =
+    HubTitleExtras(
+        overview = "A washed-up bounty hunter takes one last job.",
+        year = "2024",
+        runtimeMinutes = PREVIEW_RUNTIME_MINUTES,
+        seasons = null,
+        certification = "PG-13",
+        voteAverage = 7.4f,
+        backdropUrl = "${PREVIEW_ARTWORK_HOST}backdrop.jpg",
+        genres = listOf("Drama", "Thriller"),
+    )
 
 private const val PREVIEW_RUNTIME_MINUTES = 112
 private const val PREVIEW_SEASONS = 3

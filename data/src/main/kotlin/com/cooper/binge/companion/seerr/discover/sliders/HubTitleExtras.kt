@@ -20,6 +20,10 @@ data class HubTitleExtras(
     val tagline: String? = null,
     /** The title page's own rating, which a hub draws once it has read it, so a title shows one value; null where the page has none. */
     val voteAverage: Float? = null,
+    /** The title's own backdrop, which a card from a list that has none draws once it is open; null where the server has none. */
+    val backdropUrl: String? = null,
+    /** The title's genre names, for a card whose list named none. */
+    val genres: List<String> = emptyList(),
 )
 
 /** Reads a title's [HubTitleExtras]; null where the read failed, so the caller keeps what its list gave it. */
@@ -60,6 +64,8 @@ class SeerrHubTitleExtras(
                                 it.certification,
                                 it.tagline,
                                 it.voteAverage?.toFloat(),
+                                it.backdropUrl,
+                                it.genres,
                             )
                         }
                     else ->
@@ -72,6 +78,8 @@ class SeerrHubTitleExtras(
                                 it.certification,
                                 it.tagline,
                                 it.voteAverage?.toFloat(),
+                                it.backdropUrl,
+                                it.genres,
                             )
                         }
                 }
