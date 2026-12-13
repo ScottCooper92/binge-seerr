@@ -18,6 +18,7 @@ import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
 import com.cooper.binge.companion.seerr.discover.grid.FilterGroup
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
+import com.cooper.binge.companion.seerr.ui.grid.FilterVocabulary
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertEquals
@@ -53,6 +54,8 @@ class TvDiscoverGridFocusTest {
     private var grid: DiscoverGridUiState by mutableStateOf(gridReady())
     private var kind = TitleKind.Movie
 
+    private var heading: String? = null
+
     private fun setGrid() {
         composeTestRule.setContent {
             BingeTvTheme {
@@ -72,6 +75,7 @@ class TvDiscoverGridFocusTest {
                                 onOpenTitle = { opened += it.tmdbId },
                                 onVisitEnded = { visits += it },
                             ),
+                        heading = heading,
                     )
                 }
             }
@@ -314,5 +318,18 @@ class TvDiscoverGridFocusTest {
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
+    }
+
+    /** A list with no filters to offer, such as the watchlist: it has a heading, and the first title takes focus whichever way it was opened. */
+    @Test
+    fun aGridWithNoFiltersHasItsHeadingAndFirstFocusOnTheFirstTitle() {
+        heading = "Watchlist"
+        grid = gridReady(controls = gridControls(filters = DiscoverFilters(), vocabulary = FilterVocabulary()).copy(sort = null))
+        setGrid()
+
+        composeTestRule.onAllNodesWithText("Watchlist").assertCountEquals(1)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        assertEquals(listOf(GRID_FIRST), opened)
     }
 }

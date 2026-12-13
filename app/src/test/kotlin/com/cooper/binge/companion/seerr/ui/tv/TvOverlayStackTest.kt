@@ -17,6 +17,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
+import com.cooper.binge.companion.seerr.ui.tv.account.TvAccountRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCollectionRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCrewRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
@@ -258,6 +259,19 @@ class TvOverlayStackTest {
     private fun survivingKill(handle: SavedStateHandle) = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
 
     @Test
+    fun theAccountPageOpensOnceAndComesBackAfterAKill() {
+        val handle = SavedStateHandle()
+        val stack = TvOverlayStack(handle)
+        stack.openAccount(7)
+        stack.openAccount(7)
+        stack.openTitle(TitleKind.Movie, 1)
+
+        val restored = TvOverlayStack(survivingKill(handle))
+
+        assertEquals(listOf<Any>(TvShellRoute, TvAccountRef(7), movie), restored.backStack.toList())
+    }
+
+    @Test
     fun aTitlesCrewOpensOverTheTitleAndComesBackAfterAKill() {
         val handle = SavedStateHandle()
         val stack = TvOverlayStack(handle)
@@ -268,5 +282,16 @@ class TvOverlayStackTest {
         assertEquals(listOf<Any>(TvShellRoute, movie, TvCrewRef(TitleKind.Movie, 1)), stack.backStack.toList())
         val restored = TvOverlayStack(survivingKill(handle))
         assertEquals(listOf<Any>(TvShellRoute, movie, TvCrewRef(TitleKind.Movie, 1)), restored.backStack.toList())
+    }
+
+    @Test
+    fun theMenuAndTheAccountPageOpenTheSameWatchlistGridUnderItsHeading() {
+        val stack = TvOverlayStack()
+
+        stack.openWatchlist("Watchlist")
+
+        assertEquals(ownWatchlistRoute("Watchlist"), stack.backStack.last())
+        assertEquals("Watchlist", (stack.backStack.last() as DiscoverGridRoute).title)
+        assertEquals(GridPreset.OwnWatchlist, (stack.backStack.last() as DiscoverGridRoute).preset)
     }
 }

@@ -14,7 +14,6 @@ import com.binge.designsystem.tv.template.TvExpandingSingleRow
 import com.binge.designsystem.tv.template.TvHubItem
 import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
-import com.binge.designsystem.R as DesR
 import com.binge.designsystem.tv.R as TvR
 
 /** People as portraits, each opening their page: the cast's, or the crew's with each one's job as the caption line. */
@@ -35,7 +34,7 @@ internal fun TvPeopleTab(
 @Composable
 internal fun TvProvidersTab(view: TvTitleView) {
     // Two tiers name themselves in the chips; a lone one has no chip, so its name is the section's header and nothing reads as streaming
-    // where it is for sale. The section starts below the page's top fade, with room for the focus ring above it.
+    // where it is for sale. The section starts where the other tabs' rows do.
     TvDetailProvidersSection(
         header = view.providers.singleOrNull()?.label,
         filters = view.providers,
@@ -44,9 +43,12 @@ internal fun TvProvidersTab(view: TvTitleView) {
     )
 }
 
-/** Where the Where to watch section starts: below the detail page's top fade (the first row's top edge is faded within it), and a ring's room clear of it. */
+/**
+ * Where the Where to watch section starts: where the other tabs' rows do, the height the detail page's top fade used to cover. The fade now
+ * follows the scroll and has none at rest, so this is the rows' own start, which leaves a focus ring the room it has on them.
+ */
 @Composable
-internal fun providersTopInset(): Dp = dimensionResource(TvR.dimen.tv_detail_top_fade) + dimensionResource(DesR.dimen.padding_m)
+internal fun providersTopInset(): Dp = dimensionResource(TvR.dimen.tv_detail_top_fade)
 
 /**
  * The collection's films as the single expanding row, each opening its own page; the card at the end opens the collection's page, with its
