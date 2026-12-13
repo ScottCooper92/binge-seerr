@@ -154,8 +154,19 @@ class HubViewModel
 
         init {
             viewModelScope.launch {
+                var listFailed = false
                 sliders.sliders.collect { list ->
-                    if (list is SliderListState.Ready) loader.show(list.sliders.rowsFor(tab))
+                    if (list is SliderListState.Failed) {
+                        listFailed = true
+                        heroReadSinceListFailed = false
+                    }
+                    if (list is SliderListState.Ready) {
+                        // The list came back from outside this hub (the app's own re-read on return): the hero and the filter answer failed
+                        // with it, so they are asked for again, with the hero's place held before the first rows show.
+                        if (listFailed) readAgainAfterListRecovered()
+                        listFailed = false
+                        loader.show(list.sliders.rowsFor(tab))
+                    }
                 }
             }
             viewModelScope.launch {
@@ -250,15 +261,46 @@ class HubViewModel
         private fun load() {
             viewModelScope.launch { attempt { sliders.refresh() } }
             viewModelScope.launch { loadHero() }
-            viewModelScope.launch {
-                // A failed read keeps the answer the hub already has, and shows Browse all only where it has none.
-                val answer = attempt { grid.canRefine(GridPreset.Popular) }.getOrNull()
-                browseAll.update { answer ?: it ?: true }
-            }
+            viewModelScope.launch { readBrowseAll() }
         }
+
+        /** How many hero reads are running, and whether one began after the list last failed, so a list that recovers does not start a second. */
+        private var heroReadsRunning = 0
+        private var heroReadSinceListFailed = false
+
+        private fun readAgainAfterListRecovered() {
+            val slot = hero.value
+            // A hero that failed, or one still waiting on a read that began before the list failed, is asked for again; one that is shown,
+            // gone, or waiting on a read that began after the failure (a refresh of this hub) is left alone.
+            if (slot != HeroSlot.Failed && !(slot == HeroSlot.Loading && !heroReadSinceListFailed)) return
+            hero.value = HeroSlot.Loading
+            if (heroReadsRunning > 0 && heroReadSinceListFailed) return
+            viewModelScope.launch { loadHero() }
+            viewModelScope.launch { readBrowseAll() }
+        }
+
+        private suspend fun readBrowseAll() {
+            // A failed read keeps the answer the hub already has, and shows Browse all only where it has none.
+            val answer = attempt { grid.canRefine(GridPreset.Popular) }.getOrNull()
+            browseAll.update { answer ?: it ?: true }
+        }
+
+        /** The hero read that holds the slot: an older read that lands after a newer one began leaves the slot as it is. */
+        private var heroRead = 0
 
         /** A server with no trending list has no hero place at all; otherwise the place stays until the answer says there is nothing. */
         private suspend fun loadHero() {
+            heroReadsRunning++
+            heroReadSinceListFailed = true
+            try {
+                readHero()
+            } finally {
+                heroReadsRunning--
+            }
+        }
+
+        private suspend fun readHero() {
+            val mine = ++heroRead
             if (hero.value == null) hero.value = if (attempt { heroes.supported() }.getOrDefault(true)) HeroSlot.Loading else HeroSlot.Gone
             // A failed hero leaves the last one, or none: it never holds the rows.
             attempt { heroes.load(tab) }
@@ -266,8 +308,8 @@ class HubViewModel
                     // The scores are in a slide's first frame or not at all: they are read for a short, bounded wait before the hero shows,
                     // because a score line that lands after it moves the slide's bottom-anchored copy.
                     val scored = if (titles.isEmpty()) titles else heroes.withScores(titles, HERO_SETTLE_MS)
-                    hero.value = if (titles.isEmpty()) HeroSlot.Gone else HeroSlot.Shown(scored)
-                }.onFailure { hero.update { if (it is HeroSlot.Shown) it else HeroSlot.Failed } }
+                    if (mine == heroRead) hero.value = if (titles.isEmpty()) HeroSlot.Gone else HeroSlot.Shown(scored)
+                }.onFailure { if (mine == heroRead) hero.update { if (it is HeroSlot.Shown) it else HeroSlot.Failed } }
         }
 
         @AssistedFactory

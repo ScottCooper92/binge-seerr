@@ -740,6 +740,9 @@ class HubViewModelTest {
     ) : TitleListRepository by inner {
         var down = true
 
+        /** The reads of the trending list, which the hero and a Trending row each make. */
+        var trendingReads = 0
+
         /** When set, the trending list that feeds the hero answers only once this does, as it does behind the scores' wait. */
         var heroGate: CompletableDeferred<Unit>? = null
 
@@ -747,6 +750,7 @@ class HubViewModelTest {
             source: TitleSource,
             page: Int,
         ): TitlePage {
+            if (source == TitleSource.Trending) trendingReads++
             if (down) error("down")
             if (source == TitleSource.Trending) heroGate?.await()
             return inner.load(source, page)
@@ -782,6 +786,85 @@ class HubViewModelTest {
             val afterRecovery = seen.dropWhile { it is DiscoverHubUiState.Error }.ready()
             assertTrue("the first rows came with the hero's place held: $afterRecovery", afterRecovery.all { it.heroPlace })
         }
+
+    /** Each read of the trending list that feeds the hero waits for the test to answer it, so the order they land in is the test's. */
+    private class ScriptedTrending(
+        private val inner: TitleListRepository = Titles(),
+    ) : TitleListRepository by inner {
+        val calls = mutableListOf<CompletableDeferred<Unit>>()
+
+        override suspend fun load(
+            source: TitleSource,
+            page: Int,
+        ): TitlePage {
+            if (source != TitleSource.Trending) return inner.load(source, page)
+            val answer = CompletableDeferred<Unit>().also { calls += it }
+            answer.await()
+            return inner.load(source, page)
+        }
+    }
+
+    /**
+     * A hero read that was still running when the hub was read again, and fails after it, ends the slot the newer read holds: the hub
+     * drops the hero's place and shows its rows alone, and the hero that then arrives is inserted above rows in view.
+     */
+    @Test
+    fun `an older hero read that fails after a refresh began does not take away the place the newer read holds`() =
+        runTest {
+            val titles = ScriptedTrending()
+            val model = vm(FakeSliders(SliderListState.Ready(listOf(slider(1, STUDIOS)))), titles)
+            val seen = mutableListOf<DiscoverHubUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
+            model.refresh()
+            assertEquals("the first read and the refresh each asked", 2, titles.calls.size)
+
+            titles.calls[0].completeExceptionally(IllegalStateException("down"))
+            advanceUntilIdle()
+            assertTrue("the place is still held for the newer read", seen.ready().isEmpty() || seen.ready().all { it.heroPlace })
+            assertTrue(seen.last() is DiscoverHubUiState.Loading || (seen.last() as DiscoverHubUiState.Ready).heroPlace)
+
+            titles.calls[1].complete(Unit)
+            val shown = model.uiState.first { it is DiscoverHubUiState.Ready && it.hero.isNotEmpty() } as DiscoverHubUiState.Ready
+            assertEquals(listOf(1), shown.hero.map { it.tmdbId })
+        }
+
+    /** The list the hub shows read again from outside it, as the app does on return, after the hero's read failed with it. */
+    private suspend fun TestScope.listRecoversFromOutside(
+        recoveredFirst: Boolean?,
+    ): Triple<Flaky, HubViewModel, List<DiscoverHubUiState>> {
+        val titles = Flaky()
+        val sliders = FakeSliders(SliderListState.Failed(IllegalStateException("x")))
+        val model = vm(sliders, titles)
+        val seen = mutableListOf<DiscoverHubUiState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { seen += it } }
+        assertTrue(model.settled() is DiscoverHubUiState.Error)
+        val before = titles.trendingReads
+        titles.down = false
+        if (recoveredFirst == true) model.recovered(1)
+        sliders.state.value = SliderListState.Ready(listOf(slider(1, STUDIOS), slider(2, TRENDING)))
+        if (recoveredFirst == false) model.recovered(1)
+        model.uiState.first { it is DiscoverHubUiState.Ready && it.hero.isNotEmpty() }
+        advanceUntilIdle()
+        // The Trending row reads the list once; the hero reads it once more.
+        assertEquals("the hero was asked for once", 2, titles.trendingReads - before)
+        return Triple(titles, model, seen)
+    }
+
+    @Test
+    fun `a list that comes back from outside the hub reads the hero again, with its place held from the first rows`() =
+        runTest {
+            val (_, _, seen) = listRecoversFromOutside(recoveredFirst = null)
+            val afterRecovery = seen.dropWhile { it is DiscoverHubUiState.Error }.ready()
+            assertTrue("the first rows came with the hero's place held: $afterRecovery", afterRecovery.all { it.heroPlace })
+        }
+
+    @Test
+    fun `a recovery just before the list comes back does not read the hero twice`() =
+        runTest { listRecoversFromOutside(recoveredFirst = true) }
+
+    @Test
+    fun `a recovery just after the list comes back does not read the hero twice`() =
+        runTest { listRecoversFromOutside(recoveredFirst = false) }
 
     @Test
     fun `a server with no trending list never has a hero place`() =
