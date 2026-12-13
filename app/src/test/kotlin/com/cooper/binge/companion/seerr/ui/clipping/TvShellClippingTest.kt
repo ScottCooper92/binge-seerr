@@ -128,6 +128,8 @@ private fun FullBar(open: Boolean) {
                 onRetry = {},
                 onSignOut = {},
                 demo = true,
+                onOpenWatchlist = {},
+                onOpenSettings = {},
                 initiallyOpen = open,
             ),
         contentRequester = remember { FocusRequester() },

@@ -23,7 +23,7 @@ import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /**
  * Who is signed in, as the bar's account menu (#1916): the hub's account for the header, and the account's own detail once it has an
- * id (the same [UserDetailViewModel] as Home's own-requests row). The detail and the quota are read when that ViewModel is created;
+ * id (the same [UserDetailViewModel] as Home's own-requests row). [onOpenSettings] opens the account's settings sheet. The detail and the quota are read when that ViewModel is created;
  * the menu being open only marks it visible, which runs its minute clock. [onSignOut] is null for a
  * connection with no session to end.
  */
@@ -33,8 +33,8 @@ internal fun rememberTvAccount(
     hub: HubUiState,
     demo: Boolean,
     onSignOut: (() -> Unit)?,
-    onOpenAccount: () -> Unit,
     onOpenWatchlist: () -> Unit,
+    onOpenSettings: () -> Unit,
 ): TvTopBarAccount {
     val account = (hub as? HubUiState.Ready)?.overview?.account
     if (account == null) {
@@ -57,8 +57,8 @@ internal fun rememberTvAccount(
         onRetry = viewModel::reload,
         onSignOut = onSignOut,
         demo = demo,
-        onOpenAccount = onOpenAccount,
         onOpenWatchlist = onOpenWatchlist,
+        onOpenSettings = onOpenSettings,
         whileOpen = {
             DisposableEffect(viewModel) {
                 viewModel.setScreenVisible(true)
@@ -83,7 +83,7 @@ internal fun rememberMyRequests(
     val requests = viewModel.requests.collectAsLazyPagingItems()
     // The list reads the request cache, which a moderation updates. A return still re-reads it
     // here for changes made elsewhere; the first resume finds it still on its first load and
-    // leaves it be. The ViewModel's visibility belongs to the account page that shares it.
+    // leaves it be. The ViewModel's visibility belongs to the account menu.
     LifecycleResumeEffect(requests) {
         if (requests.loadState.refresh !is LoadState.Loading) requests.refresh()
         onPauseOrDispose {}
@@ -103,7 +103,7 @@ internal fun rememberMyRequests(
     )
 }
 
-/** The signed-in user's [UserDetailViewModel], under one key so the page and its see-all grid share the one paged list. */
+/** The signed-in user's [UserDetailViewModel], under one key so the menu, Home's row and the see-all grid share the one paged list. */
 @Composable
 private fun accountViewModel(accountId: Int): UserDetailViewModel =
     hiltViewModel<UserDetailViewModel, UserDetailViewModel.Factory>(
@@ -111,7 +111,7 @@ private fun accountViewModel(accountId: Int): UserDetailViewModel =
         creationCallback = { factory -> factory.create(accountId) },
     )
 
-/** Every request the signed-in user has made, as a paged grid above Home, on the same ViewModel as the account page. */
+/** Every request the signed-in user has made, as a paged grid above Home, on the same ViewModel as the account menu. */
 @Composable
 internal fun TvAccountRequestsGridOverlay(
     accountId: Int,

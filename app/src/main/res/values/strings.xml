@@ -388,8 +388,6 @@
     <string name="tv_account_sign_out">Sign out</string>
     <string name="tv_account_sign_out_title">Sign out?</string>
     <string name="tv_account_sign_out_message">You\'ll need to sign in to this server again.</string>
-    <string name="tv_account_no_rows">Nothing to show yet.</string>
-    <string name="tv_account_loading">Loading your account</string>
     <string name="tv_account_settings">Your settings</string>
     <string name="tv_account_display_language">Display language</string>
     <string name="tv_account_notifications">Notifications</string>

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,6 +34,7 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SettingsViewModel
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
+import com.cooper.binge.companion.seerr.ui.tv.account.TvAccountSettingsSheet
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvHubEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvSearchEntry
 import com.cooper.binge.companion.seerr.ui.tv.requests.KEY_MY_REQUESTS
@@ -80,6 +82,9 @@ internal fun TvConnectedShell(
         if (chosenTab !in tabs) chosenTab = home
     }
     var sheet by rememberSaveable { mutableStateOf(false) }
+    // The account's own settings, a side sheet the avatar's menu opens. Only the menu's Your settings row opens it, and only for an account that may edit them.
+    var accountSettings by rememberSaveable { mutableStateOf(false) }
+    var avatarReturn by remember { mutableIntStateOf(0) }
     // A link to one request, until its title's page has taken over from it.
     var linkedRequest by rememberSaveable { mutableStateOf<Int?>(null) }
     val openSheet = rememberSheetOpener(settingsViewModel) { sheet = true }
@@ -104,7 +109,7 @@ internal fun TvConnectedShell(
     val destination = tab.destination
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
     val content = remember { FocusRequester() }
-    TvOverlayHost(stack, onSeeAllRequests = { pages.showMine(stack, onShown = { chosenTab = TvTab.Requests }) }) {
+    TvOverlayHost(stack) {
         TvTabShell(
             tab = tab,
             tabs = tabs,
@@ -113,6 +118,8 @@ internal fun TvConnectedShell(
             overlayOpen = destination?.let { pages[it].drawsSeeAll(account?.id) } == true,
             onSelectTab = { selected -> if (selected == tab) destination?.let(pages::clear) else chosenTab = selected },
             sheetOpen = sheet,
+            accountSheetOpen = accountSettings,
+            accountReturnEpoch = avatarReturn,
             onOpenSheet = { openSheet(TvDestination.Settings) },
             onCloseSheet = { sheet = false },
             account =
@@ -122,8 +129,8 @@ internal fun TvConnectedShell(
                     demo = (hub as? HubUiState.Ready)?.server?.baseUrl?.isDemoOrigin() == true,
                     // Only a session sign-in has a session to end; a server's API key has nothing to sign out of.
                     onSignOut = settingsViewModel::signOut.takeIf { settings.signsInWithSession() },
-                    onOpenAccount = { account?.id?.let(stack::openAccount) },
                     onOpenWatchlist = { stack.openWatchlist(watchlistTitle) },
+                    onOpenSettings = { accountSettings = true },
                 ),
             contentRequester = content,
             topLayer =
@@ -149,6 +156,16 @@ internal fun TvConnectedShell(
             TvPageWithOverlay(overlay) {
                 TvTabPage(current, pages, stack, recoveries, onReconnect = { editingConnection = true }, onOpenRequest = openRequest)
             }
+        }
+        account?.id?.takeIf { accountSettings }?.let { id ->
+            TvAccountSettingsSheet(
+                userId = id,
+                restoreTo = null,
+                onClosed = {
+                    accountSettings = false
+                    avatarReturn++
+                },
+            )
         }
     }
 }
@@ -252,16 +269,6 @@ private fun rememberSheetOpener(
     return { opened ->
         if (opened == TvDestination.Settings && settings !is SettingsUiState.Ready) settingsPending = true else open(opened)
     }
-}
-
-/** The requests' grid lives over Home, so the account's page closes onto the shell and the grid opens there. */
-private fun TvOpenPages.showMine(
-    stack: TvOverlayStack,
-    onShown: () -> Unit,
-) {
-    stack.pop()
-    onShown()
-    this[TvDestination.Hub].seeAll = SEE_ALL_MINE
 }
 
 /** Home's see-all key for the signed-in user's own requests, which belong to no filter. */
