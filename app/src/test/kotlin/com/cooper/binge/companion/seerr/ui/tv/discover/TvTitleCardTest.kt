@@ -76,12 +76,12 @@ class TvTitleCardTest {
     fun theSameTitleIsTheSameCardFromEverySource() {
         val fromHub = hubCard().toTitleCard().toHubItem(resources)
         val fromCollection = collectionFilm().toTitleCard(names).toHubItem(resources)
-        val fromPerson = credit().toTitleCard(names).toHubItem(resources)
+        val fromPerson = credit().toTitleCard(resources, names).toHubItem(resources)
 
         assertEquals(fromHub, fromCollection)
-        // A credit adds its role to the meta line and changes nothing else.
-        assertEquals(fromHub, fromPerson.copy(year = "1995"))
-        assertEquals("Neil McCauley · 1995", fromPerson.year)
+        // A credit adds its role line and changes nothing else.
+        assertEquals(fromHub, fromPerson.copy(role = null))
+        assertEquals("as Neil McCauley", fromPerson.role)
     }
 
     @Test
@@ -99,19 +99,47 @@ class TvTitleCardTest {
     }
 
     @Test
-    fun aCreditKeepsTheTitlesSynopsisAndPutsItsRoleInTheMetaLine() {
-        val card = credit().toTitleCard(names).toHubItem(resources)
+    fun aCreditKeepsTheTitlesSynopsisAndMetaLineAndHasItsRoleOnItsOwnLine() {
+        val card = credit().toTitleCard(resources, names).toHubItem(resources)
 
         assertEquals("A crew and the cop who hunts it.", card.overview)
-        assertEquals("Neil McCauley · 1995", card.year)
+        assertEquals("1995", card.year)
+        assertEquals(listOf("Action", "Drama"), card.genres)
+        assertEquals("as Neil McCauley", card.role)
+    }
+
+    @Test
+    fun aCrewCreditShowsItsJobAsItIsAndACreditWithNoPartHoldsTheLineBlank() {
         assertEquals(
-            "Neil McCauley",
+            "Director",
             credit()
-                .copy(year = null)
-                .toTitleCard()
+                .copy(role = "Director", crew = true)
+                .toTitleCard(resources)
                 .toHubItem(resources)
-                .year,
+                .role,
         )
+        assertEquals(
+            "",
+            credit()
+                .copy(role = null)
+                .toTitleCard(resources)
+                .toHubItem(resources)
+                .role,
+        )
+        assertEquals(
+            "",
+            credit()
+                .copy(role = " ", crew = true)
+                .toTitleCard(resources)
+                .toHubItem(resources)
+                .role,
+        )
+    }
+
+    @Test
+    fun aRowThatIsNotAPersonsHasNoRoleLine() {
+        assertNull(hubCard().toTitleCard().toHubItem(resources).role)
+        assertNull(collectionFilm().toTitleCard(names).toHubItem(resources).role)
     }
 
     @Test
@@ -124,10 +152,10 @@ class TvTitleCardTest {
             listOf(
                 bareHub.toTitleCard(),
                 bareFilm.toTitleCard(names),
-                bareCredit.toTitleCard(names),
+                bareCredit.toTitleCard(resources, names),
             ).map { it.toHubItem(resources) }
 
-        assertEquals(1, cards.toSet().size)
+        assertEquals(1, cards.map { it.copy(role = null) }.toSet().size)
         assertNull(cards.first().backdropUrl)
         assertNull(cards.first().year)
         assertEquals(emptyList<String>(), cards.first().genres)

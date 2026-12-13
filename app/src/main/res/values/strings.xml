@@ -478,4 +478,5 @@
     <string name="tv_person_chip_count">%1$s (%2$d)</string>
     <string name="tv_person_movies">Movies</string>
     <string name="tv_person_series">TV shows</string>
+    <string name="tv_person_credit_as">as %1$s</string>
 </resources>

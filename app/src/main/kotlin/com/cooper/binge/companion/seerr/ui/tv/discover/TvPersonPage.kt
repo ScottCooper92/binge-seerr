@@ -121,7 +121,7 @@ private fun TvCreditsTab(
             val resources = LocalResources.current
             val shown =
                 remember(credits, filter, resources) {
-                    credits.credits.filter(filter::keeps).map { it.toTitleCard(credits.genreNames).toHubItem(resources) }
+                    credits.credits.filter(filter::keeps).map { it.toTitleCard(resources, credits.genreNames).toHubItem(resources) }
                 }
             TvCreditsList(credits, filters, filter, shown.withDetailRatings(ratings), onFilterChange, extras, onNeedExtras, onOpenCredit)
         }

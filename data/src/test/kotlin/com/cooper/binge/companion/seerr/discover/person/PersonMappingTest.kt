@@ -78,6 +78,8 @@ class PersonMappingTest {
 
         assertEquals("Elder, Younger", credits.cast.single().role)
         assertEquals("Director, Writer", credits.crew.single().role)
+        assertEquals(false, credits.cast.single().crew)
+        assertEquals(true, credits.crew.single().crew)
         assertEquals(credits.cast.map { it.key }.distinct(), credits.cast.map { it.key })
     }
 
