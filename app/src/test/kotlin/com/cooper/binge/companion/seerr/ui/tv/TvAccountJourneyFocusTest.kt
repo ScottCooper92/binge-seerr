@@ -10,7 +10,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
+import com.binge.designsystem.tv.component.TvSideSheetRow
+import com.binge.designsystem.tv.component.TvSideSheetRows
+import com.binge.designsystem.tv.component.TvSideSheetStack
+import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.binge.designsystem.tv.focus.TvOverlayCloser
+import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.binge.designsystem.tv.template.TvHubRow
 import com.binge.designsystem.tv.template.TvProfilePage
 import com.binge.designsystem.tv.template.TvTitleExtras
@@ -89,6 +94,9 @@ class TvAccountJourneyFocusTest {
 
     private lateinit var stack: TvOverlayStack
     private var settingsOpened = 0
+    private val sheetOpen = mutableStateOf(false)
+    private var firstOptionPressed = 0
+    private var secondOptionPressed = 0
 
     private fun setHost() {
         composeTestRule.setContent {
@@ -148,13 +156,19 @@ class TvAccountJourneyFocusTest {
                 ratings = emptyMap(),
             )
         val extras = TvAccountExtras(accountKeyTitles(kept, watchlist, recent), cache)
+        val settingsFocus = remember { FocusRequester() }
         TvProfilePage(
             state =
                 TvAccountState.Ready(previewAccountView()).toProfileState(
                     rows,
-                    TvAccountActions(onOpenSettings = {
-                        settingsOpened++
-                    }, onRetry = {}),
+                    TvAccountActions(
+                        onOpenSettings = {
+                            settingsOpened++
+                            sheetOpen.value = true
+                        },
+                        onRetry = {},
+                        settingsFocus = settingsFocus,
+                    ),
                 ),
             closer = closer,
             onItemClick = { rowKey, index, _ ->
@@ -163,6 +177,17 @@ class TvAccountJourneyFocusTest {
             extras = extras::extrasFor,
             onNeedExtras = extras::need,
         )
+        // Stands in for the settings sheet, whose pages need the account's view models: the same closer, restoring to the same button.
+        if (sheetOpen.value) {
+            val sheetCloser = rememberTvOverlayCloser(restoreTo = settingsFocus, onClose = { sheetOpen.value = false })
+            TvSideSheetStack(root = "settings", onDismissRequest = sheetCloser::close, closer = sheetCloser) { nav ->
+                TvSideSheetTitle("Your settings")
+                TvSideSheetRows {
+                    TvSideSheetRow(label = "First", onClick = { firstOptionPressed++ }, modifier = nav.row("first"))
+                    TvSideSheetRow(label = "Second", onClick = { secondOptionPressed++ }, modifier = nav.row("second"))
+                }
+            }
+        }
     }
 
     private fun top(): NavKey = composeTestRule.runOnUiThread { stack.backStack.last() }
@@ -276,5 +301,30 @@ class TvAccountJourneyFocusTest {
                         "Movie-$OTHER_TITLE"
                 }.toSet(),
         )
+    }
+
+    @Test
+    fun yourSettingsSheetTakesFocusHoldsTheDpadAndReturnsFocusToTheButton() {
+        setHost()
+        openAccount()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        assertEquals("the button opened the sheet", 1, settingsOpened)
+
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        assertEquals("the sheet took focus, on its first row", 1, firstOptionPressed)
+
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        assertEquals("Down stays in the sheet, on its last row", 1, secondOptionPressed)
+        assertEquals("and never reached the page's rows", TvAccountRef(USER_ID), top())
+
+        composeTestRule.pressOnRoot(Key.Back)
+        composeTestRule.waitForIdle()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        assertEquals("closing the sheet returns focus to Your settings", 2, settingsOpened)
+        assertEquals(1, firstOptionPressed)
     }
 }

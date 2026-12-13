@@ -4,6 +4,7 @@ import android.content.res.Resources
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -39,6 +40,8 @@ internal class TvAccountRows(
 internal class TvAccountActions(
     val onOpenSettings: () -> Unit,
     val onRetry: () -> Unit,
+    /** Attached to the Your settings button, so the sheet it opens returns focus to it as it closes. */
+    val settingsFocus: FocusRequester? = null,
 )
 
 /** The account page's state as the design system's profile page draws it, every word in the user's language. */
@@ -61,7 +64,7 @@ internal fun TvAccountState.toProfileState(
                 loadingState()
             } else {
                 TvProfilePageState.Ready(
-                    profile = view.toProfile(resources, locale, stringResource(R.string.tv_account_settings), actions.onOpenSettings),
+                    profile = view.toProfile(resources, locale, stringResource(R.string.tv_account_settings), actions),
                     rows = rows.inOrder(view),
                     noRowsMessage = stringResource(R.string.tv_account_no_rows),
                 )
@@ -81,7 +84,7 @@ private fun TvAccountView.toProfile(
     resources: Resources,
     locale: java.util.Locale,
     settingsLabel: String,
-    onOpenSettings: () -> Unit,
+    actions: TvAccountActions,
 ): TvProfile {
     val separator = resources.getString(UiR.string.hub_meta_separator)
     return TvProfile(
@@ -106,7 +109,17 @@ private fun TvAccountView.toProfile(
                     }
                 TvProfileStat(value = value.value.toString(), label = resources.getString(label))
             },
-        actions = listOfNotNull(TvProfileAction(settingsLabel, Icons.Filled.Settings, onOpenSettings).takeIf { canEditSettings }),
+        actions =
+            listOfNotNull(
+                TvProfileAction(
+                    settingsLabel,
+                    Icons.Filled.Settings,
+                    actions.settingsFocus,
+                    onClick = actions.onOpenSettings,
+                ).takeIf {
+                    canEditSettings
+                },
+            ),
     )
 }
 

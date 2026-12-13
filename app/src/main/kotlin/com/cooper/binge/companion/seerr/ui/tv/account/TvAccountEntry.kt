@@ -1,6 +1,5 @@
 package com.cooper.binge.companion.seerr.ui.tv.account
 
-import androidx.compose.foundation.focusGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -8,9 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -114,8 +111,14 @@ internal fun TvAccountEntry(
                 ),
         )
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    val pageFocus = remember { FocusRequester() }
-    val profile = view.toProfileState(rows, TvAccountActions(onOpenSettings = { settingsOpen = true }, onRetry = viewModel::reload))
+    val settingsFocus = remember { FocusRequester() }
+    val profile =
+        view.toProfileState(
+            rows,
+            TvAccountActions(onOpenSettings = {
+                settingsOpen = true
+            }, onRetry = viewModel::reload, settingsFocus = settingsFocus),
+        )
     TvProfilePage(
         state = profile,
         closer = closer,
@@ -128,11 +131,10 @@ internal fun TvAccountEntry(
         },
         extras = accountExtras::extrasFor,
         onNeedExtras = accountExtras::need,
-        modifier = Modifier.focusRequester(pageFocus).focusGroup(),
         loadingDescription = stringResource(R.string.tv_account_loading),
     )
     if (settingsOpen) {
-        TvAccountSettingsSheet(userId = ref.userId, restoreTo = pageFocus, onClosed = { settingsOpen = false })
+        TvAccountSettingsSheet(userId = ref.userId, restoreTo = settingsFocus, onClosed = { settingsOpen = false })
     }
 }
 
