@@ -211,7 +211,7 @@ private fun TvTabPage(
             )
         TvTab.Movies -> TvHubEntry(HubTab.Movies, onRecheckHub = hubViewModel::recheck, onOpenTitle = stack::open, onOpenGrid = stack::open)
         TvTab.Tv -> TvHubEntry(HubTab.Series, onRecheckHub = hubViewModel::recheck, onOpenTitle = stack::open, onOpenGrid = stack::open)
-        TvTab.Search -> TvSearchEntry(onOpen = stack::open)
+        TvTab.Search -> TvSearchEntry(onOpen = stack::open, onRecheckHub = hubViewModel::recheck)
     }
 }
 
