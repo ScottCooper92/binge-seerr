@@ -16,17 +16,16 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.binge.designsystem.tv.focus.TvOverlayCloser
-import com.binge.designsystem.tv.template.TvHubItem
 import com.binge.designsystem.tv.template.TvHubRow
 import com.binge.designsystem.tv.template.TvProfilePage
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
-import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.RequestMediaType
 import com.cooper.binge.companion.seerr.ui.tv.TV_ROW_ITEM_CAP
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
+import com.cooper.binge.companion.seerr.ui.tv.discover.rememberTvRowExtras
 import com.cooper.binge.companion.seerr.ui.tv.hubFailure
 import com.cooper.binge.companion.seerr.ui.tv.requests.KEY_MY_REQUESTS
 import com.cooper.binge.companion.seerr.ui.tv.requests.titleRef
@@ -67,7 +66,8 @@ internal fun TvAccountEntry(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val requests = viewModel.requests.collectAsLazyPagingItems()
     val requestRows = requests.toRows(state.requestsRefresh) { it.id }
-    val shown = (0 until minOf(requestRows.count, TV_ROW_ITEM_CAP)).mapNotNull { requestRows.at(it) }
+    val live = (0 until minOf(requestRows.count, TV_ROW_ITEM_CAP)).mapNotNull { requestRows.at(it) }
+    val shown = rememberKeptRequests(live)
     val detail = (state as? UserDetailUiState.Ready)?.detail
     val view = state.toAccountState()
     val watchlistTitle = stringResource(AdminR.string.user_watchlist)
@@ -112,6 +112,7 @@ internal fun TvAccountEntry(
                     loops = false,
                 ),
         )
+    val accountExtras = TvAccountExtras(accountKeyTitles(shown, watchlist, recent), rememberTvRowExtras("tv-account-extras-${ref.userId}"))
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val pageFocus = remember { FocusRequester() }
     val profile = view.toProfileState(rows, TvAccountActions(onOpenSettings = { settingsOpen = true }, onRetry = viewModel::reload))
@@ -125,8 +126,8 @@ internal fun TvAccountEntry(
                 KEY_RECENTLY_WATCHED -> recent.getOrNull(index)?.let { onOpenTitle(it.titleRef()) }
             }
         },
-        extras = { null },
-        onNeedExtras = {},
+        extras = accountExtras::extrasFor,
+        onNeedExtras = accountExtras::need,
         modifier = Modifier.focusRequester(pageFocus).focusGroup(),
         loadingDescription = stringResource(R.string.tv_account_loading),
     )
@@ -134,12 +135,6 @@ internal fun TvAccountEntry(
         TvAccountSettingsSheet(userId = ref.userId, restoreTo = pageFocus, onClosed = { settingsOpen = false })
     }
 }
-
-private fun RequestItem.toHubItem() =
-    TvHubItem(key = "request-$id", title = title.orEmpty(), posterUrl = posterUrl, rating = rating, year = year)
-
-private fun TitleCardItem.toHubItem(row: String) =
-    TvHubItem(key = "$row-${mediaType.name}-$tmdbId", title = title.orEmpty(), posterUrl = posterUrl, rating = null)
 
 private fun TitleCardItem.titleRef() = TvTitleRef(if (mediaType == RequestMediaType.Tv) TitleKind.Series else TitleKind.Movie, tmdbId)
 

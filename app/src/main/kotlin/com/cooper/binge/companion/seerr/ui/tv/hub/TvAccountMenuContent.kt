@@ -34,7 +34,7 @@ import com.cooper.binge.companion.seerr.ui.users.labelRes as originLabelRes
 
 /**
  * The bar's account, assembled for the menu (#1916). The header is [account]'s name with its role, and the origin once the
- * account's own read has it. The rows are Retry when the account could not be read, Account (the user's own requests) when [onOpenAccount]
+ * account's own read has it. The rows are Retry when the account could not be read, Account (the user's own page) when [onOpenAccount]
  * is given, Watchlist after it when [onOpenWatchlist] is given and the server lets this account open one, and Sign out last when [onSignOut] is given
  * (a session sign-in has a session to end; a server's API key has nothing to sign out of), asking first.
  *

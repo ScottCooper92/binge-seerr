@@ -35,7 +35,7 @@ internal class TvAccountRows(
     val recentlyWatched: TvHubRow<TvHubItem>?,
 )
 
-/** What a press on the page's Your settings button does, and the page's two failures. */
+/** What a press on the page's Your settings button does, and what its Try again does after a failed read. */
 internal class TvAccountActions(
     val onOpenSettings: () -> Unit,
     val onRetry: () -> Unit,
