@@ -24,7 +24,6 @@ import com.cooper.binge.companion.seerr.ui.settings.Regions
 import com.cooper.binge.companion.seerr.ui.settings.onOffRes
 import com.cooper.binge.companion.seerr.ui.settings.server.ALL_LANGUAGES
 import com.cooper.binge.companion.seerr.ui.settings.server.ListChoices
-import com.cooper.binge.companion.seerr.ui.settings.server.SERVER_LANGUAGES
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerList
 import com.cooper.binge.companion.seerr.ui.settings.server.languageCodes
 import com.cooper.binge.companion.seerr.ui.settings.server.languageName
@@ -56,6 +55,9 @@ internal enum class Picker(
     ;
 
     val page: String get() = PICK_PREFIX + name
+
+    /** The page is a set of toggles, each press saving, and not one choice that closes it. */
+    val multiple: Boolean get() = this == OriginalLanguage
 }
 
 internal fun String.pickerOrNull(): Picker? =
@@ -69,7 +71,7 @@ internal fun pickerValueLabel(
     extras: UserGeneralExtras,
 ): String =
     pickerChoices(picker, draft, extras, entries = null).let { (choices, selected) ->
-        choices.firstOrNull { it.first == selected }?.second ?: selected
+        selected.joinToString(", ") { value -> choices.firstOrNull { it.first == value }?.second ?: value }
     }
 
 /**
@@ -82,7 +84,7 @@ private fun pickerChoices(
     draft: GeneralSettings,
     extras: UserGeneralExtras,
     entries: List<String>?,
-): Pair<List<Pair<String, String>>, String> {
+): Pair<List<Pair<String, String>>, Set<String>> {
     val defaults = extras.serverDefaults
     val allRegions = stringResource(AdminR.string.server_settings_all_regions)
     val allLanguages = stringResource(AdminR.string.server_settings_all_languages)
@@ -92,7 +94,7 @@ private fun pickerChoices(
             val choices =
                 listOf("" to stringResource(AdminR.string.settings_value_server_default, serverLanguage)) +
                     DisplayLanguages.choices(extras.variant, draft.locale)
-            choices to draft.locale.trim()
+            choices to setOf(draft.locale.trim())
         }
         Picker.DiscoverRegion -> regionChoices(entries, draft.region, defaults.region, allRegions)
         Picker.StreamingRegion -> regionChoices(entries, draft.streamingRegion.orEmpty(), defaults.streamingRegion, allRegions)
@@ -103,14 +105,10 @@ private fun pickerChoices(
                     "" to stringResource(AdminR.string.settings_value_server_default, serverNames.ifEmpty { allLanguages }),
                     ALL_LANGUAGES to allLanguages,
                 )
-            val current = draft.originalLanguage.trim()
-            val codes = current.languageCodes()
-            val shown = if (current == SERVER_LANGUAGES) "" else current
+            val codes = draft.originalLanguage.languageCodes()
             val listed = entries.orEmpty().map { it to languageName(it) }.sortedBy { it.second.lowercase() }
             val kept = codes.filter { code -> listed.none { it.first == code } }.map { it to languageName(it) }
-            val joined = codes.joinToString("|")
-            val multiple = (joined to codes.joinToString(", ") { languageName(it) }).takeIf { codes.size > 1 }
-            (lead + listOfNotNull(multiple) + kept.takeIf { codes.size == 1 }.orEmpty() + listed) to shown
+            (lead + kept + listed) to selectedLanguages(draft.originalLanguage)
         }
     }
 }
@@ -121,14 +119,14 @@ private fun regionChoices(
     value: String,
     serverDefault: String,
     allRegions: String,
-): Pair<List<Pair<String, String>>, String> {
+): Pair<List<Pair<String, String>>, Set<String>> {
     val defaultLabel =
         stringResource(
             AdminR.string.settings_value_server_default,
             serverDefault.takeIf { it.isNotBlank() && it != Regions.ALL }?.let(Regions::name) ?: allRegions,
         )
     val choices = Regions.choices(entries.orEmpty(), value, allRegions, defaultLabel)
-    return choices to value.trim()
+    return choices to setOf(value.trim())
 }
 
 /** One setting's page of options: the server's list read when the page opens, each option saved as it is pressed, and the page then closes onto its row. */
@@ -169,30 +167,37 @@ internal fun ColumnScope.TvAccountPickerPage(
                 choices.forEachIndexed { index, (value, label) ->
                     TvOptionRow(
                         label = label,
-                        selected = value == selected,
+                        selected = value in selected,
                         icon = picker.icon(),
                         onClick = {
-                            general.edit { picker.apply(it, value) }
-                            nav.pop()
+                            general.edit { picker.apply(it, value, order = codes.orEmpty()) }
+                            // A language is one of several, so the page stays for the next press; the others close onto their row.
+                            if (!picker.multiple) nav.pop()
                         },
                         modifier = rows.modifier(CHOICE_ROW_PREFIX + index),
                     )
                 }
             }
-            ArriveOnRows(rows, CHOICE_ROW_PREFIX + choices.indexOfFirst { it.first == selected }.coerceAtLeast(0))
+            ArriveOnRows(rows, CHOICE_ROW_PREFIX + choices.indexOfFirst { it.first in selected }.coerceAtLeast(0))
         }
     }
 }
 
-private fun Picker.apply(
+internal fun Picker.apply(
     settings: GeneralSettings,
     value: String,
+    order: List<String>,
 ): GeneralSettings =
     when (this) {
         Picker.DisplayLanguage -> settings.copy(locale = value)
         Picker.DiscoverRegion -> settings.copy(region = value)
         Picker.StreamingRegion -> settings.copy(streamingRegion = value)
-        Picker.OriginalLanguage -> settings.copy(originalLanguage = value)
+        // Default and All stand for no choice among the languages, so each clears them; any other value is one language to add or take off.
+        Picker.OriginalLanguage ->
+            settings.copy(
+                originalLanguage =
+                    if (value.isEmpty() || value == ALL_LANGUAGES) value else toggledLanguages(settings.originalLanguage, value, order),
+            )
     }
 
 private fun Picker.titleRes(): Int =

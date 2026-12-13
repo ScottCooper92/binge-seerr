@@ -58,4 +58,54 @@ class TvAccountSettingsRowsTest {
         assertTrue(accountAgentRows(settings).first { it.agent == NotificationAgent.Email }.on)
         assertFalse(accountAgentRows(settings).first { it.agent == NotificationAgent.Discord }.on)
     }
+
+    private val order = listOf("en", "fr", "ja", "ko")
+
+    @Test
+    fun pressingALanguageAddsItAndKeepsTheTwoAlreadySaved() {
+        assertEquals("en|fr|ja", toggledLanguages("en|ja", "fr", order))
+    }
+
+    @Test
+    fun pressingAChosenLanguageTakesOffOnlyThatOne() {
+        assertEquals("ja", toggledLanguages("en|ja", "en", order))
+    }
+
+    @Test
+    fun theLastLanguageTakenOffLeavesAllNotTheServersDefault() {
+        assertEquals("all", toggledLanguages("ja", "ja", order))
+    }
+
+    @Test
+    fun aLanguageAddedToAllOrTheDefaultIsTheOnlyOne() {
+        assertEquals("ko", toggledLanguages("all", "ko", order))
+        assertEquals("ko", toggledLanguages("", "ko", order))
+        assertEquals("ko", toggledLanguages("server", "ko", order))
+    }
+
+    @Test
+    fun aSavedLanguageThatTheServersListLacksIsKeptAndComesLast() {
+        assertEquals("en|xx", toggledLanguages("xx", "en", order))
+    }
+
+    @Test
+    fun theTickedValuesAreTheDefaultAllOrEachLanguageChosen() {
+        assertEquals(setOf(""), selectedLanguages(""))
+        assertEquals(setOf(""), selectedLanguages("server"))
+        assertEquals(setOf("all"), selectedLanguages("all"))
+        assertEquals(setOf("en", "ja"), selectedLanguages("en|ja"))
+    }
+
+    @Test
+    fun anAccountWithTwoLanguagesKeepsThemWhenOneMoreIsPressedAndLosesThemOnlyToDefaultOrAll() {
+        val twoSet = GeneralSettings(originalLanguage = "en|ja")
+        val press = { value: String -> Picker.OriginalLanguage.apply(twoSet, value, order).originalLanguage }
+
+        assertEquals("en|fr|ja", press("fr"))
+        assertEquals("ja", press("en"))
+        assertEquals("", press(""))
+        assertEquals("all", press("all"))
+        assertTrue(Picker.OriginalLanguage.multiple)
+        assertFalse(Picker.DiscoverRegion.multiple)
+    }
 }

@@ -1,5 +1,8 @@
 package com.cooper.binge.companion.seerr.ui.tv.account
 
+import com.cooper.binge.companion.seerr.ui.settings.server.ALL_LANGUAGES
+import com.cooper.binge.companion.seerr.ui.settings.server.SERVER_LANGUAGES
+import com.cooper.binge.companion.seerr.ui.settings.server.languageCodes
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationAgent
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings
@@ -46,3 +49,29 @@ internal fun accountAgentRows(settings: NotificationSettings): List<AccountAgent
     NotificationAgent.entries
         .filter { it.onPage }
         .map { agent -> AccountAgentRow(agent, on = settings.isOn(agent), switchable = agent.hasToggle) }
+
+/**
+ * The Discover language filter after [code] is pressed: added to the languages already chosen, or taken off if it is one of them, with the
+ * others kept. The codes come out in [order], the server's list, so the saved filter reads the same however the presses were made. The
+ * last one taken off leaves "all", a user's no-filter, rather than the server's default.
+ */
+internal fun toggledLanguages(
+    current: String,
+    code: String,
+    order: List<String>,
+): String {
+    val chosen = current.languageCodes().toMutableSet()
+    if (!chosen.add(code)) chosen.remove(code)
+    val ordered = order.filter { it in chosen } + chosen.filter { it !in order }
+    return ordered.joinToString("|").ifEmpty { ALL_LANGUAGES }
+}
+
+/** The values of the language page that are ticked: the server's default, "all", or each language chosen. */
+internal fun selectedLanguages(current: String): Set<String> =
+    current.trim().let { value ->
+        when {
+            value.isEmpty() || value == SERVER_LANGUAGES -> setOf("")
+            value == ALL_LANGUAGES -> setOf(ALL_LANGUAGES)
+            else -> value.languageCodes().toSet()
+        }
+    }
