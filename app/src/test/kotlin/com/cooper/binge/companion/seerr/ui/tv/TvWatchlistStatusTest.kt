@@ -1,11 +1,11 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
-import androidx.tv.material3.Text
-import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.tv.material3.Text
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.title.WatchlistEntry
 import com.cooper.binge.companion.seerr.ui.tv.watchlist.watchlistStatus
+import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
