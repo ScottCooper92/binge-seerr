@@ -110,7 +110,7 @@ class HubViewModel
     constructor(
         private val sliders: DiscoverSliderRepository,
         private val cards: HubCardLoader,
-        tiles: HubTileLoader,
+        private val tiles: HubTileLoader,
         heroes: HubHeroLoader,
         private val grid: DiscoverGridRepository,
         @IoDispatcher dispatcher: CoroutineDispatcher,
@@ -128,13 +128,26 @@ class HubViewModel
                 { it.toServerFailure() },
             ) { row ->
                 attempt { listOfNotNull(rowUi(row, cards, tiles)) }
-                    .onSuccess { unreached.record(row, null) }
-                    .onFailure { unreached.record(row, it.toSeerrError()) }
-                    .getOrThrow()
+                    .onSuccess {
+                        unreached.record(row, null)
+                        failedRows.update { held -> held - row }
+                    }.onFailure {
+                        unreached.record(row, it.toSeerrError())
+                        failedRows.update { held -> held + row }
+                    }.getOrThrow()
             }
 
         /** The rows that failed because the server could not be reached. */
         private val unreached = HubUnreached()
+
+        /** The rows whose last read failed, with whatever error: a return reads these again and no others. */
+        private val failedRows = MutableStateFlow<Set<HubRow>>(emptySet())
+
+        /** The rows a return read again and got, by row, shown among the loader's rows in the list's order; a refresh clears them. */
+        private val returnedRows = MutableStateFlow<Map<HubRow, HubRowUi>>(emptyMap())
+
+        /** The rows a return is reading now, so a second return does not ask for them twice. */
+        private val returning = mutableSetOf<HubRow>()
 
         /** The hero's place and the reads that fill it. */
         private val hero = HubHeroSlot(heroes, tab, viewModelScope)
@@ -154,6 +167,8 @@ class HubViewModel
         val uiState: StateFlow<DiscoverHubUiState> =
             combine(sliders.sliders, loader.state, loader.refreshing, hero.state, browseAll) { list, rows, refreshing, hero, browseAll ->
                 toUiState(list, rows, refreshing, hero, browseAll, firstFrame)
+            }.combine(returnedRows) { state, back ->
+                state.withReturned(back, (sliders.sliders.value as? SliderListState.Ready)?.sliders?.rowsFor(tab).orEmpty())
             }.combine(more) { state, more ->
                 state.withMore(more)
             }.combine(unreached.rows) { state, down ->
@@ -237,6 +252,7 @@ class HubViewModel
             // A hero that failed is read again, so its place is held from the first rows: one that answered "none" stays gone.
             hero.holdPlaceAgain()
             more.value = emptyMap()
+            returnedRows.value = emptyMap()
             load()
             loader.refresh()
         }
@@ -267,6 +283,27 @@ class HubViewModel
                 is DiscoverHubUiState.Loading -> recoveryWaiting = true
                 is DiscoverHubUiState.Ready -> if (state.unreachable) readMissing()
                 else -> Unit
+            }
+        }
+
+        /** The app came back to the front: reads again the rows and the hero that failed, whatever they failed with, and nothing else. */
+        fun returned() {
+            if (uiState.value is DiscoverHubUiState.Error) return refresh()
+            val wanted = (sliders.sliders.value as? SliderListState.Ready)?.sliders?.rowsFor(tab).orEmpty()
+            hero.readIfFailed()
+            val asked = epoch
+            failedRows.value.filter { it in wanted && returning.add(it) }.forEach { row ->
+                viewModelScope.launch {
+                    val answer = attempt { rowUi(row, cards, tiles) }
+                    returning -= row
+                    if (asked != epoch) return@launch
+                    answer
+                        .onSuccess { ui ->
+                            unreached.record(row, null)
+                            failedRows.update { held -> held - row }
+                            if (ui != null) returnedRows.update { held -> held + (row to ui) }
+                        }.onFailure { unreached.record(row, it.toSeerrError()) }
+                }
             }
         }
 
@@ -302,6 +339,17 @@ class HubViewModel
     }
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
+
+/** The rows a return read again and got, among the rows the loader has, in the order of the slider list; one the list no longer wants, or the loader has since, is left out. */
+private fun DiscoverHubUiState.withReturned(
+    back: Map<HubRow, HubRowUi>,
+    order: List<HubRow>,
+): DiscoverHubUiState {
+    if (this !is DiscoverHubUiState.Ready || back.isEmpty()) return this
+    val shown = rows.mapTo(HashSet()) { it.row }
+    val added = back.filter { (row, _) -> row in order && row !in shown }.values
+    return if (added.isEmpty()) this else copy(rows = (rows + added).sortedBy { order.indexOf(it.row) })
+}
 
 private fun HubFirstFrame.loading() = DiscoverHubUiState.Loading(heroPlace, browseAll)
 

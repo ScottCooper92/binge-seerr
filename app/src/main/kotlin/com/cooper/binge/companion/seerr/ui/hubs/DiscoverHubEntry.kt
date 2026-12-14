@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cooper.binge.companion.seerr.discover.sliders.HubGrid
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
@@ -29,6 +30,11 @@ internal fun DiscoverHubEntry(
     val state by model.uiState.collectAsStateWithLifecycle()
     val openTitle = LocalOpenTitle.current
     LaunchedEffect(recoveries) { model.recovered(recoveries) }
+    // Coming back to the app, or to this tab, reads again what failed while the server answered, and nothing else; no timer runs.
+    LifecycleResumeEffect(model) {
+        model.returned()
+        onPauseOrDispose {}
+    }
     val unreachable = state.couldNotReachServer()
     LaunchedEffect(unreachable) { if (unreachable) onCouldNotReach() }
     DiscoverHubScreen(

@@ -404,6 +404,61 @@ class DiscoverHubScreenTest {
     }
 
     @Test
+    fun `a hero place that arrives above rows nobody has scrolled leaves the hub at its top`() {
+        val server = "https://server.example/"
+        val rows =
+            (1..12).map { id ->
+                val card = HubCard(TitleKind.Movie, id, "Title $id", "2020", null, TitleAvailability.None, server + "movie/$id")
+                HubRowUi.Cards(HubRow.Trending(id, null, HubTab.Movies), listOf(card))
+            }
+        val state = mutableStateOf(DiscoverHubUiState.Ready(rows, pending = 0, refreshing = false, heroPlace = false))
+        compose.setContent {
+            SeerrTheme {
+                DiscoverHubScreen(HubTab.Movies, state.value, onRefresh = {}, onOpenTitle = {}, onOpenGrid = {
+                    _,
+                    _,
+                    ->
+                }, onOpenRequests = {})
+            }
+        }
+        compose.onNodeWithText("Title 1").assertIsDisplayed()
+
+        state.value = state.value.copy(hero = listOf(hero(server)), heroPlace = true)
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Seven Rivers", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a hero place that arrives above rows the user has scrolled keeps their place`() {
+        val server = "https://server.example/"
+        val rows =
+            (1..12).map { id ->
+                val card = HubCard(TitleKind.Movie, id, "Title $id", "2020", null, TitleAvailability.None, server + "movie/$id")
+                HubRowUi.Cards(HubRow.Trending(id, null, HubTab.Movies), listOf(card))
+            }
+        val state = mutableStateOf(DiscoverHubUiState.Ready(rows, pending = 0, refreshing = false, heroPlace = false))
+        compose.setContent {
+            SeerrTheme {
+                DiscoverHubScreen(HubTab.Movies, state.value, onRefresh = {}, onOpenTitle = {}, onOpenGrid = {
+                    _,
+                    _,
+                    ->
+                }, onOpenRequests = {})
+            }
+        }
+        compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Title 1").assertDoesNotExist()
+
+        state.value = state.value.copy(hero = listOf(hero(server)), heroPlace = true)
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Seven Rivers", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Title 1").assertDoesNotExist()
+    }
+
+    @Test
     fun `a pull down at the top of the hub does not stop a late hero from showing`() {
         val server = "https://server.example/"
         val rows =

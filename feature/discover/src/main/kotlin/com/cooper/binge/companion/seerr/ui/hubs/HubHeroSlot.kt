@@ -57,6 +57,14 @@ internal class HubHeroSlot(
         scope.launch { load() }
     }
 
+    /**
+     * A hero whose read failed is read again out of sight: its place is not held while the read runs, so nothing on screen moves, and it
+     * goes in only when it has slides. Any other hero is left alone.
+     */
+    fun readIfFailed() {
+        if (slot.value == HeroSlot.Failed) read()
+    }
+
     /** A hero that failed holds its place again, so a read that follows it shows the place from the first rows. */
     fun holdPlaceAgain() {
         slot.update { if (it == HeroSlot.Failed) HeroSlot.Loading else it }

@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
@@ -181,6 +184,7 @@ private fun HubRows(
     val discoverTab = showDiscoverTab()
     val listState = rememberLazyListState()
     ScrollToTopOnTabReselect(tab.shellTab(), listState)
+    HoldTopWhenHeroPlaceArrives(state.heroPlace, listState)
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
         if (state.heroPlace) item(key = HERO_KEY) { Hero(state.hero, onOpenTitle) }
         // Where Discover is a tab of its own the card is a second way to the same grid, so it is left out, as in Binge.
@@ -196,6 +200,27 @@ private fun HubRows(
         items(state.pending) { CarouselSkeleton(description = stringResource(R.string.hubs_loading_row)) }
     }
 }
+
+/**
+ * The hero's place arriving above rows that are already shown leaves a page nobody has touched scrolled past it, because the list keeps the
+ * row that was first. So a page still at its top is held there as the place arrives, and a scrolled one keeps its place. The request is made
+ * after composition and before the list is measured, so no frame is drawn in the wrong place.
+ */
+@Composable
+private fun HoldTopWhenHeroPlaceArrives(
+    heroPlace: Boolean,
+    listState: LazyListState,
+) {
+    val had = remember { booleanArrayOf(heroPlace) }
+    SideEffect {
+        if (heroPlace && !had[0] && listState.isAtTop()) {
+            listState.requestScrollToItem(0)
+        }
+        had[0] = heroPlace
+    }
+}
+
+private fun LazyListState.isAtTop() = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
 
 /** The way into the unfiltered grid, under the hero as Binge puts it: the popular list, with the grid's filters. */
 @Composable

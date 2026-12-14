@@ -875,11 +875,15 @@ class HubViewModelTest {
     ) : TitleListRepository by inner {
         val reads = mutableListOf<TitleSource>()
 
+        /** When set, every read waits for it after it is counted, and before it answers. */
+        var gate: CompletableDeferred<Unit>? = null
+
         override suspend fun load(
             source: TitleSource,
             page: Int,
         ): TitlePage {
             reads += source
+            gate?.await()
             if (source in failing) throw error
             return inner.load(source, page)
         }
@@ -968,6 +972,113 @@ class HubViewModelTest {
             assertFalse(ready.unreachable)
             assertEquals(listOf(1), ready.hero.map { it.tmdbId })
             assertTrue(seen.drop(before).all { it is DiscoverHubUiState.Ready })
+        }
+
+    @Test
+    fun `coming back reads again exactly the rows and the hero that failed, whatever they failed with, and leaves the rest`() =
+        runTest {
+            val server = retrofit2.HttpException(retrofit2.Response.error<Any>(500, okhttp3.ResponseBody.create(null, "")))
+            val titles = Partial(failing = setOf(TitleSource.Trending, TitleSource.Search("alien")), error = server)
+            val bravo = DiscoverSlider(2, SEARCH, null, false, true, "bravo")
+            val (model, seen) = reachModel(alienSlider(1), bravo, slider(3, STUDIOS), titles = titles)
+            advanceUntilIdle()
+            val partial = model.uiState.value as DiscoverHubUiState.Ready
+            assertEquals("the rows that answered", listOf(2, 3), partial.rows.map { it.row.sliderId })
+            assertTrue("and no hero", partial.hero.isEmpty())
+            titles.failing = emptySet()
+            titles.reads.clear()
+            val before = seen.size
+
+            model.returned()
+            advanceUntilIdle()
+
+            val ready = model.uiState.value as DiscoverHubUiState.Ready
+            assertEquals("every row in its place", listOf(1, 2, 3), ready.rows.map { it.row.sliderId })
+            assertEquals(listOf(1), ready.hero.map { it.tmdbId })
+            assertEquals(
+                "exactly the failed reads, once each, and not the row that loaded",
+                setOf(TitleSource.Trending, TitleSource.Search("alien")),
+                titles.reads.toSet(),
+            )
+            assertEquals(2, titles.reads.size)
+            assertTrue("no skeleton on the way: ${seen.drop(before)}", seen.drop(before).all { it is DiscoverHubUiState.Ready })
+
+            titles.reads.clear()
+            model.returned()
+            advanceUntilIdle()
+            assertEquals("nothing failed, so nothing is read", emptyList<TitleSource>(), titles.reads)
+        }
+
+    @Test
+    fun `while a return reads again what failed nothing on screen changes, and what comes back goes in only when it has titles`() =
+        runTest {
+            val server = retrofit2.HttpException(retrofit2.Response.error<Any>(500, okhttp3.ResponseBody.create(null, "")))
+            val titles = Partial(failing = setOf(TitleSource.Trending, TitleSource.Search("alien")), error = server)
+            val bravo = DiscoverSlider(2, SEARCH, null, false, true, "bravo")
+            val (model, seen) = reachModel(alienSlider(1), bravo, slider(3, STUDIOS), titles = titles)
+            advanceUntilIdle()
+            val shown = model.uiState.value as DiscoverHubUiState.Ready
+            assertFalse("no place is held for a hero that failed", shown.heroPlace)
+            titles.failing = emptySet()
+            titles.reads.clear()
+            val gate = CompletableDeferred<Unit>()
+            titles.gate = gate
+            val before = seen.size
+
+            model.returned()
+            advanceUntilIdle()
+
+            assertEquals("both failed reads are out", 2, titles.reads.size)
+            assertEquals("the shown rows, and everything else, are exactly as they were", shown, model.uiState.value)
+            assertTrue("and nothing was emitted that differs: ${seen.drop(before)}", seen.drop(before).all { it == shown })
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            val back = model.uiState.value as DiscoverHubUiState.Ready
+            assertEquals(listOf(1, 2, 3), back.rows.map { it.row.sliderId })
+            assertEquals(listOf(1), back.hero.map { it.tmdbId })
+            assertTrue("the hero is there with its slides", back.heroPlace)
+        }
+
+    @Test
+    fun `a row that fails again on a return changes nothing on screen`() =
+        runTest {
+            val server = retrofit2.HttpException(retrofit2.Response.error<Any>(500, okhttp3.ResponseBody.create(null, "")))
+            val titles = Partial(failing = setOf(TitleSource.Trending, TitleSource.Search("alien")), error = server)
+            val bravo = DiscoverSlider(2, SEARCH, null, false, true, "bravo")
+            val (model, seen) = reachModel(alienSlider(1), bravo, slider(3, STUDIOS), titles = titles)
+            advanceUntilIdle()
+            val shown = model.uiState.value
+            val before = seen.size
+
+            model.returned()
+            advanceUntilIdle()
+            model.returned()
+            advanceUntilIdle()
+
+            assertEquals(shown, model.uiState.value)
+            assertTrue("no skeleton flashed in and out: ${seen.drop(before)}", seen.drop(before).all { it == shown })
+        }
+
+    @Test
+    fun `a row brought back by a return gains its later pages`() =
+        runTest {
+            val paged = PagedTitles(pages = 2)
+            val titles = Partial(inner = paged, failing = setOf(TitleSource.Search("alien")))
+            val (model, _) = reachModel(alienSlider(1), slider(2, TRENDING), titles = titles)
+            advanceUntilIdle()
+            titles.failing = emptySet()
+            model.returned()
+            advanceUntilIdle()
+            val row = (model.uiState.value as DiscoverHubUiState.Ready).rows.first { it.row.sliderId == 1 }
+
+            model.loadMore(row.row)
+            advanceUntilIdle()
+
+            val back = (model.uiState.value as DiscoverHubUiState.Ready).rows.first { it.row.sliderId == 1 } as HubRowUi.Cards
+            assertEquals((1..8).toList(), back.cards.map { it.tmdbId })
+            assertFalse(back.hasMore)
         }
 
     @Test
