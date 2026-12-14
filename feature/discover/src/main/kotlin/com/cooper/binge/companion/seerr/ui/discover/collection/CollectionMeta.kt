@@ -11,9 +11,7 @@ import java.util.Locale
 private const val MOST_SHARED_GENRES = 2
 private const val FEWEST_RATED_FOR_AVERAGE = 2
 private const val ISO_DATE_LENGTH = 10
-private const val SEPARATOR = " \u00b7 "
 private const val RANGE_DASH = "\u2013"
-private const val STAR = "\u2605 "
 
 /** A film's release date, or null where the server gave none or gave one this cannot read. */
 fun TitleResult.releasedOn(): LocalDate? = releaseDate?.let { attempt { LocalDate.parse(it.take(ISO_DATE_LENGTH)) }.getOrNull() }
@@ -30,21 +28,20 @@ fun List<TitleResult>.yearsCovered(): String? {
 }
 
 /**
- * The genres most of the films share, at most two, named from [names]. A genre [names] cannot name is left out, and the line is null where
+ * The genres most of the films share, at most two, named from [names]. A genre [names] cannot name is left out, and the list is empty where
  * none is named. Ties keep the order the films first gave them in.
  */
-fun List<TitleResult>.sharedGenres(names: Map<Int, String>): String? {
+fun List<TitleResult>.sharedGenres(names: Map<Int, String>): List<String> {
     val counts = LinkedHashMap<Int, Int>()
     forEach { part -> part.genreIds.distinct().forEach { counts[it] = (counts[it] ?: 0) + 1 } }
     return counts.entries
         .filter { it.key in names }
         .sortedByDescending { it.value }
         .take(MOST_SHARED_GENRES)
-        .joinToString(", ") { names.getValue(it.key) }
-        .takeIf { it.isNotEmpty() }
+        .map { names.getValue(it.key) }
 }
 
-/** The average rating of the films that are out and have one, to one decimal; null when fewer than two films have a rating to average. */
+/** The average rating of the films that are out and have one, to one decimal in [locale]; null when fewer than two films have a rating to average. */
 fun List<TitleResult>.averageRating(
     today: LocalDate,
     locale: Locale,
@@ -56,19 +53,8 @@ fun List<TitleResult>.averageRating(
             minimumFractionDigits = 1
             maximumFractionDigits = 1
         }
-    return STAR + format.format(ratings.average())
+    return format.format(ratings.average())
 }
-
-/** [films], then whatever of the years, genres and average the films give, then [toRequest] where there is one, joined by a dot. */
-fun CollectionMetaParts.line(): String = listOfNotNull(films, years, genres, rating, toRequest).joinToString(SEPARATOR)
-
-class CollectionMetaParts(
-    val films: String,
-    val years: String?,
-    val genres: String?,
-    val rating: String?,
-    val toRequest: String?,
-)
 
 /** A film not out yet as its row says it: the full date in the user's language, where the film has a date after [today]; null otherwise. */
 fun TitleResult.upcomingDate(

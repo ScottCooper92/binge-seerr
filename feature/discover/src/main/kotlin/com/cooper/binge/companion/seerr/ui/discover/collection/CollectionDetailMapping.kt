@@ -1,6 +1,11 @@
 package com.cooper.binge.companion.seerr.ui.discover.collection
 
 import android.content.res.Resources
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Star
+import com.binge.designsystem.component.DetailStat
 import com.binge.designsystem.component.MediaResult
 import com.binge.designsystem.component.MediaResultKind
 import com.binge.designsystem.template.CollectionDetail
@@ -10,12 +15,16 @@ import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.discover.collection.CollectionDetails
 import com.cooper.binge.companion.seerr.feature.discover.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.seerr.toTmdbBackdropUrl
 import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.state.titleRes
 import com.cooper.binge.companion.seerr.ui.state.toErrorKind
 import java.time.LocalDate
 import java.util.Locale
+
+/** The facts the loading page reserves: the average, the years and the count. */
+private const val COLLECTION_STATS = 3
 
 /**
  * The collection page's state as the shared template takes it: plain values, with every word already in the user's language.
@@ -30,7 +39,14 @@ fun CollectionPageUiState.toDetailState(
     today: LocalDate = LocalDate.now(),
 ): CollectionDetailState =
     when (this) {
-        CollectionPageUiState.Loading -> CollectionDetailState.Loading()
+        // What a collection page usually has, so the hero, the facts and the heading hold their room: a poster, genres, a heading over the films and three facts.
+        CollectionPageUiState.Loading ->
+            CollectionDetailState.Loading(
+                hasPoster = true,
+                hasPartsHeading = true,
+                genres = true,
+                stats = COLLECTION_STATS,
+            )
         is CollectionPageUiState.Error ->
             CollectionDetailState.Failed(
                 kind = error.toErrorKind(),
@@ -51,26 +67,36 @@ private fun CollectionDetails.toDetail(
     genreNames: Map<Int, String>,
     locale: Locale,
     today: LocalDate,
-): CollectionDetail {
-    val films = resources.getQuantityString(R.plurals.collection_page_films, parts.size, parts.size)
-    return CollectionDetail(
+): CollectionDetail =
+    CollectionDetail(
         title = name,
         backdropUrl = backdropUrl,
-        metaText =
-            CollectionMetaParts(
-                films = films,
-                years = parts.yearsCovered(),
-                genres = parts.sharedGenres(genreNames),
-                rating = parts.averageRating(today, locale),
-                toRequest = resources.getString(R.string.collection_page_to_request, toRequest).takeIf { mayRequest && toRequest > 0 },
-            ).line(),
+        posterUrl = posterUrl,
+        // The facts are the hero's stats now, and the footer's button says how many films can be requested.
+        metaText = "",
+        genres = parts.sharedGenres(genreNames),
+        stats =
+            listOfNotNull(
+                parts
+                    .averageRating(
+                        today,
+                        locale,
+                    )?.let { DetailStat(Icons.Filled.Star, it, resources.getString(R.string.collection_page_stat_average)) },
+                parts.yearsCovered()?.let {
+                    DetailStat(
+                        Icons.Filled.CalendarMonth,
+                        it,
+                        resources.getString(R.string.title_page_stat_released),
+                    )
+                },
+                DetailStat(Icons.Filled.Movie, "${parts.size}", resources.getString(R.string.collection_page_parts_heading)),
+            ),
         overview = overview,
         overviewHeading = resources.getString(R.string.title_page_overview),
         partsHeading = resources.getString(R.string.collection_page_parts_heading),
         parts = parts.map { it.toResult(today, locale) },
         emptyMessage = resources.getString(R.string.collection_page_empty),
     )
-}
 
 /**
  * The rating and the year go in the row's own fields, so they follow the status chip and wrap with it. A film not out as of [today] has its
@@ -85,6 +111,7 @@ fun TitleResult.toResult(
         key = partKey(tmdbId),
         kind = MediaResultKind.Poster,
         imageUrl = artworkPath?.toTmdbPosterUrl(),
+        backdropUrl = backdropPath?.toTmdbBackdropUrl(),
         name = name,
         rating = if (upcoming == null) rating?.takeIf { it > 0.0 }?.toFloat() else null,
         meta = upcoming ?: year,
