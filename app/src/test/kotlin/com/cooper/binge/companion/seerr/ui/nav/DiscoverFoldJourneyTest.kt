@@ -128,7 +128,12 @@ class DiscoverFoldJourneyTest {
             target = { host.compose.onNodeWithContentDescription("Open filters", substring = true) },
             reached = { host.isShowing(host.string(DiscoverR.string.grid_filters_show_results)) },
         )
-        choices.forEach { host.compose.onAllNodesWithText(it).onLast().performClick() }
+        choices.forEach {
+            host.compose
+                .onAllNodesWithText(it)
+                .onLast()
+                .performClick()
+        }
         host.clickUntil(
             "the sheet closed",
             target = { host.compose.onNodeWithText(host.string(DiscoverR.string.grid_filters_show_results)) },

@@ -1,7 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.grid
 
-import androidx.compose.runtime.Composable
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
