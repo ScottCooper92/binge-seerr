@@ -271,13 +271,15 @@ class TvOverlayStackTest {
     }
 
     @Test
-    fun theMenuAndTheAccountPageOpenTheSameWatchlistGridUnderItsHeading() {
-        val stack = TvOverlayStack()
+    fun theWatchlistOpensOnceAndComesBackAfterAKill() {
+        val handle = SavedStateHandle()
+        val stack = TvOverlayStack(handle)
+        stack.openWatchlist()
+        stack.openWatchlist()
+        stack.openTitle(TitleKind.Movie, 1)
 
-        stack.openWatchlist("Watchlist")
+        val restored = TvOverlayStack(survivingKill(handle))
 
-        assertEquals(ownWatchlistRoute("Watchlist"), stack.backStack.last())
-        assertEquals("Watchlist", (stack.backStack.last() as DiscoverGridRoute).title)
-        assertEquals(GridPreset.OwnWatchlist, (stack.backStack.last() as DiscoverGridRoute).preset)
+        assertEquals(listOf<Any>(TvShellRoute, TvWatchlistRef, movie), restored.backStack.toList())
     }
 }

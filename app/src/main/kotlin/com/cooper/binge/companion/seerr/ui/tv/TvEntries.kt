@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,7 +41,6 @@ import com.cooper.binge.companion.seerr.ui.tv.requests.opensDecision
 import com.cooper.binge.companion.seerr.ui.tv.requests.titleRef
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 /**
  * The connected television: the account avatar, the tabs and the Settings gear across the design system's top bar, each tab bound to the
@@ -104,6 +102,7 @@ internal fun TvConnectedShell(
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
     val content = remember { FocusRequester() }
     TvOverlayHost(stack) {
+        ReturnToAvatarWhenWatchlistCloses(stack, accountSettings)
         TvTabShell(
             tab = tab,
             tabs = tabs,
@@ -156,14 +155,13 @@ private fun rememberShellAccount(
     accountSettings: TvAccountSettings,
 ): TvTopBarAccount {
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val watchlistTitle = stringResource(AdminR.string.user_watchlist)
     return rememberTvAccount(
         hubViewModel = hubViewModel,
         hub = hub,
         demo = (hub as? HubUiState.Ready)?.server?.baseUrl?.isDemoOrigin() == true,
         // Only a session sign-in has a session to end; a server's API key has nothing to sign out of.
         onSignOut = settingsViewModel::signOut.takeIf { settings.signsInWithSession() },
-        onOpenWatchlist = { stack.openWatchlist(watchlistTitle) },
+        onOpenWatchlist = stack::openWatchlist,
         onOpenSettings = accountSettings::show,
     )
 }

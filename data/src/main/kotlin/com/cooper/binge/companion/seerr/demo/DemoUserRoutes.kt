@@ -187,6 +187,14 @@ private fun DemoData.watchlistOf(userId: Int?): SeerrWatchlistPageDto =
     } else {
         SeerrWatchlistPageDto(
             totalResults = watchlist.size,
-            results = watchlist.map { SeerrWatchlistItemDto(tmdbId = it.tmdbId, mediaType = it.mediaType, title = it.title) },
+            results =
+                watchlist.map {
+                    SeerrWatchlistItemDto(
+                        tmdbId = it.tmdbId,
+                        mediaType = it.mediaType,
+                        title = it.title,
+                        createdAt = watchlistAdded[it]?.toString(),
+                    )
+                },
         )
     }

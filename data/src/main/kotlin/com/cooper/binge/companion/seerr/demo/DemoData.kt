@@ -74,6 +74,10 @@ internal class DemoData(
 
     /** The signed-in user's watchlist, in the order titles were added, seeded with the first few films. */
     val watchlist = DEMO_TITLES.filter { it.isMovie }.take(WATCHLIST_SEED).toMutableList()
+
+    /** When each title on [watchlist] was added: Seerr's own list dates its items, and an undated one reads as Plex's. */
+    val watchlistAdded: MutableMap<DemoTitle, Instant> =
+        watchlist.withIndex().associateTo(mutableMapOf()) { (index, title) -> title to clock().minus(Duration.ofDays(index + 1L)) }
     val resources = seedResources()
     val jobs = seedJobs().toMutableList()
     private val madeUp = mutableMapOf<Pair<String, Int>, DemoTitle>()

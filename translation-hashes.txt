@@ -413,6 +413,14 @@ app:tv_setup_type_address_hint  454c0d008c51
 app:tv_sheet_close  7d9eb7acb13e
 app:tv_title_collection  7b790708ff1b
 app:tv_title_studios  e41cca7d2395
+app:tv_watchlist_added  f351c101b742
+app:tv_watchlist_empty  5e9fd82c1293
+app:tv_watchlist_empty_back  76900f1bfd16
+app:tv_watchlist_plex_note  5544df8836c5
+app:tv_watchlist_remove  cfa7586c1b76
+app:tv_watchlist_remove_failed  804c8592ec29
+app:tv_watchlist_request  59f03d642b41
+app:tv_watchlist_view  dcc839a4015c
 app:version_standard  ef6691545d2c
 core/ui:action_try_again  d8b8392e2c54
 core/ui:advanced_profile  ad759e52e8aa
