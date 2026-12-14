@@ -85,7 +85,7 @@ internal class TvWatchlistViewModel
 
         private val pages =
             Pager(PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false)) {
-                WatchlistPagingSource(watchlist) { total -> state.update { it.copy(total = total) } }
+                WatchlistPagingSource(watchlist, { state.value.removed.size }) { total -> state.update { it.copy(total = total) } }
             }.flow.cachedIn(viewModelScope)
 
         /** The list in the server's order, less what this visit took off. */
@@ -134,27 +134,46 @@ internal class TvWatchlistViewModel
 
         /** The sheet was left: a removal that failed there is forgotten. */
         fun clearRemovalFailure() = state.update { it.copy(removalFailed = null) }
-
-        private companion object {
-            const val PAGE_SIZE = 20
-        }
     }
 
-/** The watchlist's pages by page number, from 1. [onTotal] is told the whole list's size when the server says it. */
+/**
+ * The watchlist's pages by offset into the server's list, from 0. Seerr pages by offset over the live table, so a title taken off in this
+ * visit moves every later title up one place: [removedCount] is read at each load and the offset is moved down by what was removed since
+ * the last one, so the title that crossed the page boundary is not skipped. The offset then falls between two of the server's pages, so
+ * both are read and the page is cut from them. [onTotal] is told the whole list's size when the server says it.
+ */
 private class WatchlistPagingSource(
     private val watchlist: OwnWatchlistRepository,
+    private val removedCount: () -> Int,
     private val onTotal: (Int?) -> Unit,
 ) : PagingSource<Int, WatchlistEntry>() {
+    private var removedAtLastLoad = removedCount()
+
     override fun getRefreshKey(state: PagingState<Int, WatchlistEntry>): Int? = null
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, WatchlistEntry> {
-        val page = params.key ?: 1
-        return attempt { watchlist.load(page) }.fold(
-            onSuccess = {
-                onTotal(it.totalResults)
-                LoadResult.Page(data = it.entries, prevKey = null, nextKey = (page + 1).takeIf { next -> next <= it.totalPages })
+        val removed = removedCount()
+        val start = ((params.key ?: 0) - (removed - removedAtLastLoad)).coerceAtLeast(0)
+        val first = start / PAGE_SIZE + 1
+        val skip = start % PAGE_SIZE
+        return attempt {
+            val head = watchlist.load(first)
+            val tail = if (skip > 0 && first < head.totalPages) watchlist.load(first + 1) else null
+            head to tail
+        }.fold(
+            onSuccess = { (head, tail) ->
+                removedAtLastLoad = removed
+                onTotal(head.totalResults)
+                val next = start + PAGE_SIZE
+                LoadResult.Page(
+                    data = (head.entries + tail?.entries.orEmpty()).drop(skip).take(PAGE_SIZE),
+                    prevKey = null,
+                    nextKey = next.takeIf { it < (head.totalResults ?: (head.totalPages * PAGE_SIZE)) },
+                )
             },
             onFailure = { LoadResult.Error(it) },
         )
     }
 }
+
+private const val PAGE_SIZE = 20
