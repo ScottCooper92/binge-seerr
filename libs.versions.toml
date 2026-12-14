@@ -59,7 +59,7 @@ lifecycle = "2.11.1"
 browser = "1.10.0"
 # Backports the API 31 splash to API 21+, which is what gets a television one at all.
 coreSplashscreen = "1.2.0"
-playBilling = "9.1.0"
+playBilling = "9.2.1"
 # The in-app review card; the system draws it. kotlinx-coroutines-play-services awaits its Tasks.
 playReview = "2.0.2"
 # Data only: the plugin writes the licence list of the shipped dependencies, the core library parses it.
