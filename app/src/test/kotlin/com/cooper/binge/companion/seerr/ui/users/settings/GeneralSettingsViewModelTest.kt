@@ -136,6 +136,28 @@ class GeneralSettingsViewModelTest {
             assertEquals(start + 1, contentLanguage.generation.value)
         }
 
+    /** The user can leave before the write returns, and nothing else would leave the settings after it: the write acts at once, as it lands. */
+    @Test
+    fun `a change still being saved as the settings are left is acted on when it lands`() =
+        runTest {
+            seerr.viewer(id = 8, permissions = REQUEST)
+            val held = seerr.serveHeld("POST /api/v1/user/8/settings/main")
+            val vm = viewModel()
+            vm.awaitReady()
+            val start = contentLanguage.generation.value
+
+            vm.edit { it.copy(locale = "de") }
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+            seerr.awaitCount("POST", "/api/v1/user/8/settings/main", moreThan = 0)
+            vm.leaveSettings()
+            assertEquals("the write has not landed", start, contentLanguage.generation.value)
+
+            held.release()
+            vm.state.first { it is EditorState.Ready && !it.dirty }
+
+            assertEquals(start + 1, contentLanguage.generation.value)
+        }
+
     @Test
     fun `a save that changes none of the four, or another user's change, acts on nothing`() =
         runTest {

@@ -86,7 +86,12 @@ internal fun TvAccountSettingsSheet(
     }
     val activity = LocalActivity.current
     // The user has left the settings: what depends on the language or the regions is read again, once. A rotation is not leaving.
-    DisposableEffect(general) { onDispose { if (activity?.isChangingConfigurations != true) general.leaveSettings() } }
+    DisposableEffect(general) {
+        general.enterSettings()
+        onDispose {
+            if (activity?.isChangingConfigurations != true) general.leaveSettings()
+        }
+    }
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
     TvSideSheetStack(root = ACCOUNT_SETTINGS_ROOT, onDismissRequest = closer::close, closer = closer) { nav ->
         val picker = nav.page.pickerOrNull()
