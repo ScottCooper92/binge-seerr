@@ -33,7 +33,6 @@ import com.cooper.binge.companion.seerr.ui.settings.server.ServerAgent
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerGeneralSettings
 import com.cooper.binge.companion.seerr.ui.settings.server.labelRes
 import com.cooper.binge.companion.seerr.ui.tv.tvSaveStatus
-import com.cooper.binge.companion.seerr.ui.users.settings.toUi
 import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -200,7 +199,7 @@ internal fun ColumnScope.TvAgentPage(
                     role = Role.Switch,
                 ) { isFocused -> TvSwitch(checked = form.enabled, isFocused = isFocused) }
             }
-            TvSaveStatus(status = tvSaveStatus(state.saveStatus.toUi(), state.extras.refusal), onRetry = onRetry)
+            TvSaveStatus(status = tvSaveStatus(state, state.extras.refusal), onRetry = onRetry)
         }
     }
 }

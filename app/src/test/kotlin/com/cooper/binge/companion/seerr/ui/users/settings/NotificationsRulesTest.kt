@@ -15,7 +15,7 @@ class NotificationsRulesTest {
 
     @Test
     fun `each discord id is blank or digits, and one is needed while discord is sent events`() {
-        val discord = NotificationSettings().update(NotificationAgent.Discord) { it.copy(enabled = true) }
+        val discord = NotificationSettings().update(NotificationAgent.Discord) { it.copy(serverEnabled = true) }
         assertTrue(discord.copy(discordIds = listOf("123", "")).valid)
         assertFalse(discord.copy(discordIds = listOf("123", "ann#1")).valid)
 

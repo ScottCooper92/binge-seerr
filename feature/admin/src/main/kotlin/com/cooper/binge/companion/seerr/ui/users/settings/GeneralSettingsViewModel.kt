@@ -5,6 +5,7 @@ import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
+import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrPublicSettings
 import com.cooper.binge.companion.seerr.seerr.SeerrUserDto
 import com.cooper.binge.companion.seerr.seerr.SeerrUserMainSettingsDto
@@ -56,6 +57,11 @@ class GeneralSettingsViewModel
         init {
             reload()
         }
+
+        override fun refusal(error: SeerrError?) = editExtras { it.copy(refusal = error) }
+
+        /** Drops the refusal a sheet was showing, as it is closed. */
+        fun clearRefusal() = editExtras { it.copy(refusal = null) }
 
         override suspend fun load(): GeneralSettings =
             coroutineScope {

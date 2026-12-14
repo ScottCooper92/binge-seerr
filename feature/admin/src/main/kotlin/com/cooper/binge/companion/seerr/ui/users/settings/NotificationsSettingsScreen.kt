@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.Flow
  */
 @Composable
 fun NotificationsSettingsScreen(
-    state: EditorState<NotificationSettings, Unit>,
+    state: EditorState<NotificationSettings, NotificationExtras>,
     events: Flow<PageEvent>,
     actions: EditorActions<NotificationSettings>,
 ) {
@@ -82,7 +82,7 @@ private fun AgentGroup(
                         Icons.Filled.NotificationsOff,
                         stringResource(R.string.user_settings_telegram_silent),
                         draft.agent(agent).sendSilently,
-                        enabled && draft.agent(agent).enabled,
+                        enabled && draft.agent(agent).serverEnabled,
                     ) { on ->
                         onEdit { it.update(agent) { telegram -> telegram.copy(sendSilently = on) } }
                     }.copy(key = SettingRows.NOTIFICATIONS_TELEGRAM_SILENT)
@@ -107,7 +107,7 @@ private fun agentNotes(
 ): List<String> =
     listOfNotNull(
         stringResource(R.string.user_settings_agent_off, stringResource(agent.labelRes())).takeIf {
-            agent.hasToggle && !draft.agent(agent).enabled
+            agent.hasToggle && !draft.agent(agent).serverEnabled
         },
         draft.telegramBotUsername
             ?.takeIf { agent == NotificationAgent.Telegram }

@@ -40,7 +40,6 @@ import com.cooper.binge.companion.seerr.ui.tv.settings.TvHousehold
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvJobActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsActions
 import com.cooper.binge.companion.seerr.ui.tv.settings.TvSettingsSheet
-import com.cooper.binge.companion.seerr.ui.users.settings.toUi
 import com.cooper.homelab.core.presentation.editor.EditorState
 
 /** The settings sheet over Home, on the same view models as the phone's Settings. */
@@ -119,7 +118,7 @@ private fun TvAdminSettingsSheet(
                     (general as? EditorState.Ready)?.let {
                         TvHousehold(
                             settings = it.draft,
-                            status = tvSaveStatus(it.saveStatus.toUi(), it.extras.refusal),
+                            status = tvSaveStatus(it, it.extras.refusal),
                             onChange = generalViewModel::edit,
                             onRetry = generalViewModel::save,
                             onLeave = generalViewModel::clearRefusal,
