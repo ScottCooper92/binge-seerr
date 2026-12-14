@@ -97,6 +97,18 @@ class TitleListRepositoryTest {
         assertEquals(TitleAvailability.None, page.results[2].availability)
     }
 
+    /** The server names genres in the account's language when no language is sent; a device's tag would override it (#3225). */
+    @Test
+    fun `genre names are asked for with no language, so the server answers in the account's`() {
+        answer("""[{"id":12,"name":"Abenteuer"},{"id":35,"name":"Komödie"}]""")
+
+        val names = withRepository { it.genreNames(TitleKind.Movie) }
+
+        assertEquals(mapOf(12 to "Abenteuer", 35 to "Komödie"), names)
+        assertEquals("/api/v1/genres/movie", lastCall().encodedPath)
+        assertNull(lastCall().queryParameter("language"))
+    }
+
     @Test
     fun `a list of one kind takes its kind from the source`() {
         answer(MOVIES_PAGE)

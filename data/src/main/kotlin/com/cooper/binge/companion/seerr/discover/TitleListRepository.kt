@@ -17,7 +17,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 /**
  * The lists of titles the discovery screens read: the hubs' rows, the grid and search. It knows nothing of Retrofit, so a
@@ -82,7 +81,8 @@ class SeerrTitleListRepository(
     override suspend fun genreNames(kind: TitleKind): Map<Int, String> =
         withContext(io) {
             val type = if (kind == TitleKind.Series) "tv" else "movie"
-            api().genres(type, Locale.getDefault().toLanguageTag()).mapNotNull { dto -> dto.name?.let { dto.id to it } }.toMap()
+            // No language: the server names genres in the account's own, as it does the titles, and a device's tag would override it.
+            api().genres(type).mapNotNull { dto -> dto.name?.let { dto.id to it } }.toMap()
         }
 }
 

@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtrasSource
 import com.cooper.binge.companion.seerr.seerr.SeerrCredentials
@@ -22,6 +24,13 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /** A title's key in the television surfaces: its kind and TMDB id, since a movie and a series can share an id. */
+private const val READ_AGAIN_LIMIT = 12
+
+private fun parseExtrasKey(key: String): Pair<TitleKind, Int>? {
+    val kind = TitleKind.entries.firstOrNull { key.startsWith(it.name + "-") } ?: return null
+    return key.substringAfterLast('-').toIntOrNull()?.let { kind to it }
+}
+
 fun titleExtrasKey(
     kind: TitleKind,
     tmdbId: Int,
@@ -46,9 +55,14 @@ class TitleExtrasViewModel
     constructor(
         private val source: HubTitleExtrasSource,
         credentials: Flow<SeerrCredentials?>,
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) : ViewModel() {
         @Inject
-        constructor(source: HubTitleExtrasSource, connection: SeerrConnection) : this(source, connection.credentials)
+        constructor(
+            source: HubTitleExtrasSource,
+            connection: SeerrConnection,
+            contentLanguage: ContentLanguage,
+        ) : this(source, connection.credentials, contentLanguage)
 
         private val state = MutableStateFlow(TitleExtrasState())
 
@@ -58,6 +72,9 @@ class TitleExtrasViewModel
         /** Titles asked for in this generation and not yet cleared, so one that is loading or loaded is not asked for again. */
         private val asked = ConcurrentHashMap.newKeySet<String>()
 
+        /** The titles asked for, the latest last, so a change of language reads again the ones the user was last looking at. */
+        private val recent = LinkedHashSet<String>()
+
         /** Moves on at each clear, so a read that finishes after it cannot put an answer from the old server in the new cache. */
         @Volatile
         private var generation = 0
@@ -66,6 +83,7 @@ class TitleExtrasViewModel
             viewModelScope.launch {
                 credentials.distinctUntilChanged().drop(1).collect { clear() }
             }
+            contentLanguage.onSettled(viewModelScope) { readAgain() }
         }
 
         /** A title's extras are wanted. Does nothing when it is loaded or already loading. */
@@ -75,6 +93,7 @@ class TitleExtrasViewModel
         ) {
             val key = titleExtrasKey(kind, tmdbId)
             if (!asked.add(key)) return
+            noteRecent(key)
             val started = generation
             viewModelScope.launch {
                 val read = attempt { source.load(kind, tmdbId) }.getOrNull()
@@ -85,6 +104,35 @@ class TitleExtrasViewModel
         private fun clear() {
             generation++
             asked.clear()
+            synchronized(recent) { recent.clear() }
             state.value = TitleExtrasState()
+        }
+
+        private fun noteRecent(key: String) =
+            synchronized(recent) {
+                recent.remove(key)
+                recent += key
+            }
+
+        /**
+         * The account's language changed. What was kept is in the old one, so the source drops it and the titles the user was last looking at
+         * (the slide on screen, the card in focus) are read again, with the old text shown until the new answer lands: a slide does not blink
+         * or change height. A read that fails keeps the old text. The rest are dropped, to be read when next asked for.
+         */
+        private fun readAgain() {
+            source.forget()
+            generation++
+            val started = generation
+            val keys = synchronized(recent) { recent.toList().takeLast(READ_AGAIN_LIMIT) }
+            synchronized(recent) { recent.retainAll(keys.toSet()) }
+            asked.retainAll(keys.toSet())
+            state.update { held -> held.copy(answers = held.answers.filterKeys { it in keys }) }
+            keys.forEach { key ->
+                val (kind, id) = parseExtrasKey(key) ?: return@forEach
+                viewModelScope.launch {
+                    val read = attempt { source.load(kind, id) }.getOrNull() ?: return@launch
+                    if (started == generation) state.update { it.copy(answers = it.answers + (key to read)) }
+                }
+            }
         }
     }
