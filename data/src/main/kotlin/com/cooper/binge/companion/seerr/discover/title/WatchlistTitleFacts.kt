@@ -41,6 +41,12 @@ fun interface WatchlistTitleFactsSource {
         kind: TitleKind,
         tmdbId: Int,
     ): WatchlistTitleFacts?
+
+    /** As [load], but reads again where a source keeps what it read, for a title that has changed since. */
+    suspend fun reload(
+        kind: TitleKind,
+        tmdbId: Int,
+    ): WatchlistTitleFacts? = load(kind, tmdbId)
 }
 
 /**
@@ -57,8 +63,15 @@ class SeerrWatchlistTitleFacts(
         kind: TitleKind,
         tmdbId: Int,
     ): WatchlistTitleFacts? {
+        kept[kind to tmdbId]?.let { return it }
+        return reload(kind, tmdbId)
+    }
+
+    override suspend fun reload(
+        kind: TitleKind,
+        tmdbId: Int,
+    ): WatchlistTitleFacts? {
         val key = kind to tmdbId
-        kept[key]?.let { return it }
         val read =
             attempt {
                 if (kind == TitleKind.Series) {

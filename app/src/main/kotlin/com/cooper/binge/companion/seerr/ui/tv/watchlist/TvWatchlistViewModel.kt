@@ -12,6 +12,7 @@ import androidx.paging.cachedIn
 import androidx.paging.filter
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.title.OwnWatchlistRepository
 import com.cooper.binge.companion.seerr.discover.title.SeriesDetailsRepository
 import com.cooper.binge.companion.seerr.discover.title.TitleDetailsRepository
@@ -104,6 +105,19 @@ internal class TvWatchlistViewModel
             }
         }
 
+        /** A request for [entry] was sent from its sheet: unless there was nothing to request, its facts are read again so the card and sheet follow. */
+        fun requested(
+            entry: WatchlistEntry,
+            result: RequestResult,
+        ) {
+            if (result == RequestResult.NothingToRequest) return
+            val key = entry.key()
+            viewModelScope.launch {
+                val read = attempt { factsSource.reload(entry.kind, entry.tmdbId) }.getOrNull() ?: return@launch
+                state.update { it.copy(facts = it.facts + (key to read)) }
+            }
+        }
+
         /** Takes [entry] off the watchlist. Only what Seerr's own list holds can go; a media server's item is refused here as the sheet refuses it. */
         fun remove(entry: WatchlistEntry) {
             if (!entry.removable) return
@@ -148,6 +162,7 @@ private class WatchlistPagingSource(
     private val onTotal: (Int?) -> Unit,
 ) : PagingSource<Int, WatchlistEntry>() {
     private var removedAtLastLoad = removedCount()
+    private val emitted = HashSet<String>()
 
     override fun getRefreshKey(state: PagingState<Int, WatchlistEntry>): Int? = null
 
@@ -166,7 +181,7 @@ private class WatchlistPagingSource(
                 onTotal(head.totalResults)
                 val next = start + PAGE_SIZE
                 LoadResult.Page(
-                    data = (head.entries + tail?.entries.orEmpty()).drop(skip).take(PAGE_SIZE),
+                    data = (head.entries + tail?.entries.orEmpty()).drop(skip).take(PAGE_SIZE).filter { emitted.add(it.key()) },
                     prevKey = null,
                     nextKey = next.takeIf { it < (head.totalResults ?: (head.totalPages * PAGE_SIZE)) },
                 )

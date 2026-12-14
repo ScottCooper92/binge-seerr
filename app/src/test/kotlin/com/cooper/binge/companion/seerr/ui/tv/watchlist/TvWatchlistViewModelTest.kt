@@ -4,6 +4,7 @@ import androidx.paging.testing.asSnapshot
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.title.MovieDetails
 import com.cooper.binge.companion.seerr.discover.title.OwnWatchlistRepository
 import com.cooper.binge.companion.seerr.discover.title.SeasonEpisode
@@ -23,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -261,5 +263,43 @@ class TvWatchlistViewModelTest {
                 }
 
             assertEquals((1..60).filter { it != 3 }, shown.map { it.tmdbId })
+        }
+
+    /** A request changes what the server allows, so the title's facts are read again and the sheet stops offering what is done. */
+    @Test
+    fun aRequestMakesTheTitlesFactsBeReadAgain() =
+        runTest {
+            var requested = false
+            val source =
+                object : WatchlistTitleFactsSource {
+                    override suspend fun load(
+                        kind: TitleKind,
+                        tmdbId: Int,
+                    ) = facts.load(kind, tmdbId)
+
+                    override suspend fun reload(
+                        kind: TitleKind,
+                        tmdbId: Int,
+                    ) = facts.load(kind, tmdbId)?.let {
+                        if (requested) it.copy(standard = VersionState(TitleAvailability.Pending, mayRequest = false)) else it
+                    }
+                }
+            val model = TvWatchlistViewModel(OwnWatchlistRepository { WatchlistPage(emptyList(), 1, 1, 0) }, source, movies, series)
+            val entry = own(1)
+            model.onNeedFacts(entry)
+            runCurrent()
+            assertNotNull(entry.requestTarget(model.uiState.value.facts["Movie-1"]))
+
+            requested = true
+            model.requested(entry, RequestResult.Created)
+            runCurrent()
+
+            assertEquals(
+                TitleAvailability.Pending,
+                model.uiState.value.facts["Movie-1"]
+                    ?.standard
+                    ?.availability,
+            )
+            assertNull(entry.requestTarget(model.uiState.value.facts["Movie-1"]))
         }
 }

@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.title.WatchlistEntry
 import com.cooper.binge.companion.seerr.discover.title.WatchlistTitleFacts
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
@@ -39,6 +40,7 @@ internal fun TvWatchlistEntry(
             TvWatchlistScreenActions(
                 onNeedFacts = viewModel::onNeedFacts,
                 onRemove = viewModel::remove,
+                onRequested = viewModel::requested,
                 onSheetClosed = viewModel::clearRemovalFailure,
                 onOpenTitle = onOpenTitle,
                 onBack = onBack,
@@ -50,6 +52,7 @@ internal fun TvWatchlistEntry(
 internal class TvWatchlistScreenActions(
     val onNeedFacts: (WatchlistEntry) -> Unit,
     val onRemove: (WatchlistEntry) -> Unit,
+    val onRequested: (WatchlistEntry, RequestResult) -> Unit,
     val onSheetClosed: () -> Unit,
     val onOpenTitle: (TitleKind, Int) -> Unit,
     val onBack: () -> Unit,
@@ -110,7 +113,10 @@ internal fun TvWatchlistScreen(
                     onDismiss = closer::close,
                     onView = { actions.onOpenTitle(entry.kind, entry.tmdbId) },
                     onRemove = { actions.onRemove(entry) },
-                    onRequested = { closer.close() },
+                    onRequested = {
+                        actions.onRequested(entry, it)
+                        closer.close()
+                    },
                 ),
             now = now,
             closer = closer,

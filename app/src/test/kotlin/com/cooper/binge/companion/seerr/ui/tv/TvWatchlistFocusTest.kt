@@ -155,6 +155,7 @@ class TvWatchlistFocusTest {
                                     entries = entries.filterNot { it.tmdbId == entry.tmdbId }
                                     events.trySend(TvWatchlistEvent.Removed(entry.key()))
                                 },
+                                onRequested = { _, _ -> },
                                 onSheetClosed = {},
                                 onOpenTitle = { _, _ -> },
                                 onBack = { backs++ },
