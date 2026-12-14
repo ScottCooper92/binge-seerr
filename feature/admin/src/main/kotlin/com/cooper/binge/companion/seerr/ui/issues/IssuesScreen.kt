@@ -8,6 +8,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +52,8 @@ fun IssuesScreen(
     actions: IssuesActions,
     showBack: Boolean = true,
     pullState: PullToRefreshState? = null,
+    /** True at most once per list version per filter: a list stale after a status change refreshes once it is selected, keeping its rows. */
+    shouldRefresh: (IssueFilter, Int) -> Boolean = { _, _ -> false },
 ) {
     var showSort by rememberSaveable { mutableStateOf(false) }
     val ready = state as? IssuesUiState.Ready
@@ -91,9 +94,14 @@ fun IssuesScreen(
         // and keeps the pages either side of the selected one composed.
         val filter = IssueFilter.entries[page]
         ready?.let { loaded ->
+            val lazyItems = issuesFor(filter).collectAsLazyPagingItems()
+            val selected = filter == loaded.filter
+            LaunchedEffect(loaded.listVersion, selected) {
+                if (selected && shouldRefresh(filter, loaded.listVersion)) lazyItems.refresh()
+            }
             IssuesBody(
                 filter = filter,
-                lazyItems = issuesFor(filter).collectAsLazyPagingItems(),
+                lazyItems = lazyItems,
                 lastRefresh = loaded.refreshes[filter],
                 now = loaded.now,
                 onOpen = actions.onOpen,
