@@ -152,9 +152,12 @@ enum class NotificationAgent(
     WebPush(hasToggle = true, onPage = false),
 }
 
-/** One agent's settings: on or off, its own fields, and which events it is sent. */
+/**
+ * One agent's settings: its own fields and which events it is sent. [serverEnabled] is the SERVER's switch for the agent, which its
+ * user settings reports and its save ignores (#410, #3224): it is read to say where the agent stands and is never sent.
+ */
 data class AgentSettings(
-    val enabled: Boolean = false,
+    val serverEnabled: Boolean = false,
     val fields: Map<AgentField, String> = emptyMap(),
     val sendSilently: Boolean = false,
     val types: Int = 0,
@@ -225,13 +228,25 @@ data class NotificationSettings(
     /** An agent without a toggle is on once it has a key; the server reads it the same way. */
     fun isOn(agent: NotificationAgent): Boolean =
         if (agent.hasToggle) {
-            agent(agent).enabled
+            agent(agent).serverEnabled
         } else {
             AgentField.entries.any { it.agent == agent && it.key && field(it).isNotBlank() }
         }
 
     /** Whether [agent] needs its own values filled in: it is on, and sent at least one event, as the web client asks. */
     fun needsValues(agent: NotificationAgent): Boolean = isOn(agent) && agent(agent).types != 0
+
+    /**
+     * Whether [agent] still needs a value that is typed before any event can be sent: a key for an agent without a toggle, a Discord ID,
+     * or a Telegram chat ID. The TV has no keyboard, so it sends the user to the phone for these.
+     */
+    fun needsSetup(agent: NotificationAgent): Boolean =
+        when (agent) {
+            NotificationAgent.Pushbullet, NotificationAgent.Pushover -> !isOn(agent)
+            NotificationAgent.Discord -> discordIds.none { it.isNotBlank() }
+            NotificationAgent.Telegram -> field(AgentField.TelegramChatId).isBlank()
+            NotificationAgent.Email, NotificationAgent.WebPush -> false
+        }
 
     /** Each ID has to be blank or a Discord ID's shape, and one has to be there while Discord is sent anything. */
     val discordIdsValid: Boolean

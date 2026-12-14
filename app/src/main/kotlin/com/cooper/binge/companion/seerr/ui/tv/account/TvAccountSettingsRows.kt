@@ -6,6 +6,7 @@ import com.cooper.binge.companion.seerr.ui.settings.server.languageCodes
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationAgent
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings
+import com.cooper.binge.companion.seerr.ui.users.settings.NotificationType
 
 /** The rows on the first page of the account's own settings, in the order the sheet lists them. */
 internal enum class AccountSettingRow {
@@ -37,18 +38,52 @@ internal fun accountSettingRows(
         AccountSettingRow.Notifications.takeIf { notifications != null },
     )
 
-/** How one agent reads on the notifications page: a switch where the agent has one, else only whether it is on, since its keys are typed on the phone. */
+/** Where an agent stands, which is the second line of its row. */
+internal sealed interface AgentStanding {
+    /** The agent needs a value that is typed, which is the phone's. */
+    data object SetUpOnPhone : AgentStanding
+
+    /** The server has the agent turned off; the user's choices are kept for when it turns it on. */
+    data object OffOnServer : AgentStanding
+
+    /** The agent is told about [on] of the [offered] events. */
+    data class Events(
+        val on: Int,
+        val offered: Int,
+    ) : AgentStanding
+}
+
+/** One agent's row on the notifications page: it opens the agent's own page of events. */
 internal class AccountAgentRow(
     val agent: NotificationAgent,
-    val on: Boolean,
-    val switchable: Boolean,
+    val standing: AgentStanding,
 )
+
+/** The events [settings] offers an agent: the moderation ones only to a user who is told about them. */
+internal fun offeredEvents(settings: NotificationSettings): List<NotificationType> =
+    NotificationType.entries.filter { settings.isModerator || !it.moderatorOnly }
+
+/**
+ * Where [agent] stands for this account. A value still to be typed comes first, since nothing else is true until it is set; then the
+ * server's own switch, which this account cannot change; then how many events the agent is told about.
+ */
+internal fun agentStanding(
+    settings: NotificationSettings,
+    agent: NotificationAgent,
+): AgentStanding {
+    val offered = offeredEvents(settings)
+    return when {
+        settings.needsSetup(agent) -> AgentStanding.SetUpOnPhone
+        !settings.isOn(agent) -> AgentStanding.OffOnServer
+        else -> AgentStanding.Events(on = offered.count { settings.agent(agent).types and it.bit != 0 }, offered = offered.size)
+    }
+}
 
 /** The agents the page lists in the web client's order. Web push is the browser's own, so it has no row. */
 internal fun accountAgentRows(settings: NotificationSettings): List<AccountAgentRow> =
     NotificationAgent.entries
         .filter { it.onPage }
-        .map { agent -> AccountAgentRow(agent, on = settings.isOn(agent), switchable = agent.hasToggle) }
+        .map { agent -> AccountAgentRow(agent, agentStanding(settings, agent)) }
 
 /**
  * The Discover language filter after [code] is pressed: added to the languages already chosen, or taken off if it is one of them, with the

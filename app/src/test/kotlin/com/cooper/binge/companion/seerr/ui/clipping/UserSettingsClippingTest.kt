@@ -167,13 +167,13 @@ class UserSettingsClippingTest {
                 agents =
                     mapOf(
                         NotificationAgent.Email to
-                            AgentSettings(enabled = true, types = NotificationType.entries.fold(0) { m, t -> m or t.bit }),
-                        NotificationAgent.Discord to AgentSettings(enabled = true, types = NotificationType.MediaAvailable.bit),
+                            AgentSettings(serverEnabled = true, types = NotificationType.entries.fold(0) { m, t -> m or t.bit }),
+                        NotificationAgent.Discord to AgentSettings(serverEnabled = true, types = NotificationType.MediaAvailable.bit),
                         NotificationAgent.Telegram to
-                            AgentSettings(enabled = true, fields = mapOf(AgentField.TelegramChatId to "-1001234567890123")),
+                            AgentSettings(serverEnabled = true, fields = mapOf(AgentField.TelegramChatId to "-1001234567890123")),
                         NotificationAgent.Pushover to
                             AgentSettings(
-                                enabled = true,
+                                serverEnabled = true,
                                 fields =
                                     mapOf(
                                         AgentField.PushoverAppToken to "azGDORePK8gMaC0QOYAMyEEuzJnyUi",

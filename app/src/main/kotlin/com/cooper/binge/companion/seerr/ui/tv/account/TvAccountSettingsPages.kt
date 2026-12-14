@@ -3,7 +3,6 @@ package com.cooper.binge.companion.seerr.ui.tv.account
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Translate
@@ -12,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvOptionRow
-import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetNav
 import com.binge.designsystem.tv.component.TvSideSheetRow
@@ -21,7 +19,6 @@ import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.settings.DisplayLanguages
 import com.cooper.binge.companion.seerr.ui.settings.Regions
-import com.cooper.binge.companion.seerr.ui.settings.onOffRes
 import com.cooper.binge.companion.seerr.ui.settings.server.ALL_LANGUAGES
 import com.cooper.binge.companion.seerr.ui.settings.server.ListChoices
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerList
@@ -31,18 +28,14 @@ import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
 import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettingsViewModel
-import com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings
-import com.cooper.binge.companion.seerr.ui.users.settings.NotificationsViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.UserGeneralExtras
-import com.cooper.binge.companion.seerr.ui.users.settings.labelRes
-import com.cooper.binge.companion.seerr.ui.users.settings.toUi
 import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private const val PICK_PREFIX = "pick:"
 private const val CHOICE_ROW_PREFIX = "choice-"
-private const val ROW_PICK_RELOAD = "pick-reload"
+internal const val ROW_PICK_RELOAD = "pick-reload"
 
 /** The settings whose value is chosen from a page of options. */
 internal enum class Picker(
@@ -214,55 +207,3 @@ private fun Picker.icon(): ImageVector =
         Picker.DiscoverRegion, Picker.StreamingRegion -> Icons.Filled.Public
         Picker.OriginalLanguage -> Icons.Filled.Language
     }
-
-/**
- * The agents the account is told through. An agent with a switch is switched here and saved as it is pressed; one that is on is held
- * unsent where a value it needs is still blank, and one that would need a value to be switched on cannot be, since typing is the phone's.
- */
-@Composable
-internal fun ColumnScope.TvAccountNotificationsPage(
-    nav: TvSideSheetNav,
-    state: EditorState<NotificationSettings, Unit>,
-    notifications: NotificationsViewModel,
-) {
-    TvSideSheetTitle(stringResource(R.string.tv_account_notifications))
-    when (state) {
-        EditorState.Loading -> TvSideSheetBody(stringResource(AdminR.string.tv_loading))
-        is EditorState.Failed -> {
-            TvSideSheetBody(stringResource(R.string.tv_account_settings_unavailable))
-            TvSideSheetRows {
-                TvSideSheetRow(
-                    label = stringResource(UiR.string.action_try_again),
-                    icon = Icons.Filled.Refresh,
-                    onClick = notifications::reload,
-                    modifier = nav.row(ROW_PICK_RELOAD),
-                )
-            }
-        }
-        is EditorState.Ready -> {
-            val settings = state.draft
-            val agents = accountAgentRows(settings)
-            val blocked = agents.filter { it.switchable && !it.on && !settings.update(it.agent) { s -> s.copy(enabled = true) }.valid }
-            if (blocked.isNotEmpty()) TvSideSheetBody(stringResource(R.string.tv_settings_agent_setup_first))
-            TvSideSheetRows {
-                agents.forEach { row ->
-                    val key = row.agent.name
-                    if (row.switchable) {
-                        SwitchRow(nav, key, Icons.Filled.Notifications, row.agent.labelRes(), row.on, enabled = row !in blocked) {
-                            notifications.edit { it.update(row.agent) { agent -> agent.copy(enabled = !row.on) } }
-                        }
-                    } else {
-                        TvSideSheetRow(
-                            label = stringResource(row.agent.labelRes()),
-                            icon = Icons.Filled.Notifications,
-                            supportingText = stringResource(onOffRes(row.on)),
-                            onClick = {},
-                            modifier = nav.row(key),
-                        )
-                    }
-                }
-            }
-            TvSaveStatus(status = state.saveStatus.toUi(), onRetry = notifications::save)
-        }
-    }
-}

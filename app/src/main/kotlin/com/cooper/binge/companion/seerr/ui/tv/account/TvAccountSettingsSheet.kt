@@ -62,13 +62,34 @@ internal fun TvAccountSettingsSheet(
             key = "tv-account-notifications-$userId",
             creationCallback = { it.create(userId) },
         )
+    TvAccountSettingsSheet(general, notifications, restoreTo, onClosed)
+}
+
+/** The sheet on the two view models it reads, which is all it needs of them: the Hilt wiring above is the app's, and a test supplies its own. */
+@Composable
+internal fun TvAccountSettingsSheet(
+    general: GeneralSettingsViewModel,
+    notifications: NotificationsViewModel,
+    restoreTo: FocusRequester?,
+    onClosed: () -> Unit,
+) {
     val generalState by general.state.collectAsStateWithLifecycle()
     val notificationState by notifications.state.collectAsStateWithLifecycle()
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
     TvSideSheetStack(root = ACCOUNT_SETTINGS_ROOT, onDismissRequest = closer::close, closer = closer) { nav ->
         val picker = nav.page.pickerOrNull()
+        val agent = nav.page.agentPageOrNull()
         when {
-            nav.page == PAGE_NOTIFICATIONS -> TvAccountNotificationsPage(nav, notificationState, notifications)
+            nav.page == PAGE_NOTIFICATIONS -> TvAccountNotificationsPage(nav, notificationState, notifications::reload)
+            agent != null ->
+                TvAccountAgentPage(
+                    nav = nav,
+                    agent = agent,
+                    state = notificationState,
+                    onEdit = notifications::edit,
+                    onRetry = notifications::save,
+                    onReload = notifications::reload,
+                )
             picker != null -> TvAccountPickerPage(nav, picker, generalState, general)
             else -> RootPage(nav, generalState, notificationState, general)
         }
@@ -199,6 +220,7 @@ internal fun SwitchRow(
     label: Int,
     on: Boolean,
     enabled: Boolean = true,
+    labelMaxLines: Int = 1,
     onFlip: () -> Unit,
 ) {
     TvSideSheetRow(
@@ -207,6 +229,7 @@ internal fun SwitchRow(
         supportingText = stringResource(onOffRes(on)),
         onClick = onFlip,
         enabled = enabled,
+        labelMaxLines = labelMaxLines,
         role = Role.Switch,
         modifier = nav.row(key),
         trailing = { isFocused -> TvSwitch(checked = on, isFocused = isFocused) },

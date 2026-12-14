@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import java.io.IOException
 
 /**
  * The notifications page: each agent the user may be reached through, its own fields, and the
@@ -44,7 +45,10 @@ class NotificationsViewModel
             reload()
         }
 
-        override suspend fun load(): NotificationSettings =
+        override suspend fun load(): NotificationSettings = read().settings
+
+        /** The record as the server holds it, and whether it reported the events at all, which an old server may not. */
+        private suspend fun read(): ReadBack =
             coroutineScope {
                 val api = connection.api()
                 val target = async { api.user(userId) }
@@ -54,9 +58,12 @@ class NotificationsViewModel
                         ?.takeIf { it.isNotBlank() }
                         ?.let { pushoverSounds(it) }
                         .orEmpty()
-                settings
-                    .toNotificationSettings(isModerator = target.await().toPermissions().canManageRequests)
-                    .copy(telegramTopics = connection.profile().hasTelegramTopics, pushoverSounds = sounds)
+                ReadBack(
+                    settings
+                        .toNotificationSettings(isModerator = target.await().toPermissions().canManageRequests)
+                        .copy(telegramTopics = connection.profile().hasTelegramTopics, pushoverSounds = sounds),
+                    reportsEvents = settings.notificationTypes != null,
+                )
             }
 
         /**
@@ -71,12 +78,17 @@ class NotificationsViewModel
                 .map { PushoverSoundChoice(name = it.name, description = it.description ?: it.name) }
         }
 
-        /** The endpoint assigns every field it is sent, so each write carries the whole record (#930). */
+        /**
+         * The endpoint assigns every field it is sent, so each write carries the whole record (#930). "Saved" is the server's
+         * word: a record read back without the events that were sent is a save that was not kept, and is reported as one.
+         */
         override suspend fun write(draft: NotificationSettings): NotificationSettings {
             connection.api().updateUserNotificationSettings(userId, draft.toDto())
             analytics.userSettingChanged("notifications")
             // The server has the change by now: a failed re-read keeps the draft shown rather than reporting the save as failed.
-            return attempt { load() }.getOrElse { draft }
+            val back = attempt { read() }.getOrElse { return draft }
+            if (back.reportsEvents && !back.settings.keepsEventsOf(draft)) throw NotKeptException()
+            return back.settings
         }
 
         override fun canSave(draft: NotificationSettings): Boolean = draft.valid
@@ -87,23 +99,38 @@ class NotificationsViewModel
         }
     }
 
+private class ReadBack(
+    val settings: NotificationSettings,
+    val reportsEvents: Boolean,
+)
+
+/** The server answered a save and still holds other events than the ones sent. */
+class NotKeptException : IOException("The server did not keep the notification events that were sent")
+
+private fun NotificationSettings.keepsEventsOf(sent: NotificationSettings): Boolean =
+    NotificationAgent.entries.all { agent(it).types == sent.agent(it).types }
+
 fun SeerrUserNotificationSettingsDto.toNotificationSettings(isModerator: Boolean): NotificationSettings {
     val types = notificationTypes ?: SeerrNotificationTypesDto()
     return NotificationSettings(
         agents =
             mapOf(
                 NotificationAgent.Email to
-                    AgentSettings(enabled = emailEnabled == true, fields = fields(AgentField.PgpKey to pgpKey), types = types.email ?: 0),
-                NotificationAgent.Discord to AgentSettings(enabled = discordEnabled == true, types = types.discord ?: 0),
+                    AgentSettings(
+                        serverEnabled = emailEnabled == true,
+                        fields = fields(AgentField.PgpKey to pgpKey),
+                        types = types.email ?: 0,
+                    ),
+                NotificationAgent.Discord to AgentSettings(serverEnabled = discordEnabled == true, types = types.discord ?: 0),
                 NotificationAgent.Pushbullet to
                     AgentSettings(
-                        enabled = !pushbulletAccessToken.isNullOrBlank(),
+                        serverEnabled = true,
                         fields = fields(AgentField.PushbulletToken to pushbulletAccessToken),
                         types = types.pushbullet ?: 0,
                     ),
                 NotificationAgent.Pushover to
                     AgentSettings(
-                        enabled = !pushoverUserKey.isNullOrBlank(),
+                        serverEnabled = true,
                         fields =
                             fields(
                                 AgentField.PushoverAppToken to pushoverApplicationToken,
@@ -114,7 +141,7 @@ fun SeerrUserNotificationSettingsDto.toNotificationSettings(isModerator: Boolean
                     ),
                 NotificationAgent.Telegram to
                     AgentSettings(
-                        enabled = telegramEnabled == true,
+                        serverEnabled = telegramEnabled == true,
                         fields =
                             fields(
                                 AgentField.TelegramChatId to telegramChatId,
@@ -123,7 +150,7 @@ fun SeerrUserNotificationSettingsDto.toNotificationSettings(isModerator: Boolean
                         sendSilently = telegramSendSilently == true,
                         types = types.telegram ?: 0,
                     ),
-                NotificationAgent.WebPush to AgentSettings(enabled = webPushEnabled == true, types = types.webpush ?: 0),
+                NotificationAgent.WebPush to AgentSettings(serverEnabled = webPushEnabled == true, types = types.webpush ?: 0),
             ),
         telegramBotUsername = telegramBotUsername?.takeIf { it.isNotBlank() },
         discordIds = discordIds ?: listOfNotNull(discordId?.takeIf { it.isNotBlank() }),
@@ -133,27 +160,24 @@ fun SeerrUserNotificationSettingsDto.toNotificationSettings(isModerator: Boolean
 }
 
 /**
- * Every field goes out, a cleared one as `""` as the web client sends it. The server assigns each key from the body, and a
- * missing one is `undefined`, which its database layer skips on save, so a cleared token would come back (#1020).
+ * Every field the user chooses goes out, a cleared one as `""` as the web client sends it. The server assigns each key from the body, and a
+ * missing one is `undefined`, which its database layer skips on save, so a cleared token would come back (#1020). The agents' own
+ * switches (`emailEnabled` and the rest) are the server's, which ignores them in a save, so they are not sent (#3224).
  */
 fun NotificationSettings.toDto(): SeerrUserNotificationSettingsDto {
     fun sent(of: AgentField): String = field(of).trim()
     val ids = discordIds.map { it.trim() }.filter { it.isNotEmpty() }
     return SeerrUserNotificationSettingsDto(
-        emailEnabled = agent(NotificationAgent.Email).enabled,
         pgpKey = sent(AgentField.PgpKey),
-        discordEnabled = agent(NotificationAgent.Discord).enabled,
         discordId = ids.firstOrNull().orEmpty(),
         discordIds = ids,
         pushbulletAccessToken = sent(AgentField.PushbulletToken),
         pushoverApplicationToken = sent(AgentField.PushoverAppToken),
         pushoverUserKey = sent(AgentField.PushoverUserKey),
         pushoverSound = sent(AgentField.PushoverSound),
-        telegramEnabled = agent(NotificationAgent.Telegram).enabled,
         telegramChatId = sent(AgentField.TelegramChatId),
         telegramMessageThreadId = sent(AgentField.TelegramThreadId),
         telegramSendSilently = agent(NotificationAgent.Telegram).sendSilently,
-        webPushEnabled = agent(NotificationAgent.WebPush).enabled,
         notificationTypes =
             SeerrNotificationTypesDto(
                 email = agent(NotificationAgent.Email).types,

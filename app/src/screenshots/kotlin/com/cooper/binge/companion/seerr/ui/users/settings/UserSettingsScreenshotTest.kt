@@ -394,9 +394,9 @@ private fun notifications(moderator: Boolean) =
         agents =
             mapOf(
                 NotificationAgent.Email to
-                    AgentSettings(enabled = true, types = NotificationType.MediaApproved.bit or NotificationType.MediaAvailable.bit),
-                NotificationAgent.Discord to AgentSettings(enabled = true, types = NotificationType.MediaAvailable.bit),
-                NotificationAgent.Telegram to AgentSettings(enabled = false, fields = mapOf(AgentField.TelegramChatId to "-1001234")),
+                    AgentSettings(serverEnabled = true, types = NotificationType.MediaApproved.bit or NotificationType.MediaAvailable.bit),
+                NotificationAgent.Discord to AgentSettings(serverEnabled = true, types = NotificationType.MediaAvailable.bit),
+                NotificationAgent.Telegram to AgentSettings(serverEnabled = false, fields = mapOf(AgentField.TelegramChatId to "-1001234")),
                 NotificationAgent.Pushover to
                     AgentSettings(
                         fields =
