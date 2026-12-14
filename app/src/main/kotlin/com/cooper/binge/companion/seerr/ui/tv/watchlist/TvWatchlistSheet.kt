@@ -2,9 +2,9 @@ package com.cooper.binge.companion.seerr.ui.tv.watchlist
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BookmarkRemove
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -104,7 +104,7 @@ internal fun ColumnScope.TvWatchlistPage(
     TvSideSheetRows {
         TvSideSheetRow(
             label = stringResource(R.string.tv_watchlist_view),
-            icon = Icons.AutoMirrored.Filled.OpenInNew,
+            icon = Icons.Filled.Info,
             onClick = actions.onView,
             modifier = rows.modifier(ROW_VIEW),
         )

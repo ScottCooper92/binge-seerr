@@ -42,7 +42,8 @@ internal fun watchlistStatus(
     val status = facts?.availability?.statusStyle()?.let { stringResource(it.label) }
     // A relative date can open with a capital ("Yesterday"), which reads oddly after "Added".
     val added =
-        formatRelativeOrAbsolute(entry.addedAtMillis, now)?.let {
+        // A clock behind the server's makes a title added just now lie in the future, which would read "in 41 minutes"; it reads as just now.
+        formatRelativeOrAbsolute(entry.addedAtMillis?.coerceAtMost(now), now)?.let {
             stringResource(R.string.tv_watchlist_added, it.replaceFirstChar { first -> first.lowercase() })
         }
     return listOfNotNull(status, added).joinToString(separator).ifEmpty { NO_BREAK_SPACE }

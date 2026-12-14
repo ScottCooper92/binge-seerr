@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.itemKey
 import com.binge.companion.sdk.paging.ListRefresh
 import com.binge.designsystem.template.PagedPhase
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -21,14 +20,21 @@ internal fun <T : Any> LazyPagingItems<T>?.toRows(
     keyOf: (T) -> Any,
 ): TvPagedRows<T> {
     if (this == null) return TvPagedRows(count = 0, at = { null }, refresh = TvLoadPhase.Loading)
+    // One snapshot gives the count and the keys, so they agree with each other. A list can shrink while the grid is on screen (a title taken
+    // off), and the grid's key map then asks for the keys of the list it had: the paging items' own key lookup reads the live list, which is
+    // shorter, and throws. The reads are guarded against the live list for the same reason.
+    val snapshot = itemSnapshotList
     return TvPagedRows(
-        count = itemCount,
-        at = { index -> this[index] },
-        itemKey = itemKey(keyOf),
+        count = snapshot.size,
+        at = { index -> if (index in 0 until itemCount) this[index] else null },
+        itemKey = { index -> snapshot.getOrNull(index)?.let(keyOf) ?: "$PLACEHOLDER_KEY_PREFIX$index" },
         refresh = rememberPagedPhase(lastRefresh).tvRefresh(),
         append = loadState.appendPhase(),
     )
 }
+
+/** The key of an item not loaded yet: a string, so it is saveable, and the index's own, so it is unique and cannot meet an item's key. */
+private const val PLACEHOLDER_KEY_PREFIX = "paging-placeholder-"
 
 /**
  * A [PagedPhase] as the boards' refresh. A board shows rows whenever there are any, so an idle refresh
