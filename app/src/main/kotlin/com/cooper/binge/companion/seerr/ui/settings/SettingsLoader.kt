@@ -55,7 +55,8 @@ class SettingsLoader
         }
 
         suspend fun server(): ServerSummary {
-            val profile = connection.refreshProfile()
+            val read = connection.refreshProfileOrFail()
+            val profile = read.getOrNull() ?: connection.refreshProfile()
             return ServerSummary(
                 title = profile.displayTitle,
                 variant = profile.variant,
@@ -63,7 +64,7 @@ class SettingsLoader
                 updateAvailable = profile.updateAvailable || profile.commitsBehind > 0,
                 commitsBehind = profile.commitsBehind,
                 mediaServer = profile.mediaServer,
-                answered = profile.complete,
+                answered = read.isSuccess,
             )
         }
 

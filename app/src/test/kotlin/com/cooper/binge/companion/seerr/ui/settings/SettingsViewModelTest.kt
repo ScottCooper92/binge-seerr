@@ -357,6 +357,18 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `a server that answered status but not its public settings still counts as answered`() =
+        runTest {
+            server(REQUEST)
+            responses["/api/v1/settings/public"] = { FakeResponse(code = 500) }
+            val vm = viewModel(session = true)
+
+            val ready = vm.awaitReady { it.connection.userName != null }
+
+            assertTrue(ready.server.answered)
+        }
+
+    @Test
     fun `a plain user gets the connection and server but no configuration, and no settings call is made`() =
         runTest {
             server(REQUEST)

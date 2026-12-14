@@ -106,7 +106,7 @@ class TvDiscoverGridScreenshotTest {
             ),
         )
 
-    /** A studio opened from Home: the pane says its name alone, however long, rather than a kind that cuts the name off. */
+    /** A studio opened from Home: the pane says its name alone, rather than a kind that cuts the name off. */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
