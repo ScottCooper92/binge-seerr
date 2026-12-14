@@ -1,6 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
-import androidx.compose.material3.Text
+import androidx.tv.material3.Text
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -24,7 +24,7 @@ class TvWatchlistStatusTest {
     fun aTimeAheadOfTheClockReadsAsJustNow() {
         val now = 1_700_000_000_000L
         val entry = WatchlistEntry(TitleKind.Movie, 1, "Heat", addedAtMillis = now + 41 * 60 * 1000L)
-        composeTestRule.setContent { Text(watchlistStatus(entry, null, now), modifier = androidx.compose.ui.Modifier) }
+        composeTestRule.setContent { Text(watchlistStatus(entry, null, now), ) }
 
         composeTestRule.onNodeWithText("Added now").assertExists()
     }
