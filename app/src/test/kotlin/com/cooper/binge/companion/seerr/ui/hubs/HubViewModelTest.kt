@@ -971,6 +971,41 @@ class HubViewModelTest {
         }
 
     @Test
+    fun `coming back reads again exactly the rows and the hero that failed, whatever they failed with, and leaves the rest`() =
+        runTest {
+            val server = retrofit2.HttpException(retrofit2.Response.error<Any>(500, okhttp3.ResponseBody.create(null, "")))
+            val titles = Partial(failing = setOf(TitleSource.Trending, TitleSource.Search("alien")), error = server)
+            val bravo = DiscoverSlider(2, SEARCH, null, false, true, "bravo")
+            val (model, seen) = reachModel(alienSlider(1), bravo, slider(3, STUDIOS), titles = titles)
+            advanceUntilIdle()
+            val partial = model.uiState.value as DiscoverHubUiState.Ready
+            assertEquals("the rows that answered", listOf(2, 3), partial.rows.map { it.row.sliderId })
+            assertTrue("and no hero", partial.hero.isEmpty())
+            titles.failing = emptySet()
+            titles.reads.clear()
+            val before = seen.size
+
+            model.returned()
+            advanceUntilIdle()
+
+            val ready = model.uiState.value as DiscoverHubUiState.Ready
+            assertEquals("every row in its place", listOf(1, 2, 3), ready.rows.map { it.row.sliderId })
+            assertEquals(listOf(1), ready.hero.map { it.tmdbId })
+            assertEquals(
+                "exactly the failed reads, once each, and not the row that loaded",
+                setOf(TitleSource.Trending, TitleSource.Search("alien")),
+                titles.reads.toSet(),
+            )
+            assertEquals(2, titles.reads.size)
+            assertTrue("no skeleton on the way: ${seen.drop(before)}", seen.drop(before).all { it is DiscoverHubUiState.Ready })
+
+            titles.reads.clear()
+            model.returned()
+            advanceUntilIdle()
+            assertEquals("nothing failed, so nothing is read", emptyList<TitleSource>(), titles.reads)
+        }
+
+    @Test
     fun `a failure the server answered, a 500 from one list, changes nothing and starts no reads`() =
         runTest {
             val server = retrofit2.HttpException(retrofit2.Response.error<Any>(500, okhttp3.ResponseBody.create(null, "")))

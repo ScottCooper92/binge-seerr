@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.seeAll
@@ -30,6 +31,11 @@ internal fun TvHubEntry(
     val state by model.uiState.collectAsStateWithLifecycle()
     // A page that failed while the server was down loads again once the shell has seen it answer, now or when the tab is next shown.
     LaunchedEffect(recoveries) { model.recovered(recoveries) }
+    // Coming back to the app, or to this tab, reads again what failed while the server answered, and nothing else; no timer runs.
+    LifecycleResumeEffect(model) {
+        model.returned()
+        onPauseOrDispose {}
+    }
     // The hub's own extras cache, one per tab as the view model is, so the two tabs load and clear apart.
     val extrasModel = hiltViewModel<TitleExtrasViewModel>(key = "tv-hub-extras-$tab")
     val extras by extrasModel.uiState.collectAsStateWithLifecycle()
