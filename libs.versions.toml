@@ -28,7 +28,7 @@ grpc = "1.86.0"
 kotlinxCoroutines = "1.11.0"
 # KSP is the Hilt compiler's host; the pair is the one Binge builds with at this Kotlin.
 ksp = "2.3.11"
-hilt = "2.60.1"
+hilt = "2.61"
 javaxInject = "1"
 androidxHilt = "1.4.0"
 navigation3 = "1.2.2"
