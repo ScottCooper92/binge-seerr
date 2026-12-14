@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.watchlist
 
+import androidx.paging.testing.asSnapshot
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleResult
@@ -222,5 +223,43 @@ class TvWatchlistViewModelTest {
 
             assertTrue(offList.isEmpty())
             assertNull(model.uiState.value.removing)
+        }
+
+    /** Seerr pages by offset over the live list, so a removal moves every later title up: the one that crossed the boundary is not skipped. */
+    @Test
+    fun aRemovalDoesNotMakeTheNextPageSkipATitle() =
+        runTest {
+            val server = (1..60).toMutableList()
+            val model =
+                TvWatchlistViewModel(
+                    OwnWatchlistRepository { page ->
+                        val from = (page - 1) * 20
+                        WatchlistPage(server.drop(from).take(20).map { own(it) }, page, (server.size + 19) / 20, server.size)
+                    },
+                    facts,
+                    movies
+                        .let { real ->
+                            object : TitleDetailsRepository by real {
+                                override suspend fun setWatchlist(
+                                    tmdbId: Int,
+                                    title: String,
+                                    onList: Boolean,
+                                ) {
+                                    server.remove(tmdbId)
+                                }
+                            }
+                        },
+                    series,
+                )
+
+            val shown =
+                model.entries.asSnapshot {
+                    scrollTo(39)
+                    model.remove(own(3))
+                    runCurrent()
+                    scrollTo(57)
+                }
+
+            assertEquals((1..60).filter { it != 3 }, shown.map { it.tmdbId })
         }
 }
