@@ -77,6 +77,21 @@ class TvHubRowArrivalTest {
         assertTrue("and still there once the row above it is in", focusedOnCard(UPCOMING_FIRST))
     }
 
+    @Test
+    fun aHeroAndARowThatArriveTogetherAboveTheFocusedCardLeaveFocusOnIt() {
+        state = full.copy(rows = full.rows.filterNot { it.row.sliderId == GENRE_ROW_ID }, hero = emptyList(), heroPlace = false)
+        setShell()
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        assertTrue("on the first row, with no hero above it", focusedOnCard(POPULAR_FIRST))
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        assertTrue("on the row below", focusedOnCard(UPCOMING_FIRST))
+
+        state = full
+        composeTestRule.waitForIdle()
+
+        assertTrue("and still there once the hero and the row above it are in", focusedOnCard(UPCOMING_FIRST))
+    }
+
     private companion object {
         const val GENRE_ROW_ID = 2
     }

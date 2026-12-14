@@ -875,11 +875,15 @@ class HubViewModelTest {
     ) : TitleListRepository by inner {
         val reads = mutableListOf<TitleSource>()
 
+        /** When set, every read waits for it after it is counted, and before it answers. */
+        var gate: CompletableDeferred<Unit>? = null
+
         override suspend fun load(
             source: TitleSource,
             page: Int,
         ): TitlePage {
             reads += source
+            gate?.await()
             if (source in failing) throw error
             return inner.load(source, page)
         }
@@ -1003,6 +1007,58 @@ class HubViewModelTest {
             model.returned()
             advanceUntilIdle()
             assertEquals("nothing failed, so nothing is read", emptyList<TitleSource>(), titles.reads)
+        }
+
+    @Test
+    fun `while a return reads again what failed nothing on screen changes, and what comes back goes in only when it has titles`() =
+        runTest {
+            val server = retrofit2.HttpException(retrofit2.Response.error<Any>(500, okhttp3.ResponseBody.create(null, "")))
+            val titles = Partial(failing = setOf(TitleSource.Trending, TitleSource.Search("alien")), error = server)
+            val bravo = DiscoverSlider(2, SEARCH, null, false, true, "bravo")
+            val (model, seen) = reachModel(alienSlider(1), bravo, slider(3, STUDIOS), titles = titles)
+            advanceUntilIdle()
+            val shown = model.uiState.value as DiscoverHubUiState.Ready
+            assertFalse("no place is held for a hero that failed", shown.heroPlace)
+            titles.failing = emptySet()
+            titles.reads.clear()
+            val gate = CompletableDeferred<Unit>()
+            titles.gate = gate
+            val before = seen.size
+
+            model.returned()
+            advanceUntilIdle()
+
+            assertEquals("both failed reads are out", 2, titles.reads.size)
+            assertEquals("the shown rows, and everything else, are exactly as they were", shown, model.uiState.value)
+            assertTrue("and nothing was emitted that differs: ${seen.drop(before)}", seen.drop(before).all { it == shown })
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            val back = model.uiState.value as DiscoverHubUiState.Ready
+            assertEquals(listOf(1, 2, 3), back.rows.map { it.row.sliderId })
+            assertEquals(listOf(1), back.hero.map { it.tmdbId })
+            assertTrue("the hero is there with its slides", back.heroPlace)
+        }
+
+    @Test
+    fun `a row that fails again on a return changes nothing on screen`() =
+        runTest {
+            val server = retrofit2.HttpException(retrofit2.Response.error<Any>(500, okhttp3.ResponseBody.create(null, "")))
+            val titles = Partial(failing = setOf(TitleSource.Trending, TitleSource.Search("alien")), error = server)
+            val bravo = DiscoverSlider(2, SEARCH, null, false, true, "bravo")
+            val (model, seen) = reachModel(alienSlider(1), bravo, slider(3, STUDIOS), titles = titles)
+            advanceUntilIdle()
+            val shown = model.uiState.value
+            val before = seen.size
+
+            model.returned()
+            advanceUntilIdle()
+            model.returned()
+            advanceUntilIdle()
+
+            assertEquals(shown, model.uiState.value)
+            assertTrue("no skeleton flashed in and out: ${seen.drop(before)}", seen.drop(before).all { it == shown })
         }
 
     @Test
