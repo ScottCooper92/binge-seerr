@@ -7,6 +7,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
@@ -27,6 +28,7 @@ import com.cooper.binge.companion.seerr.ui.replaceTop
 import com.cooper.binge.companion.seerr.ui.shell.SeerrTab
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** The grid a "see all" opens. It has no pane metadata: it covers the tab bar, and Back returns to the hub it came from. */
@@ -132,6 +134,7 @@ internal fun DiscoverTabEntry(
     // so a skeleton's zero does not replace the place.
     LaunchedEffect(tab) { snapshotFlow { tab.filtersOpen.value }.collect { tab.rememberFiltersOpen(it) } }
     val gridState = remember(tab.modelKey) { LazyGridState(tab.place.index, 0) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(gridState) {
         val laidOut = snapshotFlow { gridState.currentPlace() }.filterNotNull().first()
         if (laidOut.columns == tab.place.columns && tab.place.offset > 0) gridState.scrollToItem(tab.place.index, tab.place.offset)
@@ -149,6 +152,11 @@ internal fun DiscoverTabEntry(
             val current = stack.lastOrNull() as? DiscoverGridRoute
             if (current != null && (current.filters != filters || current.sort != sort)) {
                 stack.replaceTop(current, current.copy(filters = filters, sort = sort))
+            }
+            // A new order or filter is a new list: it starts at the top, in either place. A fold only moves the same query.
+            if (tab.queryChangedTo("$filters|$sort")) {
+                tab.remember(GridPlace(0, 0, 0))
+                scope.launch { gridState.scrollToItem(0) }
             }
         },
         modelOwner = LocalDiscoverTabModelOwner.current,

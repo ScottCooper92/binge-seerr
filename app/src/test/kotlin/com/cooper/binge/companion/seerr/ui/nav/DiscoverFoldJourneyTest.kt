@@ -1,5 +1,8 @@
 package com.cooper.binge.companion.seerr.ui.nav
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -7,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.navigation3.runtime.NavKey
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
@@ -18,6 +22,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +37,12 @@ private const val PHONE = "w400dp-h800dp"
 private const val RATED = "Movies · Highest rated"
 
 private const val VOTES = "300 votes or more"
+
+private const val SHORT_TABLET = "w900dp-h400dp"
+
+private const val SHORT_PHONE = "w400dp-h400dp"
+
+private const val LAST_ROW = 7
 
 private const val POPULAR = "Popular movies · Most popular"
 
@@ -105,6 +116,59 @@ class DiscoverFoldJourneyTest {
         assertFalse("the sheet closed on the copy stays closed on the tab", host.isShowing(show))
     }
 
+    private fun openTheTab() {
+        NavHostActivity.discoveryEnabled = true
+        host.connectDemo()
+        host.launch(HomeRoute)
+        host.awaitShowing(host.string(DiscoverR.string.hubs_row_recently_added))
+        host.compose.onNodeWithTag("tab_discover").performClick()
+    }
+
+    /** The grid scrolls vertically; the chip row above it scrolls sideways. */
+    private val grid = hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+
+    private fun scrolledTo(): Float =
+        host.compose
+            .onNode(grid)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .value()
+
+    private fun scrollDown() {
+        host.compose.onNode(grid).performScrollToIndex(LAST_ROW)
+        host.compose.waitForIdle()
+        assertTrue("the grid did not scroll, so the test proves nothing", scrolledTo() > 0f)
+    }
+
+    @Test
+    fun `changing the order on the tab returns the list to the top`() {
+        openTheTab()
+        host.rotate(SHORT_TABLET)
+        awaitFilters()
+        scrollDown()
+
+        applyInSheet(host.string(DiscoverR.string.grid_sort_rating_desc))
+
+        host.await("the list back at the top") { scrolledTo() == 0f }
+    }
+
+    @Test
+    fun `changing the order on the pushed copy returns the list to the top, and the fold itself does not`() {
+        openTheTab()
+        host.rotate(SHORT_PHONE)
+        awaitFilters()
+        scrollDown()
+        host.rotate(SHORT_TABLET)
+        awaitFilters()
+        host.rotate(SHORT_PHONE)
+        awaitFilters()
+        assertTrue("a fold and an unfold left the place alone", scrolledTo() > 0f)
+
+        applyInSheet(host.string(DiscoverR.string.grid_sort_rating_desc))
+
+        host.await("the list back at the top") { scrolledTo() == 0f }
+    }
+
     @Test
     fun `Browse all while folded starts from default filters and leaves the tab's as they were`() {
         openTheTabRatedHighest()
@@ -139,6 +203,14 @@ class DiscoverFoldJourneyTest {
         host.compose.onNodeWithTag("tab_discover").performClick()
         host.awaitShowing(RATED)
     }
+
+    private fun awaitFilters() =
+        host.await("the Filters pill") {
+            host.compose
+                .onAllNodesWithContentDescription("Open filters", substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
 
     private fun applyInSheet(vararg choices: String) {
         host.await("the Filters pill") {

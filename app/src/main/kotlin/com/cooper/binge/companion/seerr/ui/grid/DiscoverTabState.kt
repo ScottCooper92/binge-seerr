@@ -53,6 +53,7 @@ internal class DiscoverTabState(
 
     /** The grid reopened as the other kind: a fresh view model, at the top. */
     fun kindSwitched() {
+        saved[QUERY] = null
         modelStore.clear()
         switches++
         saved[SWITCHES] = switches
@@ -62,6 +63,7 @@ internal class DiscoverTabState(
 
     /** A session ended: the next one starts the tab over, and no view model of the last one is read again. */
     fun reset() {
+        saved[QUERY] = null
         modelStore.clear()
         generation++
         switches = 0
@@ -69,6 +71,17 @@ internal class DiscoverTabState(
         saved[SWITCHES] = 0
         filtersOpen.value = false
         scrolledTo(0)
+    }
+
+    /**
+     * Records the query the grid shows and says whether it is not the one the place was last recorded under: the user changed the order or a
+     * filter, so the list starts again at the top. The first query, one seen again after a fold, an unfold or a restored process, and the
+     * query of a grid just reopened as the other kind are not changes.
+     */
+    fun queryChangedTo(query: String): Boolean {
+        val before = saved.get<String>(QUERY)
+        saved[QUERY] = query
+        return before != null && before != query
     }
 
     /** Keeps the sheet's state for a restored process; the state itself is read and written by the grid. */
@@ -96,6 +109,7 @@ internal class DiscoverTabState(
         const val INDEX = "first-visible"
         const val OFFSET = "first-offset"
         const val COLUMNS = "columns"
+        const val QUERY = "query"
         const val FILTERS_OPEN = "filters-open"
     }
 }

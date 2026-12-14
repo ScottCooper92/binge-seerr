@@ -74,4 +74,25 @@ class DiscoverTabStateTest {
 
         assertTrue(probe.cleared)
     }
+
+    @Test
+    fun `a changed query starts the list again, and the same one seen again does not`() {
+        val state = DiscoverTabState(handle)
+
+        assertEquals("the first query is no change", false, state.queryChangedTo("a"))
+        assertEquals("the same query again, as after a fold, is no change", false, state.queryChangedTo("a"))
+        assertEquals("a restored process sees the same query", false, DiscoverTabState(handle).queryChangedTo("a"))
+        assertEquals("another order or filter is a change", true, state.queryChangedTo("b"))
+    }
+
+    @Test
+    fun `reopening as the other kind and a new session forget the query`() {
+        val state = DiscoverTabState(handle)
+        state.queryChangedTo("a")
+
+        state.kindSwitched()
+        assertEquals(false, state.queryChangedTo("b"))
+        state.reset()
+        assertEquals(false, state.queryChangedTo("c"))
+    }
 }
