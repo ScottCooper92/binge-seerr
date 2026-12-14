@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.tv.watchlist
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.MaterialTheme
@@ -13,7 +14,6 @@ import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.title.WatchlistEntry
 import com.cooper.binge.companion.seerr.discover.title.WatchlistTitleFacts
 import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
-import java.util.Locale
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
@@ -27,7 +27,7 @@ internal fun watchlistMeta(
     val type = stringResource(if (entry.kind == TitleKind.Series) UiR.string.hub_quota_tv else UiR.string.hub_quota_movies)
     val runtime = facts?.runtimeMinutes?.let { formatRuntime(it) }
     val seasons = facts?.seasons?.let { pluralStringResource(DesR.plurals.hero_meta_seasons, it, it) }
-    val rating = facts?.voteAverage?.let { String.format(Locale.getDefault(), "%.1f", it) }
+    val rating = facts?.voteAverage?.let { String.format(LocalConfiguration.current.locales[0], "%.1f", it) }
     return listOfNotNull(type, facts?.year, runtime, seasons, rating).joinToString(separator)
 }
 
