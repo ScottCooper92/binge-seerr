@@ -12,6 +12,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrMainSettingsDto
 import com.cooper.binge.companion.seerr.seerr.SeerrServerProfile
 import com.cooper.binge.companion.seerr.seerr.SeerrServiceSettingsDto
 import com.cooper.binge.companion.seerr.seerr.browsableUrl
+import com.cooper.binge.companion.seerr.seerr.isServerUnreachable
 import com.cooper.binge.companion.seerr.seerr.toEpochMillisOrNull
 import com.cooper.binge.companion.seerr.seerr.toPermissions
 import kotlinx.coroutines.async
@@ -38,12 +39,28 @@ class SettingsLoader
          * so an unreachable server leaves the last answer rather than emptying the screen.
          */
         suspend fun refreshViewer() {
-            attempt { connection.refreshAuthenticatedUser() }
+            // A server found unreachable, by this load's first read or by the hub before it, is not asked again: the rest of the load
+            // reads what is held, so the page is ready after one failed read at most, and none when the hub has already failed.
+            failedUnreachable = false
+            if (connection.isUnreachable()) return
+            failedUnreachable = attempt { connection.refreshAuthenticatedUser() }.exceptionOrNull()?.isServerUnreachable() == true
         }
+
+        /** Whether this load's first read failed as unreachable, which the connection's health only reports after a few of them. */
+        @Volatile
+        private var failedUnreachable = false
+
+        private suspend fun unreachable() = failedUnreachable || connection.isUnreachable()
 
         suspend fun connection(): ConnectionSummary {
             val saved = connection.current()
-            val user = attempt { connection.authenticatedUser() }.getOrNull()
+            val user =
+                if (connection.isUnreachable()) {
+                    connection.cachedUserOrNull()
+                } else {
+                    attempt { connection.authenticatedUser() }
+                        .getOrNull()
+                }
             return ConnectionSummary(
                 baseUrl = saved.baseUrl,
                 signInKind = if (saved.auth is SeerrAuth.ApiKey) SignInKind.ApiKey else SignInKind.Session,
@@ -56,8 +73,11 @@ class SettingsLoader
         }
 
         suspend fun server(): ServerSummary {
-            val read = connection.refreshProfileOrFail()
-            val profile = read.getOrElse { SeerrServerProfile.unknown(connection.current().variant) }
+            // Unreachable already: what is held stands in, built without asking again, and the page says the server did not answer.
+            val read =
+                if (unreachable()) Result.failure(IllegalStateException("unreachable")) else connection.refreshProfileOrFail()
+            val profile =
+                read.getOrElse { connection.cachedProfileOrNull() ?: SeerrServerProfile.unknown(connection.current().variant) }
             return ServerSummary(
                 title = profile.displayTitle,
                 variant = profile.variant,
@@ -84,6 +104,7 @@ class SettingsLoader
 
         /** Null for a user who is not an admin, which the admin settings router needs (#1004); otherwise every section that answered. */
         suspend fun config(): ServerConfig? {
+            if (unreachable()) return null
             val permissions = attempt { connection.authenticatedUser() }.getOrNull().toPermissions()
             if (!permissions.isAdmin) return null
             val api = attempt { connection.api() }.getOrNull() ?: return null

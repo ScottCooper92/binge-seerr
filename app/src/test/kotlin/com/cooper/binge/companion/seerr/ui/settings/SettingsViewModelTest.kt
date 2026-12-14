@@ -2,10 +2,12 @@ package com.cooper.binge.companion.seerr.ui.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModelStore
+import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.auth.BingeConnectionStore
 import com.cooper.binge.companion.seerr.auth.LegacyCredentialStore
 import com.cooper.binge.companion.seerr.auth.NoBingeConnectionStore
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
+import com.cooper.binge.companion.seerr.auth.SeerrHealth
 import com.cooper.binge.companion.seerr.feedback.BugReportLinks
 import com.cooper.binge.companion.seerr.feedback.shakeToReportPreference
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
@@ -45,13 +47,18 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.net.SocketTimeoutException
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 
 private const val ADMIN = 2
 private const val REQUEST = 32
 
 /** `MANAGE_SETTINGS`, which no `/settings` route honours: the admin `/settings` router needs `ADMIN` (#1004). */
 private const val MANAGE_SETTINGS = 4
+
+/** More failed calls than the connection's health needs to call the server unreachable. */
+private const val UNREACHABLE_AFTER = 5
 
 /** Settings over an in-memory connection into a Seerr scripted by path. */
 class SettingsViewModelTest {
@@ -132,7 +139,9 @@ class SettingsViewModelTest {
         ticker: Ticker = boundedTicker,
         bingeInstallCheck: BingeInstallCheck = NoBingeInstallCheck,
         bingeConnection: BingeConnectionStore = NoBingeConnectionStore,
+        afterConnect: suspend () -> Unit = {},
     ): SettingsViewModel {
+        val monitor = SeerrHealth.standalone()
         connection =
             SeerrConnection(
                 store =
@@ -141,13 +150,21 @@ class SettingsViewModelTest {
                         PlainCipher,
                         UnconfinedTestDispatcher(testScheduler),
                     ),
-                apis = SeerrApiFactory(logRequests = false, testTransport = seerr::interceptor, testDispatcher = seerr::newDispatcher),
+                apis =
+                    SeerrApiFactory(
+                        logRequests = false,
+                        health = monitor,
+                        testTransport = seerr::interceptor,
+                        testDispatcher = seerr::newDispatcher,
+                    ),
+                healthMonitor = monitor,
             )
         if (session) {
             connection.logIn(seerr.url("/"), SeerrLoginRequest.Local("s@example.com", "pw")).getOrThrow()
         } else {
             connection.connect(seerr.url("/"), SeerrAuth.ApiKey("k3y")).getOrThrow()
         }
+        afterConnect()
         telemetryPrefs =
             TelemetryPrefs(
                 PreferenceDataStoreFactory.create(scope = backgroundScope) {
@@ -366,6 +383,55 @@ class SettingsViewModelTest {
             val ready = vm.awaitReady { it.connection.userName != null }
 
             assertTrue(ready.server.answered)
+        }
+
+    private fun failEverything(calls: MutableMap<String, AtomicInteger>) {
+        seerr.dispatcher = { request ->
+            calls.getOrPut(request.url.encodedPath) { AtomicInteger() }.incrementAndGet()
+            // The network gives nothing back, as it does on an emulator with no route: a transport failure, not a server's answer.
+            throw SocketTimeoutException("timeout")
+        }
+    }
+
+    /** #3239: with the server away, Settings was ready only after one timeout after another, and the gear showed nothing meanwhile. */
+    @Test
+    fun `a server that fails as unreachable is read once for the whole load, and Settings is ready with its address`() =
+        runTest {
+            server(ADMIN)
+            val calls = mutableMapOf<String, AtomicInteger>()
+            val vm = viewModel(afterConnect = { failEverything(calls) })
+
+            val ready = vm.awaitReady { true }
+
+            assertEquals(seerr.url("/").toString().trimEnd('/'), ready.connection.baseUrl.trimEnd('/'))
+            assertFalse(ready.server.answered)
+            // One failed read per trigger, the shell's start and the visit; everything after it is local, so no other call is made.
+            assertEquals(setOf("/api/v1/auth/me"), calls.keys)
+            assertTrue("the viewer was read once per trigger", calls.getValue("/api/v1/auth/me").get() <= 2)
+            assertEquals(null, calls["/api/v1/status"])
+            assertEquals(null, calls["/api/v1/settings/main"])
+        }
+
+    @Test
+    fun `when the connection already failed as unreachable, Settings reads nothing and opens at once`() =
+        runTest {
+            server(ADMIN)
+            val calls = mutableMapOf<String, AtomicInteger>()
+            val vm =
+                viewModel(
+                    afterConnect = {
+                        failEverything(calls)
+                        // The hub's own reads, which the connection's health believes after a few failures.
+                        repeat(UNREACHABLE_AFTER) { attempt { connection.api().requestCount() } }
+                        assertTrue(connection.isUnreachable())
+                        calls.clear()
+                    },
+                )
+
+            val ready = vm.awaitReady { true }
+
+            assertFalse(ready.server.answered)
+            assertEquals(emptyMap<String, Int>(), calls.mapValues { it.value.get() })
         }
 
     @Test
