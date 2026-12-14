@@ -11,7 +11,6 @@ import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
-import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.ui.requests.ModerationScope
 import com.cooper.binge.companion.seerr.ui.requests.RequestCounts
@@ -22,6 +21,7 @@ import com.cooper.binge.companion.seerr.ui.tv.requests.TvMyRequests
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsRowsBoard
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
+import com.cooper.binge.companion.seerr.util.managerPermissions
 import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -220,7 +220,7 @@ class TvRequestsRowsBoardFocusTest {
                     counts = RequestCounts(total = 2, pending = pendingTotal, approved = 1, processing = 0, available = 0),
                     scope =
                         ModerationScope(
-                            permissions = SeerrPermissions(canManageRequests = true),
+                            permissions = managerPermissions(),
                             currentUserId = 7,
                             hasBlocklist = false,
                         ),

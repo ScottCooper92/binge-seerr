@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.onNodeWithText
 import com.binge.designsystem.tv.theme.BingeTvTheme
-import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.ui.requests.ModerationScope
 import com.cooper.binge.companion.seerr.ui.requests.RequestCounts
@@ -16,6 +15,7 @@ import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsRowsBoard
 import com.cooper.binge.companion.seerr.ui.tv.requests.consistentWith
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
+import com.cooper.binge.companion.seerr.util.managerPermissions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -68,7 +68,7 @@ class TvRequestsRowCountTest {
                             counts = counts,
                             scope =
                                 ModerationScope(
-                                    permissions = SeerrPermissions(canManageRequests = true),
+                                    permissions = managerPermissions(),
                                     currentUserId = 7,
                                     hasBlocklist = false,
                                 ),

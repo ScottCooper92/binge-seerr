@@ -12,6 +12,7 @@ import com.android.tools.screenshot.PreviewTest
 import com.binge.designsystem.template.ScreenAction
 import com.cooper.binge.companion.seerr.preview.SeerrRootScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrScreenStatePreview
+import com.cooper.binge.companion.seerr.seerr.PERMISSION_MANAGE_REQUESTS
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.ui.state.EmptyScreen
@@ -92,7 +93,7 @@ private fun ready(counts: RequestCounts?) =
         filter = RequestFilter.All,
         sort = RequestSort.Added,
         counts = counts,
-        scope = ModerationScope(permissions = SeerrPermissions(canManageRequests = true), currentUserId = 1),
+        scope = ModerationScope(permissions = SeerrPermissions.fromBits(PERMISSION_MANAGE_REQUESTS), currentUserId = 1),
         listVersion = 1,
     )
 
