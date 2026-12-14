@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.grid
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,9 @@ internal class DiscoverTabState(
     var place: GridPlace by mutableStateOf(GridPlace(saved[INDEX] ?: 0, saved[OFFSET] ?: 0, saved[COLUMNS] ?: 0))
         private set
 
+    /** Whether the filter sheet is open, which the pushed copy shows as the tab left it. */
+    val filtersOpen: MutableState<Boolean> = mutableStateOf(saved[FILTERS_OPEN] ?: false)
+
     /** The key of the grid view model in the host's store: it changes when the kind is switched or the session ends. */
     val modelKey: String get() = "discover-tab-$generation-$switches"
 
@@ -44,6 +48,7 @@ internal class DiscoverTabState(
     fun kindSwitched() {
         switches++
         saved[SWITCHES] = switches
+        filtersOpen.value = false
         scrolledTo(0)
     }
 
@@ -53,7 +58,13 @@ internal class DiscoverTabState(
         switches = 0
         saved[GENERATION] = generation
         saved[SWITCHES] = 0
+        filtersOpen.value = false
         scrolledTo(0)
+    }
+
+    /** Keeps the sheet's state for a restored process; the state itself is read and written by the grid. */
+    fun rememberFiltersOpen(open: Boolean) {
+        saved[FILTERS_OPEN] = open
     }
 
     /** Records where the grid is, for the other place and for a restored process. */
@@ -72,6 +83,7 @@ internal class DiscoverTabState(
         const val INDEX = "first-visible"
         const val OFFSET = "first-offset"
         const val COLUMNS = "columns"
+        const val FILTERS_OPEN = "filters-open"
     }
 }
 

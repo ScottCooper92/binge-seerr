@@ -3,9 +3,12 @@ package com.cooper.binge.companion.seerr.ui.grid
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
@@ -57,6 +60,7 @@ internal fun DiscoverGridEntry(
     onKindSwitched: () -> Unit = {},
     modelOwner: ViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current),
     gridState: LazyGridState? = null,
+    filtersOpen: MutableState<Boolean>? = null,
 ) {
     val tomorrow = remember { LocalDate.now().plusDays(1).toString() }
     val model =
@@ -86,6 +90,7 @@ internal fun DiscoverGridEntry(
         title = title,
         reselectKey = reselectKey,
         gridState = gridState,
+        filtersOpen = filtersOpen ?: rememberSaveable { mutableStateOf(false) },
         state = state,
         actions =
             DiscoverGridActions(
@@ -125,6 +130,7 @@ internal fun DiscoverTabEntry(
     // Each place builds its own scroll state at the cell the other left: the column count is the window's, and a pixel offset in one
     // count is another cell in the next, so the offset is kept only where the count is the same. A grid with no cells reports nothing,
     // so a skeleton's zero does not replace the place.
+    LaunchedEffect(tab) { snapshotFlow { tab.filtersOpen.value }.collect { tab.rememberFiltersOpen(it) } }
     val gridState = remember(tab.modelKey) { LazyGridState(tab.place.index, 0) }
     LaunchedEffect(gridState) {
         val laidOut = snapshotFlow { gridState.currentPlace() }.filterNotNull().first()
@@ -147,6 +153,7 @@ internal fun DiscoverTabEntry(
         },
         modelOwner = LocalHostViewModelStoreOwner.current,
         gridState = gridState,
+        filtersOpen = tab.filtersOpen,
     )
 }
 

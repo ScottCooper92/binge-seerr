@@ -81,6 +81,31 @@ class DiscoverFoldJourneyTest {
     }
 
     @Test
+    fun `an open filter sheet is still open after a fold and a closed one is still closed after the unfold`() {
+        openTheTabRatedHighest()
+        val show = host.string(DiscoverR.string.grid_filters_show_results)
+        host.clickUntil(
+            "the filters sheet shows",
+            target = { host.compose.onNodeWithContentDescription("Open filters", substring = true) },
+            reached = { host.isShowing(show) },
+        )
+
+        host.rotate(PHONE)
+
+        host.awaitShowing(show)
+        host.clickUntil(
+            "the sheet closed",
+            target = { host.compose.onNodeWithText(show) },
+            reached = { !host.isShowing(show) },
+        )
+        host.rotate(TABLET)
+
+        host.awaitShowing(RATED)
+        host.compose.waitForIdle()
+        assertFalse("the sheet closed on the copy stays closed on the tab", host.isShowing(show))
+    }
+
+    @Test
     fun `Browse all while folded starts from default filters and leaves the tab's as they were`() {
         openTheTabRatedHighest()
         host.rotate(PHONE)
