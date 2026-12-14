@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
-/** How many of the titles last asked for are read again when the account's language changes. */
+/** How many of the titles last asked for are read again when the language changes. */
 private const val READ_AGAIN_LIMIT = 12
 
 /** A title's key in the television surfaces: its kind and TMDB id, since a movie and a series can share an id. */
@@ -32,7 +32,7 @@ fun titleExtrasKey(
     tmdbId: Int,
 ): String = "${kind.name}-$tmdbId"
 
-/** A card's key names its kind and TMDB id, as the hub, a person's credits and a collection's parts build it; null for any other key. */
+/** The kind and TMDB id a [titleExtrasKey] names, as the hub, a person's credits and a collection's parts build it; null for any other key. */
 fun parseTitleKey(key: String): Pair<TitleKind, Int>? {
     val kind = TitleKind.entries.firstOrNull { key.startsWith(it.name + "-") } ?: return null
     return key.removePrefix(kind.name + "-").toIntOrNull()?.let { kind to it }
