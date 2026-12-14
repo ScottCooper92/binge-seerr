@@ -392,7 +392,6 @@
     <string name="tv_watchlist_view">View</string>
     <string name="tv_watchlist_request">Request</string>
     <string name="tv_watchlist_plex_note">This title comes from your Plex watchlist, which can only be changed in Plex.</string>
-    <string name="tv_watchlist_not_requestable">This title cannot be requested.</string>
     <string name="tv_account_sign_out">Sign out</string>
     <string name="tv_account_sign_out_title">Sign out?</string>
     <string name="tv_account_sign_out_message">You\'ll need to sign in to this server again.</string>
