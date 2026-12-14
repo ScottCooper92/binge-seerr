@@ -1,6 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.users.settings
 
 import androidx.lifecycle.ViewModelStore
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerListCatalog
 import com.cooper.binge.companion.seerr.ui.users.UserOrigin
 import com.cooper.binge.companion.seerr.ui.users.UserSettingsChanges
@@ -61,6 +62,8 @@ class GeneralSettingsViewModelTest {
         seerr.close()
     }
 
+    private val contentLanguage = ContentLanguage()
+
     private suspend fun TestScope.viewModel(): GeneralSettingsViewModel {
         val connection = seerr.connection(this)
         val vm =
@@ -71,6 +74,7 @@ class GeneralSettingsViewModelTest {
                 backgroundScope,
                 8,
                 settingsChanges = settingsChanges,
+                contentLanguage = contentLanguage,
             )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.state.collect {} }
@@ -109,6 +113,49 @@ class GeneralSettingsViewModelTest {
             assertNull(draft.watchlistSyncTv)
             assertTrue(draft.canEditQuotas)
             assertTrue(draft.canEditEmail)
+        }
+
+    /** A user changing their own language is the signed-in user's: what depends on it is read again once, as they leave the settings (#3225). */
+    @Test
+    fun `the signed-in user's change of language is acted on once, as the settings are left`() =
+        runTest {
+            seerr.viewer(id = 8, permissions = REQUEST)
+            val vm = viewModel()
+            vm.awaitReady()
+            val start = contentLanguage.generation.value
+
+            vm.edit { it.copy(locale = "de") }
+            awaitWritten(vm)
+            assertEquals("not while the settings are open", start, contentLanguage.generation.value)
+            vm.edit { it.copy(region = "DE") }
+            vm.edit { it.copy(originalLanguage = "de") }
+            awaitWritten(vm)
+            vm.leaveSettings()
+            vm.leaveSettings()
+
+            assertEquals(start + 1, contentLanguage.generation.value)
+        }
+
+    @Test
+    fun `a save that changes none of the four, or another user's change, acts on nothing`() =
+        runTest {
+            seerr.viewer(id = 8, permissions = REQUEST)
+            val own = viewModel()
+            own.awaitReady()
+            val start = contentLanguage.generation.value
+
+            own.edit { it.copy(displayName = "Ana B") }
+            awaitWritten(own)
+            own.leaveSettings()
+            assertEquals(start, contentLanguage.generation.value)
+
+            seerr.viewer(id = 1, permissions = ADMIN)
+            val other = viewModel()
+            other.awaitReady()
+            other.edit { it.copy(locale = "fr") }
+            awaitWritten(other)
+            other.leaveSettings()
+            assertEquals("a change to another user's settings reads nothing", start, contentLanguage.generation.value)
         }
 
     @Test

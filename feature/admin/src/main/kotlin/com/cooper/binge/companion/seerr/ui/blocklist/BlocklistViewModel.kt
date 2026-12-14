@@ -12,6 +12,8 @@ import com.cooper.binge.companion.seerr.data.TitleKey
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.data.TitleType
 import com.cooper.binge.companion.seerr.di.IoDispatcher
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.discover.title.unblocking
 import com.cooper.binge.companion.seerr.seerr.SeerrApi
 import com.cooper.binge.companion.seerr.seerr.SeerrCredentials
@@ -154,12 +156,18 @@ class BlocklistViewModel
         private val analytics: Analytics = NoOpAnalytics,
         private val crashBreadcrumbs: CrashBreadcrumbs = NoOpCrashBreadcrumbs,
         private val statuses: TitleStatusStore = TitleStatusStore(),
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) : ViewModel() {
         private val selectedFilter = MutableStateFlow(BlocklistFilter.All)
         private val search = MutableStateFlow("")
         private val countsRefresh = MutableStateFlow(0)
         private val acting = MutableStateFlow<Set<Int>>(emptySet())
         private val listVersionState = MutableStateFlow(0)
+
+        init {
+            // The rows' titles are read in the account's language and kept with the rows: a change to it stales the list, which refreshes in place.
+            contentLanguage.onSettled(viewModelScope) { listVersionState.update { it + 1 } }
+        }
 
         /**
          * The version each filter's list last refreshed at: a filter refreshes once while it trails

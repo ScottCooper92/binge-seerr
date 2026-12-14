@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.account
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
@@ -83,6 +84,9 @@ internal fun TvAccountSettingsSheet(
             notifications.clearRefusal()
         }
     }
+    val activity = LocalActivity.current
+    // The user has left the settings: what depends on the language or the regions is read again, once. A rotation is not leaving.
+    DisposableEffect(general) { onDispose { if (activity?.isChangingConfigurations != true) general.leaveSettings() } }
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
     TvSideSheetStack(root = ACCOUNT_SETTINGS_ROOT, onDismissRequest = closer::close, closer = closer) { nav ->
         val picker = nav.page.pickerOrNull()

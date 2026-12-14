@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.di.IoDispatcher
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverGridRepository
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.discover.overlaid
 import com.cooper.binge.companion.seerr.discover.sliders.DiscoverSliderRepository
 import com.cooper.binge.companion.seerr.discover.sliders.HubCardLoader
@@ -57,6 +59,7 @@ class HubViewModel
         @Assisted private val tab: HubTab,
         private val statuses: TitleStatusStore = TitleStatusStore(),
         firstFrames: HubFirstFrames = HubFirstFrames { HubFirstFrame() },
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) : ViewModel() {
         private val firstFrame = firstFrames.read()
 
@@ -145,6 +148,8 @@ class HubViewModel
                 hero.holdPlace()
             }
             load()
+            // The hero, the rows and the genre line under them are read in the account's language, so a change to it reads them again.
+            contentLanguage.onSettled(viewModelScope, ::refresh)
         }
 
         /**

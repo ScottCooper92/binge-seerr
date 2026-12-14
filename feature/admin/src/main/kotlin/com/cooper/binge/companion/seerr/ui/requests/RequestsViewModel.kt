@@ -17,6 +17,8 @@ import com.cooper.binge.companion.seerr.data.RequestsRemoteMediator
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.data.whileSet
 import com.cooper.binge.companion.seerr.di.IoDispatcher
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.TitleCache
 import com.cooper.binge.companion.seerr.seerr.toPermissions
@@ -84,6 +86,7 @@ class RequestsViewModel
         private val minuteTicker: Ticker = Ticker(),
         private val queueGates: DownloadQueueGates = DownloadQueueGates(connection),
         private val statuses: TitleStatusStore = TitleStatusStore(),
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) : ViewModel() {
         private val selectedFilter = MutableStateFlow(RequestFilter.All)
         private val selectedSort = MutableStateFlow(RequestSort.Added)
@@ -93,6 +96,12 @@ class RequestsViewModel
         /** A `request/count` read is running, so a pull leaves it to finish rather than restarting it (#1193). */
         private val countsInFlight = AtomicBoolean(false)
         private val listVersionState = MutableStateFlow(0)
+
+        init {
+            // The rows' titles are read in the account's language and kept with the rows, so a change to it stales the lists: each refreshes
+            // in place, from the titles the cleared cache reads again, as a moderation does. The counts do not depend on it.
+            contentLanguage.onSettled(viewModelScope) { listVersionState.update { it + 1 } }
+        }
 
         /** Whether [refreshRowsOnReturn] has seen the first showing, whose rows are the pager's own first load. */
         private val rowsShown = AtomicBoolean(false)

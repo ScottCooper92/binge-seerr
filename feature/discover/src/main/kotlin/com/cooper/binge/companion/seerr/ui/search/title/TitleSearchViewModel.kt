@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.binge.companion.seerr.discover.StudioResult
 import com.cooper.binge.companion.seerr.discover.StudioSearch
@@ -13,6 +14,7 @@ import com.cooper.binge.companion.seerr.discover.TitleResult
 import com.cooper.binge.companion.seerr.discover.TitleSource
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverGridRepository
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.discover.overlaid
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubMediaSource
@@ -52,6 +54,7 @@ class TitleSearchViewModel
         private val grid: DiscoverGridRepository,
         private val genres: GenreNameSource,
         statuses: TitleStatusStore = TitleStatusStore(),
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) : ViewModel() {
         private val eventFlow = MutableSharedFlow<TitleSearchEvent>(extraBufferCapacity = 1)
         val events: SharedFlow<TitleSearchEvent> = eventFlow.asSharedFlow()
@@ -108,6 +111,12 @@ class TitleSearchViewModel
             viewModelScope.launch { hasStudios.value = attempt { studios.supported() }.getOrDefault(true) }
             viewModelScope.launch { browseAll.value = attempt { grid.canRefine(GridPreset.Popular) }.getOrDefault(true) }
             viewModelScope.launch { genreNames.value = genres.allNamesOrEmpty() }
+            // The results, the trending rails and the genre names are in the account's language: a change reads them again in place.
+            contentLanguage.onSettled(viewModelScope) {
+                search.refresh()
+                loadTrending()
+                viewModelScope.launch { genres.allNamesOrEmpty().takeIf { it.isNotEmpty() }?.let { genreNames.value = it } }
+            }
         }
 
         private fun loadTrending() {
