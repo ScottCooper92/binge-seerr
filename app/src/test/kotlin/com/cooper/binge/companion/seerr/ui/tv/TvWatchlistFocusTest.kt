@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.requestFocus
 import com.binge.designsystem.tv.testing.pressOnRoot
@@ -181,7 +182,8 @@ class TvWatchlistFocusTest {
         composeTestRule.waitForIdle()
     }
 
-    private fun card(title: String) = composeTestRule.onNode(hasContentDescription(title) and isFocusable())
+    /** The card is the first of the nodes named for it: the sheet keeps a zero-size focus target of the same name beside it. */
+    private fun card(title: String) = composeTestRule.onAllNodes(hasContentDescription(title) and isFocusable()).onFirst()
 
     private fun pressBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
