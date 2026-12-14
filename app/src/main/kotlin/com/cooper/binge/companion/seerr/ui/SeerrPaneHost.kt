@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -22,6 +23,9 @@ import com.binge.designsystem.LocalIsSinglePaneNav
 import com.binge.designsystem.LocalPaneDepth
 import com.binge.designsystem.motion.rememberBingeNavMotion
 import com.binge.designsystem.paneShowsBack
+import com.cooper.binge.companion.seerr.ui.grid.DiscoverTabState
+import com.cooper.binge.companion.seerr.ui.grid.LocalDiscoverTabState
+import com.cooper.binge.companion.seerr.ui.grid.LocalHostViewModelStoreOwner
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -95,8 +99,12 @@ internal fun SeerrPaneHost(
     // as the back arrow so the two agree, and true for a page that covers the window over the shell. LocalPaneDepth comes from the stack showBack reads: left at its default
     // of 1, a stacked screen beside the hub would lose its Back arrow.
     val editorOwners = viewModel<EditorOwners>()
+    val discoverTab = viewModel<DiscoverTabState>()
+    val hostOwner = checkNotNull(LocalViewModelStoreOwner.current) { "The host has a view-model owner" }
     CompositionLocalProvider(
         LocalEditorOwners provides editorOwners,
+        LocalDiscoverTabState provides discoverTab,
+        LocalHostViewModelStoreOwner provides hostOwner,
         LocalIsSinglePaneNav provides (!hubBeside.value || backStack.coversWindow()),
         LocalPaneDepth provides backStack.paneDepth(),
     ) {
