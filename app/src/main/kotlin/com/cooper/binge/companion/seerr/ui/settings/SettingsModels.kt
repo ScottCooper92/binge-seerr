@@ -26,6 +26,8 @@ data class ServerSummary(
     val updateAvailable: Boolean,
     val commitsBehind: Int,
     val mediaServer: SeerrMediaServer = SeerrMediaServer.Plex,
+    /** False when the server did not answer, so the edition, version and title above are guesses and a page leaves them out. */
+    val answered: Boolean = true,
 )
 
 /** One configured Radarr or Sonarr; [url] is the admin's external URL, else one built from host, port and base path. */

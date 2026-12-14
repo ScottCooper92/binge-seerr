@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.tv.account
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -24,6 +25,7 @@ import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private const val AGENT_PAGE_PREFIX = "agent:"
 private const val EVENT_ROW_PREFIX = "event-"
+private const val AGENT_ROW = "agent"
 
 internal fun NotificationAgent.page(): String = AGENT_PAGE_PREFIX + name
 
@@ -92,13 +94,32 @@ internal fun ColumnScope.TvAccountAgentPage(
         is EditorState.Ready -> {
             val settings = state.draft
             when (agentStanding(settings, agent)) {
-                AgentStanding.SetUpOnPhone -> TvSideSheetBody(stringResource(R.string.tv_settings_agent_setup_first))
-                AgentStanding.OffOnServer ->
+                AgentStanding.SetUpOnPhone -> {
+                    TvSideSheetBody(stringResource(R.string.tv_settings_agent_setup_first))
+                    DimmedAgentRow(nav, agent)
+                }
+                AgentStanding.OffOnServer -> {
                     TvSideSheetBody(stringResource(R.string.tv_account_agent_off_note, stringResource(agent.labelRes())))
+                    DimmedAgentRow(nav, agent)
+                }
                 is AgentStanding.Events -> AgentEvents(nav, agent, settings, onEdit)
             }
             TvSaveStatus(status = tvSaveStatus(state, state.extras.refusal), onRetry = onRetry)
         }
+    }
+}
+
+/**
+ * What an agent with nothing to switch offers: its name as a dimmed, off switch that takes focus, as the server's page for the same agent
+ * does, so the page is never text alone with no key doing anything but Back.
+ */
+@Composable
+private fun ColumnScope.DimmedAgentRow(
+    nav: TvSideSheetNav,
+    agent: NotificationAgent,
+) {
+    TvSideSheetRows {
+        SwitchRow(nav, AGENT_ROW, Icons.Filled.Notifications, agent.labelRes(), on = false, enabled = false) {}
     }
 }
 

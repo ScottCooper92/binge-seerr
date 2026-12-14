@@ -24,6 +24,7 @@ import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
 import com.cooper.binge.companion.seerr.discover.grid.FilterGroup
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.ui.grid.ActiveFilterChip
+import com.cooper.binge.companion.seerr.ui.grid.ChipKind
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverFilterSection
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.labelRes
@@ -157,9 +158,13 @@ private fun paneCopy(preset: ActiveFilterChip?): TvFilterPaneCopy {
     }
 }
 
-/** The list's own filter as one line: its kind and its name, or the kind alone for one that has no name. */
+/**
+ * The list's own filter as one line: its kind and its name, or the kind alone for one that has no name. A studio or network is its name
+ * alone, because a kind in front of a long name is what cuts the name off, and the name is the part that matters.
+ */
 @Composable
 private fun presetLine(chip: ActiveFilterChip): String {
     val kind = stringResource(chip.kind.labelRes())
-    return chip.label?.let { stringResource(R.string.tv_grid_preset_filter, kind, it) } ?: kind
+    val name = chip.label ?: return kind
+    return if (chip.kind == ChipKind.Company) name else stringResource(R.string.tv_grid_preset_filter, kind, name)
 }

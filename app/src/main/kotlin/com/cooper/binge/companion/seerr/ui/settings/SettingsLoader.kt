@@ -63,6 +63,7 @@ class SettingsLoader
                 updateAvailable = profile.updateAvailable || profile.commitsBehind > 0,
                 commitsBehind = profile.commitsBehind,
                 mediaServer = profile.mediaServer,
+                answered = profile.complete,
             )
         }
 
