@@ -386,6 +386,7 @@
     <string name="tv_settings_job_stopped">Stopped</string>
     <string name="tv_settings_signed_in_api_key">Signed in with the server\'s API key</string>
     <string name="tv_watchlist_empty">Nothing on your watchlist yet.</string>
+    <string name="tv_watchlist_empty_back">Back</string>
     <string name="tv_watchlist_added">Added %1$s</string>
     <string name="tv_watchlist_remove">Remove from watchlist</string>
     <string name="tv_watchlist_remove_failed">It could not be removed from your watchlist.</string>

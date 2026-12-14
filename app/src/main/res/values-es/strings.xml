@@ -360,6 +360,7 @@
     <string name="tv_settings_job_stopped">Detenido</string>
     <string name="tv_settings_signed_in_api_key">Sesión iniciada con la clave de API del servidor</string>
     <string name="tv_watchlist_empty">Todavía no hay nada en tu lista de seguimiento.</string>
+    <string name="tv_watchlist_empty_back">Volver</string>
     <string name="tv_watchlist_added">Añadido %1$s</string>
     <string name="tv_watchlist_remove">Quitar de la lista de seguimiento</string>
     <string name="tv_watchlist_remove_failed">No se pudo quitar de tu lista de seguimiento.</string>

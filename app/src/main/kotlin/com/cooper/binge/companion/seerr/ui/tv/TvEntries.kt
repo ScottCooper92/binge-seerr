@@ -102,6 +102,7 @@ internal fun TvConnectedShell(
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
     val content = remember { FocusRequester() }
     TvOverlayHost(stack) {
+        ReturnToAvatarWhenWatchlistCloses(stack, accountSettings)
         TvTabShell(
             tab = tab,
             tabs = tabs,

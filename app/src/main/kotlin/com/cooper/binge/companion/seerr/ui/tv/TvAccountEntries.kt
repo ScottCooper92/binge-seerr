@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -160,6 +161,9 @@ internal class TvAccountSettings(
     var open by mutableStateOf(open)
         private set
 
+    /** The watchlist has been opened and its close is still owed a return to the avatar. */
+    var watchlistWasOpened = false
+
     /** Moves each time the sheet closes, which the bar reads as "put focus on the avatar once". */
     var returnEpoch by mutableIntStateOf(0)
         private set
@@ -170,6 +174,11 @@ internal class TvAccountSettings(
 
     fun close() {
         open = false
+        returnToAvatar()
+    }
+
+    /** Asks the bar to put focus on the avatar once, for a page the avatar's menu opened having closed. */
+    fun returnToAvatar() {
         returnEpoch++
     }
 
@@ -183,3 +192,25 @@ internal class TvAccountSettings(
 @Composable
 internal fun rememberTvAccountSettings(): TvAccountSettings =
     rememberSaveable(saver = Saver(save = { it.open }, restore = { TvAccountSettings(it) })) { TvAccountSettings(false) }
+
+/**
+ * Hands focus back to the avatar once the watchlist the avatar's menu opened has closed, as it does for the settings sheet. The watchlist is
+ * a page over the shell, so without this the shell's hand-back lands on the page below, the hero, instead of on the menu that opened it.
+ * Compose it inside the shell, not beside it: the shell may be gone while the watchlist is up, and the bar only takes the epoch's move
+ * once it has composed, so the move is made from the shell's own composition.
+ */
+@Composable
+internal fun ReturnToAvatarWhenWatchlistCloses(
+    stack: TvOverlayStack,
+    accountSettings: TvAccountSettings,
+) {
+    val open = TvWatchlistRef in stack.backStack
+    LaunchedEffect(open) {
+        if (open) {
+            accountSettings.watchlistWasOpened = true
+        } else if (accountSettings.watchlistWasOpened) {
+            accountSettings.watchlistWasOpened = false
+            accountSettings.returnToAvatar()
+        }
+    }
+}

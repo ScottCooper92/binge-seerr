@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.ui.tv.watchlist
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
+import com.binge.designsystem.template.ScreenAction
 import com.binge.designsystem.tv.component.TvPosterCard
 import com.binge.designsystem.tv.template.TvBackdropArtwork
 import com.cooper.binge.companion.seerr.R
@@ -38,6 +39,7 @@ internal fun TvWatchlistGrid(
         onRetryLoad = onRetryLoad,
         onBack = onBack,
         detailOpen = detailOpen,
+        emptyAction = ScreenAction(stringResource(R.string.tv_watchlist_empty_back), onBack),
         artwork = { entry -> facts(entry).let { TvBackdropArtwork(it?.backdropUrl, it?.posterUrl) } },
         copy = { entry -> TvWatchlistCopy(entry, facts(entry), now) },
     ) { entry, isFocused, onFocusChanged, cellModifier ->

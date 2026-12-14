@@ -46,6 +46,7 @@ class TvWatchlistFocusTest {
     private var state by mutableStateOf(TvWatchlistUiState())
     private val events = Channel<TvWatchlistEvent>(Channel.BUFFERED)
     private val removals = mutableListOf<Int>()
+    private var backs = 0
 
     @Test
     fun aClosedSheetReturnsToTheCardThatOpenedIt() {
@@ -92,7 +93,22 @@ class TvWatchlistFocusTest {
 
         composeTestRule.onNodeWithText(string(R.string.tv_watchlist_empty)).assertExists()
         composeTestRule.onNodeWithText(string(R.string.tv_watchlist_remove)).assertDoesNotExist()
+        backButton().assertIsFocused()
     }
+
+    /** An empty watchlist has a button to take focus, so the page is not left with nothing focused, and it closes the screen. */
+    @Test
+    fun anEmptyWatchlistHasAFocusedBackButtonThatClosesIt() {
+        entries = emptyList()
+        setScreen()
+
+        backButton().assertIsFocused()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        assertEquals(1, backs)
+    }
+
+    private fun backButton() = composeTestRule.onNode(hasText(string(R.string.tv_watchlist_empty_back)) and isFocusable())
 
     /** Seerr cannot take a title off the media server's own list, so its sheet offers no row that would fail. */
     @Test
@@ -125,24 +141,26 @@ class TvWatchlistFocusTest {
         composeTestRule.setContent {
             BingeTvTheme {
                 val shown = entries
-                TvWatchlistScreen(
-                    state = state,
-                    rows = TvPagedRows(count = shown.size, at = { shown.getOrNull(it) }, itemKey = { shown[it].key() }),
-                    events = events.receiveAsFlow(),
-                    onRetryLoad = {},
-                    actions =
-                        TvWatchlistScreenActions(
-                            onNeedFacts = {},
-                            onRemove = { entry ->
-                                removals += entry.tmdbId
-                                entries = entries.filterNot { it.tmdbId == entry.tmdbId }
-                                events.trySend(TvWatchlistEvent.Removed(entry.key()))
-                            },
-                            onSheetClosed = {},
-                            onOpenTitle = { _, _ -> },
-                            onBack = {},
-                        ),
-                )
+                TvOverlaySurface(onClose = {}) {
+                    TvWatchlistScreen(
+                        state = state,
+                        rows = TvPagedRows(count = shown.size, at = { shown.getOrNull(it) }, itemKey = { shown[it].key() }),
+                        events = events.receiveAsFlow(),
+                        onRetryLoad = {},
+                        actions =
+                            TvWatchlistScreenActions(
+                                onNeedFacts = {},
+                                onRemove = { entry ->
+                                    removals += entry.tmdbId
+                                    entries = entries.filterNot { it.tmdbId == entry.tmdbId }
+                                    events.trySend(TvWatchlistEvent.Removed(entry.key()))
+                                },
+                                onSheetClosed = {},
+                                onOpenTitle = { _, _ -> },
+                                onBack = { backs++ },
+                            ),
+                    )
+                }
             }
         }
         composeTestRule.waitForIdle()

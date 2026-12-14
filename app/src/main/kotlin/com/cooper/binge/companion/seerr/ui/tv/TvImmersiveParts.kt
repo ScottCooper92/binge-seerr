@@ -57,6 +57,7 @@ internal fun TvRowsFallback(
     emptyBody: String,
     onRetryLoad: () -> Unit,
     modifier: Modifier = Modifier,
+    emptyAction: ScreenAction? = null,
 ) {
     val denied = rows.any { it.refresh == TvLoadPhase.Denied }
     val failed = rows.any { it.refresh.isFailure }
@@ -71,7 +72,7 @@ internal fun TvRowsFallback(
                 icon = Icons.Filled.Warning,
                 primary = ScreenAction(stringResource(UiR.string.action_try_again), onRetryLoad),
             )
-        else -> TvMessagePage(body = emptyBody, modifier = modifier, icon = Icons.Filled.Inbox)
+        else -> TvMessagePage(body = emptyBody, modifier = modifier, icon = Icons.Filled.Inbox, primary = emptyAction)
     }
 }
 
@@ -90,6 +91,7 @@ internal fun <T : Any> TvPagedGridScreen(
     detailOpen: Boolean,
     artwork: @Composable (T) -> Unit,
     copy: @Composable ColumnScope.(T) -> Unit,
+    emptyAction: ScreenAction? = null,
     cell: @Composable (item: T, isFocused: Boolean, onFocusChanged: (Boolean) -> Unit, cellModifier: Modifier) -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -124,6 +126,7 @@ internal fun <T : Any> TvPagedGridScreen(
             rows = listOf(rows),
             emptyBody = emptyBody,
             onRetryLoad = onRetryLoad,
+            emptyAction = emptyAction,
         )
     }
 }
