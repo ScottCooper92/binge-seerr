@@ -151,7 +151,7 @@ internal fun DiscoverTabEntry(
                 stack.replaceTop(current, current.copy(filters = filters, sort = sort))
             }
         },
-        modelOwner = LocalHostViewModelStoreOwner.current,
+        modelOwner = LocalDiscoverTabModelOwner.current,
         gridState = gridState,
         filtersOpen = tab.filtersOpen,
     )

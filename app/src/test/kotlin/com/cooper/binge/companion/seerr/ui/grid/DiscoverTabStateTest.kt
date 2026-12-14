@@ -1,8 +1,10 @@
 package com.cooper.binge.companion.seerr.ui.grid
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DiscoverTabStateTest {
@@ -41,5 +43,35 @@ class DiscoverTabStateTest {
         assertNotEquals(before, state.modelKey)
         assertNotEquals(switched, state.modelKey)
         assertEquals(GridPlace(0, 0, 0), state.place)
+    }
+
+    private class Probe : ViewModel() {
+        var cleared = false
+
+        override fun onCleared() {
+            cleared = true
+        }
+    }
+
+    private fun DiscoverTabState.hold(): Probe = Probe().also { modelStore.put("probe", it) }
+
+    @Test
+    fun `switching the kind clears the grid view model of the old one`() {
+        val state = DiscoverTabState(handle)
+        val probe = state.hold()
+
+        state.kindSwitched()
+
+        assertTrue(probe.cleared)
+    }
+
+    @Test
+    fun `a session ending clears the grid view model of the last one`() {
+        val state = DiscoverTabState(handle)
+        val probe = state.hold()
+
+        state.reset()
+
+        assertTrue(probe.cleared)
     }
 }

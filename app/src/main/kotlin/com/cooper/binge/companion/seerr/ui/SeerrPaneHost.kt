@@ -23,9 +23,10 @@ import com.binge.designsystem.LocalIsSinglePaneNav
 import com.binge.designsystem.LocalPaneDepth
 import com.binge.designsystem.motion.rememberBingeNavMotion
 import com.binge.designsystem.paneShowsBack
+import com.cooper.binge.companion.seerr.ui.grid.DiscoverTabModelOwner
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverTabState
+import com.cooper.binge.companion.seerr.ui.grid.LocalDiscoverTabModelOwner
 import com.cooper.binge.companion.seerr.ui.grid.LocalDiscoverTabState
-import com.cooper.binge.companion.seerr.ui.grid.LocalHostViewModelStoreOwner
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -101,12 +102,13 @@ internal fun SeerrPaneHost(
     val editorOwners = viewModel<EditorOwners>()
     val discoverTab = viewModel<DiscoverTabState>()
     val hostOwner = checkNotNull(LocalViewModelStoreOwner.current) { "The host has a view-model owner" }
+    val tabModelOwner = remember(hostOwner, discoverTab) { DiscoverTabModelOwner(hostOwner, discoverTab.modelStore) }
     val openedRequests = rememberOpenedRequests()
     CompositionLocalProvider(
         LocalEditorOwners provides editorOwners,
         LocalOpenedRequests provides openedRequests,
         LocalDiscoverTabState provides discoverTab,
-        LocalHostViewModelStoreOwner provides hostOwner,
+        LocalDiscoverTabModelOwner provides tabModelOwner,
         LocalIsSinglePaneNav provides (!hubBeside.value || backStack.coversWindow()),
         LocalPaneDepth provides backStack.paneDepth(),
     ) {

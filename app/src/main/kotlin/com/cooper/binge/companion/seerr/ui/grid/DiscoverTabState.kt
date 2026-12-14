@@ -6,9 +6,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
 
 /** Where a grid is scrolled to: its first visible [index], [offset] pixels into that row, in a layout [columns] wide. */
 internal data class GridPlace(
@@ -41,11 +45,15 @@ internal class DiscoverTabState(
     /** Whether the filter sheet is open, which the pushed copy shows as the tab left it. */
     val filtersOpen: MutableState<Boolean> = mutableStateOf(saved[FILTERS_OPEN] ?: false)
 
-    /** The key of the grid view model in the host's store: it changes when the kind is switched or the session ends. */
+    /** The store the grid view model lives in: cleared when the kind switches or the session ends, so its visit ends then. */
+    val modelStore: ViewModelStore = ViewModelStore()
+
+    /** The key of the grid view model in [modelStore]: it changes when the kind is switched or the session ends. */
     val modelKey: String get() = "discover-tab-$generation-$switches"
 
     /** The grid reopened as the other kind: a fresh view model, at the top. */
     fun kindSwitched() {
+        modelStore.clear()
         switches++
         saved[SWITCHES] = switches
         filtersOpen.value = false
@@ -54,6 +62,7 @@ internal class DiscoverTabState(
 
     /** A session ended: the next one starts the tab over, and no view model of the last one is read again. */
     fun reset() {
+        modelStore.clear()
         generation++
         switches = 0
         saved[GENERATION] = generation
@@ -75,6 +84,10 @@ internal class DiscoverTabState(
         this.place = place
     }
 
+    override fun onCleared() {
+        modelStore.clear()
+    }
+
     private fun scrolledTo(index: Int) = remember(GridPlace(index, 0, 0))
 
     private companion object {
@@ -89,5 +102,18 @@ internal class DiscoverTabState(
 
 internal val LocalDiscoverTabState = staticCompositionLocalOf<DiscoverTabState> { error("The host provides the Discover tab's state") }
 
-/** The activity's own store, outside every navigation entry: what the Discover tab's grid view model lives in. */
-internal val LocalHostViewModelStoreOwner = staticCompositionLocalOf<ViewModelStoreOwner> { error("The host provides its store") }
+/** The store the Discover tab's grid view model lives in, with the host's factory and creation extras so Hilt and saved state work as there. */
+internal val LocalDiscoverTabModelOwner = staticCompositionLocalOf<ViewModelStoreOwner> { error("The host provides the tab's store") }
+
+/** The tab's own store as an owner, taking its factory and extras from the [parent]. */
+internal class DiscoverTabModelOwner(
+    private val parent: ViewModelStoreOwner,
+    override val viewModelStore: ViewModelStore,
+) : ViewModelStoreOwner,
+    HasDefaultViewModelProviderFactory {
+    override val defaultViewModelProviderFactory: ViewModelProvider.Factory
+        get() = (parent as HasDefaultViewModelProviderFactory).defaultViewModelProviderFactory
+
+    override val defaultViewModelCreationExtras: CreationExtras
+        get() = (parent as HasDefaultViewModelProviderFactory).defaultViewModelCreationExtras
+}
