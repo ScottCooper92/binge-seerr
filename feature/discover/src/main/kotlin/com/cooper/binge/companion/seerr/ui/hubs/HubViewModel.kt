@@ -167,10 +167,10 @@ class HubViewModel
         val uiState: StateFlow<DiscoverHubUiState> =
             combine(sliders.sliders, loader.state, loader.refreshing, hero.state, browseAll) { list, rows, refreshing, hero, browseAll ->
                 toUiState(list, rows, refreshing, hero, browseAll, firstFrame)
-            }.combine(more) { state, more ->
-                state.withMore(more)
             }.combine(returnedRows) { state, back ->
                 state.withReturned(back, (sliders.sliders.value as? SliderListState.Ready)?.sliders?.rowsFor(tab).orEmpty())
+            }.combine(more) { state, more ->
+                state.withMore(more)
             }.combine(unreached.rows) { state, down ->
                 state to down
             }.combine(hero.unreachable) { (state, down), heroDown ->

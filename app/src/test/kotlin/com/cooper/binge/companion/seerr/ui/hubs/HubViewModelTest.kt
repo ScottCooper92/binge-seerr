@@ -1062,6 +1062,26 @@ class HubViewModelTest {
         }
 
     @Test
+    fun `a row brought back by a return gains its later pages`() =
+        runTest {
+            val paged = PagedTitles(pages = 2)
+            val titles = Partial(inner = paged, failing = setOf(TitleSource.Search("alien")))
+            val (model, _) = reachModel(alienSlider(1), slider(2, TRENDING), titles = titles)
+            advanceUntilIdle()
+            titles.failing = emptySet()
+            model.returned()
+            advanceUntilIdle()
+            val row = (model.uiState.value as DiscoverHubUiState.Ready).rows.first { it.row.sliderId == 1 }
+
+            model.loadMore(row.row)
+            advanceUntilIdle()
+
+            val back = (model.uiState.value as DiscoverHubUiState.Ready).rows.first { it.row.sliderId == 1 } as HubRowUi.Cards
+            assertEquals((1..8).toList(), back.cards.map { it.tmdbId })
+            assertFalse(back.hasMore)
+        }
+
+    @Test
     fun `a failure the server answered, a 500 from one list, changes nothing and starts no reads`() =
         runTest {
             val server = retrofit2.HttpException(retrofit2.Response.error<Any>(500, okhttp3.ResponseBody.create(null, "")))
