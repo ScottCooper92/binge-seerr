@@ -61,6 +61,9 @@ class AccountBarViewModel
         /** How many times a loaded account answered again after a tab failed; the tabs that failed read again on each. */
         private var recoveries = 0
 
+        /** How many times a tab has marked the account failing, so a read can tell that a mark arrived while it was under way. */
+        private var markCount = 0
+
         /** How many tab failures have marked the account failing since the app was last brought to the front, so a list that never loads cannot re-probe for ever. */
         private var tabMarks = 0
 
@@ -68,11 +71,14 @@ class AccountBarViewModel
             combine(connection.credentials.distinctUntilChanged(), reads) { credentials, _ -> credentials }
                 .flatMapLatest { credentials ->
                     flow {
+                        if (credentials == null) held = null
                         val keep = held?.takeIf { it.first == credentials }?.second
                         val wasFailing = failing.value
+                        val marksAtStart = markCount
                         if (keep == null) emit(AccountBarState.Loading)
-                        val bar = credentials?.let { loader.accountBar() }
-                        failing.value = credentials != null && bar == null
+                        val bar = credentials?.let { loader.accountBar(fresh = wasFailing) }
+                        // A mark made while this read was under way is not answered by it, so the account stays failing and is read again.
+                        failing.value = credentials != null && (bar == null || markCount != marksAtStart)
                         when {
                             bar != null -> {
                                 held = credentials to bar
@@ -123,6 +129,7 @@ class AccountBarViewModel
         fun tabCouldNotReach() {
             if (failing.value || held == null || tabMarks >= MAX_TAB_MARKS) return
             tabMarks++
+            markCount++
             failing.value = true
         }
     }

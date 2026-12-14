@@ -262,10 +262,10 @@ class HubViewModel
         fun recovered(count: Int) {
             if (count <= recoveries) return
             recoveries = count
-            when (uiState.value) {
+            when (val state = uiState.value) {
                 is DiscoverHubUiState.Error -> refresh()
                 is DiscoverHubUiState.Loading -> recoveryWaiting = true
-                is DiscoverHubUiState.Ready -> if ((uiState.value as DiscoverHubUiState.Ready).unreachable) readMissing()
+                is DiscoverHubUiState.Ready -> if (state.unreachable) readMissing()
                 else -> Unit
             }
         }

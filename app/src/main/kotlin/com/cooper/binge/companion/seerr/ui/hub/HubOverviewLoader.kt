@@ -30,7 +30,7 @@ class HubServerUnavailableException : IOException("The server did not answer")
  * permissions so a restricted user never fires a call the server would refuse. [activeDownloads]
  * is the poll's, hydrating each row's title from its own lookup.
  */
-class HubOverviewLoader
+open class HubOverviewLoader
     @Inject
     constructor(
         private val connection: SeerrConnection,
@@ -118,10 +118,13 @@ class HubOverviewLoader
 
         /**
          * The signed-in user and their quota, for the account in a title bar: the connection's recent user, so it costs no round trip
-         * where the dashboard just read it, and the quota best-effort. Null when the user cannot be read.
+         * where the dashboard just read it, and the quota best-effort. Null when the user cannot be read. A [fresh] read asks the server and
+         * never the cache, for a read made because the account is failing: only an answer from the server says it is back.
          */
-        suspend fun accountBar(): AccountBar? {
-            val user = attempt { connection.recentAuthenticatedUser() }.getOrNull() ?: return null
+        open suspend fun accountBar(fresh: Boolean = false): AccountBar? {
+            val user =
+                attempt { if (fresh) connection.refreshAuthenticatedUser() else connection.recentAuthenticatedUser() }.getOrNull()
+                    ?: return null
             val quota = attempt { connection.api().userQuota(user.id).toHubQuota() }.getOrNull()
             return AccountBar(user.toAccount(user.toPermissions().isAdmin), quota)
         }
