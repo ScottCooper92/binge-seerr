@@ -77,9 +77,15 @@ fun SeerrNavHost(
     LaunchedEffect(connected, root, shell, backStack.size) { backStack.settleHome(connected, shell) }
     // A page parked on a hidden tab belongs to the session it was opened in: a sign-out starts the shell over, so the next one does not open it.
     if (tabs != null) RestartOnSessionEnd(connected, tabs, backStack)
-    // The Discover tab's grid state is the session's: it is not read again once the session ends.
+    // The Discover tab's grid state and the opened requests are the session's: they are not read again once it ends.
     val discoverTab = viewModel<DiscoverTabState>()
-    LaunchedEffect(connected) { if (connected == false) discoverTab.reset() }
+    val openedRequests = rememberOpenedRequests()
+    LaunchedEffect(connected) {
+        if (connected == false) {
+            discoverTab.reset()
+            openedRequests.clear()
+        }
+    }
     if (tabs != null) KeepDiscoverAcrossFold(tabs, backStack)
     // The default section is off the stack, so Back from it leaves; the host's own Back shares the once-only exit.
     val exit = rememberExitOnce(onExit)

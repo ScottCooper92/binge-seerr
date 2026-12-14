@@ -101,8 +101,10 @@ internal fun SeerrPaneHost(
     val editorOwners = viewModel<EditorOwners>()
     val discoverTab = viewModel<DiscoverTabState>()
     val hostOwner = checkNotNull(LocalViewModelStoreOwner.current) { "The host has a view-model owner" }
+    val openedRequests = rememberOpenedRequests()
     CompositionLocalProvider(
         LocalEditorOwners provides editorOwners,
+        LocalOpenedRequests provides openedRequests,
         LocalDiscoverTabState provides discoverTab,
         LocalHostViewModelStoreOwner provides hostOwner,
         LocalIsSinglePaneNav provides (!hubBeside.value || backStack.coversWindow()),
