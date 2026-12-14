@@ -3,15 +3,19 @@ package com.cooper.binge.companion.seerr.ui.users.settings
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.BookmarkAdded
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.Security
@@ -110,6 +114,19 @@ fun NotificationType.labelRes(): Int =
         NotificationType.IssueResolved -> R.string.user_settings_type_issue_resolved
         NotificationType.IssueReopened -> R.string.user_settings_type_issue_reopened
         NotificationType.MediaAutoRequested -> R.string.user_settings_type_media_auto_requested
+    }
+
+/**
+ * Each agent's own glyph: the server's agent pages' for Email, Discord, Telegram and Pushover, and a pin for Pushbullet, which
+ * those pages draw as a bell like Pushover.
+ */
+fun NotificationAgent.icon(): ImageVector =
+    when (this) {
+        NotificationAgent.Email -> Icons.Filled.Email
+        NotificationAgent.Discord -> Icons.Filled.Forum
+        NotificationAgent.Telegram -> Icons.AutoMirrored.Filled.Send
+        NotificationAgent.Pushbullet -> Icons.Filled.PushPin
+        NotificationAgent.Pushover, NotificationAgent.WebPush -> Icons.Filled.Notifications
     }
 
 /**

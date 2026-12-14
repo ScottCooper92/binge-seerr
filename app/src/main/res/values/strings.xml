@@ -399,6 +399,11 @@
     <string name="tv_account_settings">Your settings</string>
     <string name="tv_account_display_language">Display language</string>
     <string name="tv_account_notifications">Notifications</string>
+    <string name="tv_account_agent_count">%1$d of %2$d on</string>
+    <string name="tv_account_agent_none">None</string>
+    <string name="tv_account_agent_off_on_server">Off on the server</string>
+    <string name="tv_account_agent_off_note">The server has %1$s notifications turned off. An admin can turn them on.</string>
+    <string name="tv_account_agent_set_up_on_phone">Set up on your phone</string>
     <string name="tv_account_settings_unavailable">Your settings could not be read.</string>
     <string name="tv_account_settings_list_unavailable">The server did not send its list.</string>
     <string name="tv_issue_reply_on_phone">Reply on your phone</string>

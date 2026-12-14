@@ -251,13 +251,13 @@ class UserNotificationsScreenshotTest {
     @PreviewTest
     @SeerrScreenPreviews
     @Composable
-    fun moderatorLayout() = NotificationsFrame(settledEditor(notifications(moderator = true)))
+    fun moderatorLayout() = NotificationsFrame(settledNotifications(notifications(moderator = true)))
 
     /** A plain user is not offered the moderation events. */
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun plainUser() = NotificationsFrame(settledEditor(notifications(moderator = false)))
+    fun plainUser() = NotificationsFrame(settledNotifications(notifications(moderator = false)))
 
     /** A pasted username in a Discord ID: its row says what it wants instead. */
     @PreviewTest
@@ -266,7 +266,7 @@ class UserNotificationsScreenshotTest {
     fun badDiscordId() =
         NotificationsFrame(
             EditorState.Ready(
-                extras = Unit,
+                extras = NotificationExtras(),
                 draft =
                     notifications(moderator = false).copy(discordIds = listOf("123456789012345678", "scott#1234")),
                 saved = notifications(moderator = false),
@@ -277,18 +277,18 @@ class UserNotificationsScreenshotTest {
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
-    fun nothingConfigured() = NotificationsFrame(settledEditor(NotificationSettings()))
+    fun nothingConfigured() = NotificationsFrame(settledNotifications(NotificationSettings()))
 
     @PreviewTest
     @SeerrSpanishPreviews
     @Composable
-    fun spanish() = NotificationsFrame(settledEditor(notifications(moderator = false)))
+    fun spanish() = NotificationsFrame(settledNotifications(notifications(moderator = false)))
 
     /** At 2x text the pinned Cancel and Save bar must still fit. */
     @PreviewTest
     @SeerrFontScalePreviews
     @Composable
-    fun largeText() = NotificationsFrame(settledEditor(notifications(moderator = false)))
+    fun largeText() = NotificationsFrame(settledNotifications(notifications(moderator = false)))
 
     @PreviewTest
     @SeerrScreenStatePreview
@@ -354,6 +354,8 @@ class UserLinkedAccountsScreenshotTest {
     fun failed() = LinkedFrame(LinkedAccountsUiState.Error(SeerrError.Unreachable))
 }
 
+private fun settledNotifications(form: NotificationSettings) = EditorState.Ready(draft = form, saved = form, extras = NotificationExtras())
+
 private fun <T> settledEditor(form: T) = EditorState.Ready(draft = form, saved = form, extras = Unit)
 
 private fun <T> settledCommit(form: T) = CommitState.Ready(draft = form, saved = form, extras = Unit)
@@ -394,9 +396,9 @@ private fun notifications(moderator: Boolean) =
         agents =
             mapOf(
                 NotificationAgent.Email to
-                    AgentSettings(enabled = true, types = NotificationType.MediaApproved.bit or NotificationType.MediaAvailable.bit),
-                NotificationAgent.Discord to AgentSettings(enabled = true, types = NotificationType.MediaAvailable.bit),
-                NotificationAgent.Telegram to AgentSettings(enabled = false, fields = mapOf(AgentField.TelegramChatId to "-1001234")),
+                    AgentSettings(serverEnabled = true, types = NotificationType.MediaApproved.bit or NotificationType.MediaAvailable.bit),
+                NotificationAgent.Discord to AgentSettings(serverEnabled = true, types = NotificationType.MediaAvailable.bit),
+                NotificationAgent.Telegram to AgentSettings(serverEnabled = false, fields = mapOf(AgentField.TelegramChatId to "-1001234")),
                 NotificationAgent.Pushover to
                     AgentSettings(
                         fields =
@@ -448,7 +450,7 @@ private fun PermissionsFrame(state: EditorState<PermissionSettings, Unit>) =
     PermissionsSettingsScreen(state = state, events = emptyFlow(), actions = noActions(), onToggle = {})
 
 @Composable
-private fun NotificationsFrame(state: EditorState<NotificationSettings, Unit>) =
+private fun NotificationsFrame(state: EditorState<NotificationSettings, NotificationExtras>) =
     NotificationsSettingsScreen(state = state, events = emptyFlow(), actions = noActions())
 
 @Composable
