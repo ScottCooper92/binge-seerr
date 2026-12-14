@@ -56,6 +56,11 @@ class ContentLanguage(
         }
     }
 
+    /** The user has entered the settings, so a save is not acted on until [settled]. A page that outlives a visit calls it on each visit. */
+    fun entered() {
+        synchronized(lock) { open = true }
+    }
+
     /** The connected server or account changed: what was read belongs to another account, so the next reading starts over. */
     fun forget() {
         synchronized(lock) {

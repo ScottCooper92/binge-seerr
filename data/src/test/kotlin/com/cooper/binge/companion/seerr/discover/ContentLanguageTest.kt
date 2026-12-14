@@ -107,6 +107,22 @@ class ContentLanguageTest {
         }
 
     @Test
+    fun `a page kept across visits that is entered again waits for the close`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val language = languageIn(mutableListOf(), backgroundScope)
+            language.read(english)
+            language.settled()
+            language.entered()
+            val before = language.generation.value
+
+            language.saved(german)
+            language.saved(english)
+            language.settled()
+
+            assertEquals(before, language.generation.value)
+        }
+
+    @Test
     fun `a listener reloads when the reading moves, and not for one that moved before it was attached`() =
         runTest(UnconfinedTestDispatcher()) {
             val language = languageIn(mutableListOf(), backgroundScope)

@@ -111,6 +111,8 @@ class GeneralSettingsViewModel
          * The user has left the settings: what depends on the language, region or Discover language is read again, once, if they changed.
          * The phone's page does it as it is left for good ([onCleared], which a rotation does not reach); the TV's sheet calls it as it closes.
          */
+        fun enterSettings() = contentLanguage.entered()
+
         fun leaveSettings() = contentLanguage.settled()
 
         override fun onCleared() {
