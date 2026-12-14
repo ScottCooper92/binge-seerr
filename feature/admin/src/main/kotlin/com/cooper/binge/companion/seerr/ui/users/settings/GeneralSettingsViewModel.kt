@@ -59,7 +59,7 @@ class GeneralSettingsViewModel
         ) {
         init {
             // A page made now is open: a save is not the last word until it is left (see [leaveSettings]).
-            contentLanguage.opened()
+            contentLanguage.entered()
             reload()
         }
 
@@ -118,7 +118,7 @@ class GeneralSettingsViewModel
         fun leaveSettings() = contentLanguage.settled()
 
         /** The settings are open again, on a view model that outlived the last time they were left (the TV's sheet): a save is not the last word. */
-        fun enterSettings() = contentLanguage.opened()
+        fun enterSettings() = contentLanguage.entered()
 
         override fun onCleared() {
             leaveSettings()

@@ -59,7 +59,7 @@ class ContentLanguageTest {
             language.settled()
             assertEquals(start + 1, language.generation.value)
 
-            language.opened()
+            language.entered()
             language.saved(english)
             language.saved(german.copy(region = "DE", originalLanguage = "de"))
             language.settled()
@@ -104,6 +104,22 @@ class ContentLanguageTest {
             language.saved(german)
 
             assertNotEquals(before, language.tag)
+        }
+
+    @Test
+    fun `a page kept across visits that is entered again waits for the close`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val language = languageIn(mutableListOf(), backgroundScope)
+            language.read(english)
+            language.settled()
+            language.entered()
+            val before = language.generation.value
+
+            language.saved(german)
+            language.saved(english)
+            language.settled()
+
+            assertEquals(before, language.generation.value)
         }
 
     @Test

@@ -57,8 +57,8 @@ class ContentLanguage(
         }
     }
 
-    /** The settings are open again, on a view model that outlived the last time they were left (the TV's sheet). */
-    fun opened() {
+    /** The user has entered the settings, so a save is not acted on until [settled]. A page that outlives a visit calls it on each visit. */
+    fun entered() {
         synchronized(lock) { open = true }
     }
 
