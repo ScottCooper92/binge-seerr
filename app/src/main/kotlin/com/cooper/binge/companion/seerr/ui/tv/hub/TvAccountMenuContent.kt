@@ -126,8 +126,8 @@ internal const val SIGN_OUT_KEY = "sign-out"
 /** The tag on the menu's lines, which a test measures to see that they hold their height while the quota loads. */
 internal const val ACCOUNT_MENU_LINES_TAG = "account-menu-lines"
 
-/** The longest period a sizing line reserves room for, so a quota line that wraps at a large font wraps the same while it loads. */
-private const val SIZING_LIMIT = 10
+/** The size a sizing line reserves room for: a quota that wraps at a large font wraps the same while it loads, and a short one does not leave a gap. */
+private const val SIZING_LIMIT = 5
 private const val SIZING_DAYS = 30
 
 /**

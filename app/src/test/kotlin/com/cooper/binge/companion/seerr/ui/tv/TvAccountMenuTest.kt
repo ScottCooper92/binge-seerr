@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -77,6 +78,7 @@ class TvAccountMenuTest {
     private var signOuts = 0
     private var watchlistOpens = 0
     private var settingsOpens = 0
+    private var returnEpoch by mutableIntStateOf(0)
     private var detail by mutableStateOf<UserDetailUiState?>(null)
     private var opened = 0
 
@@ -320,6 +322,18 @@ class TvAccountMenuTest {
         composeTestRule.onNodeWithText("Scott", useUnmergedTree = true).assertExists()
     }
 
+    /** The account settings sheet closing moves [returnEpoch]: focus goes back to the avatar, whose menu opens onto its first row, once. */
+    @Test
+    fun theAccountSettingsSheetClosingReturnsFocusToTheAvatarMenu() {
+        setBar(detail = UserDetailUiState.Ready(detail(watchlist = true)), canOpenWatchlist = true)
+        composeTestRule.onNodeWithTag(PAGE).assertIsFocused()
+
+        returnEpoch++
+        composeTestRule.waitForIdle()
+
+        row(AdminR.string.user_watchlist).assertIsFocused()
+    }
+
     private fun setBar(
         detail: UserDetailUiState?,
         canSignOut: Boolean = true,
@@ -341,6 +355,7 @@ class TvAccountMenuTest {
                         sheetOpen = false,
                         onOpenSheet = {},
                         onCloseSheet = {},
+                        accountReturnEpoch = returnEpoch,
                         account =
                             tvAccountMenu(
                                 account = HubAccount(id = 7, name = "Scott", isAdmin = true, avatarUrl = null),
