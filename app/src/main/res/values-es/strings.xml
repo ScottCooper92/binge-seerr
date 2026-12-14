@@ -373,6 +373,11 @@
     <string name="tv_account_settings">Tus ajustes</string>
     <string name="tv_account_display_language">Idioma de la interfaz</string>
     <string name="tv_account_notifications">Notificaciones</string>
+    <string name="tv_account_agent_count">%1$d de %2$d activados</string>
+    <string name="tv_account_agent_none">Ninguno</string>
+    <string name="tv_account_agent_off_on_server">Desactivado en el servidor</string>
+    <string name="tv_account_agent_off_note">El servidor tiene desactivadas las notificaciones de %1$s. Un administrador puede activarlas.</string>
+    <string name="tv_account_agent_set_up_on_phone">Configúralo en el teléfono</string>
     <string name="tv_account_settings_unavailable">No se pudieron leer tus ajustes.</string>
     <string name="tv_account_settings_list_unavailable">El servidor no envió su lista.</string>
     <string name="tv_issue_reply_on_phone">Responder desde el móvil</string>
