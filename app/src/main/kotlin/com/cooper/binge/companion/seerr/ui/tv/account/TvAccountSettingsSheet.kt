@@ -32,8 +32,6 @@ import com.cooper.binge.companion.seerr.ui.settings.onOffRes
 import com.cooper.binge.companion.seerr.ui.tv.tvSaveStatus
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettingsViewModel
-import com.cooper.binge.companion.seerr.ui.users.settings.NotificationExtras
-import com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationsViewModel
 import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
@@ -101,7 +99,12 @@ internal fun TvAccountSettingsSheet(
                     onReload = notifications::reload,
                 )
             picker != null -> TvAccountPickerPage(nav, picker, generalState, general)
-            else -> RootPage(nav, generalState, notificationState, general)
+            else ->
+                RootPage(nav, generalState, general) {
+                    // Both reads can fail together, and the second is one the first's page does not show, so Try again asks for each that failed.
+                    general.reload()
+                    if (notificationState is EditorState.Failed) notifications.reload()
+                }
         }
     }
 }
@@ -110,8 +113,8 @@ internal fun TvAccountSettingsSheet(
 private fun ColumnScope.RootPage(
     nav: TvSideSheetNav,
     state: EditorState<GeneralSettings, com.cooper.binge.companion.seerr.ui.users.settings.UserGeneralExtras>,
-    notifications: EditorState<NotificationSettings, NotificationExtras>,
     general: GeneralSettingsViewModel,
+    onReload: () -> Unit,
 ) {
     TvSideSheetTitle(stringResource(R.string.tv_account_settings))
     when (state) {
@@ -122,14 +125,14 @@ private fun ColumnScope.RootPage(
                 TvSideSheetRow(
                     label = stringResource(UiR.string.action_try_again),
                     icon = Icons.Filled.Refresh,
-                    onClick = general::reload,
+                    onClick = onReload,
                     modifier = nav.row(ROW_RELOAD),
                 )
             }
         }
         is EditorState.Ready -> {
             val draft = state.draft
-            val rows = accountSettingRows(draft, (notifications as? EditorState.Ready)?.draft)
+            val rows = accountSettingRows(draft)
             TvSideSheetRows {
                 rows.forEach { row -> SettingRow(nav, row, state, general) }
             }

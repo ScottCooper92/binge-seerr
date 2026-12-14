@@ -21,13 +21,10 @@ internal enum class AccountSettingRow {
 
 /**
  * The rows the account's settings sheet offers: those every account has, then the ones the server gives this account. A streaming region
- * is kept only by a server that has one, and the watchlist's sync switches only by one that syncs a watchlist. Notifications is a row
- * once its own read has answered, so a failed read leaves the rest usable.
+ * is kept only by a server that has one, and the watchlist's sync switches only by one that syncs a watchlist. Notifications is always a
+ * row: its own read may still be going or may have failed, and its page says so, so the rows do not move when the read finishes.
  */
-internal fun accountSettingRows(
-    settings: GeneralSettings,
-    notifications: NotificationSettings?,
-): List<AccountSettingRow> =
+internal fun accountSettingRows(settings: GeneralSettings): List<AccountSettingRow> =
     listOfNotNull(
         AccountSettingRow.DisplayLanguage,
         AccountSettingRow.DiscoverRegion,
@@ -35,7 +32,7 @@ internal fun accountSettingRows(
         AccountSettingRow.OriginalLanguage,
         AccountSettingRow.WatchlistSyncMovies.takeIf { settings.watchlistSyncMovies != null },
         AccountSettingRow.WatchlistSyncTv.takeIf { settings.watchlistSyncTv != null },
-        AccountSettingRow.Notifications.takeIf { notifications != null },
+        AccountSettingRow.Notifications,
     )
 
 /** Where an agent stands, which is the second line of its row. */
