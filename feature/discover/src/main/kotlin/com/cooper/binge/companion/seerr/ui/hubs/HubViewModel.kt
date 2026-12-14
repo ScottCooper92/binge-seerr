@@ -6,27 +6,20 @@ import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.discover.TitleKind
-import com.cooper.binge.companion.seerr.discover.TitleStatusMap
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverGridRepository
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.discover.overlaid
 import com.cooper.binge.companion.seerr.discover.sliders.DiscoverSliderRepository
-import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubCardLoader
 import com.cooper.binge.companion.seerr.discover.sliders.HubFirstFrame
 import com.cooper.binge.companion.seerr.discover.sliders.HubFirstFrames
-import com.cooper.binge.companion.seerr.discover.sliders.HubHero
 import com.cooper.binge.companion.seerr.discover.sliders.HubHeroLoader
 import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
-import com.cooper.binge.companion.seerr.discover.sliders.HubTile
 import com.cooper.binge.companion.seerr.discover.sliders.HubTileLoader
 import com.cooper.binge.companion.seerr.discover.sliders.SliderListState
-import com.cooper.binge.companion.seerr.discover.sliders.isTileRow
 import com.cooper.binge.companion.seerr.discover.sliders.pagesInPlace
 import com.cooper.binge.companion.seerr.discover.sliders.rowsFor
-import com.cooper.binge.companion.seerr.discover.withoutOffWatchlist
-import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.seerr.toServerFailure
 import com.cooper.homelab.core.presentation.hub.HubLoader
@@ -46,59 +39,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-/** What a hub shows. */
-sealed interface DiscoverHubUiState {
-    /** The skeleton. It keeps the hero's place and the Browse all plate unless the cached server profile says they will not be there. */
-    data class Loading(
-        val heroPlace: Boolean = true,
-        val browseAll: Boolean = true,
-    ) : DiscoverHubUiState
-
-    /** [pending] rows are still loading and fill in below; [refreshing] is a pull to refresh in flight. */
-    data class Ready(
-        val rows: List<HubRowUi>,
-        val pending: Int,
-        val refreshing: Boolean,
-        /** The carousel above the rows; empty where the server has no trending list, it failed or has not answered yet. */
-        val hero: List<HubHero> = emptyList(),
-        /** Whether the hero's place is kept above the rows: while the hero loads, and with it; not once the answer is that there is none. */
-        val heroPlace: Boolean = true,
-        /** Whether the "Browse all" row shows: it promises filters, which the grid only has on a server that takes them. */
-        val browseAll: Boolean = true,
-        /** Some of what the server answers did not load because it could not be reached; what did load is kept, and a recovery reads the rest. */
-        val unreachable: Boolean = false,
-    ) : DiscoverHubUiState
-
-    /** No row has anything to show: every slider is off, or the library is empty. */
-    data object Empty : DiscoverHubUiState
-
-    data class Error(
-        val error: SeerrError,
-    ) : DiscoverHubUiState
-}
-
-/** One row of a hub. [row] says which slider it is, so the screen can title a built-in one in the user's language. */
-sealed interface HubRowUi {
-    val row: HubRow
-
-    /**
-     * A row of posters. [hasMore] and [appendFailed] are for a row that pages in place ([pagesInPlace]): whether its list goes on past
-     * [cards], and whether the last page asked for failed, after which it is not asked for again until the hub is refreshed.
-     */
-    data class Cards(
-        override val row: HubRow,
-        val cards: List<HubCard>,
-        val hasMore: Boolean = false,
-        val appendFailed: Boolean = false,
-    ) : HubRowUi
-
-    /** A row of category tiles: genres, studios or networks. */
-    data class Tiles(
-        override val row: HubRow,
-        val tiles: List<HubTile>,
-    ) : HubRowUi
-}
 
 /**
  * One hub, Movies or TV. The rows are the server's sliders for [tab], read through the shared slider list, and each loads
@@ -340,91 +280,5 @@ class HubViewModel
 
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
-/** The rows a return read again and got, among the rows the loader has, in the order of the slider list; one the list no longer wants, or the loader has since, is left out. */
-private fun DiscoverHubUiState.withReturned(
-    back: Map<HubRow, HubRowUi>,
-    order: List<HubRow>,
-): DiscoverHubUiState {
-    if (this !is DiscoverHubUiState.Ready || back.isEmpty()) return this
-    val shown = rows.mapTo(HashSet()) { it.row }
-    val added = back.filter { (row, _) -> row in order && row !in shown }.values
-    return if (added.isEmpty()) this else copy(rows = (rows + added).sortedBy { order.indexOf(it.row) })
-}
-
-private fun HubFirstFrame.loading() = DiscoverHubUiState.Loading(heroPlace, browseAll)
-
 /** How long the hub holds its rows for the server's answer on filtering, once they are ready, before it shows Browse all. */
 private const val BROWSE_ALL_WAIT_MILLIS = 1_000L
-
-private fun toUiState(
-    list: SliderListState,
-    rows: HubState<HubRow, HubRowUi>,
-    refreshing: Boolean,
-    hero: HeroSlot?,
-    browseAll: Boolean?,
-    firstFrame: HubFirstFrame,
-): DiscoverHubUiState =
-    when (list) {
-        SliderListState.Loading -> firstFrame.loading()
-        is SliderListState.Failed -> DiscoverHubUiState.Error(list.error.toSeerrError())
-        is SliderListState.Ready ->
-            when (rows) {
-                HubState.Loading -> firstFrame.loading()
-                HubState.Empty -> DiscoverHubUiState.Empty
-                is HubState.Failed -> DiscoverHubUiState.Error(rows.failure.toSeerrError())
-                is HubState.Ready ->
-                    if (browseAll == null || hero == null) {
-                        firstFrame.loading()
-                    } else {
-                        val titles = (hero as? HeroSlot.Shown)?.titles.orEmpty()
-                        DiscoverHubUiState.Ready(
-                            rows.rows.flatMap { it.items },
-                            rows.pending,
-                            refreshing,
-                            titles,
-                            hero == HeroSlot.Loading || hero is HeroSlot.Shown,
-                            browseAll,
-                        )
-                    }
-            }
-    }
-
-/** The row as the screen shows it, or null when it has nothing to show. */
-private suspend fun rowUi(
-    row: HubRow,
-    cards: HubCardLoader,
-    tiles: HubTileLoader,
-): HubRowUi? =
-    if (row.isTileRow()) {
-        tiles.load(row).takeIf { it.isNotEmpty() }?.let { HubRowUi.Tiles(row, it) }
-    } else {
-        loadCards(row, cards)
-    }
-
-/** A row of posters; one that pages in place also learns, from its first page, whether its list goes on. */
-private suspend fun loadCards(
-    row: HubRow,
-    cards: HubCardLoader,
-): HubRowUi.Cards? =
-    if (row.pagesInPlace()) {
-        cards.loadPage(row, 1)?.takeIf { it.cards.isNotEmpty() }?.let { HubRowUi.Cards(row, it.cards, hasMore = it.hasMore) }
-    } else {
-        cards.load(row).takeIf { it.isNotEmpty() }?.let { HubRowUi.Cards(row, it) }
-    }
-
-/** The cards and the hero with the latest status the store holds, so a request made on a title page shows here on Back (#2354). */
-private fun DiscoverHubUiState.overlaid(held: TitleStatusMap): DiscoverHubUiState =
-    if (this !is DiscoverHubUiState.Ready || held.isEmpty()) {
-        this
-    } else {
-        copy(
-            rows = rows.mapNotNull { row -> if (row is HubRowUi.Cards) row.overlaid(held) else row },
-            hero = hero.map { it.overlaid(held) },
-        )
-    }
-
-/** A row's cards with the latest status; a watchlist row also loses the titles taken off it, and goes when none is left. */
-private fun HubRowUi.Cards.overlaid(held: TitleStatusMap): HubRowUi.Cards? {
-    val cards = cards.map { it.overlaid(held) }.let { if (row is HubRow.Watchlist) it.withoutOffWatchlist(held) else it }
-    return if (cards.isEmpty()) null else copy(cards = cards)
-}
