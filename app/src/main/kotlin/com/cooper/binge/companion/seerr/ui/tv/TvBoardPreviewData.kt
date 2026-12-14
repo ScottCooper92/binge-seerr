@@ -9,10 +9,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.preview.TvPreviewsOnBlack
 import com.cooper.binge.companion.seerr.R
-import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.seerr.PERMISSION_MANAGE_ISSUES
 import com.cooper.binge.companion.seerr.seerr.PERMISSION_MANAGE_REQUESTS
 import com.cooper.binge.companion.seerr.seerr.PERMISSION_MANAGE_USERS
+import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
