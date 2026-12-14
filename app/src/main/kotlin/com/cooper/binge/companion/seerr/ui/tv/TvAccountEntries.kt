@@ -2,7 +2,13 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -13,6 +19,7 @@ import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.hub.HubUiState
 import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
 import com.cooper.binge.companion.seerr.ui.requests.RequestItem
+import com.cooper.binge.companion.seerr.ui.tv.account.TvAccountSettingsSheet
 import com.cooper.binge.companion.seerr.ui.tv.hub.tvAccountMenu
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvMyRequests
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsGridContent
@@ -23,7 +30,7 @@ import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
 /**
  * Who is signed in, as the bar's account menu (#1916): the hub's account for the header, and the account's own detail once it has an
- * id (the same [UserDetailViewModel] as Home's own-requests row). The detail and the quota are read when that ViewModel is created;
+ * id (the same [UserDetailViewModel] as Home's own-requests row). [onOpenSettings] opens the account's settings sheet. The detail and the quota are read when that ViewModel is created;
  * the menu being open only marks it visible, which runs its minute clock. [onSignOut] is null for a
  * connection with no session to end.
  */
@@ -33,8 +40,8 @@ internal fun rememberTvAccount(
     hub: HubUiState,
     demo: Boolean,
     onSignOut: (() -> Unit)?,
-    onOpenAccount: () -> Unit,
     onOpenWatchlist: () -> Unit,
+    onOpenSettings: () -> Unit,
 ): TvTopBarAccount {
     val account = (hub as? HubUiState.Ready)?.overview?.account
     if (account == null) {
@@ -57,8 +64,8 @@ internal fun rememberTvAccount(
         onRetry = viewModel::reload,
         onSignOut = onSignOut,
         demo = demo,
-        onOpenAccount = onOpenAccount,
         onOpenWatchlist = onOpenWatchlist,
+        onOpenSettings = onOpenSettings,
         whileOpen = {
             DisposableEffect(viewModel) {
                 viewModel.setScreenVisible(true)
@@ -83,7 +90,7 @@ internal fun rememberMyRequests(
     val requests = viewModel.requests.collectAsLazyPagingItems()
     // The list reads the request cache, which a moderation updates. A return still re-reads it
     // here for changes made elsewhere; the first resume finds it still on its first load and
-    // leaves it be. The ViewModel's visibility belongs to the account page that shares it.
+    // leaves it be. The ViewModel's visibility belongs to the account menu.
     LifecycleResumeEffect(requests) {
         if (requests.loadState.refresh !is LoadState.Loading) requests.refresh()
         onPauseOrDispose {}
@@ -103,7 +110,7 @@ internal fun rememberMyRequests(
     )
 }
 
-/** The signed-in user's [UserDetailViewModel], under one key so the page and its see-all grid share the one paged list. */
+/** The signed-in user's [UserDetailViewModel], under one key so the menu, Home's row and the see-all grid share the one paged list. */
 @Composable
 private fun accountViewModel(accountId: Int): UserDetailViewModel =
     hiltViewModel<UserDetailViewModel, UserDetailViewModel.Factory>(
@@ -111,7 +118,7 @@ private fun accountViewModel(accountId: Int): UserDetailViewModel =
         creationCallback = { factory -> factory.create(accountId) },
     )
 
-/** Every request the signed-in user has made, as a paged grid above Home, on the same ViewModel as the account page. */
+/** Every request the signed-in user has made, as a paged grid above Home, on the same ViewModel as the account menu. */
 @Composable
 internal fun TvAccountRequestsGridOverlay(
     accountId: Int,
@@ -141,3 +148,38 @@ internal fun TvAccountRequestsGridOverlay(
         now = (state as? UserDetailUiState.Ready)?.now ?: System.currentTimeMillis(),
     )
 }
+
+/**
+ * The account's own settings sheet, which the avatar's menu opens (Your settings), and the epoch that hands focus back to the avatar once it
+ * has closed. Only an account that may edit its settings has the row, so the sheet is only ever asked for by one.
+ */
+@Stable
+internal class TvAccountSettings(
+    open: Boolean,
+) {
+    var open by mutableStateOf(open)
+        private set
+
+    /** Moves each time the sheet closes, which the bar reads as "put focus on the avatar once". */
+    var returnEpoch by mutableIntStateOf(0)
+        private set
+
+    fun show() {
+        open = true
+    }
+
+    fun close() {
+        open = false
+        returnEpoch++
+    }
+
+    /** The sheet for [userId], while it is open and the account is known. */
+    @Composable
+    fun Sheet(userId: Int?) {
+        if (open && userId != null) TvAccountSettingsSheet(userId = userId, restoreTo = null, onClosed = ::close)
+    }
+}
+
+@Composable
+internal fun rememberTvAccountSettings(): TvAccountSettings =
+    rememberSaveable(saver = Saver(save = { it.open }, restore = { TvAccountSettings(it) })) { TvAccountSettings(false) }

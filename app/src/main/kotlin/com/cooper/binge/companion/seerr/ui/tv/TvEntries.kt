@@ -80,6 +80,7 @@ internal fun TvConnectedShell(
         if (chosenTab !in tabs) chosenTab = home
     }
     var sheet by rememberSaveable { mutableStateOf(false) }
+    val accountSettings = rememberTvAccountSettings()
     // A link to one request, until its title's page has taken over from it.
     var linkedRequest by rememberSaveable { mutableStateOf<Int?>(null) }
     val openSheet = rememberSheetOpener(settingsViewModel) { sheet = true }
@@ -90,13 +91,11 @@ internal fun TvConnectedShell(
             linkedRequest = id
         }
     }
-    val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val analytics = LocalAnalytics.current
     val screen = (if (sheet) TvDestination.Settings else tab.destination ?: TvDestination.Hub).screenName()
     LaunchedEffect(tab, sheet) { analytics.screen(screen) }
     var editingConnection by rememberSaveable { mutableStateOf(false) }
     val stack = viewModel<TvOverlayStack>()
-    val watchlistTitle = stringResource(AdminR.string.user_watchlist)
     val openTitle: (RequestItem) -> Unit = { item -> stack.open(item.titleRef()) }
     val openRequest: (RequestItem) -> Unit = { item ->
         if (item.opensDecision()) pages[TvDestination.Hub].detailId = item.id else openTitle(item)
@@ -104,7 +103,7 @@ internal fun TvConnectedShell(
     val destination = tab.destination
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }
     val content = remember { FocusRequester() }
-    TvOverlayHost(stack, onSeeAllRequests = { pages.showMine(stack, onShown = { chosenTab = TvTab.Requests }) }) {
+    TvOverlayHost(stack) {
         TvTabShell(
             tab = tab,
             tabs = tabs,
@@ -113,18 +112,11 @@ internal fun TvConnectedShell(
             overlayOpen = destination?.let { pages[it].drawsSeeAll(account?.id) } == true,
             onSelectTab = { selected -> if (selected == tab) destination?.let(pages::clear) else chosenTab = selected },
             sheetOpen = sheet,
+            accountSheetOpen = accountSettings.open,
+            accountReturnEpoch = accountSettings.returnEpoch,
             onOpenSheet = { openSheet(TvDestination.Settings) },
             onCloseSheet = { sheet = false },
-            account =
-                rememberTvAccount(
-                    hubViewModel = hubViewModel,
-                    hub = hub,
-                    demo = (hub as? HubUiState.Ready)?.server?.baseUrl?.isDemoOrigin() == true,
-                    // Only a session sign-in has a session to end; a server's API key has nothing to sign out of.
-                    onSignOut = settingsViewModel::signOut.takeIf { settings.signsInWithSession() },
-                    onOpenAccount = { account?.id?.let(stack::openAccount) },
-                    onOpenWatchlist = { stack.openWatchlist(watchlistTitle) },
-                ),
+            account = rememberShellAccount(hubViewModel, hub, settingsViewModel, stack, accountSettings),
             contentRequester = content,
             topLayer =
                 topLayer(
@@ -150,7 +142,30 @@ internal fun TvConnectedShell(
                 TvTabPage(current, pages, stack, recoveries, onReconnect = { editingConnection = true }, onOpenRequest = openRequest)
             }
         }
+        accountSettings.Sheet(account?.id)
     }
+}
+
+/** The avatar's menu: who is signed in, what it opens (the watchlist, the account's settings) and how it signs out. */
+@Composable
+private fun rememberShellAccount(
+    hubViewModel: HubViewModel,
+    hub: HubUiState,
+    settingsViewModel: SettingsViewModel,
+    stack: TvOverlayStack,
+    accountSettings: TvAccountSettings,
+): TvTopBarAccount {
+    val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val watchlistTitle = stringResource(AdminR.string.user_watchlist)
+    return rememberTvAccount(
+        hubViewModel = hubViewModel,
+        hub = hub,
+        demo = (hub as? HubUiState.Ready)?.server?.baseUrl?.isDemoOrigin() == true,
+        // Only a session sign-in has a session to end; a server's API key has nothing to sign out of.
+        onSignOut = settingsViewModel::signOut.takeIf { settings.signsInWithSession() },
+        onOpenWatchlist = { stack.openWatchlist(watchlistTitle) },
+        onOpenSettings = accountSettings::show,
+    )
 }
 
 /**
@@ -252,16 +267,6 @@ private fun rememberSheetOpener(
     return { opened ->
         if (opened == TvDestination.Settings && settings !is SettingsUiState.Ready) settingsPending = true else open(opened)
     }
-}
-
-/** The requests' grid lives over Home, so the account's page closes onto the shell and the grid opens there. */
-private fun TvOpenPages.showMine(
-    stack: TvOverlayStack,
-    onShown: () -> Unit,
-) {
-    stack.pop()
-    onShown()
-    this[TvDestination.Hub].seeAll = SEE_ALL_MINE
 }
 
 /** Home's see-all key for the signed-in user's own requests, which belong to no filter. */

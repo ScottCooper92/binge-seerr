@@ -17,7 +17,6 @@ import androidx.lifecycle.SavedStateHandle
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
-import com.cooper.binge.companion.seerr.ui.tv.account.TvAccountRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCollectionRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCrewRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
@@ -257,19 +256,6 @@ class TvOverlayStackTest {
     }
 
     private fun survivingKill(handle: SavedStateHandle) = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
-
-    @Test
-    fun theAccountPageOpensOnceAndComesBackAfterAKill() {
-        val handle = SavedStateHandle()
-        val stack = TvOverlayStack(handle)
-        stack.openAccount(7)
-        stack.openAccount(7)
-        stack.openTitle(TitleKind.Movie, 1)
-
-        val restored = TvOverlayStack(survivingKill(handle))
-
-        assertEquals(listOf<Any>(TvShellRoute, TvAccountRef(7), movie), restored.backStack.toList())
-    }
 
     @Test
     fun aTitlesCrewOpensOverTheTitleAndComesBackAfterAKill() {

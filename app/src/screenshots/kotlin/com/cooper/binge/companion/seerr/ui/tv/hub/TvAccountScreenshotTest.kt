@@ -55,14 +55,15 @@ private fun detail(
         canDelete = false,
         serverUrl = "http://seerr.lan:5055",
         webUrl = "http://seerr.lan:5055/users/$id",
+        mayOpenWatchlist = true,
     ),
 )
 
 private val PreviewBarAccount = TvTopBarAccount(name = "Scott Cooper", avatarUrl = null)
 
 /**
- * The television account menu (#1916, #2913), drawn open from the avatar: the header, then one quota line (the type nearest its
- * limit, or unlimited) over the rows with Sign out last, and none for a key connection; the confirm Sign out asks;
+ * The television account menu (#1916, #2913, #3194), drawn open from the avatar: the header, then a movies line and a TV line (or one
+ * line when neither is limited) over the rows, Watchlist, Your settings and Sign out last, and none for a key connection; the confirm Sign out asks;
  * the menu before the account is known and after it failed; and the top bar over Home: the Home and Issues tabs, the avatar
  * and the Settings gear, or the avatar and the gear alone when only one tab is offered. The user's own requests are a row on
  * Home, framed on `TvRequestsScreenshotTest`.
@@ -80,6 +81,31 @@ class TvAccountScreenshotTest {
                     tv = HubQuotaBucket(limit = 8, remaining = 5, days = 7),
                 ),
             ),
+        )
+    }
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun MenuLargeText() {
+        Menu(
+            detail(
+                HubQuota(
+                    movie = HubQuotaBucket(limit = 5, remaining = 0, days = 7),
+                    tv = HubQuotaBucket(limit = 8, remaining = 5, days = 7),
+                ),
+            ),
+        )
+    }
+
+    /** Your settings, the row after Watchlist, focused. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun SettingsFocused() {
+        Menu(
+            detail(HubQuota(movie = HubQuotaBucket(limit = 10, remaining = 3, days = 7), tv = null)),
+            initiallyFocusedRowKey = SETTINGS_KEY,
         )
     }
 
@@ -249,6 +275,8 @@ class TvAccountScreenshotTest {
                     onRetry = {},
                     onSignOut = if (canSignOut) ({}) else null,
                     demo = demo,
+                    onOpenWatchlist = {},
+                    onOpenSettings = {},
                     initiallyOpen = true,
                     initiallyFocusedRowKey = initiallyFocusedRowKey,
                     initiallyConfirmingRowKey = initiallyConfirmingRowKey,

@@ -96,6 +96,8 @@ internal fun TvTabShell(
     contentRequester: FocusRequester,
     modifier: Modifier = Modifier,
     pendingTabs: Set<TvTab> = emptySet(),
+    accountSheetOpen: Boolean = false,
+    accountReturnEpoch: Int = 0,
     overlayOpen: Boolean = false,
     topLayer: (@Composable (TvOverlayCloser) -> Unit)? = null,
     onCloseTopLayer: () -> Unit = {},
@@ -134,7 +136,7 @@ internal fun TvTabShell(
     val topLayerCloser = rememberTvOverlayCloser(restoreTo = null, onClose = onCloseTopLayer)
     // The scaffold reports the menu's real open state, which the hero holds still behind.
     var accountMenuOpen by remember { mutableStateOf(false) }
-    val heroPaused = LocalTvHeroPaused.current || sheetOpen || accountMenuOpen || topLayer != null || overlayOpen
+    val heroPaused = LocalTvHeroPaused.current || sheetOpen || accountSheetOpen || accountMenuOpen || topLayer != null || overlayOpen
     // The hand-back leaves a page that already holds focus alone, since a request into it would skip its own entry routing.
     var pageHasFocus by remember { mutableStateOf(false) }
     TvPageTakesFocusBack(topLayerUp = topLayer != null, overlayUp = overlayOpen, contentRequester, pageHasFocus = { pageHasFocus })
@@ -152,7 +154,7 @@ internal fun TvTabShell(
             },
             contentDepth = 0,
             onGoHome = { onSelectTab(home) },
-            overlayOpen = sheetOpen || topLayer != null || overlayOpen,
+            overlayOpen = sheetOpen || accountSheetOpen || topLayer != null || overlayOpen,
             contentFocusRequester = contentRequester,
             accountAnchor = TvAccountMenuAnchor.Start,
             accountPlacement = TvAccountMenuPlacement.OverAvatar,
@@ -167,6 +169,7 @@ internal fun TvTabShell(
             accountInitiallyConfirmingRowKey = account.initiallyConfirmingRowKey,
             pendingKeys = pendingTabs,
             gearReturnEpoch = gearReturn,
+            accountReturnEpoch = accountReturnEpoch,
             contentBehindBar = tab.behindBar,
         ) {
             // Closing a layer disposes the focused node and focus parks inside the page, where a request into the group would skip its routing:
