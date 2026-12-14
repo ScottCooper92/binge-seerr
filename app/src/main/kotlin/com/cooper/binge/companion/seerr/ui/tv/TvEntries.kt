@@ -126,7 +126,7 @@ internal fun TvConnectedShell(
                         linkedRequest = null
                         stack.open(item.titleRef(openRequest = true))
                     },
-                    detail = destination?.let { detailPage(it, pages[it], issuesViewModel::refreshCounts, openTitle) },
+                    detail = destination?.let { detailPage(it, pages[it], issuesViewModel::listChanged, openTitle) },
                 ),
             onCloseTopLayer = {
                 when {

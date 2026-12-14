@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -42,6 +43,12 @@ internal fun TvIssuesEntry(
     val ready = state as? IssuesUiState.Ready
     // One pager per filter, each handed down as a count and an accessor, as Home does for the requests.
     val pagers = IssueRowFilters.associateWith { viewModel.issues(it).collectAsLazyPagingItems() }
+    // A resolve, reopen or delete moves an issue between rows: each row reads again, in place, so the card is in the row it moved to.
+    IssueRowFilters.forEach { filter ->
+        LaunchedEffect(ready?.listVersion) {
+            if (ready != null && viewModel.shouldRefresh(filter, ready.listVersion)) pagers.getValue(filter).refresh()
+        }
+    }
     val rowsByFilter = IssueRowFilters.associateWith { pagers.getValue(it).toRows(ready?.refreshes?.get(it)) { item -> item.id } }
     TvIssuesBoard(
         state = state,
