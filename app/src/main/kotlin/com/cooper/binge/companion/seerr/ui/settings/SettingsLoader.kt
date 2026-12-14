@@ -9,6 +9,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrDefaultAccess
 import com.cooper.binge.companion.seerr.seerr.SeerrDefaultQuotaDto
 import com.cooper.binge.companion.seerr.seerr.SeerrJobDto
 import com.cooper.binge.companion.seerr.seerr.SeerrMainSettingsDto
+import com.cooper.binge.companion.seerr.seerr.SeerrServerProfile
 import com.cooper.binge.companion.seerr.seerr.SeerrServiceSettingsDto
 import com.cooper.binge.companion.seerr.seerr.browsableUrl
 import com.cooper.binge.companion.seerr.seerr.toEpochMillisOrNull
@@ -56,7 +57,7 @@ class SettingsLoader
 
         suspend fun server(): ServerSummary {
             val read = connection.refreshProfileOrFail()
-            val profile = read.getOrNull() ?: connection.refreshProfile()
+            val profile = read.getOrElse { SeerrServerProfile.unknown(connection.current().variant) }
             return ServerSummary(
                 title = profile.displayTitle,
                 variant = profile.variant,
