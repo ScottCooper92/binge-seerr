@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.nav
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -43,6 +44,9 @@ private const val SHORT_TABLET = "w900dp-h400dp"
 private const val SHORT_PHONE = "w400dp-h400dp"
 
 private const val LAST_ROW = 7
+
+/** Below the collapsed bar's own action (at 20px) and above the pill under the large title (at 64px), one pixel to the dp. */
+private const val BAR_HEIGHT_PX = 40f
 
 private const val POPULAR = "Popular movies · Most popular"
 
@@ -167,6 +171,31 @@ class DiscoverFoldJourneyTest {
         applyInSheet(host.string(DiscoverR.string.grid_sort_rating_desc))
 
         host.await("the list back at the top") { scrolledTo() == 0f }
+    }
+
+    /**
+     * Whether the Filters pill is under the large title. The action in the collapsed bar is always there, at the bar's own height; the pill
+     * is a second control, lower on the screen, and leaves with the large bar when it collapses.
+     */
+    private fun pillUnderTitleShowing(): Boolean =
+        host.compose
+            .onAllNodes(hasContentDescription("Open filters", substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .any { it.boundsInRoot.top > BAR_HEIGHT_PX }
+
+    @Test
+    fun `a list that opens away from the top, as after a fold, has its bar collapsed, and one at the top has it expanded`() {
+        openTheTab()
+        host.rotate(SHORT_PHONE)
+        awaitFilters()
+        host.await("the bar expanded at the top") { pillUnderTitleShowing() }
+        scrollDown()
+        host.rotate(SHORT_TABLET)
+        awaitFilters()
+        host.rotate(SHORT_PHONE)
+        awaitFilters()
+
+        host.await("the folded copy's bar collapsed over the scrolled list") { !pillUnderTitleShowing() }
     }
 
     @Test
