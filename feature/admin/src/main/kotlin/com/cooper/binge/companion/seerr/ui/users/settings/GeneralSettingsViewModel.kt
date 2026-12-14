@@ -58,6 +58,8 @@ class GeneralSettingsViewModel
             WriteReporting(analytics, connection, "user_general_save"),
         ) {
         init {
+            // A page made now is open: a save is not the last word until it is left (see [leaveSettings]).
+            contentLanguage.opened()
             reload()
         }
 
@@ -102,8 +104,6 @@ class GeneralSettingsViewModel
             settingsChanges.changed(userId)
             if (attempt { connection.authenticatedUser().id }.getOrNull() == userId) {
                 contentLanguage.saved(draft.toContentLanguageKey())
-                // A write that lands after the user has left the settings is the last word: nothing else will leave them, so it acts at once.
-                if (left) contentLanguage.settled()
             }
             // The server has the change by now: a failed re-read keeps the draft shown rather than reporting the save as failed.
             return attempt { load() }.getOrElse { draft }
@@ -115,18 +115,10 @@ class GeneralSettingsViewModel
          * The user has left the settings: what depends on the language, region or Discover language is read again, once, if they changed.
          * The phone's page does it as it is left for good ([onCleared], which a rotation does not reach); the TV's sheet calls it as it closes.
          */
-        fun leaveSettings() {
-            left = true
-            contentLanguage.settled()
-        }
+        fun leaveSettings() = contentLanguage.settled()
 
         /** The settings are open again, on a view model that outlived the last time they were left (the TV's sheet): a save is not the last word. */
-        fun enterSettings() {
-            left = false
-        }
-
-        /** Whether the user has left the settings, which a save still on its way then finds out; it runs on the application's scope. */
-        @Volatile private var left = false
+        fun enterSettings() = contentLanguage.opened()
 
         override fun onCleared() {
             leaveSettings()

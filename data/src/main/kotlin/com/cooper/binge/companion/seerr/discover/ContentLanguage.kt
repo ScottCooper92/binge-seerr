@@ -48,12 +48,18 @@ class ContentLanguage(
     /** The account's values as the settings page read them. The first reading is what the screens under it were loaded with. */
     fun read(key: ContentLanguageKey) {
         synchronized(lock) {
-            open = true
+            // Only the first reading opens the settings: the re-read a write ends with comes after the page may have been left.
             if (shown == null) {
                 shown = key
                 chosen = key
+                open = true
             }
         }
+    }
+
+    /** The settings are open again, on a view model that outlived the last time they were left (the TV's sheet). */
+    fun opened() {
+        synchronized(lock) { open = true }
     }
 
     /** The connected server or account changed: what was read belongs to another account, so the next reading starts over. */

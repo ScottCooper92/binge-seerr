@@ -59,7 +59,7 @@ class ContentLanguageTest {
             language.settled()
             assertEquals(start + 1, language.generation.value)
 
-            language.read(english)
+            language.opened()
             language.saved(english)
             language.saved(german.copy(region = "DE", originalLanguage = "de"))
             language.settled()
