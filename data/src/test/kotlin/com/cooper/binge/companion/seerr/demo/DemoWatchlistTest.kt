@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.demo
 
+import com.cooper.binge.companion.seerr.discover.title.toEntry
 import com.cooper.binge.companion.seerr.seerr.SeerrAddToWatchlistBody
 import com.cooper.binge.companion.seerr.seerr.SeerrApi
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
@@ -52,5 +53,17 @@ class DemoWatchlistTest {
             assertEquals(before.results.size, before.totalResults)
             assertEquals(before.results.size + 1, api.userWatchlist(DEMO_USER_ID).totalResults)
             assertTrue(api.userWatchlist(DEMO_USER_ID + 1).results.isEmpty())
+        }
+
+    @Test
+    fun `every item on the own list is dated, so it maps to an entry the user can remove, and an added one is too`() =
+        demo { api ->
+            val added = DEMO_TITLES.filter { it.isMovie }.last()
+            api.addToWatchlist(SeerrAddToWatchlistBody(added.tmdbId, "movie", added.title))
+
+            val entries = api.userWatchlist(DEMO_USER_ID).results.map { it.toEntry() }
+
+            assertTrue(entries.any { it.tmdbId == added.tmdbId })
+            assertTrue(entries.all { it.removable })
         }
 }

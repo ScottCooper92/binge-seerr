@@ -191,4 +191,5 @@ private class WatchlistPagingSource(
     }
 }
 
+/** The page size Seerr fixes for the watchlist endpoint. It must match the server's, as the offsets are cut from it. */
 private const val PAGE_SIZE = 20
