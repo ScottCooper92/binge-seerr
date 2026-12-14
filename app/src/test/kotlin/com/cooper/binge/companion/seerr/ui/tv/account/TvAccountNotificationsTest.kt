@@ -34,6 +34,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -42,6 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import com.binge.designsystem.R as DesR
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private const val AWAIT_MILLIS = 10_000L
@@ -90,7 +92,7 @@ class TvAccountNotificationsTest {
         seerr.close()
     }
 
-    private fun show() {
+    private fun show(awaitRows: Boolean = true) {
         val scope = TestScope(UnconfinedTestDispatcher())
         val connection = runBlocking { seerr.connection(scope) }
         val dispatcher = mainDispatcherRule.dispatcher
@@ -101,7 +103,7 @@ class TvAccountNotificationsTest {
         composeTestRule.setContent {
             BingeTvTheme { TvAccountSettingsSheet(general, notifications, restoreTo = null, onClosed = {}) }
         }
-        await("the settings") { has(string(R.string.tv_account_notifications)) }
+        if (awaitRows) await("the settings") { has(string(R.string.tv_account_notifications)) }
     }
 
     private fun has(
@@ -240,6 +242,54 @@ class TvAccountNotificationsTest {
         row(string(DesR.string.save_status_retry)).performClick()
         settle()
         await("Saved") { has(string(DesR.string.save_status_saved)) }
+    }
+
+    private fun settingsUnavailable() = has(string(R.string.tv_account_settings_unavailable))
+
+    /** Both reads failed together: the page shows one failure, and its Try again has to ask for the notification read too. */
+    @Test
+    fun `Try again after both reads failed brings back every row, Notifications too`() {
+        seerr.serve("GET /api/v1/user/8/settings/main", code = 500)
+        seerr.serve("GET /api/v1/user/8/settings/notifications", code = 500)
+        show(awaitRows = false)
+        await("the failure") { settingsUnavailable() }
+
+        seerr.serve("GET /api/v1/user/8/settings/main", """{"locale":"","region":"","originalLanguage":""}""")
+        seerr.serve("GET /api/v1/user/8/settings/notifications", served.stored().toString())
+        row(string(UiR.string.action_try_again)).performClick()
+
+        await("the rows") { has(string(R.string.tv_account_notifications)) }
+        openNotifications()
+    }
+
+    /** Only the notification read failed: its row stays, and its page says it could not be read, with a Try again of its own. */
+    @Test
+    fun `a notification read that failed leaves its row, and its page can try again`() {
+        seerr.serve("GET /api/v1/user/8/settings/notifications", code = 500)
+        show()
+
+        row(string(R.string.tv_account_notifications)).performClick()
+        await("the failure") { settingsUnavailable() }
+        seerr.serve("GET /api/v1/user/8/settings/notifications", served.stored().toString())
+        row(string(UiR.string.action_try_again)).performClick()
+
+        await("the agents") { has(string(AdminR.string.settings_agent_email)) }
+    }
+
+    /** The notification read finishes second: the rows do not move, and focus stays on the row it was on. */
+    @Test
+    fun `a notification read that finishes after the general one moves no row and no focus`() {
+        val held = seerr.serveHeld("GET /api/v1/user/8/settings/notifications")
+        show()
+        val first = string(R.string.tv_account_display_language)
+        row(first).assertIsFocused()
+
+        held.release(served.stored().toString())
+        await("the read to finish") { seerr.count("GET", "/api/v1/user/8/settings/notifications") > 0 }
+        composeTestRule.waitForIdle()
+
+        row(first).assertIsFocused()
+        assertTrue(has(string(R.string.tv_account_notifications)))
     }
 
     @Test

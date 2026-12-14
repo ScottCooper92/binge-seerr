@@ -14,33 +14,37 @@ import org.junit.Test
 /** Which of the account's own settings the sheet offers, and how its notification agents read. */
 class TvAccountSettingsRowsTest {
     private val always =
-        listOf(AccountSettingRow.DisplayLanguage, AccountSettingRow.DiscoverRegion, AccountSettingRow.OriginalLanguage)
+        listOf(
+            AccountSettingRow.DisplayLanguage,
+            AccountSettingRow.DiscoverRegion,
+            AccountSettingRow.OriginalLanguage,
+            AccountSettingRow.Notifications,
+        )
 
     @Test
-    fun everyAccountHasItsLanguageRegionAndDiscoverLanguage() {
-        assertEquals(always, accountSettingRows(GeneralSettings(), notifications = null))
+    fun everyAccountHasItsLanguageRegionDiscoverLanguageAndNotifications() {
+        assertEquals(always, accountSettingRows(GeneralSettings()))
     }
 
     @Test
     fun aStreamingRegionIsOfferedOnlyWhereTheServerKeepsOne() {
-        val rows = accountSettingRows(GeneralSettings(streamingRegion = "GB"), notifications = null)
+        val rows = accountSettingRows(GeneralSettings(streamingRegion = "GB"))
 
         assertTrue(AccountSettingRow.StreamingRegion in rows)
-        assertFalse(AccountSettingRow.StreamingRegion in accountSettingRows(GeneralSettings(streamingRegion = null), null))
+        assertFalse(AccountSettingRow.StreamingRegion in accountSettingRows(GeneralSettings(streamingRegion = null)))
     }
 
     @Test
     fun theWatchlistSyncSwitchesAreOfferedOnlyWhereTheServerSyncsOne() {
-        val rows = accountSettingRows(GeneralSettings(watchlistSyncMovies = false, watchlistSyncTv = null), null)
+        val rows = accountSettingRows(GeneralSettings(watchlistSyncMovies = false, watchlistSyncTv = null))
 
         assertTrue(AccountSettingRow.WatchlistSyncMovies in rows)
         assertFalse(AccountSettingRow.WatchlistSyncTv in rows)
     }
 
     @Test
-    fun notificationsIsARowOnceItsOwnReadHasAnswered() {
-        assertFalse(AccountSettingRow.Notifications in accountSettingRows(GeneralSettings(), null))
-        assertEquals(AccountSettingRow.Notifications, accountSettingRows(GeneralSettings(), NotificationSettings()).last())
+    fun notificationsIsARowWhateverItsOwnReadDid() {
+        assertEquals(AccountSettingRow.Notifications, accountSettingRows(GeneralSettings()).last())
     }
 
     private val phoneSetUp =
