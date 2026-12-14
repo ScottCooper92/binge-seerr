@@ -13,7 +13,9 @@ import com.cooper.binge.companion.seerr.discover.title.TitleGenre
 import com.cooper.binge.companion.seerr.discover.title.TitleKeyword
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.discover.title.TitleRatings
+import com.cooper.binge.companion.seerr.discover.title.TitleRequest
 import com.cooper.binge.companion.seerr.discover.title.VersionState
+import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
 import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
@@ -28,6 +30,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private const val CRITICS = 91
@@ -108,6 +111,45 @@ class TvTitleViewTest {
         val view = movieView(TitlePageUiState.Ready(movieFixture(standard = standard, fourK = fourK)))
         assertEquals(string(DiscoverR.string.request_sheet_submit_4k), view.request?.label)
         assertTrue(view.request!!.fourK)
+    }
+
+    @Test
+    fun aFailedStandardRequestWithFourKOpenKeepsTheRequestAndAddsAFailedStatus() {
+        val standard = VersionState(TitleAvailability.Pending, mayRequest = false)
+        val fourK = VersionState(TitleAvailability.None, mayRequest = true)
+        val movie =
+            movieFixture(standard = standard, fourK = fourK)
+                .copy(requests = listOf(TitleRequest(7, false, SeerrRequestStatusCode.Failed, 5)))
+        val view = movieView(TitlePageUiState.Ready(movie))
+        assertEquals(string(DiscoverR.string.request_sheet_submit_4k), view.request?.label)
+        assertNull(view.status)
+        assertEquals(string(UiR.string.request_state_failed), view.requestStatus?.label)
+    }
+
+    @Test
+    fun aProcessingRequestWithFourKOpenSaysWhereTheTitleStands() {
+        val standard = VersionState(TitleAvailability.Processing, mayRequest = false)
+        val fourK = VersionState(TitleAvailability.None, mayRequest = true)
+        val movie =
+            movieFixture(standard = standard, fourK = fourK)
+                .copy(requests = listOf(TitleRequest(7, false, SeerrRequestStatusCode.Approved, 5)))
+        assertEquals(string(DiscoverR.string.hubs_card_processing), movieView(TitlePageUiState.Ready(movie)).requestStatus?.label)
+    }
+
+    @Test
+    fun aTitleWithNothingOnFileHasNoSecondStatus() {
+        assertNull(movieView(TitlePageUiState.Ready(movieFixture())).requestStatus)
+    }
+
+    @Test
+    fun aTitleWithNothingLeftToAskForHasNoSecondStatus() {
+        val none = VersionState(TitleAvailability.Pending, mayRequest = false)
+        val requested =
+            movieFixture(standard = none).copy(requests = listOf(TitleRequest(7, false, SeerrRequestStatusCode.Failed, 5)))
+        val view = movieView(TitlePageUiState.Ready(requested))
+        assertNull(view.request)
+        assertNull(view.requestStatus)
+        assertEquals(string(DiscoverR.string.hubs_card_requested), view.status?.label)
     }
 
     @Test
