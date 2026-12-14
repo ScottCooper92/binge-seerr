@@ -96,7 +96,8 @@ internal fun TvConnectedShell(
     val stack = viewModel<TvOverlayStack>()
     val openTitle: (RequestItem) -> Unit = { item -> stack.open(item.titleRef()) }
     val openRequest: (RequestItem) -> Unit = { item ->
-        if (item.opensDecision()) pages[TvDestination.Hub].detailId = item.id else openTitle(item)
+        // A card's own request is what its title opens on, as a notification's link does, so a failed or processing one is a press away.
+        if (item.opensDecision()) pages[TvDestination.Hub].detailId = item.id else stack.open(item.titleRef(openRequest = true))
     }
     val destination = tab.destination
     val seeAllPage = destination?.takeIf { pages[it].drawsSeeAll(account?.id) }

@@ -2,7 +2,9 @@ package com.cooper.binge.companion.seerr.ui.tv
 
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.theme.BingeTvTheme
+import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
+import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.ui.requests.MediaInstance
 import com.cooper.binge.companion.seerr.ui.requests.MediaRecord
 import com.cooper.binge.companion.seerr.ui.requests.RequestDestination
@@ -11,6 +13,7 @@ import com.cooper.binge.companion.seerr.ui.state.DownloadActivity
 import com.cooper.binge.companion.seerr.ui.tv.requests.requestInfoGroups
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import com.cooper.binge.companion.seerr.util.requestDetail
+import com.cooper.binge.companion.seerr.util.requestItem
 import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -99,6 +102,29 @@ class TvDetailCardsTest {
 
         assertEquals(string(UiR.string.media_state_not_downloading), groups.labelled(AdminR.string.media_instance_standard)?.value)
         assertEquals(string(UiR.string.media_state_downloading), groups.labelled(UiR.string.settings_service_4k)?.value)
+    }
+
+    @Test
+    fun aFailedRequestSaysFailedForItsOwnVersionAndTheTitleSaysTheRestOfItsVersions() {
+        val media =
+            MediaRecord(
+                mediaId = 9,
+                isTv = false,
+                instances =
+                    listOf(
+                        instance(is4k = false, status = SeerrMediaStatusCode.Available),
+                        instance(is4k = true, status = SeerrMediaStatusCode.Processing),
+                    ),
+                canSetStatus = false,
+                canClearData = false,
+                canDeleteFiles = false,
+            )
+        val item = requestItem(status = SeerrRequestStatusCode.Failed, is4k = true)
+        val groups = infoGroups(requestDetail(item = item, media = media))
+
+        assertEquals(string(UiR.string.request_state_failed), groups.labelled(UiR.string.settings_service_4k)?.value)
+        assertEquals(string(UiR.string.request_state_failed), groups.labelled(R.string.tv_detail_info_status)?.value)
+        assertEquals(string(UiR.string.media_state_available), groups.labelled(AdminR.string.media_instance_standard)?.value)
     }
 
     private fun infoGroups(detail: RequestDetail): List<TvInfoGroup> {

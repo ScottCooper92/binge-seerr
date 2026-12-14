@@ -59,6 +59,8 @@ private fun TvMovieEntry(
         hiltViewModel<TitlePageViewModel, TitlePageViewModel.Factory>(key = "tv-movie-$tmdbId", creationCallback = { it.create(tmdbId) })
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val actionsFocus = remember { FocusRequester() }
+    val statusFocus = remember { FocusRequester() }
+    var statusFromRow by rememberSaveable { mutableStateOf(false) }
     var failure by remember { mutableStateOf<TvCallFailure?>(null) }
     LaunchedEffect(viewModel) { viewModel.events.collect { failure = it.toFailure(failure) } }
     when (val current = state) {
@@ -86,8 +88,9 @@ private fun TvMovieEntry(
                         viewModel.blocklist(BlocklistStep.Block)
                     },
                 )
+            val view = current.toTvView(tvDetailLinks(TitleKind.Movie, onOpenGrid))
             TvTitlePage(
-                view = current.toTvView(tvDetailLinks(TitleKind.Movie, onOpenGrid)),
+                view = view,
                 rows = rememberTvRowExtras("tv-movie-extras-$tmdbId"),
                 actions =
                     TvTitlePageActions(
@@ -95,6 +98,10 @@ private fun TvMovieEntry(
                         onOpenTitle = onOpenTitle,
                         onOpenPerson = onOpenPerson,
                         onStatus = viewModel::onPrimary,
+                        onOpenRequestStatus = {
+                            statusFromRow = true
+                            viewModel.openStatusSheet()
+                        },
                         onOpenCollection = onOpenCollection,
                         onSeeAllCrew = { onOpenCrew(TvCrewRef(TitleKind.Movie, tmdbId)) },
                         onToggleWatchlist = {
@@ -105,9 +112,12 @@ private fun TvMovieEntry(
                     ),
                 actionsFocus = actionsFocus,
                 notice = notice,
+                statusFocus = statusFocus,
             )
             OpenRequestOnce(openRequestId) { viewModel.openStatusSheet() }
-            TvMovieSheets(current, viewModel, actionsFocus, openRequestId)
+            // Focus goes back to the status action when the sheet came from it and the action is still there, else to the row's entry.
+            val statusRestoreTo = if (statusFromRow && view.requestStatus != null && view.request != null) statusFocus else actionsFocus
+            TvMovieSheets(current, viewModel, actionsFocus, statusRestoreTo, openRequestId) { statusFromRow = false }
         }
     }
 }
@@ -118,7 +128,9 @@ private fun TvMovieSheets(
     current: TitlePageUiState.Ready,
     viewModel: TitlePageViewModel,
     actionsFocus: FocusRequester,
+    statusRestoreTo: FocusRequester,
     openRequestId: Int?,
+    onStatusClosed: () -> Unit,
 ) {
     val movie = current.movie
     val actionsModel = titleActionsModel(movie.standard, movie.fourK, movie.requests, movie.mayReport)
@@ -143,11 +155,12 @@ private fun TvMovieSheets(
                     mayUnblock = movie.mayUnblock,
                     report = TvReportTarget("movie", movie.tmdbId).takeIf { actionsModel.canReport },
                 ),
-            restoreTo = actionsFocus,
+            restoreTo = statusRestoreTo,
             onRow = { row -> viewModel.onStatusRow(row) },
             onChanged = viewModel::reload,
             startRequestId = openRequestId,
             onClosed = {
+                onStatusClosed()
                 viewModel.closeSheet(TitleSheet.Status)
                 viewModel.closeSheet(TitleSheet.Manage)
             },
@@ -185,6 +198,8 @@ private fun TvSeriesEntry(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val actionsFocus = remember { FocusRequester() }
     val episodesFocus = remember { FocusRequester() }
+    val statusFocus = remember { FocusRequester() }
+    var statusFromRow by rememberSaveable { mutableStateOf(false) }
     var requestFromEpisode by rememberSaveable { mutableStateOf(false) }
     var failure by remember { mutableStateOf<TvCallFailure?>(null) }
     LaunchedEffect(viewModel) { viewModel.events.collect { failure = it.toFailure(failure) } }
@@ -212,8 +227,9 @@ private fun TvSeriesEntry(
                         viewModel.blocklist(BlocklistStep.Block)
                     },
                 )
+            val view = current.toTvView(tvDetailLinks(TitleKind.Series, onOpenGrid))
             TvTitlePage(
-                view = current.toTvView(tvDetailLinks(TitleKind.Series, onOpenGrid)),
+                view = view,
                 rows = rememberTvRowExtras("tv-series-extras-$tmdbId"),
                 actions =
                     TvTitlePageActions(
@@ -231,6 +247,10 @@ private fun TvSeriesEntry(
                         onSelectSeason = viewModel::selectSeason,
                         onRetryEpisodes = viewModel::retryEpisodes,
                         onStatus = viewModel::onPrimary,
+                        onOpenRequestStatus = {
+                            statusFromRow = true
+                            viewModel.openStatusSheet()
+                        },
                         onToggleWatchlist = {
                             failure = null
                             viewModel.toggleWatchlist()
@@ -240,10 +260,14 @@ private fun TvSeriesEntry(
                 actionsFocus = actionsFocus,
                 notice = notice,
                 episodesFocus = episodesFocus,
+                statusFocus = statusFocus,
             )
             OpenRequestOnce(openRequestId) { viewModel.openStatusSheet() }
             val requestRestoreTo = if (requestFromEpisode) episodesFocus else actionsFocus
-            TvSeriesSheets(current, viewModel, actionsFocus, openRequestId, requestRestoreTo) { requestFromEpisode = false }
+            val statusRestoreTo = if (statusFromRow && view.requestStatus != null && view.request != null) statusFocus else actionsFocus
+            TvSeriesSheets(current, viewModel, statusRestoreTo, openRequestId, requestRestoreTo, { statusFromRow = false }) {
+                requestFromEpisode = false
+            }
         }
     }
 }
@@ -253,9 +277,10 @@ private fun TvSeriesEntry(
 private fun TvSeriesSheets(
     current: SeriesPageUiState.Ready,
     viewModel: SeriesPageViewModel,
-    actionsFocus: FocusRequester,
+    statusRestoreTo: FocusRequester,
     openRequestId: Int?,
     requestRestoreTo: FocusRequester,
+    onStatusClosed: () -> Unit,
     onRequestClosed: () -> Unit,
 ) {
     val series = current.series
@@ -281,11 +306,12 @@ private fun TvSeriesSheets(
                     mayUnblock = series.mayUnblock,
                     report = TvReportTarget("tv", series.tmdbId).takeIf { actionsModel.canReport },
                 ),
-            restoreTo = actionsFocus,
+            restoreTo = statusRestoreTo,
             onRow = { row -> viewModel.onStatusRow(row) },
             onChanged = viewModel::reload,
             startRequestId = openRequestId,
             onClosed = {
+                onStatusClosed()
                 viewModel.closeSheet(TitleSheet.Status)
                 viewModel.closeSheet(TitleSheet.Manage)
             },

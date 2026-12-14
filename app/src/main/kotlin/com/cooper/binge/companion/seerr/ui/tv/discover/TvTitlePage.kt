@@ -59,6 +59,8 @@ internal class TvTitlePageActions(
     val onRequest: (TvRequestAction) -> Unit,
     val onOpenTitle: (TvTitleRef) -> Unit,
     val onStatus: () -> Unit = {},
+    /** The status action beside a request: the status sheet, opened directly, where the primary would open the request's form. */
+    val onOpenRequestStatus: () -> Unit = {},
     val onOpenPerson: (TvPersonRef) -> Unit = {},
     val onOpenCollection: (TvCollectionRef) -> Unit = {},
     /** The See all card at the end of the Crew tab: the whole crew by department. */
@@ -88,6 +90,7 @@ internal fun TvTitlePage(
     initialTabKey: String? = null,
     notice: TvPageNotice? = null,
     episodesFocus: FocusRequester = remember { FocusRequester() },
+    statusFocus: FocusRequester = remember { FocusRequester() },
 ) {
     val seasonsLabel = stringResource(DiscoverR.string.request_sheet_seasons)
     val detailsLabel = stringResource(DiscoverR.string.title_page_details)
@@ -126,6 +129,11 @@ internal fun TvTitlePage(
     val primary =
         view.request?.let { request -> TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true) }
             ?: view.status?.let { status -> TvDetailAction(status.label, Icons.Filled.Info, actions.onStatus, isPrimary = true) }
+    // After the primary, so arrival still lands on it; the status sheet hands focus back to this one when it was opened from here.
+    val requestStatus =
+        view.requestStatus?.takeIf { view.request != null }?.let { status ->
+            TvDetailAction(status.label, Icons.Filled.Info, actions.onOpenRequestStatus, showLabel = true, focusRequester = statusFocus)
+        }
     val watchlist =
         view.watchlist?.let { list ->
             val label =
@@ -149,10 +157,10 @@ internal fun TvTitlePage(
             TvDetailAction(
                 stringResource(UiR.string.action_try_again),
                 Icons.Filled.Refresh,
-                { retryFromHere(focusManager, hasPrimary = listOfNotNull(primary, watchlist, block).isNotEmpty(), n) },
+                { retryFromHere(focusManager, hasPrimary = listOfNotNull(primary, requestStatus, watchlist, block).isNotEmpty(), n) },
             )
         }
-    val row = listOfNotNull(primary, watchlist, block, retry)
+    val row = listOfNotNull(primary, requestStatus, watchlist, block, retry)
     // Block leaves the row once it has gone through, and focus on it would go with it, so focus is handed to the row's entry as it goes.
     var hadBlock by remember { mutableStateOf(view.canBlock) }
     LaunchedEffect(view.canBlock) {

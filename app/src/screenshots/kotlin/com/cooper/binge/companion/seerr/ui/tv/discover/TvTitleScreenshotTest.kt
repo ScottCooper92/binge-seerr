@@ -62,6 +62,19 @@ class TvTitleScreenshotTest {
     @Composable
     fun OnlyANameLargeText() = Page(previewBareTitleView())
 
+    /** A request on file and another version still open: the request, then the status that reaches the one on file. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun RequestWithStatus() =
+        Page(previewTitleView(request = TvRequestAction("Request in 4K", fourK = true), requestStatus = TvStatusAction("Failed")))
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun RequestWithStatusLargeText() =
+        Page(previewTitleView(request = TvRequestAction("Request in 4K", fourK = true), requestStatus = TvStatusAction("Failed")))
+
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
