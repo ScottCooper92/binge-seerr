@@ -57,12 +57,11 @@ fun CollectionPageUiState.toDetailState(
             )
         is CollectionPageUiState.Ready ->
             CollectionDetailState.Content(
-                collection.toDetail(mayRequest, resources, genreNames, locale, today),
+                collection.toDetail(resources, genreNames, locale, today),
             )
     }
 
 private fun CollectionDetails.toDetail(
-    mayRequest: Boolean,
     resources: Resources,
     genreNames: Map<Int, String>,
     locale: Locale,
