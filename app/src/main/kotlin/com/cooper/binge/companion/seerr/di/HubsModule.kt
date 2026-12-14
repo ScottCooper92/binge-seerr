@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.di
 
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.binge.companion.seerr.discover.SeerrTitleListRepository
 import com.cooper.binge.companion.seerr.discover.TitleListRepository
@@ -22,12 +23,14 @@ import com.cooper.binge.companion.seerr.discover.title.SeerrWatchlistTitleFacts
 import com.cooper.binge.companion.seerr.discover.title.SeriesDetailsRepository
 import com.cooper.binge.companion.seerr.discover.title.TitleDetailsRepository
 import com.cooper.binge.companion.seerr.discover.title.WatchlistTitleFactsSource
+import com.cooper.binge.companion.seerr.notifications.ApplicationScope
 import com.cooper.binge.companion.seerr.seerr.TitleCache
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import javax.inject.Singleton
 
 /** What the discovery hubs read titles through. */
@@ -46,7 +49,18 @@ object HubsModule {
 
     @Provides
     @Singleton
-    fun genreNameSource(titles: TitleListRepository): GenreNameSource = GenreNameSource(titles)
+    fun genreNameSource(
+        titles: TitleListRepository,
+        language: ContentLanguage,
+    ): GenreNameSource = GenreNameSource(titles) { language.tag }
+
+    /** The language the signed-in user's titles are read in, and the one place a change to it is heard (#3225). */
+    @Provides
+    @Singleton
+    fun contentLanguage(
+        titles: TitleCache,
+        @ApplicationScope scope: CoroutineScope,
+    ): ContentLanguage = ContentLanguage(forgetTitles = titles::clear, scope = scope)
 
     @Provides
     @Singleton

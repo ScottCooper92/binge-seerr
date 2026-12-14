@@ -5,6 +5,7 @@ import com.cooper.binge.companion.seerr.data.MediaStatusStore
 import com.cooper.binge.companion.seerr.data.RequestStore
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.data.UserStore
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.discover.GenreNameSource
 import com.cooper.homelab.core.presentation.search.RecentSearches
 import javax.inject.Inject
@@ -25,6 +26,7 @@ class ServerScopedCaches
         private val titleStatuses: TitleStatusStore,
         private val genreNames: Provider<GenreNameSource>,
         private val recentSearches: RecentSearches,
+        private val contentLanguage: ContentLanguage,
     ) {
         suspend fun clearAll() {
             issues.clearAll()
@@ -34,5 +36,6 @@ class ServerScopedCaches
             titleStatuses.clear()
             genreNames.get().clear()
             recentSearches.clear()
+            contentLanguage.forget()
         }
     }

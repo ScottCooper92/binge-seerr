@@ -159,6 +159,19 @@ class SeerrHubTitleExtrasTest {
         }
 
     @Test
+    fun `what was kept is read again once the source is told the language changed`() =
+        runTest {
+            val movies = Movies()
+            val source = SeerrHubTitleExtras(movies, Shows())
+
+            source.load(TitleKind.Movie, 603)
+            source.forget()
+            source.load(TitleKind.Movie, 603)
+
+            assertEquals(2, movies.reads)
+        }
+
+    @Test
     fun `a failed read answers null and is asked again rather than kept`() =
         runTest {
             val movies = Movies(failing = true)

@@ -5,6 +5,7 @@ import com.binge.designsystem.tv.template.TvCollectionPageState
 import com.binge.designsystem.tv.template.TvHubItem
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
+import com.cooper.binge.companion.seerr.ui.hubs.parseTitleKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

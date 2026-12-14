@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.TitleStatusMap
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
@@ -21,6 +22,7 @@ import com.cooper.binge.companion.seerr.discover.grid.setGroups
 import com.cooper.binge.companion.seerr.discover.grid.startingFilters
 import com.cooper.binge.companion.seerr.discover.grid.startingSort
 import com.cooper.binge.companion.seerr.discover.grid.without
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.discover.overlaid
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubMediaSource
@@ -75,6 +77,7 @@ class DiscoverGridViewModel
         @Assisted private val keywordNames: Map<Int, String> = emptyMap(),
         statuses: TitleStatusStore = TitleStatusStore(),
         private val analytics: Analytics = NoOpAnalytics,
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) : ViewModel() {
         private val starting = preset.startingFilters(upcomingFrom)
         private val sortFilter = SortFilterState(initialFilters ?: starting, initialSort ?: preset.startingSort(kind))
@@ -116,6 +119,8 @@ class DiscoverGridViewModel
             )
 
         init {
+            // The titles are listed in the account's language: a change to it reads the list again, from the same filter and order.
+            contentLanguage.onSettled(viewModelScope) { list.refresh() }
             viewModelScope.launch {
                 val canRefine = attempt { grid.canRefine(preset) }.getOrDefault(false)
                 refinable.value = canRefine
