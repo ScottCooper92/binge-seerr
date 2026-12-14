@@ -35,6 +35,7 @@ class ContentLanguage(
     private val lock = Any()
     private var shown: ContentLanguageKey? = null
     private var chosen: ContentLanguageKey? = null
+    private var open = false
     private val moves = MutableStateFlow(0)
 
     /** Moves each time what is on screen is to be read again; a view model remembers the value it started on and reloads when it differs. */
@@ -47,6 +48,7 @@ class ContentLanguage(
     /** The account's values as the settings page read them. The first reading is what the screens under it were loaded with. */
     fun read(key: ContentLanguageKey) {
         synchronized(lock) {
+            open = true
             if (shown == null) {
                 shown = key
                 chosen = key
@@ -59,21 +61,26 @@ class ContentLanguage(
         synchronized(lock) {
             shown = null
             chosen = null
+            open = false
         }
     }
 
-    /** The account's values were saved as [key]. Names kept in another language are forgotten now, once. */
+    /**
+     * The account's values were saved as [key]. Names kept in another language are forgotten now, once. A save that lands after the user
+     * has left the settings, as a write outlives its page, is acted on at once, because nothing else will.
+     */
     fun saved(key: ContentLanguageKey) {
-        val changed =
-            synchronized(lock) {
-                if (chosen == key) {
-                    false
-                } else {
-                    chosen = key
-                    true
-                }
+        var changed = false
+        var left = false
+        synchronized(lock) {
+            if (chosen != key) {
+                chosen = key
+                changed = true
+                left = !open
             }
+        }
         if (changed) scope.launch { forgetTitles() }
+        if (left) settled()
     }
 
     /**
@@ -83,6 +90,7 @@ class ContentLanguage(
     fun settled() {
         val moved =
             synchronized(lock) {
+                open = false
                 if (chosen == shown) {
                     false
                 } else {

@@ -34,6 +34,19 @@ class ContentLanguageTest {
         }
 
     @Test
+    fun `a save that lands after the settings were left is acted on at once`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val language = languageIn(mutableListOf(), backgroundScope)
+            language.read(english)
+            val start = language.generation.value
+
+            language.settled()
+            language.saved(german)
+
+            assertEquals(start + 1, language.generation.value)
+        }
+
+    @Test
     fun `three changes are one reading, and a change put back is none`() =
         runTest(UnconfinedTestDispatcher()) {
             val language = languageIn(mutableListOf(), backgroundScope)
@@ -46,6 +59,7 @@ class ContentLanguageTest {
             language.settled()
             assertEquals(start + 1, language.generation.value)
 
+            language.read(english)
             language.saved(english)
             language.saved(german.copy(region = "DE", originalLanguage = "de"))
             language.settled()
