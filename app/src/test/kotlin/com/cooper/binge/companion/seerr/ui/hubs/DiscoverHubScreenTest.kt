@@ -37,6 +37,7 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
 import com.cooper.binge.companion.seerr.discover.title.TitleRatings
 import com.cooper.binge.companion.seerr.theme.SeerrTheme
+import com.cooper.binge.companion.seerr.ui.WithStatusBar
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -459,6 +460,100 @@ class DiscoverHubScreenTest {
     }
 
     @Test
+    fun `a scrolled hub keeps every card where it is when the hero's place arrives and goes, under a status bar`() {
+        val server = "https://server.example/"
+        val rows =
+            (1..12).map { id ->
+                val card = HubCard(TitleKind.Movie, id, "Title $id", "2020", null, TitleAvailability.None, server + "movie/$id")
+                HubRowUi.Cards(HubRow.Trending(id, null, HubTab.Movies), listOf(card))
+            }
+        val state = mutableStateOf(DiscoverHubUiState.Ready(rows, pending = 0, refreshing = false, heroPlace = false))
+        compose.setContent {
+            SeerrTheme {
+                WithStatusBar(STATUS_BAR) {
+                    DiscoverHubScreen(HubTab.Movies, state.value, onRefresh = {}, onOpenTitle = {}, onOpenGrid = {
+                        _,
+                        _,
+                        ->
+                    }, onOpenRequests = {})
+                }
+            }
+        }
+        compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        val onScreen = { name: String ->
+            compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onNodeWithText(name).getBoundsInRoot().top > STATUS_BAR
+        }
+        val title = (3..12).map { "Title $it" }.first(onScreen)
+        val before = compose.onNodeWithText(title).getBoundsInRoot().top
+
+        state.value = state.value.copy(hero = listOf(hero(server)), heroPlace = true)
+        compose.waitForIdle()
+        val withHero = compose.onNodeWithText(title).getBoundsInRoot().top
+        state.value = state.value.copy(hero = emptyList(), heroPlace = false)
+        compose.waitForIdle()
+        val without = compose.onNodeWithText(title).getBoundsInRoot().top
+
+        assertEquals("the card did not move when the place arrived", before, withHero)
+        assertEquals("nor when it went", before, without)
+    }
+
+    @Test
+    fun `the status bar inset reaches the hub, so a hub with no hero place starts below it`() {
+        val server = "https://server.example/"
+        val card = HubCard(TitleKind.Movie, 1, "Title 1", "2020", null, TitleAvailability.None, server + "movie/1")
+        val row = HubRowUi.Cards(HubRow.Trending(1, null, HubTab.Movies), listOf(card))
+        val state = DiscoverHubUiState.Ready(listOf(row), pending = 0, refreshing = false, heroPlace = false)
+        compose.setContent {
+            SeerrTheme {
+                WithStatusBar(STATUS_BAR) {
+                    DiscoverHubScreen(HubTab.Movies, state, onRefresh = {}, onOpenTitle = {}, onOpenGrid = {
+                        _,
+                        _,
+                        ->
+                    }, onOpenRequests = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        val top = compose.onNodeWithText("Title 1").getBoundsInRoot().top
+        assertTrue("the card sits a status bar lower than the 152dp it has with none: $top", top >= 152.dp + STATUS_BAR)
+    }
+
+    @Test
+    fun `an untouched hub under a status bar shows the hero when its place arrives, and goes back to the first row under the bar`() {
+        val server = "https://server.example/"
+        val rows =
+            (1..4).map { id ->
+                val card = HubCard(TitleKind.Movie, id, "Title $id", "2020", null, TitleAvailability.None, server + "movie/$id")
+                HubRowUi.Cards(HubRow.Trending(id, null, HubTab.Movies), listOf(card))
+            }
+        val state = mutableStateOf(DiscoverHubUiState.Ready(rows, pending = 0, refreshing = false, heroPlace = false))
+        compose.setContent {
+            SeerrTheme {
+                WithStatusBar(STATUS_BAR) {
+                    DiscoverHubScreen(HubTab.Movies, state.value, onRefresh = {}, onOpenTitle = {}, onOpenGrid = {
+                        _,
+                        _,
+                        ->
+                    }, onOpenRequests = {})
+                }
+            }
+        }
+        val firstRowTop = compose.onNodeWithText("Title 1").getBoundsInRoot().top
+
+        state.value = state.value.copy(hero = listOf(hero(server)), heroPlace = true)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Seven Rivers", substring = true).assertIsDisplayed()
+
+        state.value = state.value.copy(hero = emptyList(), heroPlace = false)
+        compose.waitForIdle()
+        assertEquals("back at the first row, under the status bar", firstRowTop, compose.onNodeWithText("Title 1").getBoundsInRoot().top)
+    }
+
+    @Test
     fun `a pull down at the top of the hub does not stop a late hero from showing`() {
         val server = "https://server.example/"
         val rows =
@@ -555,3 +650,6 @@ class DiscoverHubScreenTest {
         assertTrue("clearance was $clearance", clearance >= 16.dp)
     }
 }
+
+/** A status bar as tall as a phone's, in dp. */
+private val STATUS_BAR = 48.dp
