@@ -2,9 +2,11 @@ package com.cooper.binge.companion.seerr.ui.hubs
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -65,6 +67,7 @@ import com.binge.designsystem.R as DesR
 private const val SKELETON_ROWS = 3
 private const val BLANK = " "
 private const val HERO_KEY = "hero"
+private const val STATUS_BAR_KEY = "status_bar"
 private const val BROWSE_ALL_KEY = "browse_all"
 
 /**
@@ -100,6 +103,9 @@ fun DiscoverHubScreen(
             },
             bleedStart = true,
         )
+    // The rows' padding never changes with the hero: where there is no hero place the status bar's room is an item at the top instead, so a
+    // scrolled page does not move when the place arrives or goes.
+    val rowsPadding = navOverlayPadding(PaddingValues(bottom = dimensionResource(DesR.dimen.padding_m)), bleedStart = true)
     Box(modifier = Modifier.fillMaxSize().semantics { paneTitle = title }) {
         when (state) {
             is DiscoverHubUiState.Loading -> HubSkeleton(state, scrolling)
@@ -107,7 +113,7 @@ fun DiscoverHubScreen(
             is DiscoverHubUiState.Error -> ErrorScreen(state.error, Modifier.padding(inner), onRetry = onRefresh)
             is DiscoverHubUiState.Ready ->
                 BingePullToRefresh(isRefreshing = state.refreshing, onRefresh = onRefresh, indicatorTopInset = statusBar) {
-                    HubRows(tab, state, scrolling, onOpenTitle, onOpenGrid, onOpenRequests)
+                    HubRows(tab, state, rowsPadding, statusBar, onOpenTitle, onOpenGrid, onOpenRequests)
                 }
         }
         if (hasHero) {
@@ -177,6 +183,7 @@ private fun HubRows(
     tab: HubTab,
     state: DiscoverHubUiState.Ready,
     contentPadding: PaddingValues,
+    statusBar: Dp,
     onOpenTitle: (HubCard) -> Unit,
     onOpenGrid: (HubGrid, String) -> Unit,
     onOpenRequests: () -> Unit,
@@ -184,9 +191,20 @@ private fun HubRows(
     val discoverTab = showDiscoverTab()
     val listState = rememberLazyListState()
     ScrollToTopOnTabReselect(tab.shellTab(), listState)
-    HoldTopWhenHeroPlaceArrives(state.heroPlace, listState)
+    val leading =
+        when {
+            state.heroPlace -> HERO_KEY
+            statusBar > Dp.Hairline -> STATUS_BAR_KEY
+            state.browseAll && !discoverTab -> BROWSE_ALL_KEY
+            else -> firstRowId(state)
+        }
+    HoldTopWhenSomethingArrivesAbove(leading, listState)
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
-        if (state.heroPlace) item(key = HERO_KEY) { Hero(state.hero, onOpenTitle) }
+        if (state.heroPlace) {
+            item(key = HERO_KEY) { Hero(state.hero, onOpenTitle) }
+        } else if (statusBar > Dp.Hairline) {
+            item(key = STATUS_BAR_KEY) { Spacer(Modifier.height(statusBar)) }
+        }
         // Where Discover is a tab of its own the card is a second way to the same grid, so it is left out, as in Binge.
         if (state.browseAll && !discoverTab) item(key = BROWSE_ALL_KEY) { BrowseAllRow(tab, onOpenGrid) }
         itemsIndexed(state.rows, key = { _, row -> row.row.sliderId }) { index, row ->
@@ -202,23 +220,23 @@ private fun HubRows(
 }
 
 /**
- * The hero's place arriving above rows that are already shown leaves a page nobody has touched scrolled past it, because the list keeps the
- * row that was first. So a page still at its top is held there as the place arrives, and a scrolled one keeps its place. The request is made
- * after composition and before the list is measured, so no frame is drawn in the wrong place.
+ * The hero's place, the status bar's room or a row arriving above rows that are already shown leaves a page nobody has touched scrolled past
+ * it, because the list keeps the row that was first. So when the first item changes, a page still at its top is held there, and a scrolled
+ * one keeps its place. The request is made after composition and before the list is measured, so no frame is drawn in the wrong place.
  */
 @Composable
-private fun HoldTopWhenHeroPlaceArrives(
-    heroPlace: Boolean,
+private fun HoldTopWhenSomethingArrivesAbove(
+    leading: Any?,
     listState: LazyListState,
 ) {
-    val had = remember { booleanArrayOf(heroPlace) }
+    val last = remember { arrayOf(leading) }
     SideEffect {
-        if (heroPlace && !had[0] && listState.isAtTop()) {
-            listState.requestScrollToItem(0)
-        }
-        had[0] = heroPlace
+        if (leading != last[0] && listState.isAtTop()) listState.requestScrollToItem(0)
+        last[0] = leading
     }
 }
+
+private fun firstRowId(state: DiscoverHubUiState.Ready): Int? = state.rows.firstOrNull()?.let { it.row.sliderId }
 
 private fun LazyListState.isAtTop() = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
 
