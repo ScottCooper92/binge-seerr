@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelStore
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
+import com.cooper.binge.companion.seerr.ui.settings.DisplayLanguages
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerListCatalog
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettingsViewModel
@@ -40,6 +41,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 private const val AWAIT_MILLIS = 10_000L
@@ -182,7 +184,7 @@ class TvAccountNotificationsTest {
 
         row(string(AdminR.string.settings_agent_discord)).performClick()
 
-        await("the note") { has(string(AdminR.string.user_settings_agent_off, string(AdminR.string.settings_agent_discord))) }
+        await("the note") { has(string(R.string.tv_account_agent_off_note, string(AdminR.string.settings_agent_discord))) }
         composeTestRule
             .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
             .assertCountEquals(0)
@@ -196,6 +198,48 @@ class TvAccountNotificationsTest {
         row(string(AdminR.string.user_settings_agent_pushbullet)).performClick()
 
         await("the note") { has(string(R.string.tv_settings_agent_setup_first)) }
+    }
+
+    private fun settle() {
+        // Notifications and the account's settings save as they change: the press goes out once the delay has passed.
+        mainDispatcherRule.dispatcher.scheduler.advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+    }
+
+    @Test
+    fun `an event that could not be saved says so on the agent's page, and Retry saves it`() {
+        show()
+        openEmail()
+        seerr.unreachable()
+
+        row(string(AdminR.string.user_settings_type_media_available)).performClick()
+        settle()
+        await("the failure") { has(string(DesR.string.save_status_failed)) }
+
+        seerr.reachable()
+        row(string(DesR.string.save_status_retry)).performClick()
+        settle()
+        await("Saved") { has(string(DesR.string.save_status_saved)) }
+        assertEquals(MEDIA_APPROVED or MEDIA_AVAILABLE, storedEmailEvents())
+    }
+
+    @Test
+    fun `a setting that could not be saved says so on the account's first page, and Retry saves it`() {
+        show()
+        seerr.serve("POST /api/v1/user/8/settings/main")
+        row(string(R.string.tv_account_display_language)).performClick()
+        val spanish = DisplayLanguages.nativeName("es")
+        await("the languages") { has(spanish) }
+        seerr.unreachable()
+
+        row(spanish).performClick()
+        settle()
+        pressBack()
+        await("the failure") { has(string(DesR.string.save_status_failed)) }
+
+        seerr.reachable()
+        row(string(DesR.string.save_status_retry)).performClick()
+        settle()
+        await("Saved") { has(string(DesR.string.save_status_saved)) }
     }
 
     @Test

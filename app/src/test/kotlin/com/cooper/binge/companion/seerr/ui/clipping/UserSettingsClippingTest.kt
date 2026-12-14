@@ -14,6 +14,7 @@ import com.cooper.binge.companion.seerr.ui.users.settings.LinkedAccountsActions
 import com.cooper.binge.companion.seerr.ui.users.settings.LinkedAccountsScreen
 import com.cooper.binge.companion.seerr.ui.users.settings.LinkedAccountsUiState
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationAgent
+import com.cooper.binge.companion.seerr.ui.users.settings.NotificationExtras
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationType
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationsSettingsScreen
@@ -187,7 +188,7 @@ class UserSettingsClippingTest {
                 isModerator = true,
             )
         NotificationsSettingsScreen(
-            state = EditorState.Ready(draft = form, saved = form, extras = Unit),
+            state = EditorState.Ready(draft = form, saved = form, extras = NotificationExtras()),
             events = emptyFlow(),
             actions = actions(),
         )

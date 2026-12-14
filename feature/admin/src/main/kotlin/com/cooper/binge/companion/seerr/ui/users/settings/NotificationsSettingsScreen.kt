@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.Flow
  */
 @Composable
 fun NotificationsSettingsScreen(
-    state: EditorState<NotificationSettings, Unit>,
+    state: EditorState<NotificationSettings, NotificationExtras>,
     events: Flow<PageEvent>,
     actions: EditorActions<NotificationSettings>,
 ) {

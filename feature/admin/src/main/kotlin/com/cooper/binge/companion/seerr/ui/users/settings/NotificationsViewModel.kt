@@ -4,6 +4,7 @@ import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
+import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrNotificationTypesDto
 import com.cooper.binge.companion.seerr.seerr.SeerrUserNotificationSettingsDto
 import com.cooper.binge.companion.seerr.seerr.toPermissions
@@ -35,8 +36,8 @@ class NotificationsViewModel
         @ApplicationScope appScope: CoroutineScope,
         @Assisted private val userId: Int,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SettingsEditorViewModel<NotificationSettings, Unit>(
-            Unit,
+    ) : SettingsEditorViewModel<NotificationSettings, NotificationExtras>(
+            NotificationExtras(),
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "user_notifications_save"),
@@ -92,6 +93,11 @@ class NotificationsViewModel
         }
 
         override fun canSave(draft: NotificationSettings): Boolean = draft.valid
+
+        override fun refusal(error: SeerrError?) = editExtras { it.copy(refusal = error) }
+
+        /** Drops the refusal a sheet was showing, as it is closed. */
+        fun clearRefusal() = editExtras { it.copy(refusal = null) }
 
         @AssistedFactory
         interface Factory {

@@ -65,10 +65,10 @@ class NotificationsViewModelTest {
         return vm
     }
 
-    private suspend fun NotificationsViewModel.awaitReady(): EditorState.Ready<NotificationSettings, Unit> =
+    private suspend fun NotificationsViewModel.awaitReady(): EditorState.Ready<NotificationSettings, NotificationExtras> =
         state.first {
             it is EditorState.Ready<*, *> && it.saveStatus != WriteStatus.Saving
-        } as EditorState.Ready<NotificationSettings, Unit>
+        } as EditorState.Ready<NotificationSettings, NotificationExtras>
 
     @Test
     fun `each agent reads with its fields and its bitmask, and a keyed agent without a toggle reads as on`() =

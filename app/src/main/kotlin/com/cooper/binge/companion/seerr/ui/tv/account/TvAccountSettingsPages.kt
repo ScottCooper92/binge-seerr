@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvOptionRow
+import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetNav
 import com.binge.designsystem.tv.component.TvSideSheetRow
@@ -26,6 +27,7 @@ import com.cooper.binge.companion.seerr.ui.settings.server.languageCodes
 import com.cooper.binge.companion.seerr.ui.settings.server.languageName
 import com.cooper.binge.companion.seerr.ui.tv.ArriveOnRows
 import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
+import com.cooper.binge.companion.seerr.ui.tv.tvSaveStatus
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettingsViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.UserGeneralExtras
@@ -171,6 +173,8 @@ internal fun ColumnScope.TvAccountPickerPage(
                     )
                 }
             }
+            // A page that stays open for the next press says how the last one saved; the others close onto the root, which does.
+            if (picker.multiple) TvSaveStatus(status = tvSaveStatus(ready, ready.extras.refusal), onRetry = general::save)
             ArriveOnRows(rows, CHOICE_ROW_PREFIX + choices.indexOfFirst { it.first in selected }.coerceAtLeast(0))
         }
     }

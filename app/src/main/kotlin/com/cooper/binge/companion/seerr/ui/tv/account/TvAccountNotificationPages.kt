@@ -12,11 +12,12 @@ import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.cooper.binge.companion.seerr.R
+import com.cooper.binge.companion.seerr.ui.tv.tvSaveStatus
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationAgent
+import com.cooper.binge.companion.seerr.ui.users.settings.NotificationExtras
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.icon
 import com.cooper.binge.companion.seerr.ui.users.settings.labelRes
-import com.cooper.binge.companion.seerr.ui.users.settings.toUi
 import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -47,7 +48,7 @@ private fun AgentStanding.text(): String =
 @Composable
 internal fun ColumnScope.TvAccountNotificationsPage(
     nav: TvSideSheetNav,
-    state: EditorState<NotificationSettings, Unit>,
+    state: EditorState<NotificationSettings, NotificationExtras>,
     onReload: () -> Unit,
 ) {
     TvSideSheetTitle(stringResource(R.string.tv_account_notifications))
@@ -79,7 +80,7 @@ internal fun ColumnScope.TvAccountNotificationsPage(
 internal fun ColumnScope.TvAccountAgentPage(
     nav: TvSideSheetNav,
     agent: NotificationAgent,
-    state: EditorState<NotificationSettings, Unit>,
+    state: EditorState<NotificationSettings, NotificationExtras>,
     onEdit: ((NotificationSettings) -> NotificationSettings) -> Unit,
     onRetry: () -> Unit,
     onReload: () -> Unit,
@@ -93,10 +94,10 @@ internal fun ColumnScope.TvAccountAgentPage(
             when (agentStanding(settings, agent)) {
                 AgentStanding.SetUpOnPhone -> TvSideSheetBody(stringResource(R.string.tv_settings_agent_setup_first))
                 AgentStanding.OffOnServer ->
-                    TvSideSheetBody(stringResource(AdminR.string.user_settings_agent_off, stringResource(agent.labelRes())))
+                    TvSideSheetBody(stringResource(R.string.tv_account_agent_off_note, stringResource(agent.labelRes())))
                 is AgentStanding.Events -> AgentEvents(nav, agent, settings, onEdit)
             }
-            TvSaveStatus(status = state.saveStatus.toUi(), onRetry = onRetry)
+            TvSaveStatus(status = tvSaveStatus(state, state.extras.refusal), onRetry = onRetry)
         }
     }
 }

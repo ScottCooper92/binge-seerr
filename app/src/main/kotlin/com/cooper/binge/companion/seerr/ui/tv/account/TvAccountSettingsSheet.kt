@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
@@ -28,10 +29,12 @@ import com.binge.designsystem.tv.component.TvSwitch
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.settings.onOffRes
+import com.cooper.binge.companion.seerr.ui.tv.tvSaveStatus
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettingsViewModel
+import com.cooper.binge.companion.seerr.ui.users.settings.NotificationExtras
+import com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationsViewModel
-import com.cooper.binge.companion.seerr.ui.users.settings.toUi
 import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -75,6 +78,13 @@ internal fun TvAccountSettingsSheet(
 ) {
     val generalState by general.state.collectAsStateWithLifecycle()
     val notificationState by notifications.state.collectAsStateWithLifecycle()
+    // A refusal is shown until the next change or until the sheet closes, so it is not there when the sheet opens again.
+    DisposableEffect(general, notifications) {
+        onDispose {
+            general.clearRefusal()
+            notifications.clearRefusal()
+        }
+    }
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
     TvSideSheetStack(root = ACCOUNT_SETTINGS_ROOT, onDismissRequest = closer::close, closer = closer) { nav ->
         val picker = nav.page.pickerOrNull()
@@ -100,7 +110,7 @@ internal fun TvAccountSettingsSheet(
 private fun ColumnScope.RootPage(
     nav: TvSideSheetNav,
     state: EditorState<GeneralSettings, com.cooper.binge.companion.seerr.ui.users.settings.UserGeneralExtras>,
-    notifications: EditorState<com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings, Unit>,
+    notifications: EditorState<NotificationSettings, NotificationExtras>,
     general: GeneralSettingsViewModel,
 ) {
     TvSideSheetTitle(stringResource(R.string.tv_account_settings))
@@ -123,7 +133,7 @@ private fun ColumnScope.RootPage(
             TvSideSheetRows {
                 rows.forEach { row -> SettingRow(nav, row, state, general) }
             }
-            TvSaveStatus(status = state.saveStatus.toUi(), onRetry = general::save)
+            TvSaveStatus(status = tvSaveStatus(state, state.extras.refusal), onRetry = general::save)
         }
     }
 }

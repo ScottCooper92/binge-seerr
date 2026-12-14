@@ -109,6 +109,8 @@ data class UserGeneralExtras(
     val variant: SeerrVariant = SeerrVariant.Unknown,
     val serverDefaults: ServerDiscoverDefaults = ServerDiscoverDefaults(),
     val lists: Map<ServerList, ListChoices> = emptyMap(),
+    /** Why the server refused the last change, which was put back; the TV shows it in place until the next change, or the sheet closes. */
+    val refusal: SeerrError? = null,
 )
 
 /** The server's display language and Discover filters, from its public settings. */
@@ -151,6 +153,11 @@ enum class NotificationAgent(
     Telegram(hasToggle = true),
     WebPush(hasToggle = true, onPage = false),
 }
+
+/** What the notifications page keeps beside its record: why the server refused the last change, which the TV shows in place. */
+data class NotificationExtras(
+    val refusal: SeerrError? = null,
+)
 
 /**
  * One agent's settings: its own fields and which events it is sent. [serverEnabled] is the SERVER's switch for the agent, which its

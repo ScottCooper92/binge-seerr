@@ -64,8 +64,8 @@ internal fun offeredEvents(settings: NotificationSettings): List<NotificationTyp
     NotificationType.entries.filter { settings.isModerator || !it.moderatorOnly }
 
 /**
- * Where [agent] stands for this account. A value still to be typed comes first, since nothing else is true until it is set; then the
- * server's own switch, which this account cannot change; then how many events the agent is told about.
+ * Where [agent] stands for this account. The server's own switch comes first for an agent that has one, since a phone cannot turn it on
+ * either; then a value still to be typed, which is the phone's; then how many events the agent is told about.
  */
 internal fun agentStanding(
     settings: NotificationSettings,
@@ -73,8 +73,8 @@ internal fun agentStanding(
 ): AgentStanding {
     val offered = offeredEvents(settings)
     return when {
+        agent.hasToggle && !settings.isOn(agent) -> AgentStanding.OffOnServer
         settings.needsSetup(agent) -> AgentStanding.SetUpOnPhone
-        !settings.isOn(agent) -> AgentStanding.OffOnServer
         else -> AgentStanding.Events(on = offered.count { settings.agent(agent).types and it.bit != 0 }, offered = offered.size)
     }
 }

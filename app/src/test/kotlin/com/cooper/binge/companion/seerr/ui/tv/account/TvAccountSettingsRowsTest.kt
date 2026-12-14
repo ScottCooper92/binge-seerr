@@ -95,10 +95,17 @@ class TvAccountSettingsRowsTest {
     }
 
     @Test
-    fun aSetUpAgentWithTheServerSwitchOffIsStillSetUpFirst() {
-        val settings = NotificationSettings(agents = mapOf(NotificationAgent.Discord to AgentSettings(serverEnabled = false)))
+    fun anAgentWithAServerSwitchSaysItIsOffBeforeItAsksForAValue() {
+        val settings =
+            NotificationSettings(
+                agents = NotificationAgent.entries.associateWith { AgentSettings(serverEnabled = false) },
+            )
 
-        assertEquals(AgentStanding.SetUpOnPhone, settings.standing(NotificationAgent.Discord))
+        // A phone cannot turn the server's switch on, so it is said first for the agents that have one.
+        assertEquals(AgentStanding.OffOnServer, settings.standing(NotificationAgent.Discord))
+        assertEquals(AgentStanding.OffOnServer, settings.standing(NotificationAgent.Telegram))
+        assertEquals(AgentStanding.SetUpOnPhone, settings.standing(NotificationAgent.Pushbullet))
+        assertEquals(AgentStanding.SetUpOnPhone, settings.standing(NotificationAgent.Pushover))
     }
 
     private val order = listOf("en", "fr", "ja", "ko")

@@ -8,6 +8,7 @@ import com.cooper.binge.companion.seerr.preview.SeerrTvSpanishScreenPreviews
 import com.cooper.binge.companion.seerr.ui.users.settings.AgentField
 import com.cooper.binge.companion.seerr.ui.users.settings.AgentSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationAgent
+import com.cooper.binge.companion.seerr.ui.users.settings.NotificationExtras
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationType
 import com.cooper.homelab.core.presentation.editor.EditorState
@@ -91,8 +92,8 @@ class TvAccountNotificationsScreenshotTest {
         }
     }
 
-    private fun ready(moderator: Boolean): EditorState<NotificationSettings, Unit> =
-        notifications(moderator).let { EditorState.Ready(draft = it, saved = it, extras = Unit) }
+    private fun ready(moderator: Boolean): EditorState<NotificationSettings, NotificationExtras> =
+        notifications(moderator).let { EditorState.Ready(draft = it, saved = it, extras = NotificationExtras()) }
 
     private fun notifications(moderator: Boolean) =
         NotificationSettings(

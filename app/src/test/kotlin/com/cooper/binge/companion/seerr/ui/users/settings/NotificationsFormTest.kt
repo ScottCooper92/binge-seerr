@@ -41,7 +41,7 @@ class NotificationsFormTest {
         val current = remember { saved }
         BingeExpressiveTheme(dynamicColor = false) {
             NotificationsSettingsScreen(
-                state = EditorState.Ready(draft = draft, saved = current, extras = Unit),
+                state = EditorState.Ready(draft = draft, saved = current, extras = NotificationExtras()),
                 events = emptyFlow(),
                 actions = EditorActions(onBack = {}, onRetry = {}, onEdit = { draft = it(draft) }, onSave = {}),
             )
