@@ -31,6 +31,7 @@ import com.cooper.binge.companion.seerr.ui.users.UsersActions
 import com.cooper.binge.companion.seerr.ui.users.UsersScreen
 import com.cooper.binge.companion.seerr.ui.users.UsersUiState
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
+import com.cooper.binge.companion.seerr.util.managerPermissions
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
@@ -82,7 +83,7 @@ class ListScreensClippingTest {
                     filter = RequestFilter.All,
                     sort = RequestSort.Added,
                     counts = RequestCounts(total = 12_840, pending = 1_204, approved = 9_000, processing = 1_200, available = 7_000),
-                    scope = ModerationScope(permissions = SeerrPermissions(canManageRequests = true), currentUserId = 1),
+                    scope = ModerationScope(permissions = managerPermissions(), currentUserId = 1),
                     listVersion = 1,
                 ),
             requestsFor = { rows },

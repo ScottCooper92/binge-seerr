@@ -9,6 +9,7 @@ import com.binge.designsystem.LocalPaneDepth
 import com.binge.designsystem.PaneContent
 import com.binge.designsystem.PaneEdge
 import com.cooper.binge.companion.seerr.preview.SeerrTabletPanesPreview
+import com.cooper.binge.companion.seerr.seerr.PERMISSION_MANAGE_REQUESTS
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.ui.hub.HubScreen
 import com.cooper.binge.companion.seerr.ui.hub.HubSection
@@ -94,7 +95,7 @@ private fun Requests() =
                 filter = RequestFilter.All,
                 sort = RequestSort.Added,
                 counts = RequestCounts(total = 128, pending = 6, approved = 90, processing = 12, available = 70),
-                scope = ModerationScope(permissions = SeerrPermissions(canManageRequests = true), currentUserId = 1),
+                scope = ModerationScope(permissions = SeerrPermissions.fromBits(PERMISSION_MANAGE_REQUESTS), currentUserId = 1),
                 listVersion = 1,
             ),
         requestsFor = { flowOf(PagingData.from(emptyList())) },

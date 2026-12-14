@@ -16,7 +16,6 @@ import androidx.compose.ui.test.requestFocus
 import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
-import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.requests.ModerationScope
@@ -29,6 +28,7 @@ import com.cooper.binge.companion.seerr.ui.tv.issues.TvIssueSheetActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsActions
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestsRowsBoard
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
+import com.cooper.binge.companion.seerr.util.managerPermissions
 import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -139,7 +139,7 @@ class TvShellHandOffTest {
                                     counts = RequestCounts(total = 2, pending = 1, approved = 1, processing = 0, available = 0),
                                     scope =
                                         ModerationScope(
-                                            SeerrPermissions(canManageRequests = true),
+                                            managerPermissions(),
                                             currentUserId = 7,
                                             hasBlocklist = false,
                                         ),
