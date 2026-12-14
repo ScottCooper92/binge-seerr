@@ -23,18 +23,20 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
-/** A title's key in the television surfaces: its kind and TMDB id, since a movie and a series can share an id. */
+/** How many of the titles last asked for are read again when the account's language changes. */
 private const val READ_AGAIN_LIMIT = 12
 
-private fun parseExtrasKey(key: String): Pair<TitleKind, Int>? {
-    val kind = TitleKind.entries.firstOrNull { key.startsWith(it.name + "-") } ?: return null
-    return key.substringAfterLast('-').toIntOrNull()?.let { kind to it }
-}
-
+/** A title's key in the television surfaces: its kind and TMDB id, since a movie and a series can share an id. */
 fun titleExtrasKey(
     kind: TitleKind,
     tmdbId: Int,
 ): String = "${kind.name}-$tmdbId"
+
+/** A card's key names its kind and TMDB id, as the hub, a person's credits and a collection's parts build it; null for any other key. */
+fun parseTitleKey(key: String): Pair<TitleKind, Int>? {
+    val kind = TitleKind.entries.firstOrNull { key.startsWith(it.name + "-") } ?: return null
+    return key.removePrefix(kind.name + "-").toIntOrNull()?.let { kind to it }
+}
 
 /**
  * What the extras cache holds: [answers] by title key, where a key that is present has been read and a null value is a read that failed.
@@ -128,7 +130,7 @@ class TitleExtrasViewModel
             asked.retainAll(keys.toSet())
             state.update { held -> held.copy(answers = held.answers.filterKeys { it in keys }) }
             keys.forEach { key ->
-                val (kind, id) = parseExtrasKey(key) ?: return@forEach
+                val (kind, id) = parseTitleKey(key) ?: return@forEach
                 viewModelScope.launch {
                     val read = attempt { source.load(kind, id) }.getOrNull() ?: return@launch
                     if (started == generation) state.update { it.copy(answers = it.answers + (key to read)) }

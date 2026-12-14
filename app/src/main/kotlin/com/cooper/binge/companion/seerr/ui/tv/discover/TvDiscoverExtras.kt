@@ -7,9 +7,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.binge.designsystem.tv.template.TvHubItem
 import com.binge.designsystem.tv.template.TvTitleExtras
-import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasViewModel
+import com.cooper.binge.companion.seerr.ui.hubs.parseTitleKey
 
 /**
  * What the design system's hub draws for a title, from the answer the extras cache holds. The server has no logo, so the name is drawn as
@@ -62,12 +62,6 @@ internal fun TvHubItem.withDetailsOf(read: HubTitleExtras?): TvHubItem =
             genres = genres.ifEmpty { read.genres },
         )
     }
-
-/** A card's key names its kind and TMDB id, as the hub, a person's credits and a collection's parts build it; null for any other key. */
-internal fun parseTitleKey(key: String): Pair<TitleKind, Int>? {
-    val kind = TitleKind.entries.firstOrNull { key.startsWith(it.name + "-") } ?: return null
-    return key.removePrefix(kind.name + "-").toIntOrNull()?.let { kind to it }
-}
 
 /**
  * What the single rows of a title's page draw for a card beyond the list's own: the extras the cache holds ([extras], asked through
