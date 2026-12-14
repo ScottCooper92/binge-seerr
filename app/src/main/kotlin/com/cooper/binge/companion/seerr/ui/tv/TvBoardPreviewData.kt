@@ -10,6 +10,9 @@ import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.preview.TvPreviewsOnBlack
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
+import com.cooper.binge.companion.seerr.seerr.PERMISSION_MANAGE_ISSUES
+import com.cooper.binge.companion.seerr.seerr.PERMISSION_MANAGE_REQUESTS
+import com.cooper.binge.companion.seerr.seerr.PERMISSION_MANAGE_USERS
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
@@ -80,7 +83,7 @@ private val SampleOverview =
     HubOverview(
         loaded = true,
         userLoad = HubUserLoad.Loaded,
-        permissions = SeerrPermissions(canManageRequests = true, canManageIssues = true, canManageUsers = true),
+        permissions = SeerrPermissions.fromBits(PERMISSION_MANAGE_REQUESTS or PERMISSION_MANAGE_ISSUES or PERMISSION_MANAGE_USERS),
         movieRequestCount = 128,
         tvRequestCount = 41,
         pendingRequestCount = 6,

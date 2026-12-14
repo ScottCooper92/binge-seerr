@@ -138,6 +138,7 @@ internal fun EntryProviderScope<NavKey>.detailEntries(
             // No showBack: DetailOverlayTopBar always draws its back arrow, and its onBack is non-nullable.
             // Harmless here: a request page is always stacked above a section or UserDetailEntry, so its
             // pane depth is always > 1. Gating it for real is a design-system change.
+            val opened = LocalOpenedRequests.current
             RequestDetailEntry(
                 route.requestId,
                 onBack = { backStack.popIfTop(route) },
@@ -145,7 +146,11 @@ internal fun EntryProviderScope<NavKey>.detailEntries(
                 onOpenServices = { backStack.add(ServerSettingsPageRoute(ServerSettingsPage.Services)) },
                 onOpenTitle = { kind, tmdbId ->
                     val at = backStack.lastIndexOf(route)
-                    if (at >= 0) backStack[at] = TitleDetailRoute(kind, tmdbId, route.requestId)
+                    if (at >= 0) {
+                        // Every way to a request's sheet goes through this page, so asking for it here makes it open once more.
+                        opened.forget(route.requestId)
+                        backStack[at] = TitleDetailRoute(kind, tmdbId, route.requestId)
+                    }
                 },
             )
         }

@@ -95,8 +95,10 @@ internal fun SeerrPaneHost(
     // as the back arrow so the two agree, and true for a page that covers the window over the shell. LocalPaneDepth comes from the stack showBack reads: left at its default
     // of 1, a stacked screen beside the hub would lose its Back arrow.
     val editorOwners = viewModel<EditorOwners>()
+    val openedRequests = rememberOpenedRequests()
     CompositionLocalProvider(
         LocalEditorOwners provides editorOwners,
+        LocalOpenedRequests provides openedRequests,
         LocalIsSinglePaneNav provides (!hubBeside.value || backStack.coversWindow()),
         LocalPaneDepth provides backStack.paneDepth(),
     ) {
