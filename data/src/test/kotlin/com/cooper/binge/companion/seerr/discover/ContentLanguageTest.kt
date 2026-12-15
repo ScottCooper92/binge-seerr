@@ -139,6 +139,83 @@ class ContentLanguageTest {
             assertEquals(1, reloads)
         }
 
+    private val serverEnglish = ContentLanguageKey(locale = "en", region = "GB", streamingRegion = "GB", originalLanguage = "")
+    private val nothingChosen = ContentLanguageKey.Blank
+
+    @Test
+    fun `a change to the server's defaults moves what is on screen for a user who chose none of them`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val forgets = mutableListOf<Unit>()
+            val language = languageIn(forgets, backgroundScope)
+            language.read(nothingChosen, serverEnglish)
+            language.settled()
+            val start = language.generation.value
+            val tag = language.tag
+
+            language.serverDefaultsSaved(serverEnglish.copy(locale = "de"))
+            language.settled()
+
+            assertEquals(start + 1, language.generation.value)
+            assertEquals("the names kept in the old language are forgotten", 1, forgets.size)
+            assertNotEquals("and are kept again under the new one", tag, language.tag)
+        }
+
+    @Test
+    fun `a change to a default the user chose themselves moves nothing`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val forgets = mutableListOf<Unit>()
+            val language = languageIn(forgets, backgroundScope)
+            language.read(english, serverEnglish)
+            language.settled()
+            val start = language.generation.value
+
+            language.serverDefaultsSaved(serverEnglish.copy(locale = "de", region = "DE", streamingRegion = "DE"))
+            language.settled()
+
+            assertEquals(start, language.generation.value)
+            assertEquals(0, forgets.size)
+        }
+
+    @Test
+    fun `a default changed while the settings are closed is acted on at once, and one put back is none`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val language = languageIn(mutableListOf(), backgroundScope)
+            language.readQuietly(nothingChosen, serverEnglish)
+            val start = language.generation.value
+
+            language.serverDefaultsSaved(serverEnglish.copy(originalLanguage = "ja"))
+            assertEquals(start + 1, language.generation.value)
+
+            language.serverDefaultsSaved(serverEnglish.copy(originalLanguage = "ja"))
+            assertEquals("a save that changes nothing reads nothing", start + 1, language.generation.value)
+        }
+
+    @Test
+    fun `the server's defaults say nothing until the user's own values are read`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val forgets = mutableListOf<Unit>()
+            val language = languageIn(forgets, backgroundScope)
+
+            language.serverDefaultsSaved(serverEnglish)
+
+            assertEquals(0, language.generation.value)
+            assertEquals(0, forgets.size)
+            assertEquals(false, language.isRead)
+        }
+
+    @Test
+    fun `a quiet reading does not replace what the settings page read first`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val language = languageIn(mutableListOf(), backgroundScope)
+            language.read(english, serverEnglish)
+
+            language.readQuietly(nothingChosen, serverEnglish)
+            language.serverDefaultsSaved(serverEnglish.copy(locale = "de"))
+            language.settled()
+
+            assertEquals("the user's own choice still stands", 0, language.generation.value)
+        }
+
     private class CountingTitles : TitleListRepository {
         var reads = 0
 

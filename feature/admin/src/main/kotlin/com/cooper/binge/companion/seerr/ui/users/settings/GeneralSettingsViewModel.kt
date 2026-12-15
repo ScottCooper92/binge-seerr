@@ -84,7 +84,7 @@ class GeneralSettingsViewModel
                 val variant = server.variant
                 val defaults = public.await().toDiscoverDefaults()
                 // What the screens under the settings were loaded with, for the one reading that follows a change.
-                if (viewerUser.id == userId) contentLanguage.read(settings.toContentLanguageKey())
+                if (viewerUser.id == userId) contentLanguage.read(settings.toContentLanguageKey(), defaults.toContentLanguageKey())
                 editExtras { it.copy(variant = variant, serverDefaults = defaults) }
                 settings
                     .toGeneralSettings(
@@ -149,6 +149,14 @@ private fun SeerrUserMainSettingsDto.toContentLanguageKey(): ContentLanguageKey 
         region = (region ?: discoverRegion).orEmpty().trim(),
         streamingRegion = streamingRegion.orEmpty().trim(),
         originalLanguage = originalLanguage.orEmpty().trim(),
+    )
+
+private fun ServerDiscoverDefaults.toContentLanguageKey(): ContentLanguageKey =
+    ContentLanguageKey(
+        locale = locale.trim(),
+        region = region.trim(),
+        streamingRegion = streamingRegion.trim(),
+        originalLanguage = originalLanguage.trim(),
     )
 
 private fun GeneralSettings.toContentLanguageKey(): ContentLanguageKey =

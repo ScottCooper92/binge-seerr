@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.settings.server
 
 import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
@@ -58,6 +59,7 @@ class ServerGeneralViewModelTest {
     private val seerr = ScriptedSeerr(folder)
     private val viewModels = ViewModelStore()
     private lateinit var connection: SeerrConnection
+    private val contentLanguage = ContentLanguage()
 
     @Before
     fun setUp() {
@@ -75,7 +77,14 @@ class ServerGeneralViewModelTest {
 
     private suspend fun TestScope.viewModel(): ServerGeneralViewModel {
         connection = seerr.connection(this)
-        val vm = ServerGeneralViewModel(connection, ServerListCatalog(connection), mainDispatcherRule.dispatcher, backgroundScope)
+        val vm =
+            ServerGeneralViewModel(
+                connection,
+                ServerListCatalog(connection),
+                mainDispatcherRule.dispatcher,
+                backgroundScope,
+                contentLanguage = contentLanguage,
+            )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.state.collect {} }
         return vm
@@ -218,6 +227,44 @@ class ServerGeneralViewModelTest {
             val ready = vm.awaitReady()
             assertEquals("Cinema", ready.saved.applicationTitle)
             assertFalse(ready.dirty)
+        }
+
+    /** #3232: the server's defaults are what a user with no choice of their own is answered in, so a save of them reads titles again. */
+    @Test
+    fun `saving a default tells the content language when the user chose none of their own`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            seerr.serve("GET /api/v1/user/1/settings/main", """{"username":"Scott"}""")
+            val vm = viewModel()
+            vm.awaitReady()
+            val start = contentLanguage.generation.value
+            val tag = contentLanguage.tag
+            seerr.serve("POST /api/v1/settings/main", LINEAGE_MAIN.replace(""""locale":"en"""", """"locale":"de""""))
+
+            vm.edit { it.copy(locale = "de") }
+            awaitWritten(vm)
+
+            assertEquals(start + 1, contentLanguage.generation.value)
+            assertTrue(contentLanguage.tag != tag)
+        }
+
+    @Test
+    fun `saving a default the user chose themselves tells the content language nothing`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            seerr.serve(
+                "GET /api/v1/user/1/settings/main",
+                """{"username":"Scott","locale":"fr","region":"FR","originalLanguage":"fr","streamingRegion":"FR"}""",
+            )
+            val vm = viewModel()
+            vm.awaitReady()
+            val start = contentLanguage.generation.value
+            seerr.serve("POST /api/v1/settings/main", LINEAGE_MAIN.replace(""""locale":"en"""", """"locale":"de""""))
+
+            vm.edit { it.copy(locale = "de") }
+            awaitWritten(vm)
+
+            assertEquals(start, contentLanguage.generation.value)
         }
 
     /** #930: General saves as it changes. A burst of edits is one write, with no Save pressed. */

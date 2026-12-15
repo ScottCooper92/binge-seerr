@@ -6,6 +6,8 @@ import androidx.paging.testing.asSnapshot
 import com.cooper.binge.companion.seerr.auth.LegacyCredentialStore
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.data.FakeIssueStore
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.ContentLanguageKey
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -74,6 +76,7 @@ class IssuesViewModelTest {
 
     /** The one issue's status on the server (1 open, 2 resolved), which a test changes as a resolve from its sheet does. */
     private val issueStatus = AtomicInteger(1)
+    private val contentLanguage = ContentLanguage()
 
     /** Set, a count read waits here until the test lets it go, so a test can act while one is running. */
     private val heldCount = AtomicReference<CountDownLatch?>(null)
@@ -154,6 +157,7 @@ class IssuesViewModelTest {
                 FakeIssueStore(),
                 mainDispatcherRule.dispatcher,
                 minuteTicker = ticker,
+                contentLanguage = contentLanguage,
                 issueChanges = issueChanges,
             )
         viewModels.put("issues", vm)
@@ -359,6 +363,25 @@ class IssuesViewModelTest {
             vm.setScreenVisible(true)
 
             assertEquals(1, vm.awaitReady { it.listVersion == 1 }.listVersion)
+        }
+
+    /** #3233: the rows' titles are read in the account's language, so a change to it stales the lists, and the counts stay. */
+    @Test
+    fun `a change of the account's language stales the lists, in place`() =
+        runTest {
+            server(ADMIN)
+            val vm = viewModel()
+            val first = vm.awaitReady { it.counts != null }
+            val key = ContentLanguageKey(locale = "en", region = "GB", streamingRegion = "GB", originalLanguage = "")
+            val reads = countReads()
+
+            contentLanguage.read(key)
+            contentLanguage.saved(key.copy(locale = "de"))
+            contentLanguage.settled()
+
+            val later = vm.awaitReady { it.listVersion > first.listVersion }
+            assertTrue(vm.shouldRefresh(IssueFilter.Open, later.listVersion))
+            assertEquals("the counts do not depend on the language", reads, countReads())
         }
 
     /** #3244: in two panes the list never stops showing, so an issue's own page tells it through [IssueChanges]. */
