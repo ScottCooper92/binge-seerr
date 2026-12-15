@@ -211,6 +211,38 @@ class DiscoverSliderViewModelTest {
         }
 
     @Test
+    fun `an existing slider whose title and data were padded is saved as the server trims them`() =
+        runTest {
+            seerr.serve(
+                "PUT /api/v1/settings/discover/3",
+                """{"id":3,"type":13,"title":"Heists","isBuiltIn":false,"enabled":true,"data":"10051"}""",
+            )
+            val vm = viewModel(id = 3)
+            vm.awaitReady()
+
+            vm.edit { it.copy(title = " Heists ", data = "10051 ") }
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+
+            assertFalse(vm.awaitReady { !it.dirty && it.saveStatus == WriteStatus.Saved }.saveFailed)
+        }
+
+    @Test
+    fun `an existing slider whose change the server answered unchanged is a save it did not keep`() =
+        runTest {
+            seerr.serve(
+                "PUT /api/v1/settings/discover/3",
+                """{"id":3,"type":13,"title":"Heist films","isBuiltIn":false,"enabled":true,"data":"10051,9882"}""",
+            )
+            val vm = viewModel(id = 3)
+            vm.awaitReady()
+
+            vm.edit { it.copy(title = "Heists") }
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+
+            assertTrue(vm.awaitReady { it.saveFailed }.dirty)
+        }
+
+    @Test
     fun `an existing slider keeps a change through a failed write until a retry sends it`() =
         runTest {
             seerr.serve("PUT /api/v1/settings/discover/3", """{"message":"nope"}""", code = 500)
