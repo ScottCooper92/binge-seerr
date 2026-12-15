@@ -3,24 +3,21 @@ package com.cooper.binge.companion.seerr.telemetry
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.SharedAnalyticsEvents
 
-/**
- * One finished sign-in, in the shared library's events: `sign_in` for a success, `sign_in_failed` for a failure. The method is
- * the mode's name, or the shared demo name for Try the demo. Never an address, a host or a user.
- */
-internal fun Analytics.reportSignIn(
+/** The method is the mode's name, or the shared demo name for Try the demo. Never an address, a host or a user. */
+private fun methodOf(mode: String): String = if (mode == "demo") SharedAnalyticsEvents.METHOD_DEMO else mode
+
+/** One signed-in attempt, as the shared library's `sign_in`. */
+internal fun Analytics.reportSignIn(mode: String) {
+    event(SharedAnalyticsEvents.SIGN_IN, mapOf(SharedAnalyticsEvents.PARAM_METHOD to methodOf(mode)))
+}
+
+/** One failed attempt, as the shared library's `sign_in_failed` with the fixed name of why. */
+internal fun Analytics.reportSignInFailed(
     mode: String,
-    success: Boolean,
+    reason: SignInFailureReason,
 ) {
-    val method = if (mode == "demo") SharedAnalyticsEvents.METHOD_DEMO else mode
-    if (success) {
-        event(SharedAnalyticsEvents.SIGN_IN, mapOf(SharedAnalyticsEvents.PARAM_METHOD to method))
-    } else {
-        event(
-            SharedAnalyticsEvents.SIGN_IN_FAILED,
-            mapOf(
-                SharedAnalyticsEvents.PARAM_METHOD to method,
-                SharedAnalyticsEvents.PARAM_REASON to AnalyticsEvents.REASON_SIGN_IN_FAILED,
-            ),
-        )
-    }
+    event(
+        SharedAnalyticsEvents.SIGN_IN_FAILED,
+        mapOf(SharedAnalyticsEvents.PARAM_METHOD to methodOf(mode), SharedAnalyticsEvents.PARAM_REASON to reason.wire),
+    )
 }

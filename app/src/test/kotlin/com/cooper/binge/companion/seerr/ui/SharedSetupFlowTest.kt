@@ -475,7 +475,7 @@ class SharedSetupFlowTest {
 
             assertEquals(SetupError.NotSeerr, restored.awaitAddress { it.error != null }.error)
             blockUntilEvents(1)
-            assertEquals(listOf("sign_in_failed" to mapOf("method" to "QuickConnect", "reason" to "failed")), analytics.events)
+            assertEquals(listOf("sign_in_failed" to mapOf("method" to "QuickConnect", "reason" to "not_seerr")), analytics.events)
         }
 
     @Test
