@@ -39,21 +39,20 @@ class SettingsLoader
          * so an unreachable server leaves the last answer rather than emptying the screen.
          */
         suspend fun refreshViewer() {
-            // Every load asks once, because the connection's health only clears when a call is answered. A server that fails this
-            // read is not asked again: the rest of the load reads what is held, so the page is ready after one failed read.
+            // The one read of the load, always made: a server that answers is loaded in full, and one that fails as unreachable is not
+            // asked again by the rest of this load, which reads what is held, so the page is ready after one failed read at most. The
+            // connection's health is not consulted: it only clears when a call is answered, and nothing else would make that call.
             failedUnreachable = attempt { connection.refreshAuthenticatedUser() }.exceptionOrNull()?.isServerUnreachable() == true
         }
 
-        /** Whether this load's first read failed as unreachable, which the connection's health only reports after a few of them. */
+        /** Whether this load's first read failed as unreachable. */
         @Volatile
         private var failedUnreachable = false
-
-        private suspend fun unreachable() = failedUnreachable || connection.isUnreachable()
 
         suspend fun connection(): ConnectionSummary {
             val saved = connection.current()
             val user =
-                if (unreachable()) {
+                if (failedUnreachable) {
                     connection.cachedUserOrNull()
                 } else {
                     attempt { connection.authenticatedUser() }
@@ -73,7 +72,7 @@ class SettingsLoader
         suspend fun server(): ServerSummary {
             // Unreachable already: what is held stands in, built without asking again, and the page says the server did not answer.
             val read =
-                if (unreachable()) Result.failure(IllegalStateException("unreachable")) else connection.refreshProfileOrFail()
+                if (failedUnreachable) Result.failure(IllegalStateException("unreachable")) else connection.refreshProfileOrFail()
             val profile =
                 read.getOrElse { connection.cachedProfileOrNull() ?: SeerrServerProfile.unknown(connection.current().variant) }
             return ServerSummary(
@@ -102,7 +101,7 @@ class SettingsLoader
 
         /** Null for a user who is not an admin, which the admin settings router needs (#1004); otherwise every section that answered. */
         suspend fun config(): ServerConfig? {
-            if (unreachable()) return null
+            if (failedUnreachable) return null
             val permissions = attempt { connection.authenticatedUser() }.getOrNull().toPermissions()
             if (!permissions.isAdmin) return null
             val api = attempt { connection.api() }.getOrNull() ?: return null

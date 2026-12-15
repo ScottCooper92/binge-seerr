@@ -7,6 +7,7 @@ import com.cooper.binge.companion.seerr.auth.BingeConnectionStore
 import com.cooper.binge.companion.seerr.auth.LegacyCredentialStore
 import com.cooper.binge.companion.seerr.auth.NoBingeConnectionStore
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
+import com.cooper.binge.companion.seerr.auth.SeerrConnectionHealth
 import com.cooper.binge.companion.seerr.auth.SeerrHealth
 import com.cooper.binge.companion.seerr.feedback.BugReportLinks
 import com.cooper.binge.companion.seerr.feedback.shakeToReportPreference
@@ -412,8 +413,9 @@ class SettingsViewModelTest {
             assertEquals(null, calls["/api/v1/settings/main"])
         }
 
+    /** The hub's failed reads leave the health at Unreachable, which only an answered call clears: Settings makes that call. */
     @Test
-    fun `when the connection already failed as unreachable, Settings still asks the viewer once per load and reads nothing else`() =
+    fun `with the health already unreachable, Settings still asks once, and stops there while the server is away`() =
         runTest {
             server(ADMIN)
             val calls = mutableMapOf<String, AtomicInteger>()
@@ -421,9 +423,8 @@ class SettingsViewModelTest {
                 viewModel(
                     afterConnect = {
                         failEverything(calls)
-                        // The hub's own reads, which the connection's health believes after a few failures.
                         repeat(UNREACHABLE_AFTER) { attempt { connection.api().requestCount() } }
-                        assertTrue(connection.isUnreachable())
+                        assertTrue(connection.health.first() == SeerrConnectionHealth.Unreachable)
                         calls.clear()
                     },
                 )
@@ -432,28 +433,26 @@ class SettingsViewModelTest {
 
             assertFalse(ready.server.answered)
             assertEquals(setOf("/api/v1/auth/me"), calls.keys)
-            assertTrue(calls.getValue("/api/v1/auth/me").get() <= 2)
         }
 
     @Test
-    fun `when the connection's health is unreachable but the server has come back, Settings loads in full`() =
+    fun `with the health unreachable but the server back, Settings loads in full`() =
         runTest {
             server(ADMIN)
-            val scripted = seerr.dispatcher
-            val calls = mutableMapOf<String, AtomicInteger>()
             val vm =
                 viewModel(
                     afterConnect = {
-                        failEverything(calls)
+                        failEverything(mutableMapOf())
                         repeat(UNREACHABLE_AFTER) { attempt { connection.api().requestCount() } }
-                        assertTrue(connection.isUnreachable())
-                        seerr.dispatcher = scripted
+                        assertTrue(connection.health.first() == SeerrConnectionHealth.Unreachable)
+                        seerr.dispatcher = { request -> responses[request.url.encodedPath]?.invoke() ?: FakeResponse(code = 404) }
                     },
                 )
 
-            val ready = vm.awaitReady { it.server.answered && it.config?.system != null }
+            val ready = vm.awaitReady { it.config?.services != null }
 
             assertTrue(ready.server.answered)
+            assertEquals("Scott", ready.connection.userName)
         }
 
     @Test

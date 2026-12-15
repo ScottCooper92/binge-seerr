@@ -199,9 +199,6 @@ class SeerrConnection(
         return userLock.withLock { cachedUser?.takeIf { it.credentials == saved }?.user }
     }
 
-    /** Whether the last call to the saved server failed as unreachable, which any call that answers clears. */
-    suspend fun isUnreachable(): Boolean = health.first() == SeerrConnectionHealth.Unreachable
-
     /**
      * The saved server's name for a message saying it did not answer (#1913), read from what is already cached and
      * never from the network: asking an unreachable server for its profile would only wait out a second timeout.
