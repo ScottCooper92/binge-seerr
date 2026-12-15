@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.users.settings
 
 import com.cooper.binge.companion.seerr.seerr.ManageablePermission
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.binge.companion.seerr.ui.LanguageCodeShapes
 import com.cooper.binge.companion.seerr.ui.LinkFlow
@@ -14,6 +15,8 @@ import com.cooper.binge.companion.seerr.ui.users.isEmailShape
 data class UserSettingsIndex(
     val userName: String,
     val pages: List<UserSettingsPage>,
+    /** The server's media server, which decides what the linked accounts page offers and so what its row says it holds. */
+    val mediaServer: SeerrMediaServer = SeerrMediaServer.Unknown,
 )
 
 sealed interface UserSettingsUiState {

@@ -34,6 +34,7 @@ import com.binge.designsystem.formatRelativeOrAbsolute
 import com.binge.designsystem.theme.BingeSentiment
 import com.binge.designsystem.theme.fill
 import com.cooper.binge.companion.seerr.feature.admin.R
+import com.cooper.binge.companion.seerr.ui.search.SettingRows
 import com.cooper.binge.companion.seerr.ui.users.settings.AddressKeyboard
 import com.cooper.binge.companion.seerr.ui.users.settings.CommitEditorPage
 import com.cooper.binge.companion.seerr.ui.users.settings.EditorActions
@@ -211,7 +212,7 @@ private fun externalItem(
         hint = stringResource(R.string.server_settings_external_hint),
         placeholder = stringResource(if (plex) R.string.placeholder_plex_web_url else R.string.placeholder_server_url),
         check = { value -> urlError.takeIf { !draft.copy(externalUrl = value).externalUrlValid } },
-    )
+    ).copy(key = SettingRows.MEDIA_SERVER_EXTERNAL_URL)
 }
 
 @Composable
@@ -230,7 +231,7 @@ private fun forgotPasswordItem(
         onChange = { value -> actions.onEdit { it.copy(forgotPasswordUrl = value) } },
         keyboard = AddressKeyboard,
         check = { value -> noSlashError.takeIf { !draft.copy(forgotPasswordUrl = value).forgotPasswordUrlValid } },
-    )
+    ).copy(key = SettingRows.MEDIA_SERVER_FORGOT_PASSWORD_URL)
 }
 
 /** Each library with its switch, then the way to re-read them; a switch in flight is disabled rather than optimistic. */
@@ -320,7 +321,7 @@ private fun ScanGroup(
                         } else {
                             null
                         },
-                ),
+                ).copy(key = SettingRows.MEDIA_SERVER_SCAN),
             ),
         belowRows =
             scan?.takeIf { it.running }?.let {

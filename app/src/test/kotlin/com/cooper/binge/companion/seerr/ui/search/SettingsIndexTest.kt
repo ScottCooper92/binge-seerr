@@ -1,6 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.search
 
 import com.cooper.binge.companion.seerr.R
+import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.seerr.SeerrPublicSettings
 import com.cooper.binge.companion.seerr.seerr.SeerrServerProfile
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
@@ -122,6 +123,8 @@ class SettingsIndexTest {
                 "account." to "users/settings/GeneralSettingsScreen.kt",
                 "notifications." to "users/settings/NotificationsSettingsScreen.kt",
                 "app." to "settings/AppSettingsRows.kt",
+                "notify." to "settings/NotificationSettingsRows.kt",
+                "media-server." to "settings/server/MediaServerScreen.kt",
             )
         rowConstants.forEach { (name, key) ->
             val file = screens.entries.single { key.startsWith(it.key) }.value
@@ -246,7 +249,7 @@ class SettingsIndexTest {
 
     @Test
     fun `each device switch has its own This app entry on its row`() {
-        val appEntries = settingsIndex.filter { it.target == SearchTarget.ThisApp && it.row != null }
+        val appEntries = settingsIndex.filter { it.target == SearchTarget.ThisApp && it.row?.startsWith("app.") == true }
 
         assertEquals(deviceSwitches.keys, appEntries.map { it.row }.toSet() - SettingRows.APP_REPORT_BUG)
         assertTrue(appEntries.all { it.available(admin) })
@@ -380,6 +383,38 @@ class SettingsIndexTest {
             limits.map { it.label }.toSet(),
         )
         assertTrue(limits.all { it.available(admin) && !it.available(member) })
+    }
+
+    private fun SearchAccess.offers(row: String) = offered(this).any { it.row == row }
+
+    @Test
+    fun `Edit connection is offered to everyone except in the demo, as its row is`() {
+        val connection = settingsIndex.single { it.target == SearchTarget.Connection }
+
+        assertTrue(connection.available(member))
+        assertFalse(connection.available(member.copy(isDemo = true)))
+    }
+
+    @Test
+    fun `the feeds a viewer may poll for follow what they may moderate, and the viewer's own are everyone's`() {
+        val requester = member.copy(permissions = SeerrPermissions())
+        val moderator = member.copy(permissions = SeerrPermissions(canManageRequests = true))
+
+        assertTrue(admin.offers(SettingRows.NOTIFY_PENDING_REQUESTS) && admin.offers(SettingRows.NOTIFY_OPEN_ISSUES))
+        assertTrue(moderator.offers(SettingRows.NOTIFY_PENDING_REQUESTS) && !moderator.offers(SettingRows.NOTIFY_OPEN_ISSUES))
+        assertTrue(!requester.offers(SettingRows.NOTIFY_PENDING_REQUESTS))
+        assertTrue(requester.offers(SettingRows.NOTIFY_REQUEST_DECLINED))
+    }
+
+    @Test
+    fun `the media server's own rows follow its kind, and the streaming region follows the server's version`() {
+        fun on(type: Int) = admin.copy(profile = latest.copy(settings = SeerrPublicSettings(mediaServerType = type)))
+
+        assertTrue(on(1).offers(SettingRows.MEDIA_SERVER_EXTERNAL_URL) && !on(1).offers(SettingRows.MEDIA_SERVER_FORGOT_PASSWORD_URL))
+        assertTrue(on(2).offers(SettingRows.MEDIA_SERVER_FORGOT_PASSWORD_URL))
+        assertEquals(1, offered(on(2)).count { it.row == SettingRows.MEDIA_SERVER_EXTERNAL_URL })
+        assertTrue(admin.offers(SettingRows.ACCOUNT_STREAMING_REGION))
+        assertFalse(SearchAccess(1, isAdmin = true, profile = overseerr).offers(SettingRows.ACCOUNT_STREAMING_REGION))
     }
 }
 

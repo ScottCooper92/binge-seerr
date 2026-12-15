@@ -312,6 +312,7 @@
     <string name="user_settings_page_notifications">Notificaciones</string>
     <string name="user_settings_page_linked">Cuentas vinculadas</string>
     <string name="user_settings_page_linked_desc">Inicios de sesión de Plex y del servidor multimedia</string>
+    <string name="user_settings_page_linked_desc_media_server">Inicio de sesión del servidor multimedia</string>
     <string name="user_settings_display_name">Nombre visible</string>
     <string name="user_settings_email">Correo electrónico</string>
     <string name="user_settings_email_invalid">Introduce una dirección como nombre@ejemplo.com</string>
@@ -329,6 +330,7 @@
     <string name="user_settings_linked_group">Cuentas externas</string>
     <string name="user_settings_linked_hint">Estas cuentas externas están vinculadas a esta cuenta.</string>
     <string name="user_settings_unlink_primary_admin">Los inicios de sesión de Plex y del servidor multimedia del administrador principal no se pueden desvincular.</string>
+    <string name="user_settings_unlink_primary_admin_media_server">El inicio de sesión del servidor multimedia del administrador principal no se puede desvincular.</string>
     <string name="user_settings_password_none">Esta cuenta aún no tiene contraseña. Ponerle una le permite iniciar sesión localmente.</string>
     <string name="user_settings_password_current">Contraseña actual</string>
     <string name="user_settings_password_new">Contraseña nueva</string>

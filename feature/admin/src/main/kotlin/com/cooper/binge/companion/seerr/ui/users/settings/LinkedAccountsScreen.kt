@@ -167,7 +167,18 @@ private fun LinkedAccountsContent(
                 GroupMessage(stringResource(R.string.user_settings_linked_hint), error = false)
                 // A linked account with no Unlink beside it says why, rather than looking like a control that went missing.
                 if (!state.canUnlink && (state.plex?.linked == true || state.mediaServer?.linked == true)) {
-                    GroupMessage(stringResource(R.string.user_settings_unlink_primary_admin), error = false)
+                    GroupMessage(
+                        stringResource(
+                            if (state.plex !=
+                                null
+                            ) {
+                                R.string.user_settings_unlink_primary_admin
+                            } else {
+                                R.string.user_settings_unlink_primary_admin_media_server
+                            },
+                        ),
+                        error = false,
+                    )
                 }
             },
         )
