@@ -51,15 +51,6 @@ class DiscoverGridEmptyTest {
     }
 
     @Test
-    fun `an empty watchlist says what fills it and offers nothing to clear`() {
-        show(GridEmptyReason.Watchlist)
-
-        rule.onNodeWithText("Nothing on your watchlist yet").assertIsDisplayed()
-        rule.onNodeWithText("Titles you add to your watchlist show up here.").assertIsDisplayed()
-        rule.onNodeWithText("Clear filters").assertDoesNotExist()
-    }
-
-    @Test
     fun `filters that match nothing offer to clear them`() {
         show(GridEmptyReason.Filtered)
 
@@ -77,16 +68,16 @@ class DiscoverGridEmptyTest {
     }
 
     @Test
-    fun `a watchlist whose last title was taken off is empty, not a blank grid`() {
+    fun `a list that has lost its last title is empty, not a blank grid`() {
         val ready = PagedListState.Ready(items = emptyList<HubCard>(), hasMore = false)
 
-        assertEquals(DiscoverGridUiState.Empty(CONTROLS, GridEmptyReason.Watchlist), toUiState(ready, CONTROLS, GridEmptyReason.Watchlist))
+        assertEquals(DiscoverGridUiState.Empty(CONTROLS, GridEmptyReason.Nothing), toUiState(ready, CONTROLS, GridEmptyReason.Nothing))
     }
 
     @Test
     fun `an empty page with more to load keeps loading rather than saying there is nothing`() {
         val ready = PagedListState.Ready(items = emptyList<HubCard>(), hasMore = true)
 
-        assertTrue(toUiState(ready, CONTROLS, GridEmptyReason.Watchlist) is DiscoverGridUiState.Ready)
+        assertTrue(toUiState(ready, CONTROLS, GridEmptyReason.Nothing) is DiscoverGridUiState.Ready)
     }
 }

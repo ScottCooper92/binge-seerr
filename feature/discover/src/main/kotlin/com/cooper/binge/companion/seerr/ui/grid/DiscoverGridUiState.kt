@@ -49,8 +49,8 @@ data class FilterVocabulary(
     val keywordNames: Map<Int, String> = emptyMap(),
 )
 
-/** Why a grid has nothing to show: the user's own list is empty, filters they added match nothing, or the list itself is. */
-enum class GridEmptyReason { Watchlist, Filtered, Nothing }
+/** Why a grid has nothing to show: filters they added match nothing, or the list itself is empty. */
+enum class GridEmptyReason { Filtered, Nothing }
 
 /** The "see all" grid. The controls stay in every state, so a filter that empties the list can be cleared from it. */
 sealed interface DiscoverGridUiState {

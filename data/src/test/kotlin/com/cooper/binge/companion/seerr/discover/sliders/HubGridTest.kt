@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.discover.sliders
 
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
+import com.cooper.binge.companion.seerr.discover.list.TitleListKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -14,8 +15,15 @@ class HubGridTest {
     fun `the lists with a preset open the grid on it for the hubs kind`() {
         assertEquals(HubGrid(TitleKind.Movie, GridPreset.Popular), HubRow.Popular(1, null, movies).seeAll())
         assertEquals(HubGrid(TitleKind.Series, GridPreset.Upcoming), HubRow.Upcoming(1, null, series).seeAll())
-        assertEquals(HubGrid(TitleKind.Series, GridPreset.Trending), HubRow.Trending(1, null, series).seeAll())
-        assertEquals(HubGrid(TitleKind.Movie, GridPreset.Watchlist), HubRow.Watchlist(1, null, movies).seeAll())
+    }
+
+    @Test
+    fun `trending and the watchlist open a plain list, not a grid`() {
+        assertNull(HubRow.Trending(1, null, series).seeAll())
+        assertNull(HubRow.Watchlist(1, null, movies).seeAll())
+        assertEquals(HubList(TitleKind.Series, TitleListKind.Trending), HubRow.Trending(1, null, series).seeAllList())
+        assertEquals(HubList(TitleKind.Movie, TitleListKind.Watchlist), HubRow.Watchlist(1, null, movies).seeAllList())
+        assertNull(HubRow.Popular(1, null, movies).seeAllList())
     }
 
     @Test

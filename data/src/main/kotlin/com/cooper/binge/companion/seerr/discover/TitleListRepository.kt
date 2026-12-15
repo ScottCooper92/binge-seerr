@@ -94,6 +94,19 @@ private suspend fun SeerrApi.fetch(
 ): SeerrTitlePageDto =
     when (source) {
         TitleSource.Trending -> discoverTrending(page)
+        is TitleSource.TrendingOf ->
+            discoverTrending(
+                page,
+                mediaType =
+                    if (source.kind ==
+                        TitleKind.Series
+                    ) {
+                        SEERR_MEDIA_TYPE_TV
+                    } else {
+                        SEERR_MEDIA_TYPE_MOVIE
+                    },
+                timeWindow = source.window.wire,
+            )
         TitleSource.Watchlist -> discoverWatchlist(page)
         is TitleSource.Search -> searchTitles(source.query, page)
         is TitleSource.Popular -> discover(source.kind, DiscoverFilters(), page, profile)

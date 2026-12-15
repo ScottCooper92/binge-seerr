@@ -228,6 +228,7 @@ private fun TvTabPage(
                 recoveries = recoveries,
                 onOpenTitle = stack::open,
                 onOpenGrid = stack::open,
+                onOpenList = stack::openList,
             )
         TvTab.Tv ->
             TvHubEntry(
@@ -236,6 +237,7 @@ private fun TvTabPage(
                 recoveries = recoveries,
                 onOpenTitle = stack::open,
                 onOpenGrid = stack::open,
+                onOpenList = stack::openList,
             )
         TvTab.Search -> TvSearchEntry(onOpen = stack::open, onRecheckHub = hubViewModel::recheck)
     }
