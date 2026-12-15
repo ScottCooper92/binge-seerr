@@ -54,6 +54,7 @@ class IssuesViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    private val issueChanges = IssueChanges()
     private val seerr = FakeSeerrServer()
     private val received = CopyOnWriteArrayList<FakeRequest>()
     private val viewModels = ViewModelStore()
@@ -153,6 +154,7 @@ class IssuesViewModelTest {
                 FakeIssueStore(),
                 mainDispatcherRule.dispatcher,
                 minuteTicker = ticker,
+                issueChanges = issueChanges,
             )
         viewModels.put("issues", vm)
         backgroundScope.launch { vm.uiState.collect {} }
@@ -357,6 +359,23 @@ class IssuesViewModelTest {
             vm.setScreenVisible(true)
 
             assertEquals(1, vm.awaitReady { it.listVersion == 1 }.listVersion)
+        }
+
+    /** #3244: in two panes the list never stops showing, so an issue's own page tells it through [IssueChanges]. */
+    @Test
+    fun `a change signalled from the issue's page stales the lists and rereads the counts`() =
+        runTest {
+            server(ADMIN)
+            val vm = viewModel()
+            val first = vm.awaitReady { it.counts?.total == 3 }
+
+            issueStatus.set(2)
+            countTotal.set(4)
+            issueChanges.changed()
+
+            val resolved = vm.awaitReady { it.listVersion > first.listVersion && it.counts?.total == 4 }
+            assertTrue(vm.shouldRefresh(IssueFilter.Resolved, resolved.listVersion))
+            assertEquals(listOf(IssueStatus.Resolved), vm.issues(IssueFilter.Resolved).asSnapshot { refresh() }.map { it.status })
         }
 
     private fun countReads() = received.count { it.url.encodedPath == "/api/v1/issue/count" }

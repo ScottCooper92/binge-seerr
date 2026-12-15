@@ -76,6 +76,7 @@ class IssuesViewModel
         private val store: IssueStore,
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         private val minuteTicker: Ticker = Ticker(),
+        issueChanges: IssueChanges = IssueChanges(),
     ) : ViewModel() {
         var clock: () -> Long = System::currentTimeMillis
 
@@ -91,6 +92,10 @@ class IssuesViewModel
         private val countsInFlight = AtomicBoolean(false)
         private val scopeRefresh = MutableStateFlow(0)
         private val listVersionState = MutableStateFlow(0)
+
+        init {
+            viewModelScope.launch { issueChanges.changes.collect { listChanged() } }
+        }
 
         /** Whether the first showing has passed: its rows are the pager's own first load, so only a later one refreshes them. */
         private val rowsShown = AtomicBoolean(false)
@@ -218,7 +223,7 @@ class IssuesViewModel
         }
 
         /**
-         * An issue was resolved, reopened or deleted on its own sheet: the counts are read again and every list is staled, so the issue
+         * An issue was resolved, reopened or deleted on its own page or sheet, which says so through [IssueChanges]: the counts are read again and every list is staled, so the issue
          * shows in the row it moved to. Each list refreshes in place, keeping its rows on screen.
          */
         fun listChanged() {

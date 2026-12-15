@@ -26,7 +26,6 @@ import com.cooper.binge.companion.seerr.ui.hub.HubViewModel
 import com.cooper.binge.companion.seerr.ui.hub.ShellVisibleWhileResumed
 import com.cooper.binge.companion.seerr.ui.hub.rememberHubRecoveries
 import com.cooper.binge.companion.seerr.ui.issues.IssueFilter
-import com.cooper.binge.companion.seerr.ui.issues.IssuesViewModel
 import com.cooper.binge.companion.seerr.ui.requests.RequestFilter
 import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
@@ -52,8 +51,6 @@ import kotlinx.coroutines.flow.emptyFlow
 internal fun TvConnectedShell(
     hubViewModel: HubViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
-    // The Issues tab's own, so an issue changed in its sheet moves the tab's counts.
-    issuesViewModel: IssuesViewModel = hiltViewModel(),
     // A request's link, from a notification or a host's hand-off: its page opens over Requests.
     linkedRequests: Flow<Int> = emptyFlow(),
 ) {
@@ -126,7 +123,7 @@ internal fun TvConnectedShell(
                         linkedRequest = null
                         stack.open(item.titleRef(openRequest = true))
                     },
-                    detail = destination?.let { detailPage(it, pages[it], issuesViewModel::listChanged, openTitle) },
+                    detail = destination?.let { detailPage(it, pages[it], openTitle) },
                 ),
             onCloseTopLayer = {
                 when {
@@ -326,7 +323,6 @@ private fun TvIssuesPages(pages: TvTabPages) {
 private fun detailPage(
     tab: TvDestination,
     pages: TvTabPages,
-    onIssueChanged: () -> Unit,
     onOpenTitle: (RequestItem) -> Unit,
 ): (@Composable (TvOverlayCloser) -> Unit)? {
     val id = pages.detailId ?: return null
@@ -341,7 +337,7 @@ private fun detailPage(
         TvDestination.Issues -> {
             { closer ->
                 ScopedViewModels("issue-detail-$id") {
-                    TvIssueSheetEntry(issueId = id, onDone = closer::close, onIssueChanged = onIssueChanged, closer = closer)
+                    TvIssueSheetEntry(issueId = id, onDone = closer::close, closer = closer)
                 }
             }
         }

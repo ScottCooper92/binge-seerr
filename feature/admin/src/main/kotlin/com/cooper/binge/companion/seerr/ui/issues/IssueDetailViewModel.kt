@@ -55,6 +55,7 @@ class IssueDetailViewModel
         private val savedState: SavedStateHandle = SavedStateHandle(),
         private val minuteTicker: Ticker = Ticker(),
         private val reviewSignals: ReviewSignalSink = NoReviewSignals,
+        private val issueChanges: IssueChanges = IssueChanges(),
     ) : ViewModel() {
         var clock: () -> Long = System::currentTimeMillis
 
@@ -204,6 +205,7 @@ class IssueDetailViewModel
                     connection.api().setIssueStatus(issueId, if (resolving) STATUS_RESOLVED else STATUS_OPEN)
                     store.updateStatus(issueId, (if (resolving) IssueStatus.Resolved else IssueStatus.Open).name)
                 }.onSuccess {
+                    issueChanges.changed()
                     val reloadFailure = reloadAfterWrite()
                     if (reloadFailure == null) reportStatusChange(analytics, reviewSignals, resolving)
                     eventChannel.send(
@@ -229,6 +231,7 @@ class IssueDetailViewModel
                     connection.api().deleteIssue(issueId)
                     store.delete(issueId)
                 }.onSuccess {
+                    issueChanges.changed()
                     analytics.event(AnalyticsEvents.ISSUE_MODERATED, mapOf(AnalyticsEvents.PARAM_ACTION to "deleted"))
                     eventChannel.send(IssueDetailEvent.IssueDeleted)
                 }.onFailure { failure ->
