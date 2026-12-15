@@ -1439,6 +1439,10 @@ feature/discover:hubs_row_upcoming_tv  eb3560bc6cc1
 feature/discover:hubs_row_watchlist  eff2ec588be1
 feature/discover:hubs_title_movies  dff924b69f96
 feature/discover:hubs_title_tv  ca62d5e073f5
+feature/discover:list_action_view  c9916d206fc0
+feature/discover:list_choice_all  a52ace420f21
+feature/discover:list_choice_today  2b065c7c9ce4
+feature/discover:list_choice_week  8c4eef5ab253
 feature/discover:overflow_menu  bc79cdffbaa8
 feature/discover:person_died_aged  11f08afdd68b
 feature/discover:person_gender_female  e8cca808ae5a

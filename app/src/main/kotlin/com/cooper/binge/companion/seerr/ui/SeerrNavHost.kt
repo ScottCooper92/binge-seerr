@@ -37,6 +37,7 @@ import com.cooper.binge.companion.seerr.ui.hub.HubSection
 import com.cooper.binge.companion.seerr.ui.hub.ShellVisibleWhileResumed
 import com.cooper.binge.companion.seerr.ui.hub.rememberAccountRecoveries
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubEntry
+import com.cooper.binge.companion.seerr.ui.list.titleListEntries
 import com.cooper.binge.companion.seerr.ui.requests.LocalRequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailFromViewModel
 import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchEntry
@@ -106,6 +107,7 @@ fun SeerrNavHost(
             homeEntries(backStack, connected = { connectedState.value }, panes = panes, onExit = exit, tabs = tabs)
             settingsEntries(backStack, connected = { connectedState.value }, panes = panes, onExit = exit)
             discoverGridEntries(backStack, panes.motion, tabs?.stack(SeerrTab.Discover))
+            titleListEntries(backStack, panes.motion)
             titleEntries(backStack, panes.motion)
         }
     }
@@ -169,6 +171,7 @@ private fun EntryProviderScope<NavKey>.homeEntries(
                     DiscoverHubEntry(
                         it,
                         onOpenGrid = { grid, title -> backStack.push(DiscoverGridRoute(grid.kind, grid.preset, title)) },
+                        onOpenList = { list, title -> backStack.push(TitleListRoute(list.list, list.kind, title)) },
                         onRetryAccount = accountBar::reload,
                         onCouldNotReach = accountBar::tabCouldNotReach,
                         recoveries = recoveries,

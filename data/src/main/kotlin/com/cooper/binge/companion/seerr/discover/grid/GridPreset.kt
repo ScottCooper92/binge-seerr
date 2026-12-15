@@ -17,17 +17,6 @@ sealed interface GridPreset {
     @Serializable
     data object Upcoming : GridPreset
 
-    /** Trending and the watchlist take only a page, so their grid has no sort and no filters. */
-    @Serializable
-    data object Trending : GridPreset
-
-    @Serializable
-    data object Watchlist : GridPreset
-
-    /** The signed-in user's whole watchlist, movies and series together, as the user page opens it. */
-    @Serializable
-    data object OwnWatchlist : GridPreset
-
     @Serializable
     data class Genre(
         val id: Int,
@@ -56,16 +45,13 @@ sealed interface GridPreset {
     ) : GridPreset
 }
 
-/** Whether the list can be sorted and filtered at all, or is one plain paged call. */
-val GridPreset.isFilterable: Boolean get() = this != GridPreset.Trending && this != GridPreset.Watchlist && this != GridPreset.OwnWatchlist
-
 /** Whether [profile]'s server lets this preset be sorted and filtered, or answers it as one plain list. */
-fun GridPreset.refinableOn(profile: SeerrServerProfile): Boolean = isFilterable && profile.hasDiscoverFilters
+fun GridPreset.refinableOn(profile: SeerrServerProfile): Boolean = profile.hasDiscoverFilters
 
 /** The filters a preset starts the grid with. */
 fun GridPreset.startingFilters(today: String): DiscoverFilters =
     when (this) {
-        GridPreset.Popular, GridPreset.Trending, GridPreset.Watchlist, GridPreset.OwnWatchlist -> DiscoverFilters()
+        GridPreset.Popular -> DiscoverFilters()
         GridPreset.Upcoming -> DiscoverFilters(releaseFrom = today)
         is GridPreset.Genre -> DiscoverFilters(genres = setOf(id))
         is GridPreset.Company -> DiscoverFilters(company = id)
@@ -81,13 +67,11 @@ fun GridPreset.startingSort(kind: TitleKind): DiscoverSort =
         else -> DiscoverSort.PopularityDesc
     }
 
-/** The dedicated route for a preset: what a server with no filter parameters is asked, and the lists that take none. */
+/** The dedicated route for a preset: what a server with no filter parameters is asked. */
 internal fun GridPreset.toSource(kind: TitleKind): TitleSource =
     when (this) {
         GridPreset.Popular -> TitleSource.Popular(kind)
         GridPreset.Upcoming -> TitleSource.Upcoming(kind)
-        GridPreset.Trending -> TitleSource.Trending
-        GridPreset.Watchlist, GridPreset.OwnWatchlist -> TitleSource.Watchlist
         is GridPreset.Genre -> TitleSource.ByGenre(kind, id)
         is GridPreset.Company -> TitleSource.ByCompany(kind, id)
         is GridPreset.Language -> TitleSource.ByLanguage(kind, code)

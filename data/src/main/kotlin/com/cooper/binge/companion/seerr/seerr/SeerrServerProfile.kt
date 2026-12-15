@@ -159,6 +159,13 @@ data class SeerrServerProfile(
      */
     val hasDiscoverFilters: Boolean get() = hasDiscoverSliders
 
+    /**
+     * `discover/trending` takes `mediaType` and `timeWindow`. Seerr's own `discover.ts` first has them at 3.2.0 (3.1.1 does not). Jellyseerr
+     * has them only on its development branch, never in a release, and Overseerr never does. A development build reads as the newest of its
+     * lineage, which `jellyseerrLineage` already says.
+     */
+    val hasTrendingFilters: Boolean get() = jellyseerrLineage && atLeast(3, 2)
+
     /** The TV `status` filter: Jellyseerr 2.0, and not Overseerr. */
     val hasDiscoverStatusFilter: Boolean get() = jellyseerrLineage && atLeast(2, 0)
 

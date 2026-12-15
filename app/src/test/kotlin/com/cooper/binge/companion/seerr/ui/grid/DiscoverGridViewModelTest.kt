@@ -145,16 +145,6 @@ class DiscoverGridViewModelTest {
     }
 
     @Test
-    fun `the user's own watchlist keeps both movies and series`() {
-        grid.answer = { _, _ -> TitlePage(listOf(title(1), title(2, TitleKind.Series)), 1, 1) }
-        runVm(preset = GridPreset.OwnWatchlist) { vm ->
-            val state = vm.uiState.value as DiscoverGridUiState.Ready
-            assertEquals(2, state.cards.size)
-            assertTrue(state.cards.any { it.kind == TitleKind.Series })
-        }
-    }
-
-    @Test
     fun `it opens on the row's filter and the first page of it`() =
         runVm { vm ->
             val state = vm.uiState.value as DiscoverGridUiState.Ready
@@ -204,15 +194,6 @@ class DiscoverGridViewModelTest {
             assertEquals("Drama", vm.uiState.value.controls.vocabulary.keywordNames[7])
         }
     }
-
-    @Test
-    fun `a list that takes no filters has no bar in the first state either`() =
-        runTest {
-            val controls = firstState(GridPreset.Trending, null).controls
-
-            assertNull(controls.chip)
-            assertNull(controls.sort)
-        }
 
     @Test
     fun `a server that cannot refine takes the chip away once it says so`() {
@@ -366,17 +347,6 @@ class DiscoverGridViewModelTest {
         }
 
     @Test
-    fun `a list with no order or filter shows neither control`() {
-        grid.refinable = false
-        runVm(preset = GridPreset.Trending) { vm ->
-            val controls = vm.uiState.value.controls
-            assertNull(controls.sort)
-            assertNull(controls.chip)
-            assertNull(controls.sort)
-        }
-    }
-
-    @Test
     fun `a title repeated on a further page is shown once and a kind the grid is not of is left out`() {
         grid.answer = { _, page ->
             if (page == 1) {
@@ -400,14 +370,6 @@ class DiscoverGridViewModelTest {
             val state = vm.uiState.value
             assertTrue(state is DiscoverGridUiState.Empty)
             assertEquals(ActiveFilterChip(ChipKind.Genre, "Drama"), state.controls.chip)
-        }
-    }
-
-    @Test
-    fun `an empty watchlist says so`() {
-        grid.answer = { _, page -> TitlePage(emptyList(), page, 1) }
-        runVm(preset = GridPreset.OwnWatchlist) { vm ->
-            assertEquals(GridEmptyReason.Watchlist, (vm.uiState.value as DiscoverGridUiState.Empty).reason)
         }
     }
 

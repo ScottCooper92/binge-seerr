@@ -146,8 +146,7 @@ class DiscoverFiltersTest {
         assertEquals(DiscoverFilters(language = "ko"), GridPreset.Language("ko").startingFilters(today))
         assertEquals(DiscoverFilters(keywords = setOf(9715)), GridPreset.Keyword(9715).startingFilters(today))
         assertEquals(DiscoverFilters(providers = setOf(8), region = "GB"), GridPreset.Provider(8, "GB").startingFilters(today))
-        assertTrue(GridPreset.Trending.startingFilters(today).isEmpty)
-        assertTrue(GridPreset.Watchlist.startingFilters(today).isEmpty)
+        assertTrue(GridPreset.Popular.startingFilters(today).isEmpty)
     }
 
     @Test
@@ -155,15 +154,6 @@ class DiscoverFiltersTest {
         assertEquals(DiscoverSort.ReleaseOldest, GridPreset.Upcoming.startingSort(TitleKind.Movie))
         assertEquals(DiscoverSort.FirstAirOldest, GridPreset.Upcoming.startingSort(TitleKind.Series))
         assertEquals(DiscoverSort.PopularityDesc, GridPreset.Genre(18).startingSort(TitleKind.Movie))
-    }
-
-    @Test
-    fun `trending and the watchlist are not filterable`() {
-        assertFalse(GridPreset.Trending.isFilterable)
-        assertFalse(GridPreset.Watchlist.isFilterable)
-        assertFalse(GridPreset.OwnWatchlist.isFilterable)
-        assertTrue(GridPreset.Popular.isFilterable)
-        assertTrue(GridPreset.Provider(8, "GB").isFilterable)
     }
 
     @Test
@@ -179,7 +169,7 @@ class DiscoverFiltersTest {
     @Test
     fun `a preset's dedicated source names its kind`() {
         assertEquals("ByGenre", GridPreset.Genre(28).toSource(TitleKind.Movie)::class.simpleName)
-        assertEquals("Trending", GridPreset.Trending.toSource(TitleKind.Series)::class.simpleName)
+        assertEquals("Upcoming", GridPreset.Upcoming.toSource(TitleKind.Series)::class.simpleName)
     }
 
     @Test

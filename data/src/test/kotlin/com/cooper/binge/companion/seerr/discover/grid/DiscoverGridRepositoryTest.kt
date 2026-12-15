@@ -98,14 +98,10 @@ class DiscoverGridRepositoryTest {
     }
 
     @Test
-    fun `trending and the watchlist are plain lists on every server`() {
+    fun `every preset is refinable on a server with the filter parameters`() {
         withGrid {
-            assertFalse(it.canRefine(GridPreset.Trending))
-            assertFalse(it.canRefine(GridPreset.Watchlist))
             assertTrue(it.canRefine(GridPreset.Popular))
-            it.load(GridRequest(TitleKind.Movie, GridPreset.Trending, DiscoverFilters(), DiscoverSort.PopularityDesc), page = 1)
+            assertTrue(it.canRefine(GridPreset.Genre(18)))
         }
-        assertEquals("/api/v1/discover/trending", lastUrl().encodedPath)
-        assertNull(lastUrl().queryParameter("sortBy"))
     }
 }

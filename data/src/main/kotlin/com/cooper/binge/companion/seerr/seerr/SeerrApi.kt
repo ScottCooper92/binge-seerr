@@ -687,6 +687,10 @@ interface SeerrApi {
     @GET("api/v1/discover/trending")
     suspend fun discoverTrending(
         @Query("page") page: Int = 1,
+        /** `all`, `movie` or `tv`; sent only to a server with [SeerrServerProfile.hasTrendingFilters]. */
+        @Query("mediaType") mediaType: String? = null,
+        /** `day` or `week`; sent only to a server with [SeerrServerProfile.hasTrendingFilters]. */
+        @Query("timeWindow") timeWindow: String? = null,
     ): SeerrTitlePageDto
 
     /** Movies narrowed and ordered by [query], the parameters the server's `discover/movies` route takes; see `DiscoverFilters`. */

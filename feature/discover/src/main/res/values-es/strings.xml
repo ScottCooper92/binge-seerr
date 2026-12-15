@@ -377,4 +377,8 @@
     <string name="services_standard">Estándar</string>
     <string name="title_page_action_manage">Gestionar</string>
     <string name="title_page_action_more">Más opciones</string>
+    <string name="list_choice_today">Hoy</string>
+    <string name="list_choice_week">Esta semana</string>
+    <string name="list_choice_all">Todo</string>
+    <string name="list_action_view">Ver título</string>
 </resources>

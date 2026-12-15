@@ -8,8 +8,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.seeAll
+import com.cooper.binge.companion.seerr.discover.sliders.seeAllList
 import com.cooper.binge.companion.seerr.discover.sliders.tileGrid
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
+import com.cooper.binge.companion.seerr.ui.TitleListRoute
 import com.cooper.binge.companion.seerr.ui.hubs.HubViewModel
 import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasViewModel
 
@@ -26,6 +28,7 @@ internal fun TvHubEntry(
     recoveries: Int,
     onOpenTitle: (TvTitleRef) -> Unit,
     onOpenGrid: (DiscoverGridRoute) -> Unit,
+    onOpenList: (TitleListRoute) -> Unit,
 ) {
     val model = hiltViewModel<HubViewModel, HubViewModel.Factory>(key = "tv-hub-$tab", creationCallback = { it.create(tab) })
     val state by model.uiState.collectAsStateWithLifecycle()
@@ -49,7 +52,10 @@ internal fun TvHubEntry(
         },
         onOpenTitle = { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) },
         onOpenTile = { row, tile -> row.tileGrid(tile)?.let { onOpenGrid(DiscoverGridRoute(it.kind, it.preset, tile.name)) } },
-        onSeeAll = { row, title -> row.seeAll()?.let { onOpenGrid(DiscoverGridRoute(it.kind, it.preset, title)) } },
+        onSeeAll = { row, title ->
+            row.seeAll()?.let { onOpenGrid(DiscoverGridRoute(it.kind, it.preset, title)) }
+                ?: row.seeAllList()?.let { onOpenList(TitleListRoute(it.list, it.kind, title)) }
+        },
         onLoadMore = model::loadMore,
         onRetryMore = model::retryMore,
         extras = extras,
