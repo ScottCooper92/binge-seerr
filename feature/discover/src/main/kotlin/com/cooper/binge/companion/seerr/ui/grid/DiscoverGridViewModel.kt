@@ -111,7 +111,11 @@ class DiscoverGridViewModel
                 viewModelScope,
                 SharingStarted.Lazily,
                 DiscoverGridUiState.Loading(
-                    controls(sortFilter.query.value, null, FilterVocabulary(keywordNames = keywordNames + preset.keywordName(title))),
+                    controls(
+                        sortFilter.query.value,
+                        null,
+                        FilterVocabulary(keywordNames = keywordNames + preset.keywordName(title), settled = false),
+                    ),
                 ),
             )
 
@@ -121,6 +125,7 @@ class DiscoverGridViewModel
             viewModelScope.launch {
                 val canRefine = attempt { grid.canRefine(preset) }.getOrDefault(false)
                 refinable.value = canRefine
+                if (!canRefine) loader.settle()
                 if (canRefine) {
                     loader.load(
                         starting.keywords + starting.excludeKeywords +

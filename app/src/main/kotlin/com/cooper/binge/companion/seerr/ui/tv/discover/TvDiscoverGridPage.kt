@@ -90,7 +90,9 @@ internal fun TvDiscoverGridPage(
     val summaries = DiscoverFilterSection.entries.associateWith { it.summary(controls.filters, controls.vocabulary, today) }
     val results = state.toTvResults(actions.onLoadMore)
     val entry = remember { FocusRequester() }
-    TvOverlayArrivalFocusEffect(entry)
+    // Held back as a skeleton, the page has nothing to take focus, so the claim is made again when the pane is there.
+    val shell = !controls.vocabulary.settled && state !is DiscoverGridUiState.Error
+    TvOverlayArrivalFocusEffect(entry, key = shell)
     Box(
         modifier =
             modifier
@@ -131,7 +133,9 @@ internal fun TvDiscoverGridPage(
             onVisitEnded = actions.onVisitEnded,
             ranges = gridRanges(controls.filters, controls.vocabulary, today, words) { actions.onApply(sort, it) },
             heading = heading,
-            loadingShell = state is DiscoverGridUiState.Loading && controls.vocabulary.genres.isEmpty() && controls.sort == null,
+            // The pane is drawn once, whole, when every list it is built from has settled. A first page that failed shows Try again, which
+            // takes focus, and the lists settle behind it.
+            loadingShell = shell,
         )
     }
 }
