@@ -145,7 +145,8 @@ class RequestsViewModelTest {
                 apis = SeerrApiFactory(logRequests = false, testTransport = seerr::interceptor, testDispatcher = seerr::newDispatcher),
             )
         connection.connect(seerr.url("/"), SeerrAuth.ApiKey("k3y")).getOrThrow()
-        val vm = RequestsViewModel(
+        val vm =
+            RequestsViewModel(
                 connection,
                 TitleCache(FakeTitleDao()),
                 store,

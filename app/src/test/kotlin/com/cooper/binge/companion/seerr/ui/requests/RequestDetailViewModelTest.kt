@@ -23,8 +23,8 @@ import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.PlainCipher
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.testing.RecordingAnalytics
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -132,7 +132,15 @@ class RequestDetailViewModelTest {
         requestId: Int = 11,
         cache: RequestStore = NoRequestStore,
     ): RequestDetailViewModel {
-        val vm = RequestDetailViewModel(connection, mainDispatcherRule.dispatcher, requestId, analytics, cache = cache, requestChanges = requestChanges)
+        val vm =
+            RequestDetailViewModel(
+                connection,
+                mainDispatcherRule.dispatcher,
+                requestId,
+                analytics,
+                cache = cache,
+                requestChanges = requestChanges,
+            )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.uiState.collect {} }
         return vm
@@ -1159,7 +1167,8 @@ class RequestDetailViewModelTest {
             signals.receive()
             vm.awaitReady { it.progress == null }
 
-            responses["/api/v1/request/11/approve"] = { FakeResponse(code = 500, headers = headersOf("Content-Type", "application/json"), body = "{}") }
+            responses["/api/v1/request/11/approve"] =
+                { FakeResponse(code = 500, headers = headersOf("Content-Type", "application/json"), body = "{}") }
             val failed = awaitEvent(vm.events) { it is ModerationEvent.Failed }
             vm.moderation.approve(11)
             failed.await()
