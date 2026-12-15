@@ -148,6 +148,20 @@ class TvSettingsScreenshotTest {
         )
     }
 
+    /** The server did not answer at start: the card names the address and says so, with no edition, version or account it cannot know. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun RootServerAway() {
+        Sheet(
+            SampleSettings.copy(
+                server = SampleSettings.server.copy(versionLabel = null, answered = false),
+                connection = SampleSettings.connection.copy(userName = null),
+            ),
+            hub = previewReady(health = ConnectionHealth.Unreachable),
+        )
+    }
+
     /** Disconnect asks first, in a dialog over the sheet: what it does, then Disconnect in the error colour, and Cancel. */
     @PreviewTest
     @SeerrTvScreenPreviews

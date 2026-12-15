@@ -11,6 +11,8 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.grid.ActiveFilterChip
+import com.cooper.binge.companion.seerr.ui.grid.ChipKind
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
 import com.cooper.binge.companion.seerr.ui.grid.GridControls
 import com.cooper.binge.companion.seerr.ui.grid.GridEmptyReason
@@ -103,6 +105,19 @@ class TvDiscoverGridScreenshotTest {
                     ),
             ),
         )
+
+    /** A studio opened from Home: the pane says its name alone, rather than a kind that cuts the name off. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun StudioWithALongName() =
+        Grid(gridReady(controls = noFilters().copy(chip = ActiveFilterChip(ChipKind.Company, "Twentieth Century Fox Film"))))
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun StudioWithALongNameLargeText() =
+        Grid(gridReady(controls = noFilters().copy(chip = ActiveFilterChip(ChipKind.Company, "Twentieth Century Fox Film"))))
 
     @PreviewTest
     @SeerrTvScreenPreviews

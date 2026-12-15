@@ -161,8 +161,9 @@ class SettingsViewModel
                 .onEach { if (it != null) cache.summary = it }
                 .onStart { emit(seeded().summary) }
 
+        /** After the viewer's read, as the other loads are: a failed read has then said the server is unreachable, and this one does not ask again. */
         private val server: Flow<ServerSummary?> =
-            fetchTrigger
+            viewerRefreshed
                 .flatMapLatest { flow { emit(attempt { loader.server() }.getOrNull()) } }
                 .onEach { if (it != null) cache.server = it }
                 .onStart { emit(seeded().server) }

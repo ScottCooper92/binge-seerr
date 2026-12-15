@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.performClick
@@ -180,7 +181,7 @@ class TvAccountNotificationsTest {
     }
 
     @Test
-    fun `an agent the server has off says so and offers no switch`() {
+    fun `an agent the server has off says so and offers a dimmed switch that holds focus`() {
         show()
         openNotifications()
 
@@ -189,7 +190,8 @@ class TvAccountNotificationsTest {
         await("the note") { has(string(R.string.tv_account_agent_off_note, string(AdminR.string.settings_agent_discord))) }
         composeTestRule
             .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
-            .assertCountEquals(0)
+            .assertCountEquals(1)
+        row(string(AdminR.string.settings_agent_discord)).assert(isSwitch(ToggleableState.Off)).assertIsNotEnabled().assertIsFocused()
     }
 
     @Test
@@ -200,6 +202,7 @@ class TvAccountNotificationsTest {
         row(string(AdminR.string.user_settings_agent_pushbullet)).performClick()
 
         await("the note") { has(string(R.string.tv_settings_agent_setup_first)) }
+        row(string(AdminR.string.user_settings_agent_pushbullet)).assert(isSwitch(ToggleableState.Off)).assertIsFocused()
     }
 
     private fun settle() {
