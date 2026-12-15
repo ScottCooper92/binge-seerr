@@ -24,6 +24,7 @@ import com.cooper.binge.companion.seerr.util.PlainCipher
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.testing.RecordingAnalytics
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -61,6 +62,7 @@ class RequestDetailViewModelTest {
     private val responses = mutableMapOf<String, () -> FakeResponse>()
     private val viewModels = ViewModelStore()
     private val analytics = RecordingAnalytics()
+    private val requestChanges = RequestChanges()
     private var stores = 0
 
     @Before
@@ -130,7 +132,7 @@ class RequestDetailViewModelTest {
         requestId: Int = 11,
         cache: RequestStore = NoRequestStore,
     ): RequestDetailViewModel {
-        val vm = RequestDetailViewModel(connection, mainDispatcherRule.dispatcher, requestId, analytics, cache = cache)
+        val vm = RequestDetailViewModel(connection, mainDispatcherRule.dispatcher, requestId, analytics, cache = cache, requestChanges = requestChanges)
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.uiState.collect {} }
         return vm
@@ -1130,6 +1132,38 @@ class RequestDetailViewModelTest {
             failed.await()
 
             assertFalse(checkNotNull(vm.awaitReady { it.detail.media?.clearing == false }.detail.media).clearing)
+        }
+
+    /** #3251: in two panes the list never stops showing, so a moderation on the page tells it through [RequestChanges], once per success. */
+    @Test
+    fun `an approve and a decline each signal the list once and a failed one signals nothing`() =
+        runTest {
+            server(REQUEST or ADMIN)
+            serve("/api/v1/request/11/approve", "{}")
+            serve("/api/v1/request/11/decline", "{}")
+            // Subscribed before any action, and read through a channel: the signal comes from the write's own thread, so a list read would race it.
+            val signals = Channel<Unit>(Channel.UNLIMITED)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { requestChanges.changes.collect { signals.trySend(it) } }
+            val vm = viewModel()
+            val item = vm.awaitReady().detail.item
+
+            val approved = awaitEvent(vm.events) { it == ModerationEvent.Approved }
+            vm.moderation.approve(11)
+            approved.await()
+            signals.receive()
+            vm.awaitReady { it.progress == null }
+
+            val declined = awaitEvent(vm.events) { it == ModerationEvent.Declined }
+            vm.moderation.decline(item, blockTitle = false)
+            declined.await()
+            signals.receive()
+            vm.awaitReady { it.progress == null }
+
+            responses["/api/v1/request/11/approve"] = { FakeResponse(code = 500, headers = headersOf("Content-Type", "application/json"), body = "{}") }
+            val failed = awaitEvent(vm.events) { it is ModerationEvent.Failed }
+            vm.moderation.approve(11)
+            failed.await()
+            assertTrue("a refused write tells the list nothing", signals.tryReceive().isFailure)
         }
 
     @Test

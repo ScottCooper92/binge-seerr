@@ -127,6 +127,7 @@ class RequestsViewModelTest {
         }
 
     private val store = FakeRequestStore()
+    private val requestChanges = RequestChanges()
 
     /** The status the server currently reports for request 11. */
     private val serverStatus = AtomicInteger(2)
@@ -144,7 +145,14 @@ class RequestsViewModelTest {
                 apis = SeerrApiFactory(logRequests = false, testTransport = seerr::interceptor, testDispatcher = seerr::newDispatcher),
             )
         connection.connect(seerr.url("/"), SeerrAuth.ApiKey("k3y")).getOrThrow()
-        val vm = RequestsViewModel(connection, TitleCache(FakeTitleDao()), store, mainDispatcherRule.dispatcher, ticker)
+        val vm = RequestsViewModel(
+                connection,
+                TitleCache(FakeTitleDao()),
+                store,
+                mainDispatcherRule.dispatcher,
+                ticker,
+                requestChanges = requestChanges,
+            )
         viewModels.put("requests", vm)
         backgroundScope.launch { vm.uiState.collect {} }
         vm.setScreenVisible(true)
@@ -222,6 +230,21 @@ class RequestsViewModelTest {
             assertTrue(vm.shouldRefresh(RequestFilter.All, after))
             assertFalse(vm.shouldRefresh(RequestFilter.All, after))
             assertTrue(vm.shouldRefresh(RequestFilter.Pending, after))
+        }
+
+    /** #3251: in two panes the list never stops showing, so a request's own page tells it through [RequestChanges]. */
+    @Test
+    fun `a change signalled from the request's page stales the lists and rereads the counts`() =
+        runTest {
+            server(ADMIN)
+            val vm = viewModel()
+            val before = vm.awaitReady { it.counts?.total == 3 }
+
+            countTotal.set(4)
+            requestChanges.changed()
+
+            val after = vm.awaitReady { it.listVersion > before.listVersion && it.counts?.total == 4 }
+            assertTrue(vm.shouldRefresh(RequestFilter.Pending, after.listVersion))
         }
 
     /** #1665: the request's own page moderates through a view model of its own, so the list can only hear of it through the cache. */
