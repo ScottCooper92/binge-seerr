@@ -5,6 +5,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrCertificateRefusedInterceptor
 import com.cooper.binge.companion.seerr.seerr.SeerrClientCertificateInterceptor
 import com.cooper.binge.companion.seerr.seerr.isArrProxyRoute
 import com.cooper.binge.companion.seerr.seerr.isSessionRejection
+import com.cooper.homelab.core.foundation.ServerFailure
 import com.cooper.homelab.core.foundation.ServerId
 import com.cooper.homelab.core.server.connection.ConnectionHealth
 import com.cooper.homelab.core.server.connection.ConnectionHealthInterceptor
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 
@@ -47,6 +49,12 @@ enum class SeerrConnectionHealth {
      * the same address will be refused again, so it is a refinement of [Unreachable] that offers no retry.
      */
     CertificateRefused,
+
+    /**
+     * Server unreachable the way [Unreachable] is, except that the last call never left the device: Android has not let this app onto the
+     * local network, and the call raised that by name. A refinement of [Unreachable] that only the permission can clear.
+     */
+    LocalNetworkDenied,
 }
 
 /** A single transient failure can be a blip; only a run of them with no answer between reads as unreachable. */
@@ -84,6 +92,9 @@ class SeerrHealth(
         )
 
     val health: Flow<ConnectionHealth> = flow { emitAll(monitor.health(serverId())) }
+
+    /** Whether the last call with no answer was one the local-network permission refused, as the shared monitor names it. */
+    val localNetworkDenied: Flow<Boolean> = flow { emitAll(monitor.failure(serverId()).map { it == ServerFailure.LocalNetworkDenied }) }
 
     private val clientCertificate = MutableStateFlow(false)
 
@@ -133,14 +144,17 @@ internal fun ConnectionHealth.toSeerr(): SeerrConnectionHealth =
     }
 
 /**
- * The monitor's verdict, with an unreachable server told apart when it refused its certificate or asked for a client certificate.
- * A refused server certificate comes first: it fails the handshake before a client certificate could be asked for.
+ * The monitor's verdict, with an unreachable server told apart when the local network was refused, when it refused its certificate or
+ * when it asked for a client certificate. A refused local network comes first: that call never reached the server. A refused server
+ * certificate comes next: it fails the handshake before a client certificate could be asked for.
  */
 internal fun ConnectionHealth.toSeerr(
     clientCertificateNeeded: Boolean,
     certificateRefused: Boolean = false,
+    localNetworkDenied: Boolean = false,
 ): SeerrConnectionHealth =
     when {
+        this == ConnectionHealth.Unreachable && localNetworkDenied -> SeerrConnectionHealth.LocalNetworkDenied
         this == ConnectionHealth.Unreachable && certificateRefused -> SeerrConnectionHealth.CertificateRefused
         this == ConnectionHealth.Unreachable && clientCertificateNeeded -> SeerrConnectionHealth.ClientCertificateNeeded
         else -> toSeerr()

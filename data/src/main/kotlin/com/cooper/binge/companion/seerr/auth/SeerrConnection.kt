@@ -97,8 +97,9 @@ class SeerrConnection(
             healthMonitor.health,
             healthMonitor.clientCertificateNeeded,
             healthMonitor.certificateRefused,
-        ) { saved, reported, certificate, refused ->
-            if (saved == null) SeerrConnectionHealth.NotConnected else reported.toSeerr(certificate, refused)
+            healthMonitor.localNetworkDenied,
+        ) { saved, reported, certificate, refused, localNetwork ->
+            if (saved == null) SeerrConnectionHealth.NotConnected else reported.toSeerr(certificate, refused, localNetwork)
         }.distinctUntilChanged()
 
     /**
