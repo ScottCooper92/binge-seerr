@@ -87,6 +87,7 @@ class RequestsViewModel
         private val queueGates: DownloadQueueGates = DownloadQueueGates(connection),
         private val statuses: TitleStatusStore = TitleStatusStore(),
         contentLanguage: ContentLanguage = ContentLanguage(),
+        requestChanges: RequestChanges = RequestChanges(),
     ) : ViewModel() {
         private val selectedFilter = MutableStateFlow(RequestFilter.All)
         private val selectedSort = MutableStateFlow(RequestSort.Added)
@@ -101,6 +102,8 @@ class RequestsViewModel
             // The rows' titles are read in the account's language and kept with the rows, so a change to it stales the lists: each refreshes
             // in place, from the titles the cleared cache reads again, as a moderation does. The counts do not depend on it.
             contentLanguage.onSettled(viewModelScope) { listVersionState.update { it + 1 } }
+            // A moderation on a request's own page or sheet says so here, so the list moves it between filters in place (#3251).
+            viewModelScope.launch { requestChanges.changes.collect { listChanged() } }
         }
 
         /** Whether [refreshRowsOnReturn] has seen the first showing, whose rows are the pager's own first load. */
@@ -120,7 +123,7 @@ class RequestsViewModel
         private val refreshedVersions = ConcurrentHashMap<RequestFilter, Int>()
 
         /**
-         * A moderation finished in a row's sheet, on that request's own view model: refetch the counts and stale the lists.
+         * A moderation finished on a request's page or sheet, which says so through [RequestChanges]: refetch the counts and stale the lists.
          * The list moderates nothing itself, so it has no acting set and no moderation events of its own (#1231).
          */
         fun listChanged() {
