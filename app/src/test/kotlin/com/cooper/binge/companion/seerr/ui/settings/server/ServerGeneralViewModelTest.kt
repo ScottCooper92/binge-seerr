@@ -462,6 +462,19 @@ class ServerGeneralViewModelTest {
         }
 
     @Test
+    fun `an application url typed with a trailing slash is kept, not reported as a change the server dropped`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(applicationUrl = "https://seerr.example.com/") }
+            awaitWritten(vm)
+
+            assertFalse(vm.awaitReady().saveFailed)
+        }
+
+    @Test
     fun `a server without a blocklist has no blocklist settings and is sent none`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN, version = "1.33.2", settings = "{}")

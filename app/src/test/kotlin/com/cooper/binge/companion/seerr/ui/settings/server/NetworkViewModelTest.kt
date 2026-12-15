@@ -309,4 +309,32 @@ class NetworkViewModelTest {
             val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/settings/network")).jsonObject
             assertEquals("1500", sent.getValue("apiRequestTimeout").jsonPrimitive.content)
         }
+
+    @Test
+    fun `a padded proxy user and a minimum ttl of zero are kept, not reported as a change the server dropped`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(proxy = it.proxy?.copy(user = "alice "), dnsCache = it.dnsCache?.copy(minTtl = "0")) }
+            awaitWritten(vm)
+
+            assertFalse(vm.awaitReady().saveFailed)
+        }
+
+    @Test
+    fun `a port and a timeout typed in a form the page rewrites are kept`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(proxy = it.proxy?.copy(port = "080"), apiRequestTimeout = "1.0004") }
+            awaitWritten(vm)
+
+            assertFalse(vm.awaitReady().saveFailed)
+        }
 }

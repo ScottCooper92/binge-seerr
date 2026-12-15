@@ -21,13 +21,19 @@ internal fun serverGeneralReadBackCheck(): ReadBackCheck<ServerGeneralSettings> 
     ReadBackCheck.normalised { form ->
         form.copy(
             applicationTitle = form.applicationTitle.trim(),
-            applicationUrl = form.applicationUrl.trim(),
+            applicationUrl = form.applicationUrl.trim().trimEnd('/'),
             locale = form.locale.trim(),
             discoverRegion = form.discoverRegion.trim(),
             streamingRegion = form.streamingRegion?.trim(),
             originalLanguage = form.originalLanguage.trim(),
             youtubeUrl = form.youtubeUrl?.trim(),
-            blocklist = form.blocklist?.copy(tags = "", tagsLimit = form.blocklist.tagsLimit.trim()),
+            blocklist =
+                form.blocklist?.copy(
+                    region = form.blocklist.region?.trim(),
+                    languages = form.blocklist.languages?.trim(),
+                    tags = "",
+                    tagsLimit = form.blocklist.tagsLimit.trim(),
+                ),
         )
     }
 
@@ -47,17 +53,8 @@ internal fun agentReadBackCheck(): ReadBackCheck<AgentForm> =
         )
     }
 
-/** The timeout is stored in milliseconds and read back in seconds, so it is compared as a number; a port is a number whatever it was typed as. */
-internal fun networkReadBackCheck(): ReadBackCheck<NetworkForm> =
-    ReadBackCheck.normalised { form ->
-        form.copy(
-            apiRequestTimeout = form.apiRequestTimeout?.let { it.toTimeoutSeconds()?.stripTrailingZeros()?.toPlainString() ?: it.trim() },
-            proxy =
-                form.proxy?.copy(
-                    host = form.proxy.host.trim(),
-                    port = form.proxy.port.trim(),
-                    bypassFilter = form.proxy.bypassFilter.trim(),
-                ),
-            dnsCache = form.dnsCache?.copy(minTtl = form.dnsCache.minTtl.trim(), maxTtl = form.dnsCache.maxTtl.trim()),
-        )
-    }
+/**
+ * What the page sends and what it reads back are the page's own two mappings, so the draft is compared as it would come back from
+ * them: the timeout in whole milliseconds, a port or TTL as the number sent, a trimmed name.
+ */
+internal fun networkReadBackCheck(): ReadBackCheck<NetworkForm> = ReadBackCheck.normalised { it.toDto().toForm() }
