@@ -107,6 +107,7 @@ class SeerrApiFactory(
                 val client =
                     OkHttpClient
                         .Builder()
+                        .rejectUnusable(auth)
                         .apply { if (health != null && server != null) health.interceptors(server).forEach(::addInterceptor) }
                         .addInterceptor(LocalNetworkInterceptor(localNetwork))
                         .addInterceptor(SeerrWriteInterceptor(onWrite))
@@ -144,7 +145,12 @@ class SeerrApiFactory(
         auth: SeerrAuth,
         block: suspend (SeerrApi) -> T,
     ): T {
-        val client = OkHttpClient.Builder().applyAuth(auth, baseUrl).finish(sessionCookieJarOrNull(auth, baseUrl))
+        val client =
+            OkHttpClient
+                .Builder()
+                .rejectUnusable(auth)
+                .applyAuth(auth, baseUrl)
+                .finish(sessionCookieJarOrNull(auth, baseUrl))
         return try {
             block(retrofit(baseUrl, client))
         } finally {
@@ -238,7 +244,7 @@ class SeerrApiFactory(
      * The key is added per hop, in a **network** interceptor: an application interceptor's request is
      * the one OkHttp copies onto a redirect's next hop, which would carry the key to another host.
      * A saved URL that does not parse sends no key. A key that cannot be a header value fails the call
-     * with [UnusableCredentialException], since OkHttp's own refusal quotes it and ends the process.
+     * with [UnusableCredentialException] (through [UnusableCredentialInterceptor] and [UnusableCredentialThrower]), since OkHttp's own refusal quotes it and ends the process.
      */
     private fun OkHttpClient.Builder.applyAuth(
         auth: SeerrAuth,
@@ -254,11 +260,15 @@ class SeerrApiFactory(
                         chain.proceed(if (toSavedServer) request.newBuilder().addHeader(API_KEY_HEADER, auth.key).build() else request)
                     }
                 } else {
-                    // An application interceptor, so the call fails before any socket opens, and the key never reaches OkHttp's header check.
-                    addInterceptor { throw UnusableCredentialException() }
+                    // An application interceptor, so the call ends before any socket opens, and the key never reaches OkHttp's header check.
+                    addInterceptor(UnusableCredentialInterceptor())
                 }
             is SeerrAuth.Session -> cookieJar(sessionCookieJarOrNull(auth, baseUrl) ?: CookieJar.NO_COOKIES)
         }
+
+    /** Outermost, so the health interceptors between it and [applyAuth] read an unusable key as the 401 it stands for. */
+    private fun OkHttpClient.Builder.rejectUnusable(auth: SeerrAuth): OkHttpClient.Builder =
+        if (auth is SeerrAuth.ApiKey && !auth.key.isHeaderSafe()) addInterceptor(UnusableCredentialThrower()) else this
 
     /** The same jar [applyAuth] sets for [SeerrAuth.Session], read back for [finish] to hand a test transport. */
     private fun sessionCookieJarOrNull(
