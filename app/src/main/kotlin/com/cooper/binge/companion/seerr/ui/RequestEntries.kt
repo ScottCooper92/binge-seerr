@@ -93,7 +93,7 @@ internal fun SiblingRequestSheet(
     ModerationSnackbarEffect(viewModel.events, sheet.snackbarHostState, viewModel.moderation::blockTitle, onNotNow = {})
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            // The list hears of it through RequestChanges, sent by this view model (#3251).
+            current.onChanged()
             if (event.removesTheRequest) current.onDismiss()
         }
     }
