@@ -20,7 +20,7 @@ private const val OVERVIEW = "Work-life balance."
 private const val ON_TITLE_PAGE = "Add to watchlist"
 
 /**
- * Focus on the real television shell's Requests tab, which the design system's hub fixes gave back: `MainActivity`, `TvSeerrShell`
+ * Focus on the real television shell's Requests and Issues tabs, which the design system's hub fixes gave back: `MainActivity`, `TvSeerrShell`
  * and `TvConnectedShell` with the app's own entries, view models and stores, under the remote's keys. OK on the tab focuses its first card,
  * Back from a title opened from Requests lands on its card, and Back on the bar from Requests goes to Movies with the Movies tab focused.
  */
@@ -32,6 +32,7 @@ class TvShellFocusJourneysTest {
     internal val host = RealTvHostRule(this)
 
     private val requests get() = host.string(AdminR.string.hub_section_requests)
+    private val issues get() = host.string(AdminR.string.hub_section_issues)
 
     private fun serve() {
         host.startServer()
@@ -42,11 +43,15 @@ class TvShellFocusJourneysTest {
                "requestedBy":{"id":7,"displayName":"scott"},"seasons":[{"seasonNumber":1,"status":3}],
                "media":{"id":900,"tmdbId":200,"mediaType":"tv","status":3}}]}""",
         )
-        host.seerr.serve(
-            "GET /api/v1/issue",
-            """{$ONE_PAGE,"results":[{"id":31,"issueType":3,"status":1,"createdBy":{"id":7,"displayName":"scott"},
-               "media":{"id":900,"tmdbId":200,"mediaType":"tv"}}]}""",
-        )
+        // A real server answers each filter with its own issues: the one open issue is on the Open row, and Resolved is empty.
+        host.seerr.serveFrom("GET /api/v1/issue") { request ->
+            if (request.url.queryParameter("filter") == "resolved") {
+                """{"pageInfo":{"pages":1,"results":0},"results":[]}"""
+            } else {
+                """{$ONE_PAGE,"results":[{"id":31,"issueType":3,"status":1,"createdAt":"2026-06-01T10:00:00.000Z",
+                   "createdBy":{"id":7,"displayName":"scott"},"media":{"id":900,"tmdbId":200,"mediaType":"tv"}}]}"""
+            }
+        }
         host.seerr.serve("GET /api/v1/issue/count", """{"total":1,"open":1,"closed":0}""")
         host.seerr.serve(
             "GET /api/v1/tv/200",
@@ -74,6 +79,15 @@ class TvShellFocusJourneysTest {
         host.focusTab(requests)
 
         host.chooseTab(requests, SHOW)
+    }
+
+    @Test
+    fun `OK on the Issues tab focuses its first card`() {
+        serve()
+
+        host.focusTab(issues)
+
+        host.chooseTab(issues, SHOW)
     }
 
     @Test
