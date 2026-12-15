@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
+import com.cooper.binge.companion.seerr.demo.isDemo
 import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.flags.SearchToggles
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
@@ -97,7 +98,8 @@ internal class SettingsSearchHost
                 entries = entries,
                 loadAvailability = {
                     val user = connection.recentAuthenticatedUser()
-                    val access = SearchAccess(user.id, user.toPermissions().isAdmin, connection.profile())
+                    val permissions = user.toPermissions()
+                    val access = SearchAccess(user.id, permissions.isAdmin, connection.profile(), permissions, connection.current().isDemo)
                     SharedSearchAccess({ entry -> entry.target.available(access) }, viewer = access)
                 },
                 recents = recents,
