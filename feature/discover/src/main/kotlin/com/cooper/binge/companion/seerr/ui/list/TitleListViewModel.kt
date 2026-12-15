@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Seerr counts its pages from one. */
 private const val FIRST_PAGE = 1
@@ -71,6 +72,8 @@ class TitleListViewModel
 
         /** Whether the server takes trending's `mediaType` and `timeWindow`: null until it has said, so the first read asks the right call. */
         private val serverFilters = MutableStateFlow<Boolean?>(if (list == TitleListKind.Trending) null else false)
+        private val pagesLoaded = AtomicInteger()
+        private var deepest: Int? = null
         private val eventFlow = MutableSharedFlow<TitleListEvent>(extraBufferCapacity = 1)
         val events: SharedFlow<TitleListEvent> = eventFlow.asSharedFlow()
 
@@ -157,6 +160,7 @@ class TitleListViewModel
                     else -> TitleSource.Trending
                 }
             val loaded = titles.load(source, page)
+            pagesLoaded.incrementAndGet()
             val serverUrl = media.serverUrl()
             val wanted = query.choice.kindOrNull() ?: kind.takeIf { list == TitleListKind.Trending }
             val cards = loaded.results.filter { wanted == null || it.kind == wanted }.map { it.toCard(serverUrl) }
@@ -169,6 +173,30 @@ class TitleListViewModel
         }
 
         fun onRetry() = pageList.retry()
+
+        /**
+         * A page leave: records how far it got, keeping the deepest across leaves, since opening a title leaves the page and the visit
+         * goes on when it returns. The one event is sent when the view model is cleared, as the grid's is (#3261).
+         */
+        fun onVisitEnded(deepestIndex: Int?) {
+            if (deepestIndex != null) deepest = maxOf(deepest ?: deepestIndex, deepestIndex)
+        }
+
+        override fun onCleared() {
+            val loaded = (uiState.value as? TitleListUiState.Ready)?.cards?.size ?: 0
+            if (loaded > 0) {
+                val params =
+                    mutableMapOf<String, Any>(
+                        AnalyticsEvents.PARAM_TYPE to (kind?.name?.lowercase() ?: "all"),
+                        AnalyticsEvents.PARAM_PRESET to if (list == TitleListKind.Watchlist) "watchlist" else "trending",
+                        AnalyticsEvents.PARAM_PAGES to pagesLoaded.get(),
+                        AnalyticsEvents.PARAM_LOADED to loaded,
+                    )
+                deepest?.let { params[AnalyticsEvents.PARAM_DEPTH] = (it + 1).coerceIn(1, loaded) }
+                analytics.event(AnalyticsEvents.GRID_VISIT_ENDED, params)
+            }
+            super.onCleared()
+        }
 
         fun onLoadMore() = pageList.loadMore()
 

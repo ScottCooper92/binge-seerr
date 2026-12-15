@@ -40,6 +40,7 @@ class TitleListActions(
     val onLoadMore: () -> Unit,
     val onOpenTitle: (HubCard) -> Unit,
     val onRemove: (HubCard) -> Unit,
+    val onVisitEnded: (deepestIndex: Int?) -> Unit = {},
 )
 
 /**
@@ -84,6 +85,7 @@ fun TitleListScreen(
         chipRow = state.choices.toChipRow(),
         firstVisibleIndex = firstVisibleIndex,
         gridState = gridState,
+        onVisitEnded = actions.onVisitEnded,
         loadingLabel = stringResource(R.string.grid_loading),
         moreFailedLabel = stringResource(R.string.grid_more_failed),
     )

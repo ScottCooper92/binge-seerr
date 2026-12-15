@@ -1,5 +1,8 @@
 package com.cooper.binge.companion.seerr.ui.list
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.data.TitleKey
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.data.TitleStatuses
@@ -23,8 +26,10 @@ import com.cooper.binge.companion.seerr.discover.title.TitleExtras
 import com.cooper.binge.companion.seerr.seerr.HydratedTitle
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestMediaDto
 import com.cooper.binge.companion.seerr.seerr.SeerrServerProfile
+import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
+import com.cooper.homelab.core.testing.RecordingAnalytics
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -32,6 +37,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -301,4 +307,87 @@ class TitleListViewModelTest {
             assertEquals(3, state.choices.options.size)
         }
     }
+
+    private fun visitVm(
+        list: TitleListKind,
+        kind: TitleKind?,
+        analytics: RecordingAnalytics,
+        store: ViewModelStore,
+    ): TitleListViewModel =
+        ViewModelProvider(
+            store,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    TitleListViewModel(titles, media, movies, series, list, kind, statuses, analytics) as T
+            },
+        )[TitleListViewModel::class.java]
+
+    /** #3261: the list reports how deep the visit went, once, when it ends, as the grid does. */
+    @Test
+    fun `a visit reports once, when cleared, with the deepest point of every leave`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(TitleListKind.Trending, null, analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+            vm.onLoadMore()
+            advanceUntilIdle()
+
+            vm.onVisitEnded(deepestIndex = 1)
+            assertTrue("leaving the page is not the end of the visit", analytics.events.isEmpty())
+            vm.onVisitEnded(deepestIndex = 3)
+            vm.onVisitEnded(deepestIndex = 2)
+            store.clear()
+            collector.cancel()
+
+            val (name, params) = analytics.events.single()
+            assertEquals(AnalyticsEvents.GRID_VISIT_ENDED, name)
+            assertEquals(
+                mapOf(
+                    AnalyticsEvents.PARAM_TYPE to "all",
+                    AnalyticsEvents.PARAM_PRESET to "trending",
+                    AnalyticsEvents.PARAM_PAGES to 2,
+                    AnalyticsEvents.PARAM_LOADED to 4,
+                    AnalyticsEvents.PARAM_DEPTH to 4,
+                ),
+                params,
+            )
+        }
+
+    @Test
+    fun `a watchlist visit names its kind and sends no depth when none was reported`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(TitleListKind.Watchlist, TitleKind.Movie, analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            store.clear()
+            collector.cancel()
+
+            val (_, params) = analytics.events.single()
+            assertEquals("watchlist", params[AnalyticsEvents.PARAM_PRESET])
+            assertEquals("movie", params[AnalyticsEvents.PARAM_TYPE])
+            assertEquals(1, params[AnalyticsEvents.PARAM_PAGES])
+            assertFalse(params.containsKey(AnalyticsEvents.PARAM_DEPTH))
+        }
+
+    @Test
+    fun `a visit that loaded nothing reports nothing`() =
+        runTest {
+            titles.answer = { _, page -> TitlePage(emptyList(), page, 1) }
+            val analytics = RecordingAnalytics()
+            val store = ViewModelStore()
+            val vm = visitVm(TitleListKind.Watchlist, null, analytics, store)
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            store.clear()
+            collector.cancel()
+
+            assertTrue(analytics.events.isEmpty())
+        }
 }
