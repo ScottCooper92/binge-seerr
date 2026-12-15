@@ -58,3 +58,20 @@ internal fun agentReadBackCheck(): ReadBackCheck<AgentForm> =
  * them: the timeout in whole milliseconds, a port or TTL as the number sent, a trimmed name.
  */
 internal fun networkReadBackCheck(): ReadBackCheck<NetworkForm> = ReadBackCheck.normalised { it.toDto().toForm() }
+
+/**
+ * The slider list is the order and each slider's switch, and the server answers with the same sliders, so the draft is compared as it
+ * would be read: a title that is blank is no title.
+ */
+internal fun slidersReadBackCheck(): ReadBackCheck<List<DiscoverSlider>> =
+    ReadBackCheck.normalised { sliders -> sliders.map { it.copy(title = it.title?.takeIf { title -> title.isNotBlank() }) } }
+
+/** A custom slider's title and data are stored trimmed, as [toBody] sends them. */
+internal fun sliderReadBackCheck(): ReadBackCheck<SliderForm> =
+    ReadBackCheck.normalised { it.copy(title = it.title.trim(), data = it.data.trim()) }
+
+/**
+ * An override rule is stored in the server's own encoding, so the draft is compared as it comes back from the page's own two
+ * mappings: ids sorted, languages tidied, a blank folder no folder.
+ */
+internal fun overrideRuleReadBackCheck(): ReadBackCheck<OverrideRuleForm> = ReadBackCheck.normalised { it.toDto().toForm() }

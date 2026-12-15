@@ -12,7 +12,6 @@ import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewMode
 import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.presentation.editor.CommitState
 import com.cooper.homelab.core.presentation.editor.EditorState
-import com.cooper.homelab.core.presentation.editor.ReadBackCheck
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.CrashBreadcrumbs
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
@@ -122,7 +121,7 @@ class EditOverrideRuleViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "override_rule_save"),
-            ReadBackCheck.off(),
+            overrideRuleReadBackCheck(),
         ),
         RuleHost {
         override val editing =
