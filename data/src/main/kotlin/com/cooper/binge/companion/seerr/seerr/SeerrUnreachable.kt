@@ -17,10 +17,11 @@ private const val MAX_CAUSE_DEPTH = 8
  * True where the server behind the companion did not answer: the connection failed, was reset or timed out, or a 5xx
  * says nothing behind a proxy did. These carry `SERVER_UNREACHABLE` (#1913). A 4xx, an unreadable body and a missing
  * session are not here: the server answered, or there is no session to ask it with. Nor is an `IOException` that is
- * [isTransportRefusal] or [isLocalFailure] (#1918): the contract keeps the detail for the server, not for us.
+ * [isTransportRefusal] or [isLocalFailure] (#1918), nor an [UnusableCredentialException], which is a rejected credential: the contract keeps the detail for the server, not for us.
  */
 fun Throwable.isServerUnreachable(): Boolean =
-    (this is IOException && !isTransportRefusal() && !isLocalFailure()) || (this is HttpException && isServerFailure())
+    (this is IOException && this !is UnusableCredentialException && !isTransportRefusal() && !isLocalFailure()) ||
+        (this is HttpException && isServerFailure())
 
 /**
  * A certificate the platform will not trust, or cleartext its policy refuses: the server answered, or we declined to ask.

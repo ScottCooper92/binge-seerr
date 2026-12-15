@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
+import com.cooper.binge.companion.seerr.seerr.SeerrCredentials
 import com.cooper.binge.companion.seerr.util.ReversingCipher
 import com.cooper.binge.companion.seerr.util.enqueueProfile
 import com.cooper.binge.companion.seerr.util.routeProfiles
@@ -18,6 +19,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -116,6 +118,26 @@ class SeerrHealthWiringTest {
             sut.call()
 
             assertEquals(SeerrConnectionHealth.Healthy, sut.health.first())
+        }
+
+    @Test
+    fun `a saved key that cannot be a header reads as a rejected credential, never as an unreachable server`() =
+        runTest {
+            val health = SeerrHealth(seerrHealthMonitor()) { ServerId("server-1") }
+            val store = LegacyCredentialStore(data(), ReversingCipher, UnconfinedTestDispatcher(testScheduler))
+            store.save(SeerrCredentials(baseUrl, SeerrAuth.ApiKey("made-up-kéy")))
+            val sut =
+                SeerrConnection(
+                    store = store,
+                    apis = SeerrApiFactory(logRequests = false, health = health),
+                    healthMonitor = health,
+                )
+
+            repeat(3) { sut.call() }
+
+            assertEquals(SeerrConnectionHealth.Unauthorized, sut.health.first())
+            assertTrue(sut.sessionRejected.first())
+            assertEquals(0, server.requestCount)
         }
 
     @Test
