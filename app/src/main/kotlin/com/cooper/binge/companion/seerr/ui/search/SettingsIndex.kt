@@ -135,6 +135,8 @@ internal class IndexEntry(
     val row: String? = null,
     /** A gate of the entry's own, for a page the server has only on some versions or media servers; the target's own gate applies besides. */
     val shown: (SearchAccess) -> Boolean = { true },
+    /** Tells apart two entries for one page and row that differ in gate and keywords, such as the words a server type has. */
+    val variant: String = "",
 )
 
 /** A name for the target that holds across builds, unlike a resource's number: the enum's own name. */
@@ -153,7 +155,7 @@ private val SearchTarget.key: String
  * A stable name for an entry, to remember it by: its target and, for a setting, its row. Never a label, which is translated, and never
  * a resource's number, which changes from build to build. A test holds that every id is the one entry's.
  */
-internal val IndexEntry.id: String get() = "${target.key}|${row.orEmpty()}"
+internal val IndexEntry.id: String get() = "${target.key}|${row.orEmpty()}" + variant.let { if (it.isEmpty()) "" else "|$it" }
 
 /** Whether the search may offer this entry: its page is one this viewer can open, and its own gate passes. */
 internal fun IndexEntry.available(access: SearchAccess): Boolean = target.opensFor(access) && shown(access)
@@ -212,6 +214,34 @@ private fun agent(agent: ServerAgent) =
     )
 
 /**
+ * The linked accounts page, once for each kind of server, so its keywords name only the account the page offers. The server refuses
+ * a Plex link unless Plex is its media server, and a Jellyfin or Emby link unless it is one of those, so the page draws one of the two.
+ */
+private val linkedAccountsEntries: List<IndexEntry> =
+    listOf(
+        IndexEntry(
+            SearchTarget.Account(UserSettingsPage.LinkedAccounts),
+            UserSettingsPage.LinkedAccounts.titleRes(),
+            Icons.Filled.Link,
+            R.string.search_section_account,
+            R.string.search_kw_linked_plex,
+            shown = { access -> !access.profile.mediaServer.isJellyfinOrEmby() },
+            variant = "plex",
+        ),
+        IndexEntry(
+            SearchTarget.Account(UserSettingsPage.LinkedAccounts),
+            UserSettingsPage.LinkedAccounts.titleRes(),
+            Icons.Filled.Link,
+            R.string.search_section_account,
+            R.string.search_kw_linked_media_server,
+            shown = { access -> access.profile.mediaServer.isJellyfinOrEmby() },
+            variant = "media-server",
+        ),
+    )
+
+private fun SeerrMediaServer.isJellyfinOrEmby() = this == SeerrMediaServer.Jellyfin || this == SeerrMediaServer.Emby
+
+/**
  * Everything the search knows: each page of the console the signed-in user can open, once, with where it is. A new page adds its
  * line, and a test holds that every page an enum lists has one. An entry shows only where [available] says its page does.
  */
@@ -219,7 +249,7 @@ internal val settingsIndex: List<IndexEntry> =
     buildList {
         add(account(UserSettingsPage.General, Icons.Filled.Tune, R.string.search_kw_account))
         add(account(UserSettingsPage.Password, Icons.Filled.Password, R.string.search_kw_password))
-        add(account(UserSettingsPage.LinkedAccounts, Icons.Filled.Link, R.string.search_kw_linked))
+        addAll(linkedAccountsEntries)
         add(account(UserSettingsPage.Notifications, Icons.Filled.Notifications, R.string.search_kw_notifications))
         add(server(ServerSettingsPage.General, AdminR.string.settings_group_general, Icons.Filled.Tune, R.string.search_kw_general))
         add(

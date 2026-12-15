@@ -85,4 +85,37 @@ class LinkedAccountsPrimaryAdminTest {
         rule.onAllNodesWithContentDescription("Link").assertCountEquals(1)
         rule.onAllNodesWithText(note).assertCountEquals(0)
     }
+
+    private fun showJellyfin(plex: LinkedAccount?) =
+        rule.setContent {
+            BingeExpressiveTheme(dynamicColor = false) {
+                LinkedAccountsScreen(
+                    state =
+                        LinkedAccountsUiState.Ready(
+                            plex = plex,
+                            mediaServer = LinkedAccount(UserOrigin.Jellyfin, linked = false),
+                            canQuickConnect = false,
+                        ),
+                    events = emptyFlow(),
+                    actions = LinkedAccountsActions({}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}),
+                )
+            }
+        }
+
+    @Test
+    fun `a Jellyfin server's page has no Plex row, and so no Plex link`() {
+        showJellyfin(plex = null)
+
+        rule.onAllNodesWithText("Plex").assertCountEquals(0)
+        rule.onAllNodesWithContentDescription("Link").assertCountEquals(1)
+    }
+
+    @Test
+    fun `a Plex account linked on a Jellyfin server is listed with no button the server would refuse`() {
+        showJellyfin(plex = LinkedAccount(UserOrigin.Plex, linked = true, linkedAs = "ana_plex", manageable = false))
+
+        rule.onAllNodesWithText("Plex").assertCountEquals(1)
+        rule.onAllNodesWithContentDescription("Unlink").assertCountEquals(0)
+        rule.onAllNodesWithContentDescription("Link").assertCountEquals(1)
+    }
 }

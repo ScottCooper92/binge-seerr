@@ -77,7 +77,7 @@ class LinkedAccountsViewModelTest {
     fun `the page reads each account's link state from the user record and Quick Connect from the server`() =
         runTest {
             val ready = viewModel().awaitReady()
-            assertEquals(LinkedAccount(UserOrigin.Plex, linked = false), ready.plex)
+            assertNull(ready.plex)
             assertEquals(LinkedAccount(UserOrigin.Jellyfin, linked = true, linkedAs = "ana"), ready.mediaServer)
             assertTrue(ready.canQuickConnect)
 
@@ -88,8 +88,49 @@ class LinkedAccountsViewModelTest {
         }
 
     @Test
+    fun `the server refuses a Plex link unless Plex is its media server, so the page has no Plex row on a Jellyfin or Emby server`() =
+        runTest {
+            val jellyfin = viewModel().awaitReady()
+            assertNull(jellyfin.plex)
+            assertEquals(UserOrigin.Jellyfin, jellyfin.mediaServer?.origin)
+
+            seerr.viewer(id = 8, permissions = REQUEST, version = "2.5.0", settings = """{"mediaServerType":3}""")
+            val emby = viewModel().awaitReady()
+            assertNull(emby.plex)
+            assertEquals(UserOrigin.Emby, emby.mediaServer?.origin)
+        }
+
+    @Test
+    fun `a Plex account already linked on a Jellyfin server is shown, with nothing to do to it that the server would refuse`() =
+        runTest {
+            seerr.serve(
+                "GET /api/v1/user/8",
+                """{"id":8,"jellyfinUserId":"j-1","jellyfinUsername":"ana","plexId":4,"plexUsername":"ana_plex"}""",
+            )
+
+            val plex = viewModel().awaitReady().plex
+
+            assertEquals(LinkedAccount(UserOrigin.Plex, linked = true, linkedAs = "ana_plex", manageable = false), plex)
+        }
+
+    @Test
+    fun `a Plex server, and one that does not say which it is, keep the Plex row and no media server row`() =
+        runTest {
+            seerr.viewer(id = 8, permissions = REQUEST, version = "2.5.0", settings = """{"mediaServerType":1}""")
+            val plex = viewModel().awaitReady()
+            assertEquals(LinkedAccount(UserOrigin.Plex, linked = false), plex.plex)
+            assertNull(plex.mediaServer)
+
+            seerr.viewer(id = 8, permissions = REQUEST, version = "2.5.0", settings = """{"mediaServerType":4}""")
+            val unset = viewModel().awaitReady()
+            assertEquals(LinkedAccount(UserOrigin.Plex, linked = false), unset.plex)
+            assertNull(unset.mediaServer)
+        }
+
+    @Test
     fun `linking Plex shows the PIN, then posts the approved token and re-reads the record`() =
         runTest {
+            seerr.viewer(id = 8, permissions = REQUEST, version = "2.5.0", settings = """{"mediaServerType":1}""")
             seerr.serve("POST /api/v1/user/8/settings/linked-accounts/plex")
             val vm = viewModel()
             vm.awaitReady()
@@ -107,7 +148,7 @@ class LinkedAccountsViewModelTest {
             assertEquals(LinkedAccountsEvent.Linked, linked.await())
             assertEquals("""{"authToken":"tok"}""", seerr.body("POST", "/api/v1/user/8/settings/linked-accounts/plex"))
             val after = vm.awaitReady()
-            assertEquals("ana_plex", after.plex.linkedAs)
+            assertEquals("ana_plex", after.plex?.linkedAs)
             assertNull(after.link)
         }
 

@@ -70,8 +70,24 @@ class SettingsIndexTest {
     }
 
     @Test
+    fun `the linked accounts page is offered with the words of the account it draws on each kind of server`() {
+        fun words(mediaServerType: Int?): Set<Int?> {
+            val access = admin.copy(profile = latest.copy(settings = SeerrPublicSettings(mediaServerType = mediaServerType)))
+            return offered(access)
+                .filter { it.target == SearchTarget.Account(UserSettingsPage.LinkedAccounts) }
+                .map { it.keywords }
+                .toSet()
+        }
+
+        assertEquals(setOf<Int?>(R.string.search_kw_linked_plex), words(1))
+        assertEquals(setOf<Int?>(R.string.search_kw_linked_plex), words(null))
+        assertEquals(setOf<Int?>(R.string.search_kw_linked_media_server), words(2))
+        assertEquals(setOf<Int?>(R.string.search_kw_linked_media_server), words(3))
+    }
+
+    @Test
     fun `no two entries open the same page, label and row`() {
-        val keys = settingsIndex.map { Triple(it.target, it.label, it.row) }
+        val keys = settingsIndex.map { listOf(it.target, it.label, it.row, it.variant) }
         assertEquals(keys.size, keys.toSet().size)
     }
 

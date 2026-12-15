@@ -340,13 +340,19 @@ data class LinkedAccount(
     val origin: UserOrigin,
     val linked: Boolean,
     val linkedAs: String? = null,
+    /** False where the server would refuse a link or an unlink, so the row says what is there and offers no button. */
+    val manageable: Boolean = true,
 )
 
 sealed interface LinkedAccountsUiState {
     data object Loading : LinkedAccountsUiState
 
     data class Ready(
-        val plex: LinkedAccount,
+        /**
+         * The plex.tv account. The server refuses to link or unlink one unless its media server is Plex, so on a Jellyfin or Emby
+         * server this is null, or a row with no button where an account is already linked.
+         */
+        val plex: LinkedAccount?,
         /** The Jellyfin or Emby account, where the server has one of those; null on a Plex server. */
         val mediaServer: LinkedAccount?,
         val canQuickConnect: Boolean,

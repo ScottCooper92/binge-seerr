@@ -134,7 +134,8 @@ app:search_kw_default_permissions  175d7b3717ac
 app:search_kw_diagnostics  3cdd25ff613c
 app:search_kw_general  058f3d7eb66f
 app:search_kw_licences  383059691144
-app:search_kw_linked  aa557df6f567
+app:search_kw_linked_media_server  166af29f5151
+app:search_kw_linked_plex  e06cea194768
 app:search_kw_logs  76967fde48ac
 app:search_kw_media_server  9770d429c10e
 app:search_kw_metadata  8aee07ea5a59
