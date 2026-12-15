@@ -25,7 +25,13 @@ class NetworkViewModel
         @IoDispatcher dispatcher: CoroutineDispatcher,
         @ApplicationScope appScope: CoroutineScope,
         private val analytics: Analytics = NoOpAnalytics,
-    ) : SettingsEditorViewModel<NetworkForm, Unit>(Unit, dispatcher, appScope, WriteReporting(analytics, connection, "network_save")) {
+    ) : SettingsEditorViewModel<NetworkForm, Unit>(
+            Unit,
+            dispatcher,
+            appScope,
+            WriteReporting(analytics, connection, "network_save"),
+            networkReadBackCheck(),
+        ) {
         init {
             reload()
         }

@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.ui.users.settings.PermissionSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.binge.companion.seerr.ui.users.settings.lockedFor
+import com.cooper.binge.companion.seerr.ui.users.settings.permissionReadBack
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,6 +39,7 @@ class DefaultPermissionsViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "default_permissions_save"),
+            permissionReadBack(),
         ) {
         init {
             reload()

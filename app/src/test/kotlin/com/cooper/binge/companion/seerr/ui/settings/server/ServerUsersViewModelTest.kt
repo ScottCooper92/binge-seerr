@@ -5,6 +5,7 @@ import com.cooper.binge.companion.seerr.seerr.ManageablePermission
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
+import com.cooper.binge.companion.seerr.ui.users.settings.keepRecord
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
@@ -45,8 +46,7 @@ class ServerUsersViewModelTest {
     @Before
     fun setUp() {
         seerr.start()
-        seerr.serve("GET /api/v1/settings/main", LINEAGE_MAIN)
-        seerr.serve("POST /api/v1/settings/main", LINEAGE_MAIN)
+        seerr.keepRecord("/api/v1/settings/main", LINEAGE_MAIN)
     }
 
     @After

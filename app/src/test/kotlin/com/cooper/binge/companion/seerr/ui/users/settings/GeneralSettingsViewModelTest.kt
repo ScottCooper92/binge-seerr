@@ -45,13 +45,12 @@ class GeneralSettingsViewModelTest {
     fun setUp() {
         seerr.start()
         seerr.serve("GET /api/v1/user/8", """{"id":8,"displayName":"Ana","permissions":$REQUEST,"userType":3}""")
-        seerr.serve(
-            "GET /api/v1/user/8/settings/main",
+        seerr.keepRecord(
+            "/api/v1/user/8/settings/main",
             """{"username":"Ana","email":"ana@example.com","discordId":"","locale":"en","region":"GB","originalLanguage":"",
                "movieQuotaLimit":5,"movieQuotaDays":7,"globalMovieQuotaLimit":10,"globalMovieQuotaDays":7,
                "globalTvQuotaLimit":0,"globalTvQuotaDays":7,"watchlistSyncMovies":true}""",
         )
-        seerr.serve("POST /api/v1/user/8/settings/main")
     }
 
     private val settingsChanges = UserSettingsChanges()
@@ -152,6 +151,13 @@ class GeneralSettingsViewModelTest {
             vm.leaveSettings()
             assertEquals("the write has not landed", start, contentLanguage.generation.value)
 
+            // The server keeps the change as the held write lands, so the read back after it is the record with it.
+            seerr.serve(
+                "GET /api/v1/user/8/settings/main",
+                """{"username":"Ana","email":"ana@example.com","discordId":"","locale":"de","region":"GB","originalLanguage":"",
+                   "movieQuotaLimit":5,"movieQuotaDays":7,"globalMovieQuotaLimit":10,"globalMovieQuotaDays":7,
+                   "globalTvQuotaLimit":0,"globalTvQuotaDays":7,"watchlistSyncMovies":true}""",
+            )
             held.release()
             vm.state.first { it is EditorState.Ready && !it.dirty }
 
@@ -255,7 +261,7 @@ class GeneralSettingsViewModelTest {
             vm.awaitReady()
 
             vm.edit { it.copy(displayName = "Ana B", movieQuotaOverride = false, tvQuotaOverride = true, tvQuotaLimit = 3) }
-            seerr.serve("GET /api/v1/user/8/settings/main", """{"username":"Ana B","tvQuotaLimit":3,"tvQuotaDays":7}""")
+            seerr.keepRecord("/api/v1/user/8/settings/main", """{"username":"Ana B","tvQuotaLimit":3,"tvQuotaDays":7}""")
             awaitWritten(vm)
 
             val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/user/8/settings/main")).jsonObject
@@ -269,6 +275,27 @@ class GeneralSettingsViewModelTest {
             assertEquals("Ana B", ready.saved.displayName)
             assertTrue(ready.saved.tvQuotaOverride)
             assertFalse(ready.dirty)
+        }
+
+    @Test
+    fun `an email typed with capitals is kept, as the lowercased one the server stores`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(email = "Ana@Example.com") }
+            seerr.serve("POST /api/v1/user/8/settings/main", "{}")
+            seerr.serve(
+                "GET /api/v1/user/8/settings/main",
+                """{"username":"Ana","email":"ana@example.com","discordId":"","locale":"en","region":"GB","originalLanguage":"",
+                   "movieQuotaLimit":5,"movieQuotaDays":7,"globalMovieQuotaLimit":10,"globalMovieQuotaDays":7,
+                   "globalTvQuotaLimit":0,"globalTvQuotaDays":7,"watchlistSyncMovies":true}""",
+            )
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+            vm.state.first { it is EditorState.Ready && (it.saveStatus == WriteStatus.Saved || it.saveFailed) }
+
+            assertFalse(vm.awaitReady().saveFailed)
         }
 
     @Test
@@ -307,8 +334,8 @@ class GeneralSettingsViewModelTest {
     fun `the Jellyseerr lineage's split regions read and write, and the Discord ID this page hides survives the save`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve(
-                "GET /api/v1/user/8/settings/main",
+            seerr.keepRecord(
+                "/api/v1/user/8/settings/main",
                 """{"username":"Ana","discoverRegion":"GB","streamingRegion":"IE","locale":"en","discordId":"1234"}""",
             )
             val vm = viewModel()

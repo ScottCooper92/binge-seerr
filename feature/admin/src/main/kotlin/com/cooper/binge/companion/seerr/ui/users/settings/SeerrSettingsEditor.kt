@@ -12,6 +12,7 @@ import com.cooper.homelab.core.presentation.editor.CommitForm
 import com.cooper.homelab.core.presentation.editor.CommitState
 import com.cooper.homelab.core.presentation.editor.DraftKeeper
 import com.cooper.homelab.core.presentation.editor.EditorState
+import com.cooper.homelab.core.presentation.editor.ReadBackCheck
 import com.cooper.homelab.core.presentation.editor.SettingsEditor
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +34,7 @@ internal fun <T, X> seerrSettingsEditor(
     dispatcher: CoroutineDispatcher,
     load: suspend () -> T,
     write: suspend (T) -> T,
+    readBack: ReadBackCheck<T>,
     canSave: (T) -> Boolean = { true },
     onWriteFailure: (Throwable) -> Unit = {},
 ): SettingsEditor<T, X> {
@@ -53,6 +55,7 @@ internal fun <T, X> seerrSettingsEditor(
                 failure.toEngineFailure()
             }
         },
+        readBack = readBack,
         canSave = canSave,
     )
 }
@@ -67,6 +70,7 @@ abstract class SettingsEditorViewModel<T, X>(
     dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
     reporting: WriteReporting,
+    readBack: ReadBackCheck<T>,
 ) : ViewModel() {
     private val page = PageEvents()
 
@@ -84,6 +88,7 @@ abstract class SettingsEditorViewModel<T, X>(
             dispatcher,
             ::load,
             reporting.around(::write),
+            readBack,
             ::canSave,
         ) { lastWriteFailure = it }
 

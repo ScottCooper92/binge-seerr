@@ -8,6 +8,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrNotificationTypesDto
 import com.cooper.binge.companion.seerr.seerr.SeerrUserNotificationSettingsDto
 import com.cooper.binge.companion.seerr.seerr.toPermissions
+import com.cooper.homelab.core.presentation.editor.ReadBackCheck
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.assisted.Assisted
@@ -18,7 +19,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import java.io.IOException
 
 /**
  * The notifications page: each agent the user may be reached through, its own fields, and the
@@ -41,6 +41,7 @@ class NotificationsViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "user_notifications_save"),
+            ReadBackCheck.normalised(::eventsOnly),
         ) {
         init {
             reload()
@@ -80,16 +81,16 @@ class NotificationsViewModel
         }
 
         /**
-         * The endpoint assigns every field it is sent, so each write carries the whole record (#930). "Saved" is the server's
-         * word: a record read back without the events that were sent is a save that was not kept, and is reported as one.
+         * The endpoint assigns every field it is sent, so each write carries the whole record (#930). "Saved" is the server's word: the
+         * record is read back, and the editor reports a save that did not keep the events that were sent. A server that does not report the
+         * events at all is read back as sent, since it cannot say.
          */
         override suspend fun write(draft: NotificationSettings): NotificationSettings {
             connection.api().updateUserNotificationSettings(userId, draft.toDto())
             analytics.userSettingChanged("notifications")
             // The server has the change by now: a failed re-read keeps the draft shown rather than reporting the save as failed.
             val back = attempt { read() }.getOrElse { return draft }
-            if (back.reportsEvents && !back.settings.keepsEventsOf(draft)) throw NotKeptException()
-            return back.settings
+            return if (back.reportsEvents) back.settings else back.settings.withEventsOf(draft)
         }
 
         override fun canSave(draft: NotificationSettings): Boolean = draft.valid
@@ -109,12 +110,6 @@ private class ReadBack(
     val settings: NotificationSettings,
     val reportsEvents: Boolean,
 )
-
-/** The server answered a save and still holds other events than the ones sent. */
-class NotKeptException : IOException("The server did not keep the notification events that were sent")
-
-private fun NotificationSettings.keepsEventsOf(sent: NotificationSettings): Boolean =
-    NotificationAgent.entries.all { agent(it).types == sent.agent(it).types }
 
 fun SeerrUserNotificationSettingsDto.toNotificationSettings(isModerator: Boolean): NotificationSettings {
     val types = notificationTypes ?: SeerrNotificationTypesDto()

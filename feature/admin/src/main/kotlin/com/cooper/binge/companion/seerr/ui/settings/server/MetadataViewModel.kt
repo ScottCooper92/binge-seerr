@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.seerr.peekedBody
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
+import com.cooper.homelab.core.presentation.editor.ReadBackCheck
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -36,6 +37,7 @@ class MetadataViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "metadata_save"),
+            ReadBackCheck.everything(),
         ) {
         init {
             reload()

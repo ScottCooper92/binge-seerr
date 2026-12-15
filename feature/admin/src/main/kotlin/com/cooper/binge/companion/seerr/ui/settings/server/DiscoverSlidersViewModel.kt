@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
+import com.cooper.homelab.core.presentation.editor.ReadBackCheck
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,6 +41,7 @@ class DiscoverSlidersViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "discover_sliders_save"),
+            ReadBackCheck.off(),
         ) {
         private val names =
             SliderNameLoader(

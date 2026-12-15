@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.presentation.editor.EditorState
+import com.cooper.homelab.core.presentation.editor.ReadBackCheck
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.presentation.editor.SaveFailure
 import com.cooper.homelab.core.presentation.editor.WriteStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,7 +27,7 @@ import retrofit2.Response
 private class NumberEditorViewModel(
     dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
-) : SettingsEditorViewModel<Int, Unit>(Unit, dispatcher, appScope, WriteReporting {}) {
+) : SettingsEditorViewModel<Int, Unit>(Unit, dispatcher, appScope, WriteReporting {}, ReadBackCheck.everything()) {
     var server = 0
     val writes = mutableListOf<CompletableDeferred<Unit>>()
 
@@ -103,7 +105,10 @@ class EditorReloadTest {
             vm.writes[1].completeExceptionally(IllegalStateException("still offline"))
             runCurrent()
 
-            assertEquals(EditorState.Ready(draft = 5, saved = 0, extras = Unit, saveFailed = true), vm.state.value)
+            assertEquals(
+                EditorState.Ready(draft = 5, saved = 0, extras = Unit, saveFailed = true, saveFailure = SaveFailure.Unreachable),
+                vm.state.value,
+            )
             // Retry still sends the kept change.
             vm.save()
             runCurrent()
