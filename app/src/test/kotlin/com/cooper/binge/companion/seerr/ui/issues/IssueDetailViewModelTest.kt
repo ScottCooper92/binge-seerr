@@ -57,6 +57,8 @@ class IssueDetailViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    private val issueChanges = IssueChanges()
+    private val changes = mutableListOf<Unit>()
     private val seerr = FakeSeerrServer()
     private val received = CopyOnWriteArrayList<FakeRequest>()
     private val responses = mutableMapOf<String, (FakeRequest) -> FakeResponse>()
@@ -134,6 +136,7 @@ class IssueDetailViewModelTest {
                 crashBreadcrumbs,
                 savedState,
                 reviewSignals = reviewSignals,
+                issueChanges = issueChanges,
             )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.uiState.collect {} }
@@ -739,6 +742,7 @@ class IssueDetailViewModelTest {
                 json("{}")
             }
             serve("DELETE /api/v1/issue/31", "{}")
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { issueChanges.changes.collect { changes += it } }
             cache.refresh("open:added", listOf(cachedRow(31, "Open"), cachedRow(32, "Open")), nextSkip = null)
             val vm = viewModel()
             assertTrue(vm.awaitReady().detail.canResolve)
@@ -760,6 +764,7 @@ class IssueDetailViewModelTest {
             vm.deleteIssue()
             assertEquals(IssueDetailEvent.IssueDeleted, issueDeleted.await())
             assertEquals(listOf(32), cache.rows.map { it.id })
+            assertEquals("a resolve, a reopen and a delete each tell the list", 3, changes.size)
             assertTrue(received.any { it.method == "DELETE" && it.url.encodedPath == "/api/v1/issue/31" })
             assertEquals(
                 listOf(

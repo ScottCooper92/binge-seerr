@@ -79,6 +79,7 @@ class IssuesViewModel
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         private val minuteTicker: Ticker = Ticker(),
         contentLanguage: ContentLanguage = ContentLanguage(),
+        issueChanges: IssueChanges = IssueChanges(),
     ) : ViewModel() {
         var clock: () -> Long = System::currentTimeMillis
 
@@ -99,6 +100,7 @@ class IssuesViewModel
             // The rows' titles are read in the account's language and kept with the rows, so a change to it stales the lists: each
             // refreshes in place, from the titles the cleared cache reads again. The counts do not depend on it (#3233).
             contentLanguage.onSettled(viewModelScope) { listVersionState.update { it + 1 } }
+            viewModelScope.launch { issueChanges.changes.collect { listChanged() } }
         }
 
         /** Whether the first showing has passed: its rows are the pager's own first load, so only a later one refreshes them. */
@@ -227,7 +229,7 @@ class IssuesViewModel
         }
 
         /**
-         * An issue was resolved, reopened or deleted on its own sheet: the counts are read again and every list is staled, so the issue
+         * An issue was resolved, reopened or deleted on its own page or sheet, which says so through [IssueChanges]: the counts are read again and every list is staled, so the issue
          * shows in the row it moved to. Each list refreshes in place, keeping its rows on screen.
          */
         fun listChanged() {

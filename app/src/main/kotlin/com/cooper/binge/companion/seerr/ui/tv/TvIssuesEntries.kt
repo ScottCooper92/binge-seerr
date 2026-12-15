@@ -90,14 +90,13 @@ internal fun TvIssuesGridOverlay(
 
 /**
  * An issue's sheet, over the bar: the same [IssueDetailViewModel] the phone's `IssueDetailEntry` binds, in a view-model
- * scope of its own as the request page's is. A deleted issue closes it. [onIssueChanged] hears a resolve, a reopen or a
- * delete, so the board's counts move with it.
+ * scope of its own as the request page's is. A deleted issue closes it. A resolve, a reopen or a
+ * delete reaches the board through `IssueChanges`, so its counts move with it.
  */
 @Composable
 internal fun TvIssueSheetEntry(
     issueId: Int,
     onDone: () -> Unit,
-    onIssueChanged: () -> Unit,
     closer: TvOverlayCloser? = null,
     viewModel: IssueDetailViewModel =
         hiltViewModel<IssueDetailViewModel, IssueDetailViewModel.Factory>(creationCallback = { factory -> factory.create(issueId) }),
@@ -107,13 +106,11 @@ internal fun TvIssueSheetEntry(
         viewModel.setScreenVisible(true)
         onDispose { viewModel.setScreenVisible(false) }
     }
-    val currentOnIssueChanged by rememberUpdatedState(onIssueChanged)
     val currentOnDone by rememberUpdatedState(onDone)
     // One flow with one collector, the sheet's: the view model's events are a channel, so a second collector would split them.
     val events =
         remember(viewModel) {
             viewModel.events.onEach { event ->
-                if (event.changesTheIssue()) currentOnIssueChanged()
                 if (event == IssueDetailEvent.IssueDeleted) currentOnDone()
             }
         }
@@ -143,7 +140,3 @@ internal fun TvIssueSheetEntry(
         closer = closer,
     )
 }
-
-/** An answer that moves the issue between the board's filters, or off the board. */
-internal fun IssueDetailEvent.changesTheIssue(): Boolean =
-    this == IssueDetailEvent.IssueResolved || this == IssueDetailEvent.IssueReopened || this == IssueDetailEvent.IssueDeleted
