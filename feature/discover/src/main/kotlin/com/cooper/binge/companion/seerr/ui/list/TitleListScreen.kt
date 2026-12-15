@@ -4,7 +4,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.BookmarkRemove
-import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -94,7 +94,7 @@ fun TitleListScreen(
                 listOf(
                     OverflowItem(
                         stringResource(R.string.list_action_view),
-                        Icons.Filled.OpenInNew,
+                        Icons.Filled.Info,
                         onClick = { actions.onOpenTitle(card) },
                     ),
                     OverflowItem(
