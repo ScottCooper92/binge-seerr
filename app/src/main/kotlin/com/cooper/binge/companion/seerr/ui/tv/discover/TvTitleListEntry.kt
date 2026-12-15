@@ -41,6 +41,7 @@ internal fun TvTitleListEntry(
                 onRetry = model::onRetry,
                 onLoadMore = model::onLoadMore,
                 onOpenTitle = onOpenTitle,
+                onVisitEnded = model::onVisitEnded,
             ),
     )
 }

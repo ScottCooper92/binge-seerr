@@ -46,6 +46,7 @@ internal fun TitleListEntry(
                 onLoadMore = model::onLoadMore,
                 onOpenTitle = { card -> openTitle(card.kind, card.tmdbId, card.webUrl) },
                 onRemove = model::onRemove,
+                onVisitEnded = model::onVisitEnded,
             ),
     )
 }
