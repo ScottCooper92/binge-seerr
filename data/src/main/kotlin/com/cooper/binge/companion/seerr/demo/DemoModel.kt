@@ -65,6 +65,7 @@ internal class DemoModel(
             data.blocklistRoutes() +
             data.watchlistRoutes() +
             data.userRoutes() +
+            data.linkedAccountRoutes() +
             data.settingsRoutes() +
             data.maintenanceRoutes() +
             lookupRoutes()

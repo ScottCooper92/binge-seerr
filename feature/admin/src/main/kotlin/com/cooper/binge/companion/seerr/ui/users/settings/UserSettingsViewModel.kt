@@ -56,7 +56,13 @@ class UserSettingsViewModel
                 val viewer = async { connection.authenticatedUser() }
                 val profile = async { connection.profile() }
                 val target = checkNotNull(api.user(userId).toUserItem()) { "A user with nothing to show" }
-                UserSettingsIndex(userName = target.name, pages = settingsPagesFor(target, viewer.await(), profile.await()))
+                profile.await().let { server ->
+                    UserSettingsIndex(
+                        userName = target.name,
+                        pages = settingsPagesFor(target, viewer.await(), server),
+                        mediaServer = server.mediaServer,
+                    )
+                }
             }
 
         @AssistedFactory

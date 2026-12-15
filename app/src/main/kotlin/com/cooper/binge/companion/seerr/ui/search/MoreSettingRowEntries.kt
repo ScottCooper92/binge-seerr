@@ -90,8 +90,6 @@ internal val moreSettingRowEntries: List<IndexEntry> =
         add(notify(R.string.settings_signal_declined, Icons.Filled.ThumbDown, SettingRows.NOTIFY_REQUEST_DECLINED))
     }
 
-internal fun SeerrMediaServer.isJellyfinOrEmby() = this == SeerrMediaServer.Jellyfin || this == SeerrMediaServer.Emby
-
 private fun mediaServerRow(
     @StringRes label: Int,
     icon: ImageVector,

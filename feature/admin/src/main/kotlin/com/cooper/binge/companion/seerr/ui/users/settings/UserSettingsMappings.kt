@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.cooper.binge.companion.seerr.feature.admin.R
+import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 
 @StringRes
 fun UserSettingsPage.titleRes(): Int =
@@ -37,10 +38,16 @@ fun UserSettingsPage.titleRes(): Int =
 
 /** The line under a page's row where its title alone doesn't say what is in it; null where it does. */
 @StringRes
-fun UserSettingsPage.descriptionRes(): Int? =
+fun UserSettingsPage.descriptionRes(mediaServer: SeerrMediaServer = SeerrMediaServer.Unknown): Int? =
     when (this) {
         UserSettingsPage.General -> R.string.user_settings_page_general_desc
-        UserSettingsPage.LinkedAccounts -> R.string.user_settings_page_linked_desc
+        // The page draws a Plex account only where the server would link one, so a Jellyfin or Emby server's row says only what it holds.
+        UserSettingsPage.LinkedAccounts ->
+            if (mediaServer == SeerrMediaServer.Jellyfin || mediaServer == SeerrMediaServer.Emby) {
+                R.string.user_settings_page_linked_desc_media_server
+            } else {
+                R.string.user_settings_page_linked_desc
+            }
         UserSettingsPage.Password, UserSettingsPage.Notifications, UserSettingsPage.Permissions -> null
     }
 
