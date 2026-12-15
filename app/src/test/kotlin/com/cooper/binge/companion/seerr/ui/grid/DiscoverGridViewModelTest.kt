@@ -25,6 +25,7 @@ import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.presentation.search.QUERY_DEBOUNCE_MS
 import com.cooper.homelab.core.testing.RecordingAnalytics
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -59,15 +60,20 @@ class DiscoverGridViewModelTest {
         var failLanguages = false
         var genresCalls = 0
 
+        /** While set, every list waits for it, so a test sees the state before the lists have loaded and again after. */
+        var hold: CompletableDeferred<Unit>? = null
+
         override suspend fun canRefine(preset: GridPreset) = refinable
 
         override suspend fun genres(kind: TitleKind): List<FilterOption> {
             genresCalls++
+            hold?.await()
             if (failGenres) throw IOException("down")
             return listOf(FilterOption("18", "Drama"), FilterOption("35", "Comedy"))
         }
 
         override suspend fun languages(): List<FilterOption> {
+            hold?.await()
             if (failLanguages) throw IOException("down")
             return listOf(FilterOption("ja", "Japanese"))
         }
@@ -87,29 +93,32 @@ class DiscoverGridViewModelTest {
         val searches = mutableListOf<String>()
         var failProviders = false
 
-        override suspend fun capabilities() = capabilities
+        var hold: CompletableDeferred<Unit>? = null
+
+        override suspend fun capabilities() = capabilities.also { hold?.await() }
 
         var defaultRegion: String? = "GB"
 
-        override suspend fun defaultRegion() = defaultRegion
+        override suspend fun defaultRegion() = defaultRegion.also { hold?.await() }
 
         override suspend fun providers(
             kind: TitleKind,
             region: String,
         ): List<FilterOption> {
             providerRegions += region
+            hold?.await()
             if (failProviders) throw IOException("down")
             return listOf(FilterOption("8", "Netflix"))
         }
 
-        override suspend fun certifications(kind: TitleKind) = mapOf("GB" to listOf("U", "PG", "15"))
+        override suspend fun certifications(kind: TitleKind) = mapOf("GB" to listOf("U", "PG", "15")).also { hold?.await() }
 
         override suspend fun searchKeywords(query: String): List<FilterOption> {
             searches += query
             return listOf(FilterOption("1", "silent film"))
         }
 
-        override suspend fun keywordNames(ids: Set<Int>) = ids.associateWith { "keyword $it" }
+        override suspend fun keywordNames(ids: Set<Int>) = ids.associateWith { "keyword $it" }.also { hold?.await() }
     }
 
     private val lookups = FakeLookups()
@@ -399,6 +408,62 @@ class DiscoverGridViewModelTest {
             assertTrue(vm.uiState.value is DiscoverGridUiState.Ready)
         }
     }
+
+    private fun TestScope.settledStates(vm: DiscoverGridViewModel): MutableList<Boolean> {
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.uiState.collect { seen += it.controls.vocabulary.settled }
+        }
+        return seen
+    }
+
+    @Test
+    fun `the vocabulary is not settled while any list is held back, settles once after the last, and stays settled`() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            grid.hold = gate
+            lookups.hold = gate
+            val vm = DiscoverGridViewModel(grid, lookups, media, TitleKind.Movie, GridPreset.Genre(18), "Drama", "2026-11-19", null, null)
+            val seen = settledStates(vm)
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.controls.vocabulary.settled)
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.controls.vocabulary.settled)
+            assertEquals("it goes from not settled to settled once", listOf(false, true), seen.distinct())
+
+            // A retry, and a filter change, ask again and never bring the unsettled state back.
+            vm.onRetry()
+            vm.onApply(DiscoverSort.PopularityDesc, DiscoverFilters(genres = setOf(35)))
+            advanceUntilIdle()
+            assertEquals(listOf(false, true), seen.distinct())
+        }
+
+    @Test
+    fun `a list that fails counts as finished`() =
+        runTest {
+            grid.failGenres = true
+            lookups.failProviders = true
+            val vm = DiscoverGridViewModel(grid, lookups, media, TitleKind.Movie, GridPreset.Genre(18), "Drama", "2026-11-19", null, null)
+            val seen = settledStates(vm)
+            advanceUntilIdle()
+
+            assertTrue(vm.uiState.value.controls.vocabulary.settled)
+            assertEquals(listOf(false, true), seen.distinct())
+        }
+
+    @Test
+    fun `a server that cannot refine settles at once, and the lists that do not depend on each other load together`() =
+        runTest {
+            grid.refinable = false
+            val vm = DiscoverGridViewModel(grid, lookups, media, TitleKind.Movie, GridPreset.Genre(18), "Drama", "2026-11-19", null, null)
+            val seen = settledStates(vm)
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.controls.vocabulary.settled)
+            assertEquals(0, grid.genresCalls)
+            assertEquals(false, seen.first())
+        }
 
     @Test
     fun `retrying the grid also asks again for the filter lists that failed to load`() {

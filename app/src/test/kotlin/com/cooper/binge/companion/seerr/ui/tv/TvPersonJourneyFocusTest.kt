@@ -169,8 +169,8 @@ class TvPersonJourneyFocusTest {
         }
         assertEquals("Back closes the person onto the first title", TvTitleRef(TitleKind.Movie, FIRST_TITLE_ID), top())
 
-        // The title page closes a strip it was left in before it closes itself, so Back is pressed until it has.
-        repeat(2) {
+        // The title page closes the content of a tab it was left in, then the tab, then itself, so Back is pressed until it has.
+        repeat(3) {
             if (top() != TvShellRoute) {
                 composeTestRule.pressOnRoot(Key.Back)
                 composeTestRule.settleShellHandOff()
