@@ -20,13 +20,15 @@ import com.cooper.homelab.core.uiandroid.connect.ConnectAddressActions
 import com.cooper.homelab.core.uiandroid.connect.ConnectLinkActions
 import com.cooper.homelab.core.uiandroid.connect.ConnectSignInActions
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -36,16 +38,21 @@ import org.robolectric.RobolectricTestRunner
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 /**
- * Fast typing into every setup field loses no character (core #273). A view model reads an edit and writes the state back on another
- * thread, so the screen is sent each character before the state has come back from the one before, as `adb input text` and a fast
- * keyboard do. What the view model ends up holding is what was typed.
+ * Fast typing into every setup field loses no character (core #273). A view model reads an edit and writes the state back after a
+ * round trip, so the screen is sent each character before the state has come back from the one before, as `adb input text` and a
+ * fast keyboard do. What the view model ends up holding is what was typed.
+ *
+ * The round trip runs on a virtual clock the test drives: each keystroke moves it a fixed step and the writes come back in the order
+ * they were sent. Nothing waits on a wall-clock budget, so a slow runner cannot fail it, and a failure names what the form held (#3222).
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class SeerrConnectTypingTest {
     @get:Rule
     val rule = createSeerrComposeRule()
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scheduler = TestCoroutineScheduler()
+    private val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(scheduler))
     private val state = MutableStateFlow<ConnectState<SetupServer>>(address())
 
     @After
@@ -55,7 +62,7 @@ class SeerrConnectTypingTest {
 
     private fun string(id: Int): String = ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
 
-    /** The state written back off the main thread after a short wait, as a view model does. */
+    /** The state written back after a short wait of virtual time, in the order the edits were sent, as a view model does. */
     private fun roundTrip(change: (ConnectState<SetupServer>) -> ConnectState<SetupServer>) {
         scope.launch {
             delay(ROUND_TRIP_MILLIS)
@@ -99,17 +106,35 @@ class SeerrConnectTypingTest {
             }
         }
 
+    /** Each character is sent a step of virtual time after the last, so the state is always a few characters behind the screen. */
     private fun typeInBursts(
         field: androidx.compose.ui.test.SemanticsNodeInteraction,
         text: String,
-    ) = text.forEach { field.performTextInput(it.toString()) }
+    ) = text.forEach {
+        field.performTextInput(it.toString())
+        scheduler.advanceTimeBy(KEYSTROKE_MILLIS)
+        scheduler.runCurrent()
+    }
+
+    /** Lets every write come back, then reads what the form holds. A failure shows it, so lost characters and a missing wait read differently. */
+    private fun settle() {
+        scheduler.advanceUntilIdle()
+        rule.waitForIdle()
+    }
 
     private fun awaitValue(
         id: String,
         expected: String,
     ) {
-        rule.waitUntil(SETTLE_MILLIS) { (state.value as? ConnectState.SignIn)?.form?.value(id) == expected }
-        assertEquals(expected, (state.value as ConnectState.SignIn).form.value(id))
+        settle()
+        val held = (state.value as ConnectState.SignIn).form.value(id)
+        assertEquals("the form's $id held \"$held\" (${held.length} of ${expected.length} characters)", expected, held)
+    }
+
+    private fun awaitAddress() {
+        settle()
+        val held = (state.value as ConnectState.Address).address
+        assertEquals("the address held \"$held\" (${held.length} of ${ADDRESS.length} characters)", ADDRESS, held)
     }
 
     @Test
@@ -118,8 +143,7 @@ class SeerrConnectTypingTest {
 
         typeInBursts(rule.onAllNodes(hasSetTextAction())[0], ADDRESS)
 
-        rule.waitUntil(SETTLE_MILLIS) { (state.value as ConnectState.Address).address == ADDRESS }
-        assertEquals(ADDRESS, (state.value as ConnectState.Address).address)
+        awaitAddress()
     }
 
     @Test
@@ -179,8 +203,7 @@ class SeerrConnectTypingTest {
 
         typeInBursts(rule.onAllNodes(hasSetTextAction())[0], ADDRESS)
 
-        rule.waitUntil(SETTLE_MILLIS) { (state.value as ConnectState.Address).address == ADDRESS }
-        assertEquals(ADDRESS, (state.value as ConnectState.Address).address)
+        awaitAddress()
     }
 
     private fun address(): ConnectState<SetupServer> =
@@ -225,6 +248,6 @@ class SeerrConnectTypingTest {
         const val EMAIL = "scott.cooper@example.com"
         const val API_KEY = "MTc0NDE1NzQ0MjQyMzFhYzY0OTk5"
         const val ROUND_TRIP_MILLIS = 15L
-        const val SETTLE_MILLIS = 10_000L
+        const val KEYSTROKE_MILLIS = 5L
     }
 }
