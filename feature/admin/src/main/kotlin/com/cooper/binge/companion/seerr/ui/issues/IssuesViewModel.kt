@@ -17,6 +17,8 @@ import com.cooper.binge.companion.seerr.data.IssueStore
 import com.cooper.binge.companion.seerr.data.IssuesRemoteMediator
 import com.cooper.binge.companion.seerr.data.whileSet
 import com.cooper.binge.companion.seerr.di.IoDispatcher
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.TitleCache
 import com.cooper.binge.companion.seerr.seerr.toPermissions
@@ -76,6 +78,7 @@ class IssuesViewModel
         private val store: IssueStore,
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         private val minuteTicker: Ticker = Ticker(),
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) : ViewModel() {
         var clock: () -> Long = System::currentTimeMillis
 
@@ -91,6 +94,12 @@ class IssuesViewModel
         private val countsInFlight = AtomicBoolean(false)
         private val scopeRefresh = MutableStateFlow(0)
         private val listVersionState = MutableStateFlow(0)
+
+        init {
+            // The rows' titles are read in the account's language and kept with the rows, so a change to it stales the lists: each
+            // refreshes in place, from the titles the cleared cache reads again. The counts do not depend on it (#3233).
+            contentLanguage.onSettled(viewModelScope) { listVersionState.update { it + 1 } }
+        }
 
         /** Whether the first showing has passed: its rows are the pager's own first load, so only a later one refreshes them. */
         private val rowsShown = AtomicBoolean(false)
