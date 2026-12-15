@@ -7,9 +7,11 @@ import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.seerr.SeerrLoginRequest
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
+import com.cooper.binge.companion.seerr.seerr.toServerFailure
 import com.cooper.binge.companion.seerr.util.ReversingCipher
 import com.cooper.binge.companion.seerr.util.enqueueProfile
 import com.cooper.binge.companion.seerr.util.routeProfiles
+import com.cooper.homelab.core.foundation.ServerFailure
 import com.cooper.homelab.core.foundation.ServerVersion
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -158,6 +160,21 @@ class SeerrConnectionTest {
 
             assertTrue(result.exceptionOrNull() is HttpException)
             assertNull(sut.credentials.first())
+        }
+
+    @Test
+    fun `a key that cannot be a header value is rejected before any request, and saves nothing`() =
+        runTest {
+            val sut = connection(backgroundScope)
+            listOf("made-up-k\u00e9y", "made-up-k\u0007y", "made-up-k\ny").forEach { key ->
+                val result = sut.connect(baseUrl, SeerrAuth.ApiKey(key))
+
+                val failure = result.exceptionOrNull()!!
+                assertEquals(ServerFailure.SessionRejected, failure.toServerFailure())
+                assertFalse(generateSequence(failure) { it.cause }.any { key in it.message.orEmpty() })
+                assertNull(sut.credentials.first())
+            }
+            assertEquals(0, server.requestCount)
         }
 
     @Test

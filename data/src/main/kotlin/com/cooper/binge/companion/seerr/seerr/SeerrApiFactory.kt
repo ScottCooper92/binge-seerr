@@ -236,23 +236,27 @@ class SeerrApiFactory(
      * pre-loaded with the session cookie.
      *
      * The key is added per hop, in a **network** interceptor: an application interceptor's request is
-     * the one OkHttp copies onto a redirect's next hop, which would carry the key to whatever host,
-     * or plain-http URL, the server or a proxy in front of it named. A saved URL that does not parse
-     * sends no key at all.
+     * the one OkHttp copies onto a redirect's next hop, which would carry the key to another host.
+     * A saved URL that does not parse sends no key. A key that cannot be a header value fails the call
+     * with [UnusableCredentialException], since OkHttp's own refusal quotes it and ends the process.
      */
     private fun OkHttpClient.Builder.applyAuth(
         auth: SeerrAuth,
         baseUrl: String,
     ): OkHttpClient.Builder =
         when (auth) {
-            is SeerrAuth.ApiKey -> {
-                val origin = baseUrl.toHttpUrlOrNull()
-                addNetworkInterceptor { chain ->
-                    val request = chain.request()
-                    val toSavedServer = origin != null && request.url.sharesOriginWith(origin)
-                    chain.proceed(if (toSavedServer) request.newBuilder().addHeader(API_KEY_HEADER, auth.key).build() else request)
+            is SeerrAuth.ApiKey ->
+                if (auth.key.isHeaderSafe()) {
+                    val origin = baseUrl.toHttpUrlOrNull()
+                    addNetworkInterceptor { chain ->
+                        val request = chain.request()
+                        val toSavedServer = origin != null && request.url.sharesOriginWith(origin)
+                        chain.proceed(if (toSavedServer) request.newBuilder().addHeader(API_KEY_HEADER, auth.key).build() else request)
+                    }
+                } else {
+                    // An application interceptor, so the call fails before any socket opens, and the key never reaches OkHttp's header check.
+                    addInterceptor { throw UnusableCredentialException() }
                 }
-            }
             is SeerrAuth.Session -> cookieJar(sessionCookieJarOrNull(auth, baseUrl) ?: CookieJar.NO_COOKIES)
         }
 
@@ -322,6 +326,7 @@ internal class SessionCookieJar(
     private val cookies: List<Cookie> =
         baseUrl
             .toHttpUrlOrNull()
+            ?.takeIf { cookieValue.isHeaderSafe() && cookieValue.trim() == cookieValue }
             ?.let { url ->
                 listOf(
                     Cookie
