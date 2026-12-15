@@ -413,7 +413,7 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `when the connection already failed as unreachable, Settings reads nothing and opens at once`() =
+    fun `when the connection already failed as unreachable, Settings still asks the viewer once per load and reads nothing else`() =
         runTest {
             server(ADMIN)
             val calls = mutableMapOf<String, AtomicInteger>()
@@ -431,7 +431,29 @@ class SettingsViewModelTest {
             val ready = vm.awaitReady { true }
 
             assertFalse(ready.server.answered)
-            assertEquals(emptyMap<String, Int>(), calls.mapValues { it.value.get() })
+            assertEquals(setOf("/api/v1/auth/me"), calls.keys)
+            assertTrue(calls.getValue("/api/v1/auth/me").get() <= 2)
+        }
+
+    @Test
+    fun `when the connection's health is unreachable but the server has come back, Settings loads in full`() =
+        runTest {
+            server(ADMIN)
+            val scripted = seerr.dispatcher
+            val calls = mutableMapOf<String, AtomicInteger>()
+            val vm =
+                viewModel(
+                    afterConnect = {
+                        failEverything(calls)
+                        repeat(UNREACHABLE_AFTER) { attempt { connection.api().requestCount() } }
+                        assertTrue(connection.isUnreachable())
+                        seerr.dispatcher = scripted
+                    },
+                )
+
+            val ready = vm.awaitReady { it.server.answered && it.config?.system != null }
+
+            assertTrue(ready.server.answered)
         }
 
     @Test

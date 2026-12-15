@@ -39,10 +39,8 @@ class SettingsLoader
          * so an unreachable server leaves the last answer rather than emptying the screen.
          */
         suspend fun refreshViewer() {
-            // A server found unreachable, by this load's first read or by the hub before it, is not asked again: the rest of the load
-            // reads what is held, so the page is ready after one failed read at most, and none when the hub has already failed.
-            failedUnreachable = false
-            if (connection.isUnreachable()) return
+            // Every load asks once, because the connection's health only clears when a call is answered. A server that fails this
+            // read is not asked again: the rest of the load reads what is held, so the page is ready after one failed read.
             failedUnreachable = attempt { connection.refreshAuthenticatedUser() }.exceptionOrNull()?.isServerUnreachable() == true
         }
 
@@ -55,7 +53,7 @@ class SettingsLoader
         suspend fun connection(): ConnectionSummary {
             val saved = connection.current()
             val user =
-                if (connection.isUnreachable()) {
+                if (unreachable()) {
                     connection.cachedUserOrNull()
                 } else {
                     attempt { connection.authenticatedUser() }
