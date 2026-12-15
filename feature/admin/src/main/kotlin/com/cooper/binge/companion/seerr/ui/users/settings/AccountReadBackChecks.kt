@@ -3,7 +3,7 @@ package com.cooper.binge.companion.seerr.ui.users.settings
 import com.cooper.homelab.core.presentation.editor.ReadBackCheck
 
 /**
- * What the server keeps of the account's general settings, as it stores them: text is trimmed, a quota that is not overridden is the
+ * What the server keeps of the account's general settings, as it stores them: text is trimmed, the email is lowercased, a quota that is not overridden is the
  * server's own, and what the page derives from the record (the role, the email's rules, the defaults) is not something it sends.
  */
 internal fun userGeneralReadBack(): ReadBackCheck<GeneralSettings> =
@@ -13,7 +13,7 @@ internal fun userGeneralReadBack(): ReadBackCheck<GeneralSettings> =
             role = UserRole.User,
             displayName = form.displayName.trim(),
             fallbackName = "",
-            email = form.email.trim(),
+            email = form.email.trim().lowercase(),
             loadedEmail = "",
             emailRequired = false,
             discordId = form.discordId.trim(),

@@ -278,6 +278,27 @@ class GeneralSettingsViewModelTest {
         }
 
     @Test
+    fun `an email typed with capitals is kept, as the lowercased one the server stores`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(email = "Ana@Example.com") }
+            seerr.serve("POST /api/v1/user/8/settings/main", "{}")
+            seerr.serve(
+                "GET /api/v1/user/8/settings/main",
+                """{"username":"Ana","email":"ana@example.com","discordId":"","locale":"en","region":"GB","originalLanguage":"",
+                   "movieQuotaLimit":5,"movieQuotaDays":7,"globalMovieQuotaLimit":10,"globalMovieQuotaDays":7,
+                   "globalTvQuotaLimit":0,"globalTvQuotaDays":7,"watchlistSyncMovies":true}""",
+            )
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+            vm.state.first { it is EditorState.Ready && (it.saveStatus == WriteStatus.Saved || it.saveFailed) }
+
+            assertFalse(vm.awaitReady().saveFailed)
+        }
+
+    @Test
     fun `a write the server took is not reported as failed when the re-read after it fails`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)

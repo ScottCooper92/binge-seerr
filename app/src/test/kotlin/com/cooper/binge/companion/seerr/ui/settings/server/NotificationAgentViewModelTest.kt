@@ -292,6 +292,22 @@ class NotificationAgentViewModelTest {
         }
 
     @Test
+    fun `a number option typed with a leading zero is kept, as the number it is sent as`() =
+        runTest {
+            seerr.keepRecord(
+                "/api/v1/settings/notifications/ntfy",
+                """{"enabled":false,"types":0,"options":{"url":"","topic":"","priority":5}}""",
+            )
+            val vm = viewModel(ServerAgent.Ntfy)
+            vm.awaitReady()
+
+            vm.setOption(AgentOption.NtfyPriority, "03")
+            awaitWritten(vm)
+
+            assertFalse(vm.awaitReady().saveFailed)
+        }
+
+    @Test
     fun `each ntfy priority level is saved as its number, and an unknown stored one is left as found`() =
         runTest {
             seerr.keepRecord(

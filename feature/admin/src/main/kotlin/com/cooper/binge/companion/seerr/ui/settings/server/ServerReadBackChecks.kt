@@ -39,15 +39,15 @@ internal fun serverGeneralReadBackCheck(): ReadBackCheck<ServerGeneralSettings> 
 
 /**
  * A notification agent's options are stored trimmed. One left blank is sent as null and not stored, and a switch that was never set reads
- * back as false, which is the same switch. The rest of what the server answers with is the agent's own record, not the draft's.
+ * back as false, which is the same switch. A number is the number sent, whatever it was typed as. The rest of what the server answers with is the agent's own record, not the draft's.
  */
 internal fun agentReadBackCheck(): ReadBackCheck<AgentForm> =
     ReadBackCheck.normalised { form ->
         form.copy(
             options =
                 form.options
-                    .mapValues {
-                        it.value.trim()
+                    .mapValues { (option, value) ->
+                        if (option.kind == OptionKind.Number) value.trim().toIntOrNull()?.toString() ?: value.trim() else value.trim()
                     }.filterValues { it.isNotEmpty() && it != "false" },
             raw = kotlinx.serialization.json.JsonObject(emptyMap()),
         )
