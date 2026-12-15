@@ -47,6 +47,7 @@ class ServerGeneralViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "server_general_save"),
+            serverGeneralReadBackCheck(),
         ) {
         /** The server's display language, regions and Discover language as last read or saved, for what a save changes in them. */
         private var serverDefaults = ContentLanguageKey.Blank

@@ -55,6 +55,7 @@ class NotificationAgentViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "notification_agent_save"),
+            agentReadBackCheck(),
         ) {
         var soundsDebounceMillis = SOUNDS_DEBOUNCE_MILLIS
 

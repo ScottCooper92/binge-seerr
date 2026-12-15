@@ -16,6 +16,7 @@ import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewMode
 import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
 import com.cooper.homelab.core.presentation.editor.CommitState
 import com.cooper.homelab.core.presentation.editor.EditorState
+import com.cooper.homelab.core.presentation.editor.ReadBackCheck
 import com.cooper.homelab.core.telemetry.Analytics
 import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import dagger.assisted.Assisted
@@ -116,6 +117,7 @@ class EditSliderViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "discover_slider_save"),
+            ReadBackCheck.off(),
         ),
         SliderHost {
         override val editing =

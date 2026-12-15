@@ -56,6 +56,7 @@ class GeneralSettingsViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "user_general_save"),
+            userGeneralReadBack(),
         ) {
         init {
             // A page made now is open: a save is not the last word until it is left (see [leaveSettings]).

@@ -32,6 +32,7 @@ class ServerUsersViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "server_users_save"),
+            serverUsersReadBackCheck(),
         ) {
         init {
             reload()

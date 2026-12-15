@@ -23,6 +23,7 @@ import com.cooper.binge.companion.seerr.ui.users.settings.NotificationsViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.REQUEST
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.ui.users.settings.ServedUserNotificationSettings
+import com.cooper.binge.companion.seerr.ui.users.settings.keepRecord
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.string
@@ -77,7 +78,7 @@ class TvAccountNotificationsTest {
         seerr.start()
         seerr.viewer(id = 1, permissions = ADMIN)
         seerr.serve("GET /api/v1/user/8", """{"id":8,"displayName":"Ana","permissions":$REQUEST,"userType":3}""")
-        seerr.serve("GET /api/v1/user/8/settings/main", """{"locale":"","region":"","originalLanguage":""}""")
+        seerr.keepRecord("/api/v1/user/8/settings/main", """{"locale":"","region":"","originalLanguage":""}""")
         served =
             ServedUserNotificationSettings(
                 seerr,
@@ -230,7 +231,6 @@ class TvAccountNotificationsTest {
     @Test
     fun `a setting that could not be saved says so on the account's first page, and Retry saves it`() {
         show()
-        seerr.serve("POST /api/v1/user/8/settings/main")
         row(string(R.string.tv_account_display_language)).performClick()
         val spanish = DisplayLanguages.nativeName("es")
         await("the languages") { has(spanish) }
