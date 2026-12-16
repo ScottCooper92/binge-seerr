@@ -172,7 +172,7 @@ internal fun ColumnScope.TvIssueCopy(
                 stringResource(item.type.labelRes()),
                 issueAffectedLabel(item),
                 item.reportedBy ?: stringResource(UiR.string.requests_requester_unknown),
-                item.commentCount.takeIf { it > 0 }?.let { pluralStringResource(AdminR.plurals.issue_comments, it, it) },
+                item.replyCount.takeIf { it > 0 }?.let { pluralStringResource(AdminR.plurals.issue_comments, it, it) },
                 formatRelativeOrAbsolute(item.createdAtMillis, now),
             ).joinToString(separator),
         statusColor = item.status.tone().tvColor(),
