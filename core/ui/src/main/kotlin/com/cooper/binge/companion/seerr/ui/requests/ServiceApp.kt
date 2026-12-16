@@ -142,8 +142,9 @@ fun List<WatchChoice>.watchLabel(): WatchLabel? =
 
 /**
  * The apps that can show a title on [kind]'s server, plays first. An Ephyra that answers [EPHYRA_ACTION_PLAY_ITEM] plays; one that
- * only answers [EPHYRA_ACTION_OPEN_ITEM] opens. The official Jellyfin app opens at its home, from [launcherIntent]. Nothing here
- * reads a version: an app is offered when the system says something answers.
+ * only answers [EPHYRA_ACTION_OPEN_ITEM] opens. A show (`tmdbType` "tv") is never played: an app asked to play one starts the
+ * viewer's next-up episode, which the server cannot name, so a show only opens, in the app's own page. The official Jellyfin app
+ * opens at its home, from [launcherIntent]. Nothing here reads a version: an app is offered when the system says something answers.
  */
 fun watchChoices(
     kind: ServiceKind?,
@@ -155,13 +156,19 @@ fun watchChoices(
     if (kind != ServiceKind.Jellyfin) return emptyList()
     val ephyra =
         listOfNotNull(EPHYRA_PACKAGE, "$EPHYRA_PACKAGE.debug".takeIf { debug }).firstNotNullOfOrNull { pkg ->
-            ephyraPlayItem(pkg, item).takeIf(resolves)?.let { WatchChoice(EPHYRA_NAME, WatchVerb.Play, it) }
+            ephyraPlayItem(
+                pkg,
+                item,
+            ).takeIf { item.tmdbType != TMDB_TYPE_SHOW && resolves(it) }?.let { WatchChoice(EPHYRA_NAME, WatchVerb.Play, it) }
                 ?: ephyraOpenItem(pkg, item).takeIf(resolves)?.let { WatchChoice(EPHYRA_NAME, WatchVerb.Open, it) }
         }
     val jellyfin =
         launcherIntent(JELLYFIN_MOBILE_PACKAGE)?.let { WatchChoice(JELLYFIN_NAME, WatchVerb.Open, it) }
     return listOfNotNull(ephyra, jellyfin).playFirst()
 }
+
+/** The TMDB type of a show, which Watch only opens. */
+const val TMDB_TYPE_SHOW = "tv"
 
 private const val EPHYRA_NAME = "Ephyra"
 private const val JELLYFIN_NAME = "Jellyfin"

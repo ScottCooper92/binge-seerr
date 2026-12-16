@@ -26,6 +26,7 @@ import com.cooper.binge.companion.seerr.seerr.isOpenableSite
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
 import com.cooper.binge.companion.seerr.telemetry.LocalAnalytics
 import com.cooper.binge.companion.seerr.ui.requests.ServiceItem
+import com.cooper.binge.companion.seerr.ui.requests.TMDB_TYPE_SHOW
 import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
 import com.cooper.binge.companion.seerr.ui.requests.WatchLabel
 import com.cooper.binge.companion.seerr.ui.requests.canResolve
@@ -82,7 +83,7 @@ fun rememberTitleWatch(
                     ServiceItem(
                         serverUrl = watchUrl?.let(::mediaServerBaseUrl),
                         itemId = watchUrl?.let(::itemIdOf),
-                        tmdbType = if (kind == TitleKind.Series) "tv" else "movie",
+                        tmdbType = if (kind == TitleKind.Series) TMDB_TYPE_SHOW else "movie",
                         tmdbId = tmdbId,
                     ),
                 launcherIntent = { context.packageManager.getLaunchIntentForPackage(it) },
