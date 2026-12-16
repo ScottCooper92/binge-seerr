@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -33,6 +34,7 @@ import com.binge.designsystem.tv.template.TvTitleExtras
 import com.binge.designsystem.tv.template.tvDetailLoadingTabs
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.person.PersonCredit
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
@@ -46,7 +48,8 @@ private const val CREDITS = "credits"
  * opens the facts over the biography, and Credits the person's titles, narrowed by chips when they have both films and shows. The server gives
  * no more pictures of a person than their portrait, so there is no Gallery tab.
  *
- * A credit's card shows the rating its title's details carry once [onNeedExtras] has had it read, which [ratings] holds by the card's key.
+ * A credit's card shows what its title's details carry (the rating, and the genres, runtime and synopsis the list lacked) once
+ * [onNeedExtras] has had it read, which [details] holds by the card's key.
  */
 @Composable
 internal fun TvPersonPage(
@@ -55,7 +58,7 @@ internal fun TvPersonPage(
     modifier: Modifier = Modifier,
     extras: (key: String) -> TvTitleExtras? = { null },
     onNeedExtras: (key: String) -> Unit = {},
-    ratings: Map<String, Float> = emptyMap(),
+    details: Map<String, HubTitleExtras?> = emptyMap(),
     initialExpanded: Boolean = false,
     initialTabKey: String? = null,
     initialFilter: TvCreditsFilter = TvCreditsFilter.All,
@@ -71,7 +74,7 @@ internal fun TvPersonPage(
             TvDetailTab(BIOGRAPHY, biographyLabel) { TvDetailOverview(view.detail, view.info) },
             credits?.let { credits ->
                 TvDetailTab(CREDITS, creditsLabel) {
-                    TvCreditsTab(credits, filterKey, { filterKey = it }, extras, onNeedExtras, ratings, onOpenCredit)
+                    TvCreditsTab(credits, filterKey, { filterKey = it }, extras, onNeedExtras, details, onOpenCredit)
                 }
             },
         )
@@ -108,7 +111,7 @@ private fun TvCreditsTab(
     onFilterChange: (String) -> Unit,
     extras: (String) -> TvTitleExtras?,
     onNeedExtras: (String) -> Unit,
-    ratings: Map<String, Float>,
+    details: Map<String, HubTitleExtras?>,
     onOpenCredit: (String) -> Unit,
 ) {
     when (credits) {
@@ -120,13 +123,20 @@ private fun TvCreditsTab(
             val filter = filters.firstOrNull { it.key == filterKey } ?: TvCreditsFilter.All
             val resources = LocalResources.current
             val shown =
-                remember(credits, filter, resources) {
-                    credits.credits.filter(filter::keeps).map { it.toTitleCard(resources, credits.genreNames).toHubItem(resources) }
+                remember(credits, filter, resources, details) {
+                    credits.credits.filter(filter::keeps).toCreditItems(resources, credits.genreNames, details)
                 }
-            TvCreditsList(credits, filters, filter, shown.withDetailRatings(ratings), onFilterChange, extras, onNeedExtras, onOpenCredit)
+            TvCreditsList(credits, filters, filter, shown, onFilterChange, extras, onNeedExtras, onOpenCredit)
         }
     }
 }
+
+/** The cards of a credits row: the one card mapping, then filled from the details the cache holds. */
+internal fun List<PersonCredit>.toCreditItems(
+    resources: Resources,
+    genreNames: GenreNames,
+    details: Map<String, HubTitleExtras?>,
+): List<TvHubItem> = map { it.toTitleCard(resources, genreNames).toHubItem(resources) }.withDetails(details)
 
 /** The chips over one list of credits. The chips are the first stop when there are any, and Up from the list returns to the chosen one. */
 @Composable

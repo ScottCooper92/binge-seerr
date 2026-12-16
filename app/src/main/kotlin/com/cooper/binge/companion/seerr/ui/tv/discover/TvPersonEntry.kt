@@ -2,7 +2,6 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -33,8 +32,6 @@ internal fun TvPersonEntry(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val extrasModel = hiltViewModel<TitleExtrasViewModel>(key = "tv-person-extras-${ref.personId}")
     val extras by extrasModel.uiState.collectAsStateWithLifecycle()
-    // The rating a credit's own details carry, which its title page shows, in place of the list's once focus has read it.
-    val ratings = remember(extras) { extras.answers.detailRatings() }
     val genreNames by hiltViewModel<GenreNamesViewModel>(key = "tv-person-genres-${ref.personId}").uiState.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
@@ -49,7 +46,7 @@ internal fun TvPersonEntry(
                 onOpenCredit = { key -> titles.firstOrNull { it.key == key }?.let { onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) } },
                 extras = { key -> extras.answers.tvExtrasFor(key, listYear = null) },
                 onNeedExtras = { key -> parseTitleKey(key)?.let { (kind, id) -> extrasModel.onNeedExtras(kind, id) } },
-                ratings = ratings,
+                details = extras.answers,
             )
         }
     }

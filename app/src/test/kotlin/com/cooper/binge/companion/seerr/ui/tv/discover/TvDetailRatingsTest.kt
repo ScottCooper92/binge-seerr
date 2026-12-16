@@ -31,18 +31,52 @@ class TvDetailRatingsTest {
         assertNull(parseTitleKey("Movie-"))
     }
 
+    private fun read(
+        voteAverage: Float? = detailRating,
+        runtimeMinutes: Int? = RUNTIME,
+        genres: List<String> = listOf("Action", "Thriller"),
+    ) = HubTitleExtras("Synopsis.", "2024", runtimeMinutes, null, null, voteAverage = voteAverage, genres = genres)
+
     @Test
     fun aCardsKeyedAnswerCarriesTheDetailsRatingOverTheLists() {
-        val ratings = mapOf("Movie-5" to HubTitleExtras("Synopsis.", "2024", null, null, null, voteAverage = detailRating)).detailRatings()
+        val shown = listOf(card("Movie-5")).withDetails(mapOf("Movie-5" to read()))
 
-        assertEquals(detailRating, listOf(card("Movie-5")).withDetailRatings(ratings).single().rating)
+        assertEquals(detailRating, shown.single().rating)
     }
 
     @Test
     fun aCardNotYetReadKeepsTheListsRating() {
-        val shown = listOf(card("Movie-5"), card("Series-5")).withDetailRatings(mapOf("Movie-5" to detailRating))
+        val shown = listOf(card("Movie-5"), card("Series-5")).withDetails(mapOf("Movie-5" to read()))
 
         assertEquals(listOf(detailRating, listRating), shown.map { it.rating })
+    }
+
+    @Test
+    fun aCardGainsItsGenresAndRuntimeFromTheDetailsAndAFailedReadLeavesItAsItWas() {
+        val shown = listOf(card("Movie-5"), card("Movie-6")).withDetails(mapOf("Movie-5" to read(), "Movie-6" to null))
+
+        assertEquals(listOf("Action", "Thriller"), shown[0].genres)
+        assertEquals(RUNTIME, shown[0].runtimeMinutes)
+        assertEquals(card("Movie-6"), shown[1])
+    }
+
+    @Test
+    fun aValueTheListGaveStaysAsItIs() {
+        val own = card("Movie-5").copy(genres = listOf("Drama"), runtimeMinutes = 90)
+
+        val shown = listOf(own).withDetails(mapOf("Movie-5" to read())).single()
+
+        assertEquals(listOf("Drama"), shown.genres)
+        assertEquals(90, shown.runtimeMinutes)
+    }
+
+    @Test
+    fun theKeyAndSoTheFocusAndSizeOfACardDoNotChange() {
+        val before = card("Movie-5")
+        val after = listOf(before).withDetails(mapOf("Movie-5" to read())).single()
+
+        assertEquals(before.key, after.key)
+        assertEquals(before.posterKind, after.posterKind)
     }
 
     @Test
@@ -53,16 +87,19 @@ class TvDetailRatingsTest {
                 noPartsMessage = "",
             )
 
-        val shown = state.withDetailRatings(mapOf("Movie-6" to detailRating)) as TvCollectionPageState.Ready
+        val shown = state.withDetails(mapOf("Movie-6" to read())) as TvCollectionPageState.Ready
 
         assertEquals(listOf(listRating, detailRating), shown.collection.parts.map { it.rating })
+        assertEquals(listOf(emptyList(), listOf("Action", "Thriller")), shown.collection.parts.map { it.genres })
+        assertEquals(listOf(null, RUNTIME), shown.collection.parts.map { it.runtimeMinutes })
     }
 
     @Test
     fun aPageThatIsNotReadyIsLeftAlone() {
-        val ratings = mapOf("Movie-5" to detailRating)
         val collection = TvCollectionPageState.Loading
 
-        assertEquals(collection, collection.withDetailRatings(ratings))
+        assertEquals(collection, collection.withDetails(mapOf("Movie-5" to read())))
     }
 }
+
+private const val RUNTIME = 143
