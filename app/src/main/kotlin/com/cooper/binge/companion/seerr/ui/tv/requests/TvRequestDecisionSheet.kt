@@ -20,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.formatRelativeOrAbsolute
 import com.binge.designsystem.tv.component.TvInfoCard
-import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetReadout
 import com.binge.designsystem.tv.component.TvSideSheetRow
@@ -35,6 +34,7 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
 import com.cooper.binge.companion.seerr.ui.requests.isError
 import com.cooper.binge.companion.seerr.ui.requests.labelRes
 import com.cooper.binge.companion.seerr.ui.requests.statusChip
+import com.cooper.binge.companion.seerr.ui.tv.SaveStatusLine
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.rememberTvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
@@ -146,7 +146,7 @@ internal fun ColumnScope.TvRequestDecisionPage(
     nav.rows.arriveAt(if (detail.actions.canApprove) ROW_APPROVE else ROW_OPEN_TITLE)
     TvSideSheetTitle(item.title ?: stringResource(item.mediaType.labelRes()))
     TvSideSheetBody(stringResource(item.statusChip().labelRes))
-    TvSaveStatus(status = run.status, onRetry = run::again)
+    run.SaveStatusLine()
     TvSideSheetRows {
         TvInfoCard(
             title = item.requestedBy ?: stringResource(UiR.string.requests_requester_unknown),

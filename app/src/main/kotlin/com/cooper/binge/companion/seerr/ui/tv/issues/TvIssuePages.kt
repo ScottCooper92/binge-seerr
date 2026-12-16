@@ -14,7 +14,6 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.tv.component.TvConfirmDialog
 import com.binge.designsystem.tv.component.TvPhoneCode
-import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetNav
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
@@ -22,6 +21,7 @@ import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetail
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
+import com.cooper.binge.companion.seerr.ui.tv.SaveStatusLine
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.ui.requests.labelRes as mediaTypeLabelRes
@@ -94,7 +94,7 @@ internal fun ColumnScope.TvIssueCardPage(
                 onClick = { confirmingDelete = true },
                 modifier = nav.row(KEY_DELETE_COMMENT),
             )
-            TvSaveStatus(status = run.status, onRetry = run::again)
+            run.SaveStatusLine()
         }
     }
 }

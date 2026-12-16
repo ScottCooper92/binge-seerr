@@ -24,6 +24,7 @@ import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.issues.IssueDetailEvent
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.issues.IssueItem
 import com.cooper.binge.companion.seerr.ui.issues.IssueStatus
@@ -37,6 +38,7 @@ import com.cooper.binge.companion.seerr.ui.tv.issues.sampleIssueSheetState
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRule
 import com.cooper.binge.companion.seerr.util.isFocusableLeaf
 import com.cooper.binge.companion.seerr.util.string
+import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -73,6 +75,7 @@ class TvIssueSheetFocusTest {
     private val openChoice = WatchChoice("Jellyfin", WatchVerb.Open, Intent("test.OPEN"))
     private var openedInBinge = 0
     private var retries = 0
+    private val events = MutableSharedFlow<IssueDetailEvent>(extraBufferCapacity = 1)
     private val commentDeletes = mutableListOf<Int>()
 
     @Test
@@ -341,6 +344,56 @@ class TvIssueSheetFocusTest {
         landsOn().assertIsFocused()
     }
 
+    private fun failAResolve() {
+        setSheet()
+        button(AdminR.string.issue_action_resolve).requestFocus()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        events.tryEmit(IssueDetailEvent.Failed(SeerrError.Unreachable))
+        composeTestRule.waitForIdle()
+    }
+
+    private fun pressTryAgain() {
+        button(UiR.string.action_try_again).requestFocus()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.waitForIdle()
+    }
+
+    /** Try again steps focus off itself, so the answer to the retry is what puts it back: on the action's row, or on the new Try again. */
+    @Test
+    fun aRetryThatWorksLandsOnTheRowOfTheAction() {
+        failAResolve()
+        pressTryAgain()
+        assertEquals(2, toggles)
+
+        val ready = state as IssueDetailUiState.Ready
+        state = ready.copy(detail = ready.detail.copy(item = ready.detail.item.copy(status = IssueStatus.Resolved)))
+        events.tryEmit(IssueDetailEvent.IssueResolved)
+        composeTestRule.waitForIdle()
+
+        button(AdminR.string.issue_action_reopen).assertIsFocused()
+    }
+
+    @Test
+    fun aRetryThatFailsAgainLeavesFocusOnTryAgain() {
+        failAResolve()
+        pressTryAgain()
+        events.tryEmit(IssueDetailEvent.Failed(SeerrError.Unreachable))
+        composeTestRule.waitForIdle()
+
+        button(UiR.string.action_try_again).assertIsFocused()
+    }
+
+    @Test
+    fun resolvingDirectlyKeepsFocusOnItsRow() {
+        setSheet()
+        button(AdminR.string.issue_action_resolve).requestFocus()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        events.tryEmit(IssueDetailEvent.IssueResolved)
+        composeTestRule.waitForIdle()
+
+        button(AdminR.string.issue_action_resolve).assertIsFocused()
+    }
+
     private fun setSheet(
         appInstalled: Boolean = true,
         bingeAnswers: Boolean = false,
@@ -351,6 +404,7 @@ class TvIssueSheetFocusTest {
                 TvIssueSheet(
                     state = state,
                     initialStatus = initialStatus,
+                    events = events,
                     actions =
                         TvIssueSheetActions(
                             onDismiss = { dismissals++ },

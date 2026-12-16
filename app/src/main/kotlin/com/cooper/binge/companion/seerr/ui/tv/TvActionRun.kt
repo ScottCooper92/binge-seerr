@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -9,7 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import com.binge.designsystem.SaveStatus
+import com.binge.designsystem.tv.component.TvSaveStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
@@ -32,19 +37,32 @@ internal class TvActionRun(
     var status by mutableStateOf(initial)
         private set
 
+    /** Whether the answer a run is waiting on is to Try again, until [endRetry] says the surface has seen it. */
+    var retrying by mutableStateOf(false)
+        private set
+
     private var attempt: (() -> Unit)? = null
 
     /** Starts [attempt], and keeps it for [again]. Does nothing while a run is saving: a run is not replaced mid-flight. */
     fun run(attempt: () -> Unit) {
         if (status == SaveStatus.Saving) return
         this.attempt = attempt
+        retrying = false
         status = SaveStatus.Saving
         attempt()
     }
 
     /** Runs the last attempt once more: the Try again of a failure. */
     fun again() {
-        attempt?.let(::run)
+        val last = attempt ?: return
+        if (status == SaveStatus.Saving) return
+        run(last)
+        retrying = true
+    }
+
+    /** The surface has put focus where the retry's answer belongs. */
+    fun endRetry() {
+        retrying = false
     }
 
     /** The run's answer. A failure may name what Try again should run, where the action that failed is not the one that ran. */
@@ -60,6 +78,7 @@ internal class TvActionRun(
     /** Nothing to show: the status cleared once it has been read. */
     fun clear() {
         status = SaveStatus.Idle
+        retrying = false
         attempt = null
     }
 
@@ -114,4 +133,33 @@ internal fun TvActionRun.ClearWhenSaved() {
             clear()
         }
     }
+}
+
+/**
+ * The design system's save line for this run, with Try again's focus kept: the line steps focus off Try again before it retries, since the
+ * button leaves, so the answer puts it back. A retry that works calls [onSaved] to hand focus to the row the action belongs to; one that
+ * fails again puts it on the new Try again. Focus moves once, as the answer arrives, and only for an answer to a retry.
+ */
+@Composable
+internal fun TvActionRun.SaveStatusLine(
+    modifier: Modifier = Modifier,
+    onSaved: () -> Unit = {},
+) {
+    val retryFocus = remember { FocusRequester() }
+    val latestOnSaved by rememberUpdatedState(onSaved)
+    LaunchedEffect(status, retrying) {
+        if (!retrying) return@LaunchedEffect
+        when (status) {
+            SaveStatus.Saved -> {
+                endRetry()
+                latestOnSaved()
+            }
+            SaveStatus.Failed -> {
+                endRetry()
+                retryFocus.requestFocus()
+            }
+            else -> Unit
+        }
+    }
+    TvSaveStatus(status = status, onRetry = ::again, modifier = modifier.focusRequester(retryFocus).focusGroup())
 }
