@@ -1,6 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.clipping
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -17,6 +18,7 @@ import com.cooper.binge.companion.seerr.ui.tv.discover.TvReportTarget
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvRequestServerState
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvStatusFacts
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleStatusSheet
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvReportOnPhoneStep
 import com.cooper.binge.companion.seerr.util.createSeerrKeyboardComposeRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -29,9 +31,10 @@ import org.robolectric.annotation.GraphicsMode
 private const val WORST_SERVER = "The Extended Home Media Server Of The Whole Family In The Upstairs Study"
 private const val WORST_TITLE = "The Lord of the Rings: The Fellowship of the Ring (Extended Director's Cut Special Edition)"
 private const val MIN_TEXTS = 4
+private const val MIN_CODE_TEXTS = 2
 
 /**
- * The status sheet's header and rows at their worst: a long server name and title, a note, and every action. No text is cut off by the
+ * The status sheet's header and rows, and its report code page, at their worst: a long server name and title, a note, and every action. No text is cut off by the
  * box that holds it at 1.3 or at 2.0. A header's lines have a limit, so the bounds are checked and not overflow.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -48,6 +51,14 @@ class TvTitleStatusSheetClippingTest {
     @Test fun `nothing to do at 1_3`() = check(FONT_SCALE_13, nothingToDo())
 
     @Test fun `nothing to do at 2_0`() = check(FONT_SCALE_20, nothingToDo())
+
+    @Test fun `report code at 1_3`() = checkContent(FONT_SCALE_13, MIN_CODE_TEXTS) { ReportStep() }
+
+    @Test fun `report code at 2_0`() = checkContent(FONT_SCALE_20, MIN_CODE_TEXTS) { ReportStep() }
+
+    @Composable
+    private fun ColumnScope.ReportStep() =
+        TvReportOnPhoneStep("https://seerr.example/tv/1", WORST_SERVER, WORST_TITLE, is4k = true, rows = TvSheetRows.None)
 
     private fun facts(
         state: TitleState,
@@ -73,30 +84,36 @@ class TvTitleStatusSheetClippingTest {
     private fun check(
         fontScale: Float,
         facts: TvStatusFacts,
+    ) = checkContent(fontScale, MIN_TEXTS) {
+        TvTitleStatusSheet(
+            facts = facts,
+            rows = TvSheetRows.None,
+            onRow = {},
+            onClose = {},
+            server = TvRequestServerState.Ready(WORST_SERVER, null),
+        )
+    }
+
+    private fun checkContent(
+        fontScale: Float,
+        minTexts: Int,
+        content: @Composable ColumnScope.() -> Unit,
     ) {
         rule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = fontScale)) {
-                SeerrTvTheme { Sheet(facts) }
+                SeerrTvTheme { Sheet(content) }
             }
         }
         rule.waitForIdle()
         val checked = rule.assertNoTextClipped()
-        assertTrue("only $checked text nodes were checked", checked >= MIN_TEXTS)
+        assertTrue("only $checked text nodes were checked", checked >= minTexts)
     }
 
     @Composable
-    private fun Sheet(facts: TvStatusFacts) {
+    private fun Sheet(content: @Composable ColumnScope.() -> Unit) {
         Box(Modifier.fillMaxSize()) {
-            TvSideSheetPanel(modifier = Modifier.align(Alignment.CenterEnd)) {
-                TvTitleStatusSheet(
-                    facts = facts,
-                    rows = TvSheetRows.None,
-                    onRow = {},
-                    onClose = {},
-                    server = TvRequestServerState.Ready(WORST_SERVER, null),
-                )
-            }
+            TvSideSheetPanel(modifier = Modifier.align(Alignment.CenterEnd), content = content)
         }
     }
 }
