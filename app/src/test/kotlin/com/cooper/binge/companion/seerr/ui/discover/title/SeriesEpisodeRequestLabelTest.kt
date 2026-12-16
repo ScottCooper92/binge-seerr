@@ -7,6 +7,7 @@ import com.binge.designsystem.theme.BingeExpressiveTheme
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.request.SeasonChoice
 import com.cooper.binge.companion.seerr.discover.title.SeasonEpisode
+import com.cooper.binge.companion.seerr.discover.title.SeriesDetails
 import com.cooper.binge.companion.seerr.discover.title.VersionState
 import com.cooper.binge.companion.seerr.ui.discover.title.season.SeriesEpisodeActions
 import com.cooper.binge.companion.seerr.ui.discover.title.season.SeriesEpisodeScreen
@@ -24,10 +25,10 @@ class SeriesEpisodeRequestLabelTest {
     val rule = createSeerrComposeRule()
 
     private fun show(
+        series: SeriesDetails = seriesFixture(fourK = VersionState(TitleAvailability.None, mayRequest = true)),
         standard: TitleAvailability,
         fourK: TitleAvailability,
     ) {
-        val series = seriesFixture(fourK = VersionState(TitleAvailability.None, mayRequest = true))
         val state =
             SeriesEpisodeUiState.Ready(
                 series = series,
@@ -39,7 +40,7 @@ class SeriesEpisodeRequestLabelTest {
         rule.setContent {
             BingeExpressiveTheme(dynamicColor = false) {
                 Box {
-                    SeriesEpisodeScreen(state, SnackbarHostState(), SeriesEpisodeActions({}, {}, {}, {}, {}, {}, { _, _ -> }))
+                    SeriesEpisodeScreen(state, SnackbarHostState(), SeriesEpisodeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }))
                 }
             }
         }
@@ -48,7 +49,13 @@ class SeriesEpisodeRequestLabelTest {
 
     @Test
     fun `a season open only in 4K is requested in 4K`() {
-        show(standard = TitleAvailability.Available, fourK = TitleAvailability.None)
+        // The viewer may not ask for the standard version, so only 4K is open and the sheet starts there.
+        val series =
+            seriesFixture(
+                standard = VersionState(TitleAvailability.None, mayRequest = false),
+                fourK = VersionState(TitleAvailability.None, mayRequest = true),
+            )
+        show(series, standard = TitleAvailability.None, fourK = TitleAvailability.None)
 
         rule.onNodeWithText("Request Season 1 in 4K").assertExists()
     }

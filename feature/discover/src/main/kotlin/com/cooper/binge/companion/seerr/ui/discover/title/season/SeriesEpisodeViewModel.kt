@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.ui.discover.title.season
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
+import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.request.SeasonChoice
 import com.cooper.binge.companion.seerr.discover.title.SeasonEpisode
@@ -41,7 +42,8 @@ sealed interface SeriesEpisodeUiState {
 
     /**
      * [standard] and [fourK] are this episode's season as the request sheet lists it in each version; null where the show has no
-     * such season. [requestSheetFourK] is set when the sheet was opened from the 4K request, so it starts on that version. [upNext]
+     * such season. [requestSheetFourK] is set when the sheet was opened from the 4K request, so it starts on that version, and
+     * [statusSheetOpen] when the season's status is open over the page. [upNext]
      * is the episode after this one and [previous] the one before it, each null where the server lists none.
      */
     data class Ready(
@@ -54,6 +56,7 @@ sealed interface SeriesEpisodeUiState {
         val previous: AdjacentEpisode? = null,
         val requestSheetOpen: Boolean = false,
         val requestSheetFourK: Boolean = false,
+        val statusSheetOpen: Boolean = false,
     ) : SeriesEpisodeUiState {
         /** Only a season can be asked for, and only where the server takes part of a show and the account may request it. */
         private val mayRequestSeason: Boolean get() = series.canRequest && series.partialRequests
@@ -66,6 +69,18 @@ sealed interface SeriesEpisodeUiState {
 
         /** The request action shows while either version still has this season open. */
         val canRequest: Boolean get() = standardOpen || fourKOpen
+
+        /** What the server holds of this season, standard first and then 4K; [TitleAvailability.None] where it holds nothing. */
+        val held: TitleAvailability
+            get() =
+                listOf(standard?.availability, fourK?.availability).firstOrNull { it != null && it != TitleAvailability.None }
+                    ?: TitleAvailability.None
+
+        /**
+         * The main button asks for the season only while the standard version holds nothing of it. Where the standard version holds it
+         * and only 4K is open, the season's state is the button, and Request in 4K is in its status sheet.
+         */
+        val requestsFirst: Boolean get() = canRequest && (standard?.availability ?: TitleAvailability.None) == TitleAvailability.None
     }
 }
 
@@ -77,8 +92,8 @@ sealed interface SeriesEpisodeEvent {
 }
 
 /**
- * One episode of a show, read from the show's details and its season's episodes. The request sheet holds only this season, so a
- * request made here asks for this season and no other. Detail keyed on an id.
+ * One episode of a show, read from the show's details and its season's episodes. The request sheet is the show's own, with this
+ * season ticked, because the server takes seasons and not episodes. Detail keyed on an id.
  */
 @HiltViewModel(assistedFactory = SeriesEpisodeViewModel.Factory::class)
 class SeriesEpisodeViewModel
@@ -119,8 +134,13 @@ class SeriesEpisodeViewModel
             }
         }
 
-        /** Opens the request sheet on this season, starting on 4K when [fourK] is set. */
-        fun openRequestSheet(fourK: Boolean) = updateReady { it.copy(requestSheetOpen = true, requestSheetFourK = fourK) }
+        /** Opens the request sheet with this season ticked, starting on 4K when [fourK] is set. */
+        fun openRequestSheet(fourK: Boolean) =
+            updateReady { it.copy(requestSheetOpen = true, requestSheetFourK = fourK, statusSheetOpen = false) }
+
+        fun openStatusSheet() = updateReady { it.copy(statusSheetOpen = true) }
+
+        fun closeStatusSheet() = updateReady { it.copy(statusSheetOpen = false) }
 
         /** Closing the sheet reads the show again, since a request moves this season's state. */
         fun closeRequestSheet() {

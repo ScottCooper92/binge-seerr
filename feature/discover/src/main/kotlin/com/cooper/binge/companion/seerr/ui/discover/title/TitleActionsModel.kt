@@ -98,7 +98,8 @@ private fun VersionState?.holdsNothing() = this == null || availability == Title
 
 fun TitleState.isInLibrary() = this == TitleState.Available || this == TitleState.PartiallyAvailable
 
-private fun TitleAvailability.toState() =
+/** The primary state a version's availability stands for; nothing held is a Request. */
+fun TitleAvailability.toState() =
     when (this) {
         TitleAvailability.None -> TitleState.Request
         TitleAvailability.Pending -> TitleState.Requested

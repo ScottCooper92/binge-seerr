@@ -53,7 +53,7 @@ fun RequestSheet(
         hiltViewModel<RequestSheetViewModel, RequestSheetViewModel.Factory>(
             key =
                 "request-${target.kind}-${target.tmdbId}-${target.standardOpen}-${target.fourKOpen}" +
-                    "-${target.seasonChoices.hashCode()}-${target.films.hashCode()}",
+                    "-${target.seasonChoices.hashCode()}-${target.films.hashCode()}-${target.preselectedSeason}",
             creationCallback = { factory -> factory.create(target) },
         )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
