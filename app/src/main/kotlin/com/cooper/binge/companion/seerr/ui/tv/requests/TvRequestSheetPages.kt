@@ -3,7 +3,7 @@ package com.cooper.binge.companion.seerr.ui.tv.requests
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Tv
@@ -15,8 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.downloadEtaLabel
+import com.binge.designsystem.tv.component.TvInfoCard
 import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetReadout
@@ -63,6 +65,7 @@ private val PageOrder =
     )
 
 private const val RETRY_ROW = "retry"
+private const val FACTS_ROW = "facts"
 
 /** What the request's pages ask of the stack they are drawn in: the rows' focus, opening a page over this one, and going back. */
 internal class TvRequestPageNav(
@@ -175,8 +178,12 @@ private fun ColumnScope.TvRequestReadyPage(
             canOpenInMediaServer = detail.mediaServerName != null && actions.onOpenInMediaServer != null,
             canOpenInBinge = actions.onOpenInBinge != null,
         )
+    // The page opens on, and returns after a decision to, its first action: a card above the actions takes focus when what held it goes, so
+    // the row is named here, where the page knows which actions it still offers.
+    val firstAction = PageOrder.firstOrNull { it in offered }
+    nav.rows.arriveAt(firstAction?.name ?: FACTS_ROW)
     TvSideSheetRows {
-        TvRequestFacts(detail = detail, now = state.now)
+        TvRequestFacts(detail = detail, now = state.now, rows = nav.rows, cardTakesArrival = firstAction == null)
         PageOrder.filter { it in offered }.forEach { action ->
             val row =
                 actionItem(action, actions) { sheet ->
@@ -204,26 +211,46 @@ private fun ColumnScope.TvRequestReadyPage(
     }
 }
 
-/** The request's facts as read-outs, then its seasons and what is downloading: none of them takes focus. */
+/**
+ * The request's facts as cards: who asked with the other facts under them, then one card for the seasons and one for what is downloading,
+ * where there are any. A card takes focus, so the remote can scroll a long fact into view, but it is not a row of the page: the page opens
+ * on its first action, and Up from there reaches the cards. Only a page with no action lets the first card be the row focus lands on, so
+ * it is never without a focus target ([cardTakesArrival]).
+ */
 @Composable
 private fun TvRequestFacts(
     detail: RequestDetail,
     now: Long,
+    rows: TvSheetRows,
+    cardTakesArrival: Boolean,
 ) {
-    requestInfoGroups(detail, now).forEach { group ->
-        TvSideSheetReadout(label = group.label, supportingText = group.value, icon = Icons.Filled.Info)
-    }
-    detail.seasons.forEach { season ->
-        TvSideSheetReadout(
-            label = season.name ?: stringResource(UiR.string.request_season_number, season.number),
-            supportingText = season.line(),
+    val separator = stringResource(UiR.string.hub_meta_separator)
+    val groups = requestInfoGroups(detail, now)
+    val requester = groups.first()
+    TvInfoCard(
+        title = "${requester.label} ${requester.value}",
+        lines = groups.drop(1).map { "${it.label}$separator${it.value}" },
+        icon = Icons.Filled.Person,
+        modifier = if (cardTakesArrival) rows.modifier(FACTS_ROW) else Modifier,
+    )
+    if (detail.seasons.isNotEmpty()) {
+        TvInfoCard(
+            title = stringResource(AdminR.string.request_seasons),
+            lines =
+                detail.seasons.map { season ->
+                    listOfNotNull(season.name ?: stringResource(UiR.string.request_season_number, season.number), season.line())
+                        .joinToString(separator)
+                },
             icon = Icons.Filled.Tv,
         )
     }
-    detail.downloads.forEach { download ->
-        TvSideSheetReadout(
-            label = download.title ?: stringResource(AdminR.string.hub_download_untitled),
-            supportingText = download.line(),
+    if (detail.downloads.isNotEmpty()) {
+        TvInfoCard(
+            title = stringResource(UiR.string.request_downloads),
+            lines =
+                detail.downloads.map { download ->
+                    listOf(download.title ?: stringResource(AdminR.string.hub_download_untitled), download.line()).joinToString(separator)
+                },
             icon = Icons.Filled.Download,
         )
     }

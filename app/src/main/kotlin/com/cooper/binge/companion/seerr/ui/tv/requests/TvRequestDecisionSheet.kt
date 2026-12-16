@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.formatRelativeOrAbsolute
+import com.binge.designsystem.tv.component.TvInfoCard
 import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetReadout
@@ -63,7 +64,7 @@ private const val ROW_KEEP = "keep"
 private const val ROW_RETRY = "retry"
 
 /**
- * A pending request's decision, as a small side sheet over the Requests tab: who asked and when, then Approve, Open title and Decline.
+ * A pending request's decision, as a small side sheet over the Requests tab: who asked and when on a details card, then Approve, Open title and Decline.
  * Decline asks first, on a page of the sheet, and the answer to either decision stands in place under the title until the user acts again;
  * nothing is said in a snackbar. What the viewer may decide is the request's own `actions`, as the request's page reads them.
  * [initialStatus] is a status already showing, for a frame.
@@ -120,7 +121,7 @@ private fun ColumnScope.TvDecisionWaiting(
     }
 }
 
-/** The decision page: who asked and when, then Approve, Open title and Decline. A frame draws it alone, with [TvRequestPageNav.None]. */
+/** The decision page: who asked and when on a card, then Approve, Open title and Decline. The card is not a row: the page opens on Approve. A frame draws it alone, with [TvRequestPageNav.None]. */
 @Composable
 internal fun ColumnScope.TvRequestDecisionPage(
     nav: TvRequestPageNav,
@@ -141,17 +142,17 @@ internal fun ColumnScope.TvRequestDecisionPage(
         }
     }
     val idle = !state.isActing && run.status != SaveStatus.Saving
+    // The card above the actions takes focus when the row that held it goes, so the page names the row it opens on and returns to.
+    nav.rows.arriveAt(if (detail.actions.canApprove) ROW_APPROVE else ROW_OPEN_TITLE)
     TvSideSheetTitle(item.title ?: stringResource(item.mediaType.labelRes()))
     TvSideSheetBody(stringResource(item.statusChip().labelRes))
     TvSaveStatus(status = run.status, onRetry = run::again)
     TvSideSheetRows {
-        TvSideSheetReadout(
-            label = item.requestedBy ?: stringResource(UiR.string.requests_requester_unknown),
+        TvInfoCard(
+            title = item.requestedBy ?: stringResource(UiR.string.requests_requester_unknown),
+            lines = listOfNotNull(formatRelativeOrAbsolute(item.requestedAtMillis, state.now)),
             icon = Icons.Filled.Person,
         )
-        formatRelativeOrAbsolute(item.requestedAtMillis, state.now)?.let {
-            TvSideSheetReadout(label = it, icon = Icons.Filled.Schedule)
-        }
         if (detail.actions.canApprove) {
             TvSideSheetRow(
                 label = stringResource(R.string.tv_detail_approve),
