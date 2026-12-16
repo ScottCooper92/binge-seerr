@@ -15,9 +15,11 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
@@ -36,6 +38,7 @@ import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRu
 import com.cooper.binge.companion.seerr.util.isFocusableLeaf
 import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -154,6 +157,22 @@ class TvIssueSheetFocusTest {
         composeTestRule.waitForIdle()
 
         button(AdminR.string.issue_action_reopen).assertIsFocused()
+    }
+
+    /** The fullest sheet, with both hand-offs: a failed write and its Try again are on screen, and focus stays where it was. */
+    @Test
+    fun aFailedActionOnTheFullestSheetShowsItsErrorAndRetryOnScreen() {
+        setSheet(bingeAnswers = true, initialStatus = SaveStatus.Failed)
+
+        val screen = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
+        listOf(
+            hasText(string(UiR.string.action_try_again)) and isFocusableLeaf(),
+            hasText(string(DesR.string.save_status_failed)),
+        ).forEach {
+            val bounds = composeTestRule.onNode(it).fetchSemanticsNode().boundsInRoot
+            assertTrue("$bounds outside $screen", bounds.top >= screen.top && bounds.bottom <= screen.bottom)
+        }
+        card(REPORT).assertIsFocused()
     }
 
     @Test
@@ -325,11 +344,13 @@ class TvIssueSheetFocusTest {
     private fun setSheet(
         appInstalled: Boolean = true,
         bingeAnswers: Boolean = false,
+        initialStatus: SaveStatus = SaveStatus.Idle,
     ) {
         composeTestRule.setContent {
             BingeTvTheme {
                 TvIssueSheet(
                     state = state,
+                    initialStatus = initialStatus,
                     actions =
                         TvIssueSheetActions(
                             onDismiss = { dismissals++ },

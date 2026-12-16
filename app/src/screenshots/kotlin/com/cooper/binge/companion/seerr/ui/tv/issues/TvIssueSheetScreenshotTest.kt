@@ -47,26 +47,11 @@ class TvIssueSheetScreenshotTest {
     @Composable
     fun ResolveInProgress() = Sheet(sampleIssueSheetState(FIXED_NOW_MILLIS).copy(action = IssueAction.UpdatingStatus))
 
-    /**
-     * A write the server refused: the line under the actions says so, with a Retry to reach (#1519). Without the two hand-offs, so
-     * the line is on screen and not below the sheet's bottom edge.
-     */
+    /** A write the server refused: the line above the actions says so, with a Retry to reach (#1519), on the fullest sheet. */
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun ActionFailed() =
-        Sheet(
-            sampleIssueSheetState(FIXED_NOW_MILLIS),
-            initialStatus = SaveStatus.Failed,
-            actions =
-                TvIssueSheetActions(
-                    onDismiss = {},
-                    onRetry = {},
-                    onToggleStatus = {},
-                    onDeleteIssue = {},
-                    onDeleteComment = {},
-                ),
-        )
+    fun ActionFailed() = Sheet(sampleIssueSheetState(FIXED_NOW_MILLIS), initialStatus = SaveStatus.Failed)
 
     @PreviewTest
     @SeerrTvScreenPreviews

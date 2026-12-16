@@ -93,10 +93,11 @@ internal fun ColumnScope.TvIssueThread(
                 opensPage = true,
             )
         }
+        // Before the actions, as the decision sheet has it, so a failed write and its Retry are on screen however many rows follow.
+        TvSaveStatus(status = run.status, onRetry = run::again)
         IssueActionRows(detail, state.action, nav, actions, onToggle = { run.run { actions.onToggleStatus() } }) {
             confirmingDelete = true
         }
-        TvSaveStatus(status = run.status, onRetry = run::again)
         detail.comments.forEach { comment ->
             val key = commentKey(comment.id)
             TvIssueCard(
