@@ -4,7 +4,10 @@ import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.di.IoDispatcher
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.ContentLanguageKey
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
+import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrPublicSettings
 import com.cooper.binge.companion.seerr.seerr.SeerrUserDto
 import com.cooper.binge.companion.seerr.seerr.SeerrUserMainSettingsDto
@@ -46,16 +49,25 @@ class GeneralSettingsViewModel
         @ApplicationScope appScope: CoroutineScope,
         @Assisted private val userId: Int,
         private val settingsChanges: UserSettingsChanges = UserSettingsChanges(),
+        private val contentLanguage: ContentLanguage = ContentLanguage(),
         private val analytics: Analytics = NoOpAnalytics,
     ) : SettingsEditorViewModel<GeneralSettings, UserGeneralExtras>(
             UserGeneralExtras(),
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "user_general_save"),
+            userGeneralReadBack(),
         ) {
         init {
+            // A page made now is open: a save is not the last word until it is left (see [leaveSettings]).
+            contentLanguage.entered()
             reload()
         }
+
+        override fun refusal(error: SeerrError?) = editExtras { it.copy(refusal = error) }
+
+        /** Drops the refusal a sheet was showing, as it is closed. */
+        fun clearRefusal() = editExtras { it.copy(refusal = null) }
 
         override suspend fun load(): GeneralSettings =
             coroutineScope {
@@ -72,6 +84,8 @@ class GeneralSettingsViewModel
                 val server = profile.await()
                 val variant = server.variant
                 val defaults = public.await().toDiscoverDefaults()
+                // What the screens under the settings were loaded with, for the one reading that follows a change.
+                if (viewerUser.id == userId) contentLanguage.read(settings.toContentLanguageKey(), defaults.toContentLanguageKey())
                 editExtras { it.copy(variant = variant, serverDefaults = defaults) }
                 settings
                     .toGeneralSettings(
@@ -89,11 +103,28 @@ class GeneralSettingsViewModel
             connection.api().updateUserMainSettings(userId, draft.toDto())
             analytics.userSettingChanged("general")
             settingsChanges.changed(userId)
+            if (attempt { connection.authenticatedUser().id }.getOrNull() == userId) {
+                contentLanguage.saved(draft.toContentLanguageKey())
+            }
             // The server has the change by now: a failed re-read keeps the draft shown rather than reporting the save as failed.
             return attempt { load() }.getOrElse { draft }
         }
 
         override fun canSave(draft: GeneralSettings): Boolean = draft.valid
+
+        /**
+         * The user has left the settings: what depends on the language, region or Discover language is read again, once, if they changed.
+         * The phone's page does it as it is left for good ([onCleared], which a rotation does not reach); the TV's sheet calls it as it closes.
+         */
+        fun leaveSettings() = contentLanguage.settled()
+
+        /** The settings are open again, on a view model that outlived the last time they were left (the TV's sheet): a save is not the last word. */
+        fun enterSettings() = contentLanguage.entered()
+
+        override fun onCleared() {
+            leaveSettings()
+            super.onCleared()
+        }
 
         private val lists =
             ListChoicesLoader(
@@ -112,6 +143,30 @@ class GeneralSettingsViewModel
             fun create(userId: Int): GeneralSettingsViewModel
         }
     }
+
+private fun SeerrUserMainSettingsDto.toContentLanguageKey(): ContentLanguageKey =
+    ContentLanguageKey(
+        locale = locale.orEmpty().trim(),
+        region = (region ?: discoverRegion).orEmpty().trim(),
+        streamingRegion = streamingRegion.orEmpty().trim(),
+        originalLanguage = originalLanguage.orEmpty().trim(),
+    )
+
+private fun ServerDiscoverDefaults.toContentLanguageKey(): ContentLanguageKey =
+    ContentLanguageKey(
+        locale = locale.trim(),
+        region = region.trim(),
+        streamingRegion = streamingRegion.trim(),
+        originalLanguage = originalLanguage.trim(),
+    )
+
+private fun GeneralSettings.toContentLanguageKey(): ContentLanguageKey =
+    ContentLanguageKey(
+        locale = locale.trim(),
+        region = region.trim(),
+        streamingRegion = streamingRegion.orEmpty().trim(),
+        originalLanguage = originalLanguage.trim(),
+    )
 
 private fun SeerrPublicSettings?.toDiscoverDefaults(): ServerDiscoverDefaults =
     ServerDiscoverDefaults(

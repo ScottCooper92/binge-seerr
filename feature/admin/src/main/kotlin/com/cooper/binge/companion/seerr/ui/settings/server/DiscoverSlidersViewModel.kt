@@ -40,6 +40,7 @@ class DiscoverSlidersViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "discover_sliders_save"),
+            slidersReadBackCheck(),
         ) {
         private val names =
             SliderNameLoader(

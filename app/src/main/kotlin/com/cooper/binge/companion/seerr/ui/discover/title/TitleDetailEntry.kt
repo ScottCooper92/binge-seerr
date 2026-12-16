@@ -3,9 +3,6 @@ package com.cooper.binge.companion.seerr.ui.discover.title
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -16,6 +13,7 @@ import com.cooper.binge.companion.seerr.discover.title.TitleCompany
 import com.cooper.binge.companion.seerr.discover.title.TitleKeyword
 import com.cooper.binge.companion.seerr.seerr.SEERR_MEDIA_TYPE_MOVIE
 import com.cooper.binge.companion.seerr.seerr.SEERR_MEDIA_TYPE_TV
+import com.cooper.binge.companion.seerr.ui.LocalOpenedRequests
 import com.cooper.binge.companion.seerr.ui.SiblingRequestSheet
 import com.cooper.binge.companion.seerr.ui.openInBrowser
 import com.cooper.binge.companion.seerr.ui.state.EmptyScreen
@@ -276,17 +274,17 @@ private class TitleSideActions(
     val onToggleWatchlist: () -> Unit,
 )
 
-/** Opens the request [id] asks for once the page has loaded, and not again after a rotation. */
+/** Opens the request [id] asks for once the page has loaded, and not again after a rotation or a tab change that builds the page anew. */
 @Composable
-private fun OpenRequestOnce(
+internal fun OpenRequestOnce(
     id: Int?,
     ready: Boolean,
     open: (Int) -> Unit,
 ) {
-    var done by rememberSaveable { mutableStateOf(false) }
+    val opened = LocalOpenedRequests.current
     LaunchedEffect(ready) {
-        if (id != null && ready && !done) {
-            done = true
+        if (id != null && ready && !opened.isOpened(id)) {
+            opened.markOpened(id)
             open(id)
         }
     }

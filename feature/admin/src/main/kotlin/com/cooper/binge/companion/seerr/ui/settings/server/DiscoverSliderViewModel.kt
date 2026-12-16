@@ -116,6 +116,7 @@ class EditSliderViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "discover_slider_save"),
+            sliderReadBackCheck(),
         ),
         SliderHost {
         override val editing =

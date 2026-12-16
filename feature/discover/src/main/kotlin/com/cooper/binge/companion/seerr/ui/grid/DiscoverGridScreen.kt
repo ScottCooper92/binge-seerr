@@ -1,7 +1,11 @@
 package com.cooper.binge.companion.seerr.ui.grid
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.template.PagedGridCallbacks
 import com.binge.designsystem.template.PagedGridScreen
@@ -32,7 +36,8 @@ class DiscoverGridActions(
 /**
  * The "see all" grid: a bar of the order and the filter the row started with, over a paged grid of posters, drawn by the design
  * system's [PagedGridScreen]. [firstVisibleIndex] starts it scrolled, for a frame of the grid mid-list. [reselectKey] is the tab this
- * grid is the root of: a tap on that tab again scrolls it to the top. A grid opened from a row has none.
+ * grid is the root of: a tap on that tab again scrolls it to the top. A grid opened from a row has none. [gridState] is the scroll state
+ * of a grid whose place the app keeps, null for one that keeps its own, and [filtersOpen] whether its filter sheet is open, likewise.
  */
 @Composable
 fun DiscoverGridScreen(
@@ -42,6 +47,8 @@ fun DiscoverGridScreen(
     actions: DiscoverGridActions,
     firstVisibleIndex: Int = 0,
     reselectKey: Any? = null,
+    gridState: LazyGridState? = null,
+    filtersOpen: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
 ) {
     val controls = state.controls
     val cards = (state as? DiscoverGridUiState.Ready)?.cards.orEmpty()
@@ -61,6 +68,8 @@ fun DiscoverGridScreen(
         filterBar = controls.toFilterBar(remember { LocalDate.now() }),
         reselectKey = reselectKey,
         firstVisibleIndex = firstVisibleIndex,
+        gridState = gridState,
+        filtersOpen = filtersOpen,
         onVisitEnded = actions.onVisitEnded,
         loadingLabel = stringResource(R.string.grid_loading),
         moreFailedLabel = stringResource(R.string.grid_more_failed),

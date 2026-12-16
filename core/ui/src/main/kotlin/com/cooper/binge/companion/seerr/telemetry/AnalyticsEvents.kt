@@ -81,9 +81,6 @@ object AnalyticsEvents {
     const val PARAM_SERVER_LINEAGE = "server_lineage"
     const val PARAM_SERVER_VERSION = "server_version"
 
-    /** The one reason `sign_in_failed` carries: the connect machine's event says the sign-in failed, not why. */
-    const val REASON_SIGN_IN_FAILED = "failed"
-
     /** Seerr has no Radarr or Sonarr server set as default for the version, so it cannot delete the files. */
     const val REASON_NO_DEFAULT_SERVICE = "no_default_service"
 }

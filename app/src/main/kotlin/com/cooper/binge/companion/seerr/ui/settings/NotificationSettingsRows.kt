@@ -24,6 +24,7 @@ import com.binge.designsystem.theme.BingeSentiment
 import com.binge.designsystem.theme.fill
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.notifications.NotificationSignal
+import com.cooper.binge.companion.seerr.ui.search.SettingRows
 import com.cooper.homelab.core.uiandroid.notifications.backgroundAccessRow
 import com.cooper.homelab.core.uiandroid.notifications.notificationsBlockedRow
 import com.cooper.homelab.core.uiandroid.notifications.pollIntervalRow
@@ -77,7 +78,7 @@ private fun signalToggles(
                 if (!on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askPermission(Manifest.permission.POST_NOTIFICATIONS)
                 onToggleSignal(signal, !on)
             },
-        )
+        ).copy(key = signal.rowKey())
     }
 
 /** A note, only while Binge shows these notices instead of this app. */
@@ -118,6 +119,15 @@ private fun NotificationSignal.icon(): ImageVector =
         NotificationSignal.RequestAvailable -> Icons.Filled.CheckCircle
         NotificationSignal.RequestApproved -> Icons.Filled.ThumbUp
         NotificationSignal.RequestDeclined -> Icons.Filled.ThumbDown
+    }
+
+private fun NotificationSignal.rowKey(): String =
+    when (this) {
+        NotificationSignal.PendingRequests -> SettingRows.NOTIFY_PENDING_REQUESTS
+        NotificationSignal.OpenIssues -> SettingRows.NOTIFY_OPEN_ISSUES
+        NotificationSignal.RequestAvailable -> SettingRows.NOTIFY_REQUEST_AVAILABLE
+        NotificationSignal.RequestApproved -> SettingRows.NOTIFY_REQUEST_APPROVED
+        NotificationSignal.RequestDeclined -> SettingRows.NOTIFY_REQUEST_DECLINED
     }
 
 @StringRes

@@ -2,16 +2,19 @@ package com.cooper.binge.companion.seerr.ui.settings.server
 
 import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
+import com.cooper.binge.companion.seerr.ui.users.settings.keepRecord
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.presentation.editor.SaveFailure
 import com.cooper.homelab.core.presentation.editor.WriteStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -58,12 +61,12 @@ class ServerGeneralViewModelTest {
     private val seerr = ScriptedSeerr(folder)
     private val viewModels = ViewModelStore()
     private lateinit var connection: SeerrConnection
+    private val contentLanguage = ContentLanguage()
 
     @Before
     fun setUp() {
         seerr.start()
-        seerr.serve("GET /api/v1/settings/main", LINEAGE_MAIN)
-        seerr.serve("POST /api/v1/settings/main", LINEAGE_MAIN)
+        seerr.keepRecord("/api/v1/settings/main", LINEAGE_MAIN)
         seerr.serve("POST /api/v1/settings/main/regenerate", """{"apiKey":"new-key"}""")
     }
 
@@ -75,7 +78,14 @@ class ServerGeneralViewModelTest {
 
     private suspend fun TestScope.viewModel(): ServerGeneralViewModel {
         connection = seerr.connection(this)
-        val vm = ServerGeneralViewModel(connection, ServerListCatalog(connection), mainDispatcherRule.dispatcher, backgroundScope)
+        val vm =
+            ServerGeneralViewModel(
+                connection,
+                ServerListCatalog(connection),
+                mainDispatcherRule.dispatcher,
+                backgroundScope,
+                contentLanguage = contentLanguage,
+            )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.state.collect {} }
         return vm
@@ -202,7 +212,6 @@ class ServerGeneralViewModelTest {
             seerr.viewer(id = 1, permissions = ADMIN)
             val vm = viewModel()
             vm.awaitReady()
-            seerr.serve("POST /api/v1/settings/main", LINEAGE_MAIN.replace("\"Home\"", "\"Cinema\""))
 
             vm.edit { it.copy(applicationTitle = "Cinema", hideAvailable = false) }
             awaitWritten(vm)
@@ -218,6 +227,62 @@ class ServerGeneralViewModelTest {
             val ready = vm.awaitReady()
             assertEquals("Cinema", ready.saved.applicationTitle)
             assertFalse(ready.dirty)
+        }
+
+    /** #3232: the server's defaults are what a user with no choice of their own is answered in, so a save of them reads titles again. */
+    @Test
+    fun `saving a default tells the content language when the user chose none of their own`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            seerr.serve("GET /api/v1/user/1/settings/main", """{"username":"Scott"}""")
+            val vm = viewModel()
+            vm.awaitReady()
+            val start = contentLanguage.generation.value
+            val tag = contentLanguage.tag
+            seerr.serve("POST /api/v1/settings/main", LINEAGE_MAIN.replace(""""locale":"en"""", """"locale":"de""""))
+
+            vm.edit { it.copy(locale = "de") }
+            awaitWritten(vm)
+
+            assertEquals(start + 1, contentLanguage.generation.value)
+            assertTrue(contentLanguage.tag != tag)
+        }
+
+    @Test
+    fun `saving a default the user chose themselves tells the content language nothing`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            seerr.serve(
+                "GET /api/v1/user/1/settings/main",
+                """{"username":"Scott","locale":"fr","region":"FR","originalLanguage":"fr","streamingRegion":"FR"}""",
+            )
+            val vm = viewModel()
+            vm.awaitReady()
+            val start = contentLanguage.generation.value
+            seerr.serve("POST /api/v1/settings/main", LINEAGE_MAIN.replace(""""locale":"en"""", """"locale":"de""""))
+
+            vm.edit { it.copy(locale = "de") }
+            awaitWritten(vm)
+
+            assertEquals(start, contentLanguage.generation.value)
+        }
+
+    /** #3226: a server that answers 200 and keeps the old value is a save that was not kept, not a "Saved" the next screen contradicts. */
+    @Test
+    fun `a change the server answers and does not keep is reported as not kept`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            seerr.serve("POST /api/v1/settings/main", LINEAGE_MAIN)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(applicationTitle = "Cinema") }
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+
+            val ready = vm.awaitReady { it.saveFailed }
+            assertEquals(SaveFailure.NotKept, ready.saveFailure)
+            assertEquals("the draft stays on screen", "Cinema", ready.draft.applicationTitle)
+            assertEquals("the record is what the server holds", "Home", ready.saved.applicationTitle)
         }
 
     /** #930: General saves as it changes. A burst of edits is one write, with no Save pressed. */
@@ -255,8 +320,8 @@ class ServerGeneralViewModelTest {
             val failed = vm.awaitReady { it.saveFailed }
             assertEquals("the change stays, unsent", "Cinema", failed.draft.applicationTitle)
             assertTrue(failed.dirty)
-
-            seerr.serve("POST /api/v1/settings/main", LINEAGE_MAIN.replace("\"Home\"", "\"Cinema\""))
+            // The server is back, and keeps what the retry sends.
+            seerr.keepRecord("/api/v1/settings/main", LINEAGE_MAIN)
             vm.save()
             val saved = vm.awaitReady { !it.saveFailed && !it.dirty }
             assertEquals("Cinema", saved.saved.applicationTitle)
@@ -382,8 +447,7 @@ class ServerGeneralViewModelTest {
                 """{"apiKey":"old-key","applicationTitle":"Home","discoverRegion":"GB","streamingRegion":"IE",
                    "hideBlocklisted":false,"blocklistedTags":"9951","blocklistedTagsLimit":50}"""
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve("GET /api/v1/settings/main", seerr30Main)
-            seerr.serve("POST /api/v1/settings/main", seerr30Main)
+            seerr.keepRecord("/api/v1/settings/main", seerr30Main)
             val vm = viewModel()
             val draft = vm.awaitReady().draft
             assertEquals(BlocklistSettings(region = null, languages = null, tags = "9951", tagsLimit = "50"), draft.blocklist)
@@ -398,11 +462,23 @@ class ServerGeneralViewModelTest {
         }
 
     @Test
+    fun `an application url typed with a trailing slash is kept, not reported as a change the server dropped`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(applicationUrl = "https://seerr.example.com/") }
+            awaitWritten(vm)
+
+            assertFalse(vm.awaitReady().saveFailed)
+        }
+
+    @Test
     fun `a server without a blocklist has no blocklist settings and is sent none`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN, version = "1.33.2", settings = "{}")
-            seerr.serve("GET /api/v1/settings/main", OVERSEERR_MAIN)
-            seerr.serve("POST /api/v1/settings/main", OVERSEERR_MAIN)
+            seerr.keepRecord("/api/v1/settings/main", OVERSEERR_MAIN)
             val vm = viewModel()
             val draft = vm.awaitReady().draft
             assertNull(draft.blocklist)
@@ -462,7 +538,6 @@ class ServerGeneralViewModelTest {
             seerr.viewer(id = 1, permissions = ADMIN)
             val vm = viewModel()
             vm.awaitReady()
-            seerr.serve("POST /api/v1/settings/main", LINEAGE_MAIN.replace("\"Home\"", "\"Cinema\""))
             vm.edit { it.copy(applicationTitle = "Cinema") }
             awaitWritten(vm)
 

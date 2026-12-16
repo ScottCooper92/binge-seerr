@@ -11,7 +11,9 @@ import androidx.paging.PagingState
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import com.binge.companion.sdk.attempt
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.title.OwnWatchlistRepository
 import com.cooper.binge.companion.seerr.discover.title.SeriesDetailsRepository
@@ -75,6 +77,7 @@ internal class TvWatchlistViewModel
         private val factsSource: WatchlistTitleFactsSource,
         private val movies: TitleDetailsRepository,
         private val series: SeriesDetailsRepository,
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) : ViewModel() {
         private val state = MutableStateFlow(TvWatchlistUiState())
         val uiState: StateFlow<TvWatchlistUiState> = state.asStateFlow()
@@ -84,10 +87,19 @@ internal class TvWatchlistViewModel
 
         private val asked = ConcurrentHashMap.newKeySet<String>()
 
+        /** The source the pager last made, which a change of language invalidates so the list is read again with its rows still showing. */
+        @Volatile private var source: WatchlistPagingSource? = null
+
         private val pages =
             Pager(PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = false)) {
                 WatchlistPagingSource(watchlist, { state.value.removed.size }) { total -> state.update { it.copy(total = total) } }
+                    .also { source = it }
             }.flow.cachedIn(viewModelScope)
+
+        init {
+            // The titles are listed in the account's language, so a change to it reads the list again.
+            contentLanguage.onSettled(viewModelScope) { source?.invalidate() }
+        }
 
         /** The list in the server's order, less what this visit took off. */
         val entries: Flow<PagingData<WatchlistEntry>> =

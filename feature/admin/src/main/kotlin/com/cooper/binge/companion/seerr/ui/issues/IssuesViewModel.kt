@@ -17,6 +17,8 @@ import com.cooper.binge.companion.seerr.data.IssueStore
 import com.cooper.binge.companion.seerr.data.IssuesRemoteMediator
 import com.cooper.binge.companion.seerr.data.whileSet
 import com.cooper.binge.companion.seerr.di.IoDispatcher
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.TitleCache
 import com.cooper.binge.companion.seerr.seerr.toPermissions
@@ -40,7 +42,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
@@ -74,6 +78,8 @@ class IssuesViewModel
         private val store: IssueStore,
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         private val minuteTicker: Ticker = Ticker(),
+        contentLanguage: ContentLanguage = ContentLanguage(),
+        issueChanges: IssueChanges = IssueChanges(),
     ) : ViewModel() {
         var clock: () -> Long = System::currentTimeMillis
 
@@ -88,6 +94,20 @@ class IssuesViewModel
         /** An `issue/count` read is running, so a pull leaves it to finish rather than restarting it (#1193). */
         private val countsInFlight = AtomicBoolean(false)
         private val scopeRefresh = MutableStateFlow(0)
+        private val listVersionState = MutableStateFlow(0)
+
+        init {
+            // The rows' titles are read in the account's language and kept with the rows, so a change to it stales the lists: each
+            // refreshes in place, from the titles the cleared cache reads again. The counts do not depend on it (#3233).
+            contentLanguage.onSettled(viewModelScope) { listVersionState.update { it + 1 } }
+            viewModelScope.launch { issueChanges.changes.collect { listChanged() } }
+        }
+
+        /** Whether the first showing has passed: its rows are the pager's own first load, so only a later one refreshes them. */
+        private val rowsShown = AtomicBoolean(false)
+
+        /** The version each filter's list last refreshed at, so a filter refreshes once per version. */
+        private val refreshedVersions = ConcurrentHashMap<IssueFilter, Int>()
 
         /**
          * The user's permissions decide whether the list is theirs alone, and the server's version whether it has
@@ -166,11 +186,11 @@ class IssuesViewModel
 
         val uiState: StateFlow<IssuesUiState> =
             combine(
-                combine(selectedFilter, selectedSort) { filter, sort -> filter to sort },
+                combine(selectedFilter, selectedSort, listVersionState) { filter, sort, version -> Triple(filter, sort, version) },
                 counts,
                 scope,
                 refreshes.latest,
-            ) { (filter, sort), counts, scope, refreshes ->
+            ) { (filter, sort, version), counts, scope, refreshes ->
                 when (scope) {
                     ScopeState.Resolving -> IssuesUiState.Loading
                     is ScopeState.Failed -> IssuesUiState.Error(scope.error)
@@ -181,6 +201,7 @@ class IssuesViewModel
                             counts = counts,
                             scope = scope.scope,
                             refreshes = refreshes,
+                            listVersion = version,
                         )
                 }
             }.combine(now) { state, now -> (state as? IssuesUiState.Ready)?.copy(now = now) ?: state }
@@ -207,6 +228,26 @@ class IssuesViewModel
             if (!countsInFlight.get()) countsRefresh.value++
         }
 
+        /**
+         * An issue was resolved, reopened or deleted on its own page or sheet, which says so through [IssueChanges]: the counts are read again and every list is staled, so the issue
+         * shows in the row it moved to. Each list refreshes in place, keeping its rows on screen.
+         */
+        fun listChanged() {
+            refreshCounts()
+            listVersionState.update { it + 1 }
+        }
+
+        /** True at most once per version per filter, so a freshly composed, current list does not refresh again. */
+        fun shouldRefresh(
+            filter: IssueFilter,
+            version: Int,
+        ): Boolean {
+            val last = refreshedVersions[filter] ?: 0
+            if (version <= last) return false
+            refreshedVersions[filter] = version
+            return true
+        }
+
         /** The counts and the viewer's permissions are both refetched on entry, and neither is polled. The rows' clock runs only while shown. */
         fun setScreenVisible(visible: Boolean) {
             ticker?.cancel()
@@ -214,6 +255,8 @@ class IssuesViewModel
             if (!visible) return
             countsRefresh.value++
             scopeRefresh.value++
+            // Back from an issue's page, the rows are read again: a status changed there moved the issue to another list.
+            if (rowsShown.getAndSet(true)) listVersionState.update { it + 1 }
             ticker = viewModelScope.launch(dispatcher) { minuteClock(clock, minuteTicker).collect { now.value = it } }
         }
     }

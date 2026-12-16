@@ -182,6 +182,11 @@ An editor page on the shared library's editor (`SettingsEditorViewModel`, `Commi
 instead, read as one `Flow<PageEvent>`: the library's own events and the page's are one stream, each delivered once to the one
 collector, and one that arrives before it is kept for it. It is still one state flow and one event flow.
 
+A page that saves as it is made (`SettingsEditorViewModel`) says how its save is checked: it passes a `ReadBackCheck`, `everything()` where
+the server stores what it is sent and `normalised { … }` where it tidies a value, and its `write` returns the record read back from the
+server, never the draft it was given. A change the server answered and did not keep is then a failed save (`SaveFailure.NotKept`), not a
+"Saved" the next screen contradicts. A test fixture for such a page keeps what it is sent (`keepRecord`), as a real server does.
+
 A screen whose result must outlive a rotation may hold its events in a buffered `Channel` too, read as `receiveAsFlow()`. A
 channel hands each event to one collector, so such a screen has exactly one: an entry that also passes the flow to a child
 folds both uses into one flow with `onEach`, and never collects it twice.

@@ -93,6 +93,7 @@ fun Throwable.toSeerrError(): SeerrError =
                 code() >= HTTP_SERVER_ERROR_MIN -> SeerrError.Server
                 else -> SeerrError.Rejected
             }
+        is UnusableCredentialException -> SeerrError.Unauthorized
         is IOException -> if (isServerUnreachable()) SeerrError.Unreachable else SeerrError.Unknown
         else -> SeerrError.Unknown
     }
@@ -110,6 +111,7 @@ fun Throwable.toStatusException(serverName: String? = null): StatusException =
     when (this) {
         is StatusException -> this
         is NotConnectedException -> StatusException(Status.UNAUTHENTICATED.withDescription(message))
+        is UnusableCredentialException -> StatusException(Status.UNAUTHENTICATED.withDescription("Seerr credential unusable"))
         is NothingLeftToRequestException -> StatusException(Status.FAILED_PRECONDITION.withDescription(NOTHING_LEFT_TO_REQUEST))
         is BlocklistedTitleException -> StatusException(Status.FAILED_PRECONDITION.withDescription(BLOCKLISTED))
         is HttpException ->

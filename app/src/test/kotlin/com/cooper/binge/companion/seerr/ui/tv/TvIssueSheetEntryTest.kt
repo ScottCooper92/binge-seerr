@@ -10,6 +10,7 @@ import com.cooper.binge.companion.seerr.data.FakeIssueStore
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.seerr.TitleCache
+import com.cooper.binge.companion.seerr.ui.issues.IssueChanges
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailViewModel
 import com.cooper.binge.companion.seerr.util.FakeResponse
@@ -19,9 +20,13 @@ import com.cooper.binge.companion.seerr.util.PlainCipher
 import com.cooper.binge.companion.seerr.util.createSeerrAndroidComposeRule
 import com.cooper.homelab.core.testing.RecordingAnalytics
 import com.cooper.homelab.core.testing.RecordingCrashBreadcrumbs
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.Headers.Companion.headersOf
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +40,7 @@ private const val ISSUE_ID = 31
 
 /**
  * The TV issue sheet's entry on the real [IssueDetailViewModel]: whose events are a channel, so the entry must collect them
- * once. One answer has to reach the board and the sheet's own status line together.
+ * once. One answer has to reach the board, through `IssueChanges`, and the sheet's own status line together.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w960dp-h540dp-television-xhdpi")
@@ -48,6 +53,8 @@ class TvIssueSheetEntryTest {
 
     private val seerr = FakeSeerrServer()
     private var changed = 0
+    private val issueChanges = IssueChanges()
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
     private var done = 0
 
     private fun json(body: String) = FakeResponse(code = 200, headers = headersOf("Content-Type", "application/json"), body = body)
@@ -58,6 +65,8 @@ class TvIssueSheetEntryTest {
 
     private fun host(): IssueDetailViewModel {
         var status = 1
+        // Subscribed before any action: a shared flow keeps nothing for a later collector.
+        scope.launch { issueChanges.changes.collect { changed++ } }
         seerr.dispatcher = { request ->
             when ("${request.method} ${request.url.encodedPath}") {
                 "POST /api/v1/issue/$ISSUE_ID/resolved" -> json("{}").also { status = 2 }
@@ -91,16 +100,17 @@ class TvIssueSheetEntryTest {
                 RecordingAnalytics(),
                 RecordingCrashBreadcrumbs(),
                 SavedStateHandle(),
+                issueChanges = issueChanges,
             )
         composeTestRule.setContent {
-            BingeTvTheme { TvIssueSheetEntry(issueId = ISSUE_ID, onDone = { done++ }, onIssueChanged = { changed++ }, viewModel = vm) }
+            BingeTvTheme { TvIssueSheetEntry(issueId = ISSUE_ID, onDone = { done++ }, viewModel = vm) }
         }
         composeTestRule.waitUntil(TIMEOUT_MILLIS) { vm.uiState.value is IssueDetailUiState.Ready }
         return vm
     }
 
     @Test
-    fun `one resolve reaches the entry's board callback`() {
+    fun `one resolve reaches the board through the change signal`() {
         val vm = host()
         vm.toggleStatus()
         composeTestRule.waitUntil(TIMEOUT_MILLIS) { changed == 1 }
@@ -116,6 +126,9 @@ class TvIssueSheetEntryTest {
         composeTestRule.waitUntil(TIMEOUT_MILLIS) { done == 1 }
         assertEquals(1, changed)
     }
+
+    @After
+    fun stop() = scope.cancel()
 
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L

@@ -21,7 +21,7 @@ internal class TvSettingsSummary(
 )
 
 /**
- * The summary: the server and its version, with an update or how far behind it is on that line only; then its address,
+ * The summary: the server and its version (or, for a server that did not answer, its address and that it can't be reached), with an update or how far behind it is on that line only; then its address,
  * how it is answering, and who is signed in. How it is answering waits on the hub, so Settings never says a health it
  * has not checked.
  */
@@ -30,16 +30,25 @@ internal fun tvSettingsSummary(
     state: SettingsUiState.Ready,
     hub: HubUiState?,
 ): TvSettingsSummary =
-    TvSettingsSummary(
-        title = state.server.versionLine(),
-        updateAvailable = state.server.updateAvailable,
-        lines =
-            listOfNotNull(
-                state.connection.baseUrl,
-                (hub as? HubUiState.Ready)?.health?.let { stringResource(it.labelRes()) },
-                state.connection.signedInLine(),
-            ),
-    )
+    if (state.server.answered) {
+        TvSettingsSummary(
+            title = state.server.versionLine(),
+            updateAvailable = state.server.updateAvailable,
+            lines =
+                listOfNotNull(
+                    state.connection.baseUrl,
+                    (hub as? HubUiState.Ready)?.health?.let { stringResource(it.labelRes()) },
+                    state.connection.signedInLine(),
+                ),
+        )
+    } else {
+        // A server that did not answer has no edition or version to name: the card says where it looked and that nothing came back, and
+        // leaves out what is not known.
+        TvSettingsSummary(
+            title = state.connection.baseUrl,
+            lines = listOfNotNull(stringResource(UiR.string.state_error_unreachable_title), state.connection.signedInLine()),
+        )
+    }
 
 private fun ConnectionHealth.labelRes(): Int =
     when (this) {
@@ -54,14 +63,10 @@ private fun ConnectionHealth.labelRes(): Int =
     }
 
 @Composable
-private fun ConnectionSummary.signedInLine(): String =
+private fun ConnectionSummary.signedInLine(): String? =
     when (signInKind) {
         SignInKind.ApiKey -> stringResource(R.string.tv_settings_signed_in_api_key)
-        SignInKind.Session ->
-            stringResource(
-                R.string.tv_settings_signed_in_as,
-                userName ?: stringResource(UiR.string.settings_value_unknown),
-            )
+        SignInKind.Session -> userName?.let { stringResource(R.string.tv_settings_signed_in_as, it) }
     }
 
 @Composable

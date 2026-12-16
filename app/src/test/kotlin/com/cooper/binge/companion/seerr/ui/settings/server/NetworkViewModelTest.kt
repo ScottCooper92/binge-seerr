@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
+import com.cooper.binge.companion.seerr.ui.users.settings.keepRecord
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.foundation.UiText
@@ -79,8 +80,7 @@ class NetworkViewModelTest {
     fun `a change is written as made, as the saved record with that one change`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve("GET /api/v1/settings/network", SEERR_NETWORK)
-            seerr.serve("POST /api/v1/settings/network", SEERR_NETWORK)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK)
             val vm = viewModel()
             vm.awaitReady()
 
@@ -152,8 +152,7 @@ class NetworkViewModelTest {
     fun `a proxy switched on with no address is never written`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve("GET /api/v1/settings/network", SEERR_NETWORK)
-            seerr.serve("POST /api/v1/settings/network", SEERR_NETWORK)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK)
             val vm = viewModel()
             vm.awaitReady()
 
@@ -169,8 +168,7 @@ class NetworkViewModelTest {
     fun `a ttl the dns cache is not using does not block saving the rest of the page`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve("GET /api/v1/settings/network", SEERR_NETWORK)
-            seerr.serve("POST /api/v1/settings/network", SEERR_NETWORK)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK)
             val vm = viewModel()
             vm.awaitReady()
 
@@ -187,8 +185,7 @@ class NetworkViewModelTest {
     fun `a seerr's proxy and dns cache are read, and a proxy that is on needs an address`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve("GET /api/v1/settings/network", SEERR_NETWORK)
-            seerr.serve("POST /api/v1/settings/network", SEERR_NETWORK)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK)
             val vm = viewModel()
             val draft = vm.awaitReady().draft
             assertTrue(draft.trustProxy)
@@ -223,8 +220,7 @@ class NetworkViewModelTest {
     fun `a jellyseerr has the two switches and is sent nothing else`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN, version = "2.7.3")
-            seerr.serve("GET /api/v1/settings/network", JELLYSEERR_NETWORK)
-            seerr.serve("POST /api/v1/settings/network", JELLYSEERR_NETWORK)
+            seerr.keepRecord("/api/v1/settings/network", JELLYSEERR_NETWORK)
             val vm = viewModel()
             val draft = vm.awaitReady().draft
             assertTrue(draft.csrfProtection)
@@ -243,8 +239,7 @@ class NetworkViewModelTest {
     fun `the api request timeout is read and sent in milliseconds, shown in seconds`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve("GET /api/v1/settings/network", SEERR_NETWORK)
-            seerr.serve("POST /api/v1/settings/network", SEERR_NETWORK)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK)
             val vm = viewModel()
             assertEquals("30", vm.awaitReady().draft.apiRequestTimeout)
 
@@ -261,8 +256,7 @@ class NetworkViewModelTest {
     fun `an api request timeout past the int range loads and is refused or sent without wrapping`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve("GET /api/v1/settings/network", SEERR_NETWORK.replace("30000", "3000000000"))
-            seerr.serve("POST /api/v1/settings/network", SEERR_NETWORK)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK.replace("30000", "3000000000"))
             val vm = viewModel()
             assertEquals("3000000", vm.awaitReady().draft.apiRequestTimeout)
 
@@ -289,8 +283,7 @@ class NetworkViewModelTest {
     fun `an untouched api request timeout is sent back as the server had it`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve("GET /api/v1/settings/network", SEERR_NETWORK.replace("30000", "1500"))
-            seerr.serve("POST /api/v1/settings/network", SEERR_NETWORK)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK.replace("30000", "1500"))
             val vm = viewModel()
             assertEquals("1.5", vm.awaitReady().draft.apiRequestTimeout)
 
@@ -305,8 +298,7 @@ class NetworkViewModelTest {
     fun `a fractional api request timeout entered in the app is sent as whole milliseconds`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve("GET /api/v1/settings/network", SEERR_NETWORK)
-            seerr.serve("POST /api/v1/settings/network", SEERR_NETWORK)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK)
             val vm = viewModel()
             vm.awaitReady()
 
@@ -316,5 +308,33 @@ class NetworkViewModelTest {
 
             val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/settings/network")).jsonObject
             assertEquals("1500", sent.getValue("apiRequestTimeout").jsonPrimitive.content)
+        }
+
+    @Test
+    fun `a padded proxy user and a minimum ttl of zero are kept, not reported as a change the server dropped`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(proxy = it.proxy?.copy(user = "alice "), dnsCache = it.dnsCache?.copy(minTtl = "0")) }
+            awaitWritten(vm)
+
+            assertFalse(vm.awaitReady().saveFailed)
+        }
+
+    @Test
+    fun `a port and a timeout typed in a form the page rewrites are kept`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            seerr.keepRecord("/api/v1/settings/network", SEERR_NETWORK)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(proxy = it.proxy?.copy(port = "080"), apiRequestTimeout = "1.0004") }
+            awaitWritten(vm)
+
+            assertFalse(vm.awaitReady().saveFailed)
         }
 }

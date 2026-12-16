@@ -7,7 +7,10 @@ import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
+import com.cooper.homelab.core.presentation.editor.EditorState
+import com.cooper.homelab.core.presentation.editor.WriteStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,12 +24,14 @@ class TvSaveRefusalTest {
 
     private fun resolved(
         refusal: SeerrError?,
-        status: SaveStatus = SaveStatus.Saved,
+        status: WriteStatus = WriteStatus.Saved,
+        failed: Boolean = false,
     ): SaveStatus {
+        val state = EditorState.Ready(draft = Unit, saved = Unit, extras = Unit, saveStatus = status, saveFailed = failed)
         var result: SaveStatus = SaveStatus.Idle
         composeTestRule.setContent {
             BingeTvTheme {
-                result = tvSaveStatus(status, refusal)
+                result = tvSaveStatus(state, refusal)
                 TvSaveStatus(status = result, onRetry = {})
             }
         }
@@ -43,6 +48,18 @@ class TvSaveRefusalTest {
         assertEquals(SaveStatus.Refused(reason), status)
         composeTestRule.onNodeWithText(reason).assertExists()
         composeTestRule.onNodeWithText("Try again").assertDoesNotExist()
+    }
+
+    /** The editor keeps a failed write in a flag beside its write status, so a line that read only the status never showed it. */
+    @Test
+    fun `a write that failed is a failure with Retry, whatever the write status says`() {
+        assertEquals(SaveStatus.Failed, resolved(refusal = null, status = WriteStatus.Idle, failed = true))
+        composeTestRule.onNodeWithText("Try again").assertExists()
+    }
+
+    @Test
+    fun `a refusal takes over from a failure`() {
+        assertTrue(resolved(SeerrError.Rejected, failed = true) is SaveStatus.Refused)
     }
 
     @Test

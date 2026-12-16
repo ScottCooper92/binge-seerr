@@ -7,6 +7,9 @@ import com.cooper.binge.companion.seerr.discover.grid.FilterLookups
 import com.cooper.homelab.core.presentation.search.QUERY_DEBOUNCE_MS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -28,7 +31,7 @@ class FilterVocabularyLoader(
     private val lookups: FilterLookups,
     knownKeywords: Map<Int, String> = emptyMap(),
 ) {
-    private val state = MutableStateFlow(FilterVocabulary(keywordNames = knownKeywords))
+    private val state = MutableStateFlow(FilterVocabulary(keywordNames = knownKeywords, settled = false))
     private val keywordQuery = MutableStateFlow("")
     private val regionsRequested = mutableSetOf<String>()
     private var opened: Set<Int> = emptySet()
@@ -57,16 +60,30 @@ class FilterVocabularyLoader(
         load: suspend () -> T,
     ): T = attempt { load() }.onFailure { listsFailed = true }.getOrDefault(previous)
 
+    /**
+     * Reads every list at once, the ones that need the capabilities as soon as those are known, and says the vocabulary has settled when the
+     * last has finished, whether it loaded or failed.
+     */
     private suspend fun loadLists() {
         listsFailed = false
-        val capabilities = list(state.value.capabilities) { lookups.capabilities() }
-        val genres = list(state.value.genres) { grid.genres(kind) }
-        val languages = list(state.value.languages) { grid.languages() }
-        state.update { it.copy(genres = genres, languages = languages, capabilities = capabilities) }
-        if (capabilities.watch) loadWatch()
-        if (capabilities.certification) loadCertifications()
-        if (opened.isNotEmpty()) nameKeywords(opened)
+        coroutineScope {
+            val genres = async { list(state.value.genres) { grid.genres(kind) } }
+            val languages = async { list(state.value.languages) { grid.languages() } }
+            val capabilities = list(state.value.capabilities) { lookups.capabilities() }
+            state.update { it.copy(capabilities = capabilities) }
+            val watch = async { if (capabilities.watch) loadWatch() }
+            val certifications = async { if (capabilities.certification) loadCertifications() }
+            val names = async { if (opened.isNotEmpty()) nameKeywordsNow(opened) }
+            val loadedGenres = genres.await()
+            val loadedLanguages = languages.await()
+            state.update { it.copy(genres = loadedGenres, languages = loadedLanguages) }
+            awaitAll(watch, certifications, names)
+        }
+        settle()
     }
+
+    /** Says the first load is over. The flag only ever goes to true. */
+    fun settle() = state.update { if (it.settled) it else it.copy(settled = true) }
 
     private suspend fun loadWatch() {
         // No default region is not a failure: a user with no region, on a server with none, on a phone with no country has none to offer.
@@ -120,11 +137,14 @@ class FilterVocabularyLoader(
 
     /** Names the keywords with these [ids] that are not yet named. */
     fun nameKeywords(ids: Set<Int>) {
+        if ((ids - state.value.keywordNames.keys).isEmpty()) return
+        scope.launch { nameKeywordsNow(ids) }
+    }
+
+    private suspend fun nameKeywordsNow(ids: Set<Int>) {
         val missing = ids - state.value.keywordNames.keys
         if (missing.isEmpty()) return
-        scope.launch {
-            val names = attempt { lookups.keywordNames(missing) }.getOrDefault(emptyMap())
-            state.update { it.copy(keywordNames = it.keywordNames + names) }
-        }
+        val names = attempt { lookups.keywordNames(missing) }.getOrDefault(emptyMap())
+        state.update { it.copy(keywordNames = it.keywordNames + names) }
     }
 }

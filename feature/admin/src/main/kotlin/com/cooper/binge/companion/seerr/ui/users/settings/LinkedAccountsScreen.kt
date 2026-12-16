@@ -148,7 +148,9 @@ private fun LinkedAccountsContent(
     var linkingMediaServer by rememberSaveable { mutableStateOf(false) }
     val rows =
         listOfNotNull(
-            accountRow(state.plex, state.busy, state.canUnlink, onLink = actions.onLinkPlex, onUnlink = { unlinking = UserOrigin.Plex }),
+            state.plex?.let { account ->
+                accountRow(account, state.busy, state.canUnlink, onLink = actions.onLinkPlex, onUnlink = { unlinking = UserOrigin.Plex })
+            },
             state.mediaServer?.let { account ->
                 accountRow(account, state.busy, state.canUnlink, onLink = { linkingMediaServer = true }, onUnlink = {
                     unlinking =
@@ -164,8 +166,19 @@ private fun LinkedAccountsContent(
             belowRows = {
                 GroupMessage(stringResource(R.string.user_settings_linked_hint), error = false)
                 // A linked account with no Unlink beside it says why, rather than looking like a control that went missing.
-                if (!state.canUnlink && (state.plex.linked || state.mediaServer?.linked == true)) {
-                    GroupMessage(stringResource(R.string.user_settings_unlink_primary_admin), error = false)
+                if (!state.canUnlink && (state.plex?.linked == true || state.mediaServer?.linked == true)) {
+                    GroupMessage(
+                        stringResource(
+                            if (state.plex !=
+                                null
+                            ) {
+                                R.string.user_settings_unlink_primary_admin
+                            } else {
+                                R.string.user_settings_unlink_primary_admin_media_server
+                            },
+                        ),
+                        error = false,
+                    )
                 }
             },
         )
@@ -220,28 +233,29 @@ private fun accountRow(
                 else -> stringResource(R.string.user_settings_linked)
             },
         clickable = false,
-        // The server always refuses to unlink the primary administrator, so a linked account there has no button to offer.
+        // The server always refuses to unlink the primary administrator, and a Plex link on a server that is not Plex's.
         trailingContent =
-            if (account.linked && !canUnlink) {
-                null
-            } else {
-                {
-                    // One button for both directions, so the tone follows which one it currently is. The icon
-                    // takes an explicit tint, which the disabled colour never reaches, so a busy row dims it here.
-                    val tone = if (account.linked) MaterialTheme.colorScheme.error else LocalContentColor.current
-                    ExpressiveIconButton(
-                        onClick = if (account.linked) onUnlink else onLink,
-                        icon = if (account.linked) Icons.Filled.LinkOff else Icons.Filled.Link,
-                        contentDescription =
-                            stringResource(
-                                if (account.linked) R.string.user_settings_unlink else R.string.user_settings_link,
-                            ),
-                        enabled = !busy,
-                        tint = if (busy) tone.copy(alpha = DISABLED_ALPHA) else tone,
-                    )
-                }
-            },
+            if (!account.manageable || (account.linked && !canUnlink)) null else linkButton(account.linked, busy, onLink, onUnlink),
     )
+
+/** One button for both directions, so the tone follows which one it currently is. */
+private fun linkButton(
+    linked: Boolean,
+    busy: Boolean,
+    onLink: () -> Unit,
+    onUnlink: () -> Unit,
+): @Composable () -> Unit =
+    {
+        // The icon takes an explicit tint, which the disabled colour never reaches, so a busy row dims it here.
+        val tone = if (linked) MaterialTheme.colorScheme.error else LocalContentColor.current
+        ExpressiveIconButton(
+            onClick = if (linked) onUnlink else onLink,
+            icon = if (linked) Icons.Filled.LinkOff else Icons.Filled.Link,
+            contentDescription = stringResource(if (linked) R.string.user_settings_unlink else R.string.user_settings_link),
+            enabled = !busy,
+            tint = if (busy) tone.copy(alpha = DISABLED_ALPHA) else tone,
+        )
+    }
 
 /** How to link the media server's account: its own credentials, or Quick Connect where the server has it. */
 @Composable

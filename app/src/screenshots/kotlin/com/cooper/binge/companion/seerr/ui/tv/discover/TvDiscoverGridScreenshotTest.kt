@@ -11,7 +11,10 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.grid.ActiveFilterChip
+import com.cooper.binge.companion.seerr.ui.grid.ChipKind
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverGridUiState
+import com.cooper.binge.companion.seerr.ui.grid.FilterVocabulary
 import com.cooper.binge.companion.seerr.ui.grid.GridControls
 import com.cooper.binge.companion.seerr.ui.grid.GridEmptyReason
 import com.cooper.binge.companion.seerr.ui.tv.PreviewTabShell
@@ -104,6 +107,33 @@ class TvDiscoverGridScreenshotTest {
             ),
         )
 
+    /** A studio opened from Home: the pane says its name alone, rather than a kind that cuts the name off. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun StudioWithALongName() =
+        Grid(gridReady(controls = noFilters().copy(chip = ActiveFilterChip(ChipKind.Company, "Twentieth Century Fox Film"))))
+
+    @PreviewTest
+    @SeerrTvFontScaleScreenPreviews
+    @Composable
+    fun StudioWithALongNameLargeText() =
+        Grid(gridReady(controls = noFilters().copy(chip = ActiveFilterChip(ChipKind.Company, "Twentieth Century Fox Film"))))
+
+    /** Opened from a genre, before the lists the pane is built from have settled: the skeleton, not a pane that fills in piece by piece. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun GenreBeforeTheListsSettle() =
+        Grid(DiscoverGridUiState.Loading(gridControls(vocabulary = fullGridVocabulary().copy(settled = false)).copy(chip = GENRE_CHIP)))
+
+    /** The same grid once they have: the whole pane, with the genre named, and the titles still on their way. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun GenreAfterTheListsSettle() =
+        Grid(DiscoverGridUiState.Loading(gridControls(vocabulary = fullGridVocabulary()).copy(chip = GENRE_CHIP)))
+
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
@@ -112,7 +142,8 @@ class TvDiscoverGridScreenshotTest {
     @PreviewTest
     @SeerrTvScreenPreviews
     @Composable
-    fun LoadingBeforeTheServerHasAnswered() = Grid(DiscoverGridUiState.Loading(GridControls(null, null)))
+    fun LoadingBeforeTheServerHasAnswered() =
+        Grid(DiscoverGridUiState.Loading(GridControls(null, null, vocabulary = FilterVocabulary(settled = false))))
 
     @PreviewTest
     @SeerrTvScreenPreviews
@@ -220,6 +251,8 @@ private val EVERY_FILTER =
     )
 
 private val SCROLLED = TvFilterSeed(scrolledToEnd = true)
+
+private val GENRE_CHIP = ActiveFilterChip(ChipKind.Genre, "Drama")
 
 private fun noFilters() = gridControls(DiscoverFilters(), vocabulary = fullGridVocabulary())
 

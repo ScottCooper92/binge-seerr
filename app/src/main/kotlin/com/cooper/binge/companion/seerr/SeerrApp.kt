@@ -4,8 +4,10 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.cooper.binge.companion.seerr.auth.ConnectionRestore
+import com.cooper.binge.companion.seerr.di.RedactionStart
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
 import com.cooper.binge.companion.seerr.notifications.NotificationPlanning
+import com.cooper.binge.companion.seerr.telemetry.ConnectionHealthLog
 import com.cooper.homelab.core.flags.FeatureFlags
 import com.cooper.homelab.core.review.ReviewPrompt
 import com.cooper.homelab.core.telemetry.Analytics
@@ -32,6 +34,13 @@ class SeerrApp :
 
     @Inject
     lateinit var planner: NotificationPlanning
+
+    /** Started first: it tells the log's redactor what the saved connection holds, and the log takes what was held for it. */
+    @Inject
+    lateinit var redactionStart: RedactionStart
+
+    @Inject
+    lateinit var connectionHealthLog: ConnectionHealthLog
 
     @Inject
     lateinit var connectionRestore: ConnectionRestore
@@ -64,6 +73,8 @@ class SeerrApp :
 
     override fun onCreate() {
         super.onCreate()
+        redactionStart.start()
+        connectionHealthLog.start()
         crashReporting.start()
         connectionRestore.start()
         planner.start()

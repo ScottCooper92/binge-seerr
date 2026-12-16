@@ -42,6 +42,7 @@ class PermissionsViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "user_permissions_save"),
+            permissionReadBack(),
         ) {
         init {
             reload()

@@ -17,6 +17,7 @@ import com.binge.designsystem.template.BingeScreenScaffold
 import com.binge.designsystem.template.ScreenBar
 import com.binge.designsystem.template.ScreenBody
 import com.cooper.binge.companion.seerr.feature.admin.R
+import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.ui.state.EmptyScreen
 import com.cooper.binge.companion.seerr.ui.state.ErrorScreen
 import com.cooper.binge.companion.seerr.ui.state.SettingsRowsSkeleton
@@ -55,7 +56,7 @@ fun UserSettingsScreen(
                     if (state.index.pages.isEmpty()) {
                         EmptyScreen(message = stringResource(R.string.user_settings_none), modifier = Modifier.padding(inner))
                     } else {
-                        PageList(state.index.pages, actions.onOpenPage, contentPadding = inner)
+                        PageList(state.index.pages, state.index.mediaServer, actions.onOpenPage, contentPadding = inner)
                     }
             }
         }
@@ -65,6 +66,7 @@ fun UserSettingsScreen(
 @Composable
 private fun PageList(
     pages: List<UserSettingsPage>,
+    mediaServer: SeerrMediaServer,
     onOpenPage: (UserSettingsPage) -> Unit,
     contentPadding: PaddingValues,
 ) {
@@ -73,7 +75,7 @@ private fun PageList(
             ListItem(
                 icon = page.icon(),
                 label = stringResource(page.titleRes()),
-                detail = page.descriptionRes()?.let { stringResource(it) },
+                detail = page.descriptionRes(mediaServer)?.let { stringResource(it) },
                 onClick = { onOpenPage(page) },
             )
         }

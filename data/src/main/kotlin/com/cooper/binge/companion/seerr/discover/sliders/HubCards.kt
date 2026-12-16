@@ -91,7 +91,7 @@ data class HubCardPage(
  * Whether a row's list goes on in place. It has a list to page (a source) and no grid to open ([seeAll]), so its titles past the first page
  * are reached only by paging; a row with a grid keeps its few titles and ends in See all, and the rest is the grid's.
  */
-fun HubRow.pagesInPlace(): Boolean = toSource() != null && seeAll() == null
+fun HubRow.pagesInPlace(): Boolean = toSource() != null && seeAll() == null && seeAllList() == null
 
 /** Loads the cards of one [HubRow]. A row that is not a list of cards (a tile row) has no cards here. */
 class HubCardLoader(

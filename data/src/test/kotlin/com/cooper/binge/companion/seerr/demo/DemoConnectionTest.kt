@@ -9,6 +9,7 @@ import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.auth.SeerrHealth
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.seerr.SeerrVariant
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.util.PlainCipher
@@ -69,6 +70,19 @@ class DemoConnectionTest {
             assertEquals(SeerrVariant.Seerr, connection.profile().variant)
             assertEquals("blocklist", connection.profile().blocklistPath)
             assertEquals(2, connection.authenticatedUser().permissions)
+        }
+
+    @Test
+    fun `the demo is a Jellyfin server below Quick Connect, so the linked accounts page offers no Plex and no Quick Connect`() =
+        runTest {
+            val connection = connection()
+            val demo = demoCredentials()
+
+            connection.connect(demo.baseUrl, demo.auth).getOrThrow()
+
+            assertEquals(SeerrMediaServer.Jellyfin, connection.profile().mediaServer)
+            assertTrue(connection.profile().hasLinkedAccounts)
+            assertFalse(connection.profile().hasQuickConnect)
         }
 
     @Test

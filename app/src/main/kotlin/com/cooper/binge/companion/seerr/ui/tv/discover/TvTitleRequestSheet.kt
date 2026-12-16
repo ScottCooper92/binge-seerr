@@ -117,7 +117,7 @@ internal fun ColumnScope.TvRequestSheetPages(
         TvRequestChoicePage(page, ready, actions, rows)
         return
     }
-    TvRequestSheetHeader(target.title, target.meta, server)
+    TvTitleSheetHeader(target.title, target.meta, server)
     // A page that opens on the form is arrived at by the stack: on its arrival row, or on the row that opened a page when it is
     // gone back to. Only a page that swaps its rows in as they load must ask for the focus itself.
     val openedOnForm = remember { state is RequestSheetUiState.Ready }

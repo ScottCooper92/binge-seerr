@@ -66,10 +66,10 @@ internal fun TabShellState<SeerrTab>.openLink(
 
 /**
  * A window that stops being tablet-width takes Discover out of the bar. A user on the Discover tab stays on the grid they were
- * on: it is pushed on the app's stack, just above the shell, and the start tab is selected under it, so Back returns to the start
- * tab as it would on a phone. When the window is wide again the pushed grid is popped and Discover is selected, so its own stack is
- * the one the user left. Anything the user opened from the grid stays above the shell either way. The grid's filters start again
- * across the move: its view model belongs to its entry on the stack (#2149).
+ * on: a copy is pushed on the app's stack above the shell and the start tab is selected under it, so Back returns to the start
+ * tab as on a phone. A wide window again pops the copy and selects Discover. The copy is marked ([DiscoverGridRoute.fromTab]) and
+ * shows the tab's own grid state, kept by the host, so filters, pages and place are one and the latest choice wins (#2149, #3219).
+ * Back on the copy pops only the copy, and the tab is not selected again after it.
  */
 @Composable
 internal fun KeepDiscoverAcrossFold(
@@ -84,9 +84,10 @@ internal fun KeepDiscoverAcrossFold(
         if (!discoverShown && tabs.selected == SeerrTab.Discover) {
             val route = tabs.stack(SeerrTab.Discover).lastOrNull()
             if (route != null && shellAt >= 0) {
-                appStack.add(shellAt + 1, route)
+                val copy = (route as? DiscoverGridRoute)?.copy(fromTab = true) ?: route
+                appStack.add(shellAt + 1, copy)
                 carried.clear()
-                carried.add(route)
+                carried.add(copy)
             }
             tabs.show(tabs.startTab)
         } else if (discoverShown && carried.isNotEmpty()) {

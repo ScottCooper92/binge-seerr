@@ -10,6 +10,7 @@ import com.cooper.binge.companion.seerr.ui.PaneLayout
 import com.cooper.binge.companion.seerr.ui.ShellRoute
 import com.cooper.binge.companion.seerr.ui.discover.title.titleEntries
 import com.cooper.binge.companion.seerr.ui.grid.discoverGridEntries
+import com.cooper.binge.companion.seerr.ui.list.titleListEntries
 import com.cooper.binge.companion.seerr.ui.navMotionSpecs
 import com.cooper.binge.companion.seerr.ui.settingsEntries
 import kotlin.reflect.KClass
@@ -25,7 +26,7 @@ internal fun inertNavMotionSpecs(): NavMotionSpecs = navMotionSpecs { error("a t
 
 /**
  * The metadata of [route]'s entry in the app's real entry provider, built from the same entry builders `SeerrNavHost` registers
- * (`settingsEntries`, `discoverGridEntries`, `titleEntries`). When a builder is added there, add it here once and every test that
+ * (`settingsEntries`, `discoverGridEntries`, `titleListEntries`, `titleEntries`). When a builder is added there, add it here once and every test that
  * reads real entries sees it; a route none of them builds fails with the provider's own missing-entry error.
  */
 internal fun entryMetadata(
@@ -38,6 +39,7 @@ internal fun entryMetadata(
         entryProvider<NavKey> {
             titleEntries(stack, specs)
             discoverGridEntries(stack, specs)
+            titleListEntries(stack, specs)
             settingsEntries(stack, connected = { true }, panes = panes, onExit = {})
         }
     return provider(route).metadata

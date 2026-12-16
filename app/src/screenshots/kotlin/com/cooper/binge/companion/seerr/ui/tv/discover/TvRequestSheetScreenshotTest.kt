@@ -9,14 +9,20 @@ import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
 import com.binge.designsystem.tv.component.TvSideSheetPanel
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
+import com.cooper.binge.companion.seerr.preview.SeerrTvLargestFontScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
+import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.ui.discover.title.TitleState
+import com.cooper.binge.companion.seerr.ui.requests.DetailDownload
 import com.cooper.binge.companion.seerr.ui.requests.ModerationEvent
 import com.cooper.binge.companion.seerr.ui.requests.RequestActions
+import com.cooper.binge.companion.seerr.ui.requests.RequestDestination
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
 import com.cooper.binge.companion.seerr.ui.requests.RequestSummary
+import com.cooper.binge.companion.seerr.ui.requests.SeasonState
 import com.cooper.binge.companion.seerr.ui.requests.pendingDetail
+import com.cooper.binge.companion.seerr.ui.requests.settledDetail
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestDetailActions
@@ -47,7 +53,15 @@ class TvRequestSheetScreenshotTest {
 
     @Composable
     private fun Root(requests: List<RequestSummary>) {
-        SheetFrame { TvTitleStatusSheet(facts(requests), TvSheetRows.None, onRow = {}, onClose = {}) }
+        SheetFrame {
+            TvTitleStatusSheet(
+                facts(requests),
+                TvSheetRows.None,
+                onRow = {},
+                onClose = {},
+                server = TvRequestServerState.Ready("Jellyseerr", null),
+            )
+        }
     }
 
     @Composable
@@ -86,6 +100,59 @@ class TvRequestSheetScreenshotTest {
             )
         }
     }
+
+    /** A handled request with every fact, a season and a download, and long values where the sheet has the least room for them. */
+    @Composable
+    private fun HandledPage() {
+        val handled =
+            settledDetail().copy(
+                item = settledDetail().item.copy(id = 2),
+                actions = RequestActions(canRemove = true),
+                destination =
+                    RequestDestination(
+                        serverName = "Sonarr, the family server in the upstairs study",
+                        profileName = "Ultra-HD 2160p (Remux and WEB-DL, Dolby Vision)",
+                        rootFolder = "/mnt/media/television/children/animated-series-with-a-very-long-folder-name",
+                        tags = listOf("kids", "weekend", "do-not-delete", "rewatch"),
+                    ),
+                seasons = listOf(SeasonState(number = 1, name = null, episodeCount = 8, status = SeerrMediaStatusCode.Available)),
+                downloads =
+                    listOf(
+                        DetailDownload("Severance S01E02 2160p WEB-DL", fraction = 0.42f, totalBytes = 4_500_000_000L, etaMinutes = 35),
+                    ),
+            )
+        SheetFrame {
+            TvRequestPages(
+                page = TvRequestPageName(2),
+                nav = TvRequestPageNav.None,
+                state = RequestDetailUiState.Ready(handled),
+                events = emptyFlow<ModerationEvent>(),
+                given =
+                    TvRequestDetailActions(
+                        onRetry = {},
+                        onOpenInBinge = null,
+                        onApprove = {},
+                        onRetryRequest = {},
+                        onDecline = {},
+                        onRemove = {},
+                        onBlock = {},
+                        onSetMediaStatus = { _, _, _ -> },
+                    ),
+                run = TvActionRun(),
+                onChanged = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun PageHandledWithEveryFact() = HandledPage()
+
+    @PreviewTest
+    @SeerrTvLargestFontScreenPreviews
+    @Composable
+    fun PageHandledWithEveryFactLargestText() = HandledPage()
 
     @PreviewTest
     @SeerrTvScreenPreviews

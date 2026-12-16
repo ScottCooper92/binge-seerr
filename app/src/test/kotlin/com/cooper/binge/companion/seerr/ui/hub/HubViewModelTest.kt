@@ -290,6 +290,7 @@ class HubViewModelTest {
                     SeerrApiFactory(
                         logRequests = false,
                         health = monitor,
+                        localNetwork = localNetwork,
                         testTransport = seerr::interceptor,
                         testDispatcher = seerr::newDispatcher,
                     ),
@@ -304,7 +305,6 @@ class HubViewModelTest {
                 cache,
                 mainDispatcherRule.dispatcher,
                 boundedTicker,
-                localNetwork = localNetwork,
             )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.uiState.collect {} }

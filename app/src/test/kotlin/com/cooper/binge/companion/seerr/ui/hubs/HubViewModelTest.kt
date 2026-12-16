@@ -4,6 +4,8 @@ import com.cooper.binge.companion.seerr.data.TitleKey
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.data.TitleStatuses
 import com.cooper.binge.companion.seerr.data.TitleType
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.ContentLanguageKey
 import com.cooper.binge.companion.seerr.discover.GenreTile
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.discover.TitleKind
@@ -207,6 +209,7 @@ class HubViewModelTest {
         titles: TitleListRepository = Titles(),
         grid: DiscoverGridRepository = FakeGrid(),
         statuses: TitleStatusStore = TitleStatusStore(),
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) = HubViewModel(
         sliders,
         HubCardLoader(titles, NoMedia),
@@ -216,6 +219,7 @@ class HubViewModelTest {
         dispatcher,
         HubTab.Movies,
         statuses,
+        contentLanguage = contentLanguage,
     )
 
     private fun searchRow() = FakeSliders(SliderListState.Ready(listOf(DiscoverSlider(1, SEARCH, null, false, true, "alien"))))
@@ -416,6 +420,76 @@ class HubViewModelTest {
             }
 
             assertEquals(listOf(1, 2, 3, 4), model.titlesOf())
+        }
+
+    private val english = ContentLanguageKey(locale = "en", region = "GB", streamingRegion = "GB", originalLanguage = "")
+    private val german = english.copy(locale = "de")
+
+    /** The hero and every row are read in the account's language: a change reads them again once the user has left the settings, and not before. */
+    @Test
+    fun `a change of language reads the hero and the rows again, once the settings are left`() =
+        runTest {
+            val titles = PagedTitles(pages = 1)
+            val language = ContentLanguage()
+            language.read(english)
+            val model = vm(searchRow(), titles, contentLanguage = language)
+            model.settled()
+            val before = titles.asked.size
+
+            language.saved(german)
+            advanceUntilIdle()
+            assertEquals("nothing is read while the settings are open", before, titles.asked.size)
+
+            language.settled()
+            advanceUntilIdle()
+            val afterLeaving = titles.asked.size
+            assertTrue("leaving reads the hub again", afterLeaving > before)
+
+            language.settled()
+            advanceUntilIdle()
+            assertEquals("leaving again, with no change, reads nothing", afterLeaving, titles.asked.size)
+        }
+
+    @Test
+    fun `a change put back, or none, reads nothing`() =
+        runTest {
+            val titles = PagedTitles(pages = 1)
+            val language = ContentLanguage()
+            language.read(english)
+            val model = vm(searchRow(), titles, contentLanguage = language)
+            model.settled()
+            val before = titles.asked.size
+
+            language.saved(german)
+            language.saved(english)
+            language.settled()
+            advanceUntilIdle()
+
+            assertEquals(before, titles.asked.size)
+        }
+
+    @Test
+    fun `three changes made in the settings read the hub once`() =
+        runTest {
+            val titles = PagedTitles(pages = 1)
+            val language = ContentLanguage()
+            language.read(english)
+            val model = vm(searchRow(), titles, contentLanguage = language)
+            model.settled()
+            val before = titles.asked.size
+
+            language.saved(german)
+            language.saved(german.copy(region = "DE"))
+            language.saved(german.copy(region = "DE", originalLanguage = "de"))
+            language.settled()
+            advanceUntilIdle()
+            val once = titles.asked.size - before
+            language.settled()
+            advanceUntilIdle()
+
+            assertTrue(once > 0)
+            assertEquals(before + once, titles.asked.size)
+            assertEquals("a second reading is not another", once, titles.asked.size - before)
         }
 
     @Test

@@ -47,10 +47,16 @@ data class FilterVocabulary(
     val keywordResults: List<FilterOption>? = null,
     val keywordsFailed: Boolean = false,
     val keywordNames: Map<Int, String> = emptyMap(),
+    /**
+     * Whether the first load of every list the pane needs has finished: the lists, the default region's services, the ratings and the
+     * names of the filters the grid opened with. A list that failed counts as finished. It never goes back to false, so a filter change or a
+     * retry does not bring a loading state back. True by default, as for a vocabulary that is given whole; the loader starts it false.
+     */
+    val settled: Boolean = true,
 )
 
-/** Why a grid has nothing to show: the user's own list is empty, filters they added match nothing, or the list itself is. */
-enum class GridEmptyReason { Watchlist, Filtered, Nothing }
+/** Why a grid has nothing to show: filters they added match nothing, or the list itself is empty. */
+enum class GridEmptyReason { Filtered, Nothing }
 
 /** The "see all" grid. The controls stay in every state, so a filter that empties the list can be cleared from it. */
 sealed interface DiscoverGridUiState {

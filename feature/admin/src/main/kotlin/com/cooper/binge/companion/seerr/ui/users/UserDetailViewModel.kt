@@ -20,6 +20,8 @@ import com.cooper.binge.companion.seerr.data.RequestsRemoteMediator
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.data.UserStore
 import com.cooper.binge.companion.seerr.di.IoDispatcher
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.seerr.ManageablePermission
 import com.cooper.binge.companion.seerr.seerr.SeerrApi
 import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
@@ -103,6 +105,7 @@ class UserDetailViewModel
         private val analytics: Analytics = NoOpAnalytics,
         private val queueGates: DownloadQueueGates = DownloadQueueGates(connection),
         private val statuses: TitleStatusStore = TitleStatusStore(),
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) : ViewModel() {
         private val state = MutableStateFlow<UserDetailUiState>(UserDetailUiState.Loading)
 
@@ -123,8 +126,19 @@ class UserDetailViewModel
         /** A buffered channel, so a result sent while the activity is being recreated waits for the next collector. */
         val events: Flow<UserDetailEvent> = eventChannel.receiveAsFlow()
 
+        /**
+         * Moves when the account's language, regions or Discover language changed, so the list is read again from the first page (#3232). A
+         * new pager replaces the old one's rows only once its first page lands, so the rows stay on screen meanwhile.
+         */
+        private val languageVersion = MutableStateFlow(0)
+
+        init {
+            contentLanguage.onSettled(viewModelScope) { languageVersion.update { it + 1 } }
+        }
+
         private val cachedRequests: Flow<PagingData<RequestItem>> =
-            flow { emit(mayReadRequests()) }
+            languageVersion
+                .flatMapLatest { flow { emit(mayReadRequests()) } }
                 .flatMapLatest { allowed ->
                     if (allowed) {
                         val query = RequestListQuery(filter = "all", sort = "added", requestedBy = userId)

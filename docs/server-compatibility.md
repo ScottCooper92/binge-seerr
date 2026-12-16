@@ -98,6 +98,7 @@ endpoint, is in [`api-coverage.md`](api-coverage.md). The gates that change what
 | Discover by genre, language, studio and network | 1.21 | always |
 | Genre slider backdrops | 1.22 | always |
 | Plex watchlist list (`discover/watchlist`) | 1.30 | Jellyseerr 1.2 |
+| `mediaType` and `timeWindow` on `discover/trending` (Trending's Today / This week choice) | never | Seerr 3.2.0, and Jellyseerr only on its development branch |
 | Combined RT and IMDb ratings | 1.34 | Jellyseerr 1.7 |
 | Pushover sounds, read by any signed-in user (the route sits ahead of the admin-only `/settings` router) | 1.34 | Jellyseerr 1.8 |
 | Telegram topic, `messageThreadId`, on a user and on the Telegram agent | never | Jellyseerr 2.2 |

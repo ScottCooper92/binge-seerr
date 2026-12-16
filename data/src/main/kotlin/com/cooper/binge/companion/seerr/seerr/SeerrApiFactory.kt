@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.seerr
 import com.cooper.binge.companion.seerr.auth.SeerrHealth
 import com.cooper.binge.companion.seerr.demo.DemoModel
 import com.cooper.binge.companion.seerr.demo.demoTransport
+import com.cooper.homelab.core.foundation.Logger
 import com.cooper.homelab.core.foundation.ServerId
 import com.cooper.homelab.core.server.network.CleartextConsent
 import com.cooper.homelab.core.server.network.CleartextGate
@@ -62,6 +63,11 @@ class SeerrApiFactory(
      * passes the network interceptors, which a [testTransport] answers before they run.
      */
     internal val testDns: Dns? = null,
+    /**
+     * Where a failed call is written: the Diagnostics log. Every client this factory builds writes there, the cached one and the
+     * throwaway ones alike, so no screen logs for itself. Null writes nothing.
+     */
+    private val logger: Logger? = null,
     /** Where the request log goes when [logRequests] is on, when set. Test-only (#1031): it is how a test reads what is logged. */
     internal val testLogger: HttpLoggingInterceptor.Logger? = null,
     /**
@@ -107,6 +113,8 @@ class SeerrApiFactory(
                 val client =
                     OkHttpClient
                         .Builder()
+                        .logFailures(logger, repeatedFailures)
+                        .rejectUnusable(auth)
                         .apply { if (health != null && server != null) health.interceptors(server).forEach(::addInterceptor) }
                         .addInterceptor(LocalNetworkInterceptor(localNetwork))
                         .addInterceptor(SeerrWriteInterceptor(onWrite))
@@ -144,7 +152,13 @@ class SeerrApiFactory(
         auth: SeerrAuth,
         block: suspend (SeerrApi) -> T,
     ): T {
-        val client = OkHttpClient.Builder().applyAuth(auth, baseUrl).finish(sessionCookieJarOrNull(auth, baseUrl))
+        val client =
+            OkHttpClient
+                .Builder()
+                .logFailures(logger, repeatedFailures)
+                .rejectUnusable(auth)
+                .applyAuth(auth, baseUrl)
+                .finish(sessionCookieJarOrNull(auth, baseUrl))
         return try {
             block(retrofit(baseUrl, client))
         } finally {
@@ -161,7 +175,12 @@ class SeerrApiFactory(
         block: suspend (SeerrApi) -> T,
     ): SeerrLoginResult<T> {
         val capture = CapturingCookieJar()
-        val client = OkHttpClient.Builder().cookieJar(capture).finish(capture)
+        val client =
+            OkHttpClient
+                .Builder()
+                .logFailures(logger, repeatedFailures)
+                .cookieJar(capture)
+                .finish(capture)
         return try {
             SeerrLoginResult(value = block(retrofit(baseUrl, client)), sessionCookie = capture.sessionCookie)
         } finally {
@@ -177,7 +196,7 @@ class SeerrApiFactory(
         baseUrl: String,
         block: suspend (SeerrApi) -> T,
     ): T {
-        val client = OkHttpClient.Builder().finish(cookieJar = null)
+        val client = OkHttpClient.Builder().logFailures(logger, repeatedFailures).finish(cookieJar = null)
         return try {
             block(retrofit(baseUrl, client))
         } finally {
@@ -236,25 +255,35 @@ class SeerrApiFactory(
      * pre-loaded with the session cookie.
      *
      * The key is added per hop, in a **network** interceptor: an application interceptor's request is
-     * the one OkHttp copies onto a redirect's next hop, which would carry the key to whatever host,
-     * or plain-http URL, the server or a proxy in front of it named. A saved URL that does not parse
-     * sends no key at all.
+     * the one OkHttp copies onto a redirect's next hop, which would carry the key to another host.
+     * A saved URL that does not parse sends no key. A key that cannot be a header value fails the call
+     * with [UnusableCredentialException] (through [UnusableCredentialInterceptor] and [UnusableCredentialThrower]), since OkHttp's own refusal quotes it and ends the process.
      */
     private fun OkHttpClient.Builder.applyAuth(
         auth: SeerrAuth,
         baseUrl: String,
     ): OkHttpClient.Builder =
         when (auth) {
-            is SeerrAuth.ApiKey -> {
-                val origin = baseUrl.toHttpUrlOrNull()
-                addNetworkInterceptor { chain ->
-                    val request = chain.request()
-                    val toSavedServer = origin != null && request.url.sharesOriginWith(origin)
-                    chain.proceed(if (toSavedServer) request.newBuilder().addHeader(API_KEY_HEADER, auth.key).build() else request)
+            is SeerrAuth.ApiKey ->
+                if (auth.key.isHeaderSafe()) {
+                    val origin = baseUrl.toHttpUrlOrNull()
+                    addNetworkInterceptor { chain ->
+                        val request = chain.request()
+                        val toSavedServer = origin != null && request.url.sharesOriginWith(origin)
+                        chain.proceed(if (toSavedServer) request.newBuilder().addHeader(API_KEY_HEADER, auth.key).build() else request)
+                    }
+                } else {
+                    // An application interceptor, so the call ends before any socket opens, and the key never reaches OkHttp's header check.
+                    addInterceptor(UnusableCredentialInterceptor())
                 }
-            }
             is SeerrAuth.Session -> cookieJar(sessionCookieJarOrNull(auth, baseUrl) ?: CookieJar.NO_COOKIES)
         }
+
+    private val repeatedFailures = RepeatedFailures()
+
+    /** Outermost after [logFailures], so the health interceptors between it and [applyAuth] read an unusable key as the 401 it stands for. */
+    private fun OkHttpClient.Builder.rejectUnusable(auth: SeerrAuth): OkHttpClient.Builder =
+        if (auth is SeerrAuth.ApiKey && !auth.key.isHeaderSafe()) addInterceptor(UnusableCredentialThrower()) else this
 
     /** The same jar [applyAuth] sets for [SeerrAuth.Session], read back for [finish] to hand a test transport. */
     private fun sessionCookieJarOrNull(
@@ -322,6 +351,7 @@ internal class SessionCookieJar(
     private val cookies: List<Cookie> =
         baseUrl
             .toHttpUrlOrNull()
+            ?.takeIf { cookieValue.isHeaderSafe() && cookieValue.trim() == cookieValue }
             ?.let { url ->
                 listOf(
                     Cookie

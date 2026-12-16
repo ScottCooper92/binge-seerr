@@ -31,6 +31,7 @@ class NavMotionWiringTest {
             SeriesEpisodeRoute::class,
             TitleCreditsRoute::class,
             DiscoverGridRoute::class,
+            TitleListRoute::class,
             SettingsSearchRoute::class,
             EditConnectionRoute::class,
         )

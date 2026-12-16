@@ -493,7 +493,6 @@ class OverrideRuleViewModelTest {
     @Test
     fun `an update that clears a condition sends the key as null, and a create still leaves it out`() =
         runTest {
-            seerr.serve("PUT /api/v1/overrideRule/11", RULES.trim().removePrefix("[").removeSuffix("]"))
             val vm = viewModel(id = 11)
             vm.awaitReady { it.extras.choices != null }
 
@@ -506,6 +505,31 @@ class OverrideRuleViewModelTest {
             assertEquals(JsonNull, sent["sonarrServiceId"])
             assertEquals("en|fr", sent.getValue("language").jsonPrimitive.content)
             assertNull(sent["id"])
+        }
+
+    @Test
+    fun `a rule's languages typed loosely are saved as the server stores them`() =
+        runTest {
+            val vm = viewModel(id = 11)
+            vm.awaitReady { it.extras.choices != null }
+
+            vm.edit { it.copy(languages = " de,fr ") }
+            vm.save()
+
+            assertFalse(vm.awaitReady { !it.dirty }.saveFailed)
+        }
+
+    @Test
+    fun `a rule the server answered unchanged is a save it did not keep`() =
+        runTest {
+            seerr.serve("PUT /api/v1/overrideRule/11", RULES.trim().removePrefix("[").removeSuffix("]"))
+            val vm = viewModel(id = 11)
+            vm.awaitReady { it.extras.choices != null }
+
+            vm.edit { it.copy(genres = "28") }
+            vm.save()
+
+            assertTrue(vm.awaitReady { it.saveFailed }.dirty)
         }
 
     @Test

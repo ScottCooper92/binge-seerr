@@ -177,8 +177,10 @@ class LinkedAccountsViewModel
                     SeerrMediaServer.Emby -> UserOrigin.Emby
                     SeerrMediaServer.Plex, SeerrMediaServer.NotConfigured, SeerrMediaServer.Unknown -> null
                 }
+            val plex = LinkedAccount(UserOrigin.Plex, linked = user.plexId != null, linkedAs = user.plexUsername.orNull())
             return LinkedAccountsUiState.Ready(
-                plex = LinkedAccount(UserOrigin.Plex, linked = user.plexId != null, linkedAs = user.plexUsername.orNull()),
+                // The server answers "Plex login is disabled" to a Plex link or unlink unless Plex is its media server.
+                plex = if (mediaServerOrigin == null) plex else plex.takeIf { it.linked }?.copy(manageable = false),
                 mediaServer =
                     mediaServerOrigin?.let {
                         LinkedAccount(it, linked = !user.jellyfinUserId.isNullOrBlank(), linkedAs = user.jellyfinUsername.orNull())

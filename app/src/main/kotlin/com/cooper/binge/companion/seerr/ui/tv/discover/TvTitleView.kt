@@ -23,8 +23,10 @@ import com.cooper.binge.companion.seerr.discover.title.TitleCompany
 import com.cooper.binge.companion.seerr.discover.title.TitleExtras
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.discover.title.TitleProviders
+import com.cooper.binge.companion.seerr.discover.title.TitleRequest
 import com.cooper.binge.companion.seerr.discover.title.VersionState
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.ui.discover.title.EpisodesState
 import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
@@ -38,6 +40,9 @@ import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.discover.title.titleActionsModel
 import com.cooper.binge.companion.seerr.ui.discover.title.toAvailability
 import com.cooper.binge.companion.seerr.ui.discover.title.toExternalScores
+import com.cooper.binge.companion.seerr.ui.discover.title.toManage
+import com.cooper.binge.companion.seerr.ui.state.labelRes
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
@@ -99,6 +104,8 @@ internal class TvTitleView(
     val request: TvRequestAction?,
     val seasons: TvSeasonsView? = null,
     val status: TvStatusAction? = null,
+    /** Where the title's request stands, as an action of its own beside a [request]: the sheet that retries, edits or deletes it. Null where [status] is the primary or nothing is on file. */
+    val requestStatus: TvStatusAction? = null,
     val collection: TvCollectionView? = null,
     val watchlist: TvWatchlistAction? = null,
     /** Whether Block is offered: the account may manage the blocklist and the server holds nothing of the title. */
@@ -140,6 +147,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         similar = extras.similarTitles(),
         request = request,
         status = statusAction(request, actions.primary.state, movie.canRequest),
+        requestStatus = requestStatusAction(request, actions.primary.state, movie.requests),
         watchlist = TvWatchlistAction(movie.onWatchlist).takeIf { movie.mayWatchlist },
         canBlock = actions.canBlock,
         collection =
@@ -176,6 +184,7 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
         request = request,
         seasons = seasonsView(),
         status = statusAction(request, actions.primary.state, series.canRequest),
+        requestStatus = requestStatusAction(request, actions.primary.state, series.requests),
         watchlist = TvWatchlistAction(series.onWatchlist).takeIf { series.mayWatchlist },
         canBlock = actions.canBlock,
         genres = genreChips(series.genreTags, links.onOpenGenre),
@@ -194,6 +203,28 @@ private fun statusAction(
     state: TitleState,
     canRequest: Boolean,
 ): TvStatusAction? = if (request == null) TvStatusAction(stringResource(state.labelRes(canRequest))) else null
+
+/**
+ * The status as an action of its own, where the main action is a request and the title has one on file, so that request can still be
+ * reached. It says what the request says: Failed for one that failed, else where the title stands. Null with nothing to ask for, where
+ * the main action is the status already.
+ */
+@Composable
+private fun requestStatusAction(
+    request: TvRequestAction?,
+    state: TitleState,
+    requests: List<TitleRequest>,
+): TvStatusAction? {
+    val onFile = requests.toManage()
+    if (request == null || onFile == null) return null
+    val label =
+        when {
+            onFile.status == SeerrRequestStatusCode.Failed -> UiR.string.request_state_failed
+            state == TitleState.Request || state == TitleState.Declined -> onFile.status?.labelRes() ?: state.labelRes()
+            else -> state.labelRes()
+        }
+    return TvStatusAction(stringResource(label))
+}
 
 @Composable
 private fun TitleState.statusLabel(): String? = toAvailability().statusStyle()?.let { stringResource(it.label) }

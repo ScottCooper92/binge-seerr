@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.users.settings
 
 import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
+import com.cooper.homelab.core.presentation.editor.ReadBackCheck
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -28,7 +29,7 @@ private class Settings(
     appScope: CoroutineScope,
     reporting: WriteReporting,
     private val failing: Boolean = true,
-) : SettingsEditorViewModel<Int, Unit>(Unit, dispatcher, appScope, reporting) {
+) : SettingsEditorViewModel<Int, Unit>(Unit, dispatcher, appScope, reporting, ReadBackCheck.everything()) {
     override suspend fun load() = 1
 
     override suspend fun write(draft: Int): Int = if (failing) throw FAILURE else draft

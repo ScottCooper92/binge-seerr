@@ -11,8 +11,7 @@ import androidx.navigation3.runtime.NavKey
 import com.binge.designsystem.PaneContent
 import com.binge.designsystem.PaneEdge
 import com.binge.designsystem.component.ProvideRowFocus
-import com.cooper.binge.companion.seerr.discover.TitleKind
-import com.cooper.binge.companion.seerr.discover.grid.GridPreset
+import com.cooper.binge.companion.seerr.discover.list.TitleListKind
 import com.cooper.binge.companion.seerr.ui.hub.HubSection
 import com.cooper.binge.companion.seerr.ui.settings.diagnostics.DiagnosticsEntry
 import com.cooper.binge.companion.seerr.ui.settings.licences.LicencesEntry
@@ -138,6 +137,7 @@ internal fun EntryProviderScope<NavKey>.detailEntries(
             // No showBack: DetailOverlayTopBar always draws its back arrow, and its onBack is non-nullable.
             // Harmless here: a request page is always stacked above a section or UserDetailEntry, so its
             // pane depth is always > 1. Gating it for real is a design-system change.
+            val opened = LocalOpenedRequests.current
             RequestDetailEntry(
                 route.requestId,
                 onBack = { backStack.popIfTop(route) },
@@ -145,7 +145,11 @@ internal fun EntryProviderScope<NavKey>.detailEntries(
                 onOpenServices = { backStack.add(ServerSettingsPageRoute(ServerSettingsPage.Services)) },
                 onOpenTitle = { kind, tmdbId ->
                     val at = backStack.lastIndexOf(route)
-                    if (at >= 0) backStack[at] = TitleDetailRoute(kind, tmdbId, route.requestId)
+                    if (at >= 0) {
+                        // Every way to a request's sheet goes through this page, so asking for it here makes it open once more.
+                        opened.forget(route.requestId)
+                        backStack[at] = TitleDetailRoute(kind, tmdbId, route.requestId)
+                    }
                 },
             )
         }
@@ -168,7 +172,7 @@ internal fun EntryProviderScope<NavKey>.detailEntries(
                 showBack = showBack(),
                 onOpenRequest = { id -> backStack.add(RequestDetailRoute(id)) },
                 onOpenSettings = { backStack.add(UserSettingsRoute(route.userId)) },
-                onOpenWatchlist = { title -> backStack.add(DiscoverGridRoute(TitleKind.Movie, GridPreset.OwnWatchlist, title)) },
+                onOpenWatchlist = { title -> backStack.add(TitleListRoute(TitleListKind.Watchlist, kind = null, title = title)) },
             )
         }
     }

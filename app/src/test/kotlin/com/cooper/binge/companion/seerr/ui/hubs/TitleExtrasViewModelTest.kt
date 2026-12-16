@@ -1,5 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.hubs
 
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.ContentLanguageKey
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtrasSource
@@ -38,7 +40,88 @@ class TitleExtrasViewModelTest {
             HubTitleExtras("Synopsis $id.", "2024", null, null, "PG", voteAverage = 6.5f)
         }
 
-    private fun model() = TitleExtrasViewModel(source, credentials)
+    private val language = ContentLanguage()
+    private val english = ContentLanguageKey(locale = "en", region = "GB", streamingRegion = "GB", originalLanguage = "")
+
+    private fun model() = TitleExtrasViewModel(source, credentials, language)
+
+    /** The slide on screen was read in the old language and nothing would ask again: the change reads it again, and the old text stays until then. */
+    @Test
+    fun aChangeOfLanguageReadsTheTitlesAgainAndKeepsTheOldTextUntilTheNewArrives() =
+        runTest {
+            var synopsis = "English synopsis."
+            var forgotten = 0
+            val model =
+                TitleExtrasViewModel(
+                    object : HubTitleExtrasSource {
+                        override suspend fun load(
+                            kind: TitleKind,
+                            tmdbId: Int,
+                        ): HubTitleExtras? {
+                            reads += kind to tmdbId
+                            gate?.await()
+                            return HubTitleExtras(synopsis, "2024", null, null, "PG")
+                        }
+
+                        override fun forget() {
+                            forgotten++
+                        }
+                    },
+                    credentials,
+                    language,
+                )
+            language.read(english)
+            model.onNeedExtras(TitleKind.Movie, 1)
+            runCurrent()
+            assertEquals(
+                "English synopsis.",
+                model.uiState.value.answers["Movie-1"]
+                    ?.overview,
+            )
+
+            synopsis = "Deutsche Zusammenfassung."
+            gate = CompletableDeferred()
+            language.saved(english.copy(locale = "de"))
+            language.settled()
+            runCurrent()
+
+            assertEquals("the source drops what it kept", 1, forgotten)
+            assertEquals(
+                "the old text stays while the new is read",
+                "English synopsis.",
+                model.uiState.value.answers["Movie-1"]
+                    ?.overview,
+            )
+            gate?.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf(TitleKind.Movie to 1, TitleKind.Movie to 1), reads)
+            assertEquals(
+                "Deutsche Zusammenfassung.",
+                model.uiState.value.answers["Movie-1"]
+                    ?.overview,
+            )
+        }
+
+    @Test
+    fun aChangeOfLanguageThatFailsToReadKeepsTheOldText() =
+        runTest {
+            val model = model()
+            language.read(english)
+            model.onNeedExtras(TitleKind.Movie, 1)
+            runCurrent()
+
+            fail = true
+            language.saved(english.copy(locale = "de"))
+            language.settled()
+            runCurrent()
+
+            assertEquals(
+                "Synopsis 1.",
+                model.uiState.value.answers["Movie-1"]
+                    ?.overview,
+            )
+        }
 
     @Test
     fun aTitleIsLoadedOnceHoweverOftenItIsAskedFor() =

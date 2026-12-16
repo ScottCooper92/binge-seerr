@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-private val EMAIL_ONLY = NotificationSettings(agents = mapOf(NotificationAgent.Email to AgentSettings(enabled = true)))
+private val EMAIL_ONLY = NotificationSettings(agents = mapOf(NotificationAgent.Email to AgentSettings(serverEnabled = true)))
 
 /** The notifications page's groups: every agent but Web push, its values in rows, and its events while it is on. */
 @RunWith(RobolectricTestRunner::class)
@@ -41,7 +41,7 @@ class NotificationsFormTest {
         val current = remember { saved }
         BingeExpressiveTheme(dynamicColor = false) {
             NotificationsSettingsScreen(
-                state = EditorState.Ready(draft = draft, saved = current, extras = Unit),
+                state = EditorState.Ready(draft = draft, saved = current, extras = NotificationExtras()),
                 events = emptyFlow(),
                 actions = EditorActions(onBack = {}, onRetry = {}, onEdit = { draft = it(draft) }, onSave = {}),
             )
@@ -67,7 +67,7 @@ class NotificationsFormTest {
 
     @Test
     fun `a telegram chat sent events needs its chat id`() {
-        show(EMAIL_ONLY.update(NotificationAgent.Telegram) { it.copy(enabled = true, types = NotificationType.MediaApproved.bit) })
+        show(EMAIL_ONLY.update(NotificationAgent.Telegram) { it.copy(serverEnabled = true, types = NotificationType.MediaApproved.bit) })
 
         rule.onNodeWithText("Required").performScrollTo()
         assertEquals(false, draft.valid)

@@ -33,7 +33,7 @@ class DiscoverGridScreenshotTest {
     @Composable
     fun unfiltered() = Frame(unfilteredGridState())
 
-    /** A list that takes no order and no filter, such as trending: no bar at all. */
+    /** A list that takes no order and no filter, as on a server that cannot filter: no bar at all. */
     @PreviewTest
     @SeerrScreenStatePreview
     @Composable
@@ -115,22 +115,6 @@ class DiscoverGridScreenshotTest {
     @SeerrFontScalePreviews
     @Composable
     fun emptyLargeText() = Frame(emptyGridState())
-
-    /** An empty watchlist says what fills it. */
-    @PreviewTest
-    @SeerrScreenStatePreview
-    @Composable
-    fun emptyWatchlist() = Frame(emptyWatchlistState())
-
-    @PreviewTest
-    @SeerrSpanishPreviews
-    @Composable
-    fun emptyWatchlistSpanish() = Frame(emptyWatchlistState())
-
-    @PreviewTest
-    @SeerrFontScalePreviews
-    @Composable
-    fun emptyWatchlistLargeText() = Frame(emptyWatchlistState())
 
     /** A list that is empty by itself, with no filter of the user's to clear. */
     @PreviewTest

@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.account
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
@@ -11,6 +12,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
@@ -28,10 +30,10 @@ import com.binge.designsystem.tv.component.TvSwitch
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.settings.onOffRes
+import com.cooper.binge.companion.seerr.ui.tv.tvSaveStatus
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettingsViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationsViewModel
-import com.cooper.binge.companion.seerr.ui.users.settings.toUi
 import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
@@ -62,15 +64,56 @@ internal fun TvAccountSettingsSheet(
             key = "tv-account-notifications-$userId",
             creationCallback = { it.create(userId) },
         )
+    TvAccountSettingsSheet(general, notifications, restoreTo, onClosed)
+}
+
+/** The sheet on the two view models it reads, which is all it needs of them: the Hilt wiring above is the app's, and a test supplies its own. */
+@Composable
+internal fun TvAccountSettingsSheet(
+    general: GeneralSettingsViewModel,
+    notifications: NotificationsViewModel,
+    restoreTo: FocusRequester?,
+    onClosed: () -> Unit,
+) {
     val generalState by general.state.collectAsStateWithLifecycle()
     val notificationState by notifications.state.collectAsStateWithLifecycle()
+    // A refusal is shown until the next change or until the sheet closes, so it is not there when the sheet opens again.
+    DisposableEffect(general, notifications) {
+        onDispose {
+            general.clearRefusal()
+            notifications.clearRefusal()
+        }
+    }
+    val activity = LocalActivity.current
+    // The user has left the settings: what depends on the language or the regions is read again, once. A rotation is not leaving.
+    DisposableEffect(general) {
+        general.enterSettings()
+        onDispose {
+            if (activity?.isChangingConfigurations != true) general.leaveSettings()
+        }
+    }
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
     TvSideSheetStack(root = ACCOUNT_SETTINGS_ROOT, onDismissRequest = closer::close, closer = closer) { nav ->
         val picker = nav.page.pickerOrNull()
+        val agent = nav.page.agentPageOrNull()
         when {
-            nav.page == PAGE_NOTIFICATIONS -> TvAccountNotificationsPage(nav, notificationState, notifications)
+            nav.page == PAGE_NOTIFICATIONS -> TvAccountNotificationsPage(nav, notificationState, notifications::reload)
+            agent != null ->
+                TvAccountAgentPage(
+                    nav = nav,
+                    agent = agent,
+                    state = notificationState,
+                    onEdit = notifications::edit,
+                    onRetry = notifications::save,
+                    onReload = notifications::reload,
+                )
             picker != null -> TvAccountPickerPage(nav, picker, generalState, general)
-            else -> RootPage(nav, generalState, notificationState, general)
+            else ->
+                RootPage(nav, generalState, general) {
+                    // Both reads can fail together, and the second is one the first's page does not show, so Try again asks for each that failed.
+                    general.reload()
+                    if (notificationState is EditorState.Failed) notifications.reload()
+                }
         }
     }
 }
@@ -79,8 +122,8 @@ internal fun TvAccountSettingsSheet(
 private fun ColumnScope.RootPage(
     nav: TvSideSheetNav,
     state: EditorState<GeneralSettings, com.cooper.binge.companion.seerr.ui.users.settings.UserGeneralExtras>,
-    notifications: EditorState<com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings, Unit>,
     general: GeneralSettingsViewModel,
+    onReload: () -> Unit,
 ) {
     TvSideSheetTitle(stringResource(R.string.tv_account_settings))
     when (state) {
@@ -91,18 +134,18 @@ private fun ColumnScope.RootPage(
                 TvSideSheetRow(
                     label = stringResource(UiR.string.action_try_again),
                     icon = Icons.Filled.Refresh,
-                    onClick = general::reload,
+                    onClick = onReload,
                     modifier = nav.row(ROW_RELOAD),
                 )
             }
         }
         is EditorState.Ready -> {
             val draft = state.draft
-            val rows = accountSettingRows(draft, (notifications as? EditorState.Ready)?.draft)
+            val rows = accountSettingRows(draft)
             TvSideSheetRows {
                 rows.forEach { row -> SettingRow(nav, row, state, general) }
             }
-            TvSaveStatus(status = state.saveStatus.toUi(), onRetry = general::save)
+            TvSaveStatus(status = tvSaveStatus(state, state.extras.refusal), onRetry = general::save)
         }
     }
 }
@@ -199,6 +242,7 @@ internal fun SwitchRow(
     label: Int,
     on: Boolean,
     enabled: Boolean = true,
+    labelMaxLines: Int = 1,
     onFlip: () -> Unit,
 ) {
     TvSideSheetRow(
@@ -207,6 +251,7 @@ internal fun SwitchRow(
         supportingText = stringResource(onOffRes(on)),
         onClick = onFlip,
         enabled = enabled,
+        labelMaxLines = labelMaxLines,
         role = Role.Switch,
         modifier = nav.row(key),
         trailing = { isFocused -> TvSwitch(checked = on, isFocused = isFocused) },

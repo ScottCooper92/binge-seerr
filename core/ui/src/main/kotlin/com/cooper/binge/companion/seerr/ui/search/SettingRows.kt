@@ -38,6 +38,17 @@ object SettingRows {
     const val ACCOUNT_LANGUAGE = "account.language"
     const val ACCOUNT_DISCOVER_REGION = "account.discover-region"
     const val ACCOUNT_DISCOVER_LANGUAGE = "account.discover-language"
+    const val ACCOUNT_STREAMING_REGION = "account.streaming-region"
+
+    const val MEDIA_SERVER_SCAN = "media-server.scan"
+    const val MEDIA_SERVER_EXTERNAL_URL = "media-server.external-url"
+    const val MEDIA_SERVER_FORGOT_PASSWORD_URL = "media-server.forgot-password-url"
+
+    const val NOTIFY_PENDING_REQUESTS = "notify.pending-requests"
+    const val NOTIFY_OPEN_ISSUES = "notify.open-issues"
+    const val NOTIFY_REQUEST_AVAILABLE = "notify.request-available"
+    const val NOTIFY_REQUEST_APPROVED = "notify.request-approved"
+    const val NOTIFY_REQUEST_DECLINED = "notify.request-declined"
 
     const val NOTIFICATIONS_PGP_KEY = "notifications.pgp-key"
     const val NOTIFICATIONS_PUSHBULLET_TOKEN = "notifications.pushbullet-token"

@@ -13,6 +13,8 @@ import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.insecurePublicHostOrNull
 import com.cooper.binge.companion.seerr.seerr.toServerFailure
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
+import com.cooper.binge.companion.seerr.telemetry.NoLogger
+import com.cooper.homelab.core.foundation.Logger
 import com.cooper.homelab.core.presentation.connect.ConnectLinks
 import com.cooper.homelab.core.presentation.connect.ConnectPorts
 import com.cooper.homelab.core.presentation.connect.ConnectState
@@ -62,6 +64,7 @@ class SharedSetupViewModel
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         private val analytics: Analytics = NoOpAnalytics,
         private val crashBreadcrumbs: CrashBreadcrumbs = NoOpCrashBreadcrumbs,
+        private val logger: Logger = NoLogger,
     ) : ViewModel() {
         private val app = MutableStateFlow(SharedSetupApp())
 
@@ -80,7 +83,7 @@ class SharedSetupViewModel
                 consentHost = { address -> address.url.toHttpUrlOrNull()?.host ?: address.host },
                 localNetwork = localNetwork,
                 saved = connection.credentials.map { it != null },
-                events = { it.report(analytics) },
+                events = { it.report(analytics, logger) },
                 demo = ::enterDemo,
             )
 
@@ -101,13 +104,13 @@ class SharedSetupViewModel
                 sink = sink,
                 stash = SavedStateLinkStash(savedState),
                 cipher = cipher,
-                events = { it.report(analytics) },
+                events = { it.report(analytics, logger) },
             )
 
         /** The stored connection, held hot so the hand-off's progress reads it whichever screen is collecting. */
         private val saved = connection.credentials.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-        private val handed = SharedHandedSession(app, machine, connection, analytics, crashBreadcrumbs) { inspect() }
+        private val handed = SharedHandedSession(app, machine, connection, analytics, crashBreadcrumbs, logger) { inspect() }
 
         private val handOff =
             SetupHandOff(

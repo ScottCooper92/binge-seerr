@@ -98,6 +98,58 @@ class TitleListRepositoryTest {
     }
 
     @Test
+    fun `trending of one kind asks the server for that kind and window`() {
+        answer(MIXED_PAGE)
+        withRepository { it.load(TitleSource.TrendingOf(TitleKind.Series, TrendingWindow.Week), page = 2) }
+
+        assertEquals("/api/v1/discover/trending", lastCall().encodedPath)
+        assertEquals("2", lastCall().queryParameter("page"))
+        assertEquals("tv", lastCall().queryParameter("mediaType"))
+        assertEquals("week", lastCall().queryParameter("timeWindow"))
+    }
+
+    @Test
+    fun `plain trending sends neither choice, which an older server would not know`() {
+        answer(MIXED_PAGE)
+        withRepository { it.load(TitleSource.Trending, page = 1) }
+
+        assertNull(lastCall().queryParameter("mediaType"))
+        assertNull(lastCall().queryParameter("timeWindow"))
+    }
+
+    @Test
+    fun `only a server that takes the choices has trending of one kind`() {
+        val source = TitleSource.TrendingOf(TitleKind.Movie, TrendingWindow.Day)
+
+        fun supports(
+            variant: SeerrVariant,
+            version: ServerVersion,
+        ) = source.supportedBy(SeerrServerProfile(variant = variant, version = version))
+
+        assertFalse(supports(SeerrVariant.Seerr, ServerVersion.of(3, 1, 1)))
+        assertTrue(supports(SeerrVariant.Seerr, ServerVersion.of(3, 2, 0)))
+        assertTrue(supports(SeerrVariant.Seerr, ServerVersion.of(3, 5, 1)))
+        assertFalse(supports(SeerrVariant.Jellyseerr, ServerVersion.of(2, 7, 3)))
+        assertFalse(supports(SeerrVariant.Overseerr, ServerVersion.of(1, 34, 0)))
+        assertTrue(
+            "a development build has what its lineage has released",
+            source.supportedBy(SeerrServerProfile(variant = SeerrVariant.Seerr)),
+        )
+    }
+
+    /** The server names genres in the account's language when no language is sent; a device's tag would override it (#3225). */
+    @Test
+    fun `genre names are asked for with no language, so the server answers in the account's`() {
+        answer("""[{"id":12,"name":"Abenteuer"},{"id":35,"name":"Komödie"}]""")
+
+        val names = withRepository { it.genreNames(TitleKind.Movie) }
+
+        assertEquals(mapOf(12 to "Abenteuer", 35 to "Komödie"), names)
+        assertEquals("/api/v1/genres/movie", lastCall().encodedPath)
+        assertNull(lastCall().queryParameter("language"))
+    }
+
+    @Test
     fun `a list of one kind takes its kind from the source`() {
         answer(MOVIES_PAGE)
         val page = withRepository { it.load(TitleSource.Popular(TitleKind.Movie), page = 2) }

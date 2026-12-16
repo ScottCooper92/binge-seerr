@@ -1,7 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.grid
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.FilterAltOff
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.runtime.Composable
@@ -53,19 +52,10 @@ private fun HubCard.toGridItem(): GridItem =
         status = availability.cardStatus(LocalResources.current),
     )
 
-/**
- * What a grid with nothing in it says: an empty watchlist says what fills it, filters that match nothing offer to clear the
- * ones the user added, and a list that is empty by itself says so.
- */
+/** What a grid with nothing in it says: filters that match nothing offer to clear the ones the user added, and a list empty by itself says so. */
 @Composable
 private fun GridEmptyReason.toEmptyState(onResetFilters: () -> Unit): PagedGridState.Empty =
     when (this) {
-        GridEmptyReason.Watchlist ->
-            PagedGridState.Empty(
-                title = stringResource(R.string.grid_empty_watchlist_title),
-                message = stringResource(R.string.grid_empty_watchlist_message),
-                icon = Icons.Filled.BookmarkBorder,
-            )
         GridEmptyReason.Filtered ->
             PagedGridState.Empty(
                 title = stringResource(R.string.grid_empty_title),

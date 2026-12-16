@@ -37,9 +37,6 @@ private const val DEMO_COLLECTION_NAME = "The Demo Collection"
 private const val DEMO_KEYWORD_ID = 2
 private const val DEMO_KEYWORD_NAME = "short film"
 
-/** The collection page's count, which the film page does not show. */
-private const val DEMO_COLLECTION_FILMS = "4 films"
-
 /**
  * The title pages through the real nav host, on the demo server: each route the title entries register still resolves to their
  * screens, and Back leaves each one.
@@ -87,7 +84,8 @@ class TitleEntriesJourneyTest {
             .performScrollTo()
             .performClick()
         host.awaitStack(ShellRoute, film, CollectionRoute(DEMO_COLLECTION_ID))
-        host.awaitShowing(DEMO_COLLECTION_FILMS)
+        // The collection page's heading over its films, which the film page does not show.
+        host.awaitShowing(host.string(DiscoverR.string.collection_page_parts_heading))
         host.back()
         host.awaitStack(ShellRoute, film)
         host.awaitShowing(DEMO_FILM_NAME)

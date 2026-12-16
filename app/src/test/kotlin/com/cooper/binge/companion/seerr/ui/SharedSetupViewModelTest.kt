@@ -303,7 +303,7 @@ class SharedSetupViewModelTest {
             val rejected = vm.awaitSignIn { it.error != null }
             assertEquals(SetupError.Rejected, rejected.error)
             assertEquals("bad", rejected.form.apiKey)
-            assertEquals(listOf("sign_in_failed" to mapOf("method" to "ApiKey", "reason" to "failed")), analytics.events)
+            assertEquals(listOf("sign_in_failed" to mapOf("method" to "ApiKey", "reason" to "rejected")), analytics.events)
             vm.fill(apiKey = "better")
             assertNull(vm.awaitSignIn { it.form.apiKey == "better" }.error)
         }
@@ -522,6 +522,14 @@ class SharedSetupViewModelTest {
                 "the refused typed attempt, then the session, and no more",
                 2,
                 (session.progress() as HandOffProgress.SignIn).attempt,
+            )
+            // One failed event per attempt: the typed one under its mode, the adopted session under its own, each with why.
+            assertEquals(
+                listOf(
+                    "sign_in_failed" to mapOf("method" to "Local", "reason" to "rejected"),
+                    "sign_in_failed" to mapOf("method" to "Session", "reason" to "rejected"),
+                ),
+                analytics.events,
             )
         }
 
