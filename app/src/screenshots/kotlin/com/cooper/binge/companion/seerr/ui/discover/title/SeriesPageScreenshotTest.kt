@@ -25,7 +25,7 @@ private const val DETAILS_END_PX = 100_000
 
 private val NO_ACTIONS = TitlePageActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, onReport = {})
 
-private val NO_SEASON_ACTIONS = SeasonActions({}, {}, { _, _ -> })
+private val NO_SEASON_ACTIONS = SeasonActions({}, {}, { _, _ -> }, { _, _, _ -> })
 
 /** As [NO_ACTIONS], but a network opens its grid, so the networks are links in the accent colour. */
 private val LINKED_ACTIONS = TitlePageActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, onOpenCompany = {}, onReport = {})

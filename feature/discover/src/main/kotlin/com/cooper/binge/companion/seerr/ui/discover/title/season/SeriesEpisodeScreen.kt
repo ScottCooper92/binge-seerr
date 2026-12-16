@@ -175,9 +175,9 @@ private fun SeasonPrimary(
     when {
         state.canRequest ->
             BingeStatusButton(
-                label = stringResource(R.string.episode_request_season, seasonName(state)),
-                // Only 4K still has this season open: the sheet opens on that version rather than the standard one.
-                onClick = { actions.onRequest(state.fourKOpen && !state.standardOpen) },
+                // Only 4K still has this season open: the sheet opens on that version rather than the standard one, and the label says so.
+                label = stringResource(seasonRequestLabel(state.onlyFourKOpen()), seasonName(state)),
+                onClick = { actions.onRequest(state.onlyFourKOpen()) },
                 sentiment = BingeSentiment.Neutral,
                 modifier = modifier.fillMaxWidth(),
                 icon = Icons.Filled.Add,
@@ -200,6 +200,10 @@ private fun SeasonPrimary(
             )
     }
 }
+
+internal fun seasonRequestLabel(fourKOnly: Boolean) = if (fourKOnly) R.string.episode_request_season_4k else R.string.episode_request_season
+
+internal fun SeriesEpisodeUiState.Ready.onlyFourKOpen() = fourKOpen && !standardOpen
 
 /** The previous and the next episode under the page, null where there is neither. */
 private fun adjacentSections(

@@ -1309,6 +1309,7 @@ feature/discover:episode_page_previous  a57b08a480b8
 feature/discover:episode_page_up_next  e31da5b25f8b
 feature/discover:episode_page_view_show  097891a38ae3
 feature/discover:episode_request_season  c2012f4d09b0
+feature/discover:episode_request_season_4k  a8c0f95a3904
 feature/discover:external_link_imdb  061f3a4e4a30
 feature/discover:external_link_tmdb  d48b09a78b6d
 feature/discover:external_link_website  b5a229ac8bec
