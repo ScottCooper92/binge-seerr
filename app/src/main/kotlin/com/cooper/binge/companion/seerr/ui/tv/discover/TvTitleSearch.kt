@@ -110,8 +110,12 @@ private fun TitleResult.toCell(onOpen: (TitleResult) -> Unit): TvSearchCell {
         title = name,
         onClick = { onOpen(this) },
         subtitle = year?.let { stringResource(DiscoverR.string.title_search_kind_year, kindLabel, it) } ?: kindLabel,
+        rating = cellRating(),
     )
 }
+
+/** The rating the cell's badge shows: the title's own, and none for a title or a person that has none, which draws no badge. */
+internal fun TitleResult.cellRating(): Float? = rating?.toFloat()
 
 private fun TitleKind.labelRes(): Int =
     when (this) {

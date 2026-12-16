@@ -21,7 +21,11 @@ private fun result(
     kind: TitleKind,
     id: Int,
     year: String? = "2024",
-) = TitleResult(kind, id, "Result $id", year, null, null, null, null, TitleAvailability.None, null)
+    rating: Double? = null,
+) = TitleResult(kind, id, "Result $id", year, null, null, null, rating, TitleAvailability.None, null)
+
+/** Rated titles, an unrated one and a person, who has no rating. */
+private val Ratings = listOf(7.8, 8.4, null, null, 6.1, 9.0)
 
 private fun ready(
     bare: Boolean = false,
@@ -31,7 +35,7 @@ private fun ready(
 ): TitleSearchUiState.Ready {
     val all =
         listOf(TitleKind.Movie, TitleKind.Series, TitleKind.Person, TitleKind.Movie, TitleKind.Series, TitleKind.Movie)
-            .mapIndexed { i, kind -> result(kind, i + 1, year = "2024".takeUnless { bare }) }
+            .mapIndexed { i, kind -> result(kind, i + 1, year = "2024".takeUnless { bare }, rating = Ratings[i]) }
     return TitleSearchUiState.Ready(
         text = typed,
         results = all,
@@ -63,7 +67,7 @@ class TvSearchScreenshotTest {
         TitleSearchUiState.Idle(
             "",
             listOf("Inception", "Dune"),
-            Trending.Ready(listOf(result(TitleKind.Movie, 11)), listOf(result(TitleKind.Series, 12))),
+            Trending.Ready(listOf(result(TitleKind.Movie, 11, rating = 7.2)), listOf(result(TitleKind.Series, 12))),
         )
 
     @PreviewTest
