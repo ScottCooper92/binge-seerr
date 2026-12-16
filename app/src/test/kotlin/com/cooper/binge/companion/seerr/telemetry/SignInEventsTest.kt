@@ -4,6 +4,7 @@ import com.cooper.binge.companion.seerr.ui.report
 import com.cooper.homelab.core.foundation.ServerFailure
 import com.cooper.homelab.core.presentation.connect.ConnectError
 import com.cooper.homelab.core.presentation.connect.ConnectEvent
+import com.cooper.homelab.core.telemetry.NoOpAnalytics
 import com.cooper.homelab.core.telemetry.SharedAnalyticsEvents
 import com.cooper.homelab.core.testing.RecordingAnalytics
 import org.junit.Assert.assertEquals
@@ -67,5 +68,29 @@ class SignInEventsTest {
         ConnectEvent.LinkStarted("Plex").report(analytics)
 
         assertEquals(listOf(SharedAnalyticsEvents.SIGN_IN to mapOf(SharedAnalyticsEvents.PARAM_METHOD to "ApiKey")), analytics.events)
+    }
+
+    private val entries = mutableListOf<String>()
+    private val logger =
+        com.cooper.homelab.core.foundation.Logger { level, tag, event, fields, error ->
+            entries += "$level $tag $event ${fields.joinToString { it.toString() }} $error"
+        }
+
+    @Test
+    fun `a failed sign-in is logged with its mode and reason whatever analytics does`() {
+        val why = ConnectEvent.SignInFailed("Local", ConnectError.Failed(ServerFailure.Refused("made-up words for a user@example.com")))
+
+        why.report(NoOpAnalytics, logger)
+
+        assertEquals(listOf("Warn SignIn sign-in failed Text(name=mode, value=Local), Case(name=reason, case=Refused) null"), entries)
+    }
+
+    @Test
+    fun `a success and a started link log nothing`() {
+        ConnectEvent.SignedIn("ApiKey", success = true).report(analytics, logger)
+        ConnectEvent.LinkStarted("Plex").report(analytics, logger)
+        ConnectEvent.SignedIn("Local", success = false).report(analytics, logger)
+
+        assertTrue(entries.isEmpty())
     }
 }

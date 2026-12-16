@@ -8,9 +8,17 @@ import com.cooper.binge.companion.seerr.seerr.SeerrRequestDto
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.seerr.toPermissions
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
+import com.cooper.binge.companion.seerr.seerr.toServerFailure
+import com.cooper.binge.companion.seerr.telemetry.NoLogger
 import com.cooper.binge.companion.seerr.ui.requests.RequestItem
+import com.cooper.homelab.core.foundation.LogField
+import com.cooper.homelab.core.foundation.Logger
+import com.cooper.homelab.core.foundation.info
+import com.cooper.homelab.core.foundation.warn
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
+
+private const val TAG = "NotificationsChecker"
 
 /**
  * One poll's outcome. A transient failure is retried at the next interval; the server rejecting the saved credentials
@@ -32,12 +40,17 @@ class NotificationsChecker
         private val feeds: NotificationFeeds,
         private val notifier: SeerrNotifier,
         private val cursorFeeds: CursorFeeds,
+        private val logger: Logger = NoLogger,
     ) {
         suspend fun check(): CheckResult {
-            if (!prefs.anyEnabled.first()) return CheckResult.Ok
-            if (connection.credentials.first() == null) return CheckResult.Ok
-            if (!notifier.canPost()) return CheckResult.Ok
-            val viewer = attempt { connection.authenticatedUser() }.getOrElse { return it.toResult() }
+            if (!prefs.anyEnabled.first()) return skipped("no signal is on")
+            if (connection.credentials.first() == null) return skipped("not connected")
+            if (!notifier.canPost()) return skipped("notifications cannot be posted")
+            val viewer =
+                attempt { connection.authenticatedUser() }.getOrElse {
+                    logger.warn(TAG, "the check could not read the signed-in user", listOf(LogField.Case("failure", it.toServerFailure())))
+                    return it.toResult()
+                }
             val permissions = viewer.toPermissions()
             val userId = viewer.id
             val hasIssues = attempt { connection.profile().hasIssues }.getOrDefault(false)
@@ -65,7 +78,19 @@ class NotificationsChecker
                 } else {
                     CheckResult.Ok
                 }
-            return worstOf(worstOf(requests, issues), checkOwnRequests())
+            val result = worstOf(worstOf(requests, issues), checkOwnRequests())
+            val signalsOn = NotificationSignal.entries.count { prefs.isEnabled(it) }
+            logger.info(
+                TAG,
+                "the check finished",
+                listOf(LogField.Case("result", result), LogField.Count("signals", signalsOn.toLong())),
+            )
+            return result
+        }
+
+        private fun skipped(why: String): CheckResult {
+            logger.info(TAG, "the check was skipped", listOf(LogField.Text("why", why)))
+            return CheckResult.Ok
         }
 
         /**

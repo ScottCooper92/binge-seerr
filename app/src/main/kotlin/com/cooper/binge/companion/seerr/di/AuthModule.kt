@@ -32,7 +32,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import com.cooper.binge.companion.seerr.seerr.TitleCache
 import com.cooper.binge.companion.seerr.seerr.insecurePublicHostOrNull
 import com.cooper.binge.companion.seerr.ui.hub.HubOverviewCache
-import com.cooper.homelab.core.diagnostics.LogcatLogger
+import com.cooper.homelab.core.foundation.Logger
 import com.cooper.homelab.core.server.connection.SecretCipher
 import com.cooper.homelab.core.server.connection.ServerRegistry
 import com.cooper.homelab.core.server.network.AndroidLocalNetworkPermission
@@ -93,14 +93,16 @@ object AuthModule {
     @Singleton
     fun serverRegistry(
         @ApplicationContext context: Context,
-    ): ServerRegistry = ServerRegistry(context.serverRegistryDataStore, "registry", { UUID.randomUUID().toString() }, LogcatLogger())
+        logger: Logger,
+    ): ServerRegistry = ServerRegistry(context.serverRegistryDataStore, "registry", { UUID.randomUUID().toString() }, logger)
 
     @Provides
     @Singleton
     fun serverLogins(
         @ApplicationContext context: Context,
         cipher: SecretCipher,
-    ): LoginStore<SeerrLogin> = LoginStore(context.serverLoginsDataStore, SeerrLoginCodec, cipher, LogcatLogger())
+        logger: Logger,
+    ): LoginStore<SeerrLogin> = LoginStore(context.serverLoginsDataStore, SeerrLoginCodec, cipher, logger)
 
     @Provides
     @Singleton
@@ -117,6 +119,7 @@ object AuthModule {
         registry: dagger.Lazy<ServerRegistry>,
         logins: dagger.Lazy<LoginStore<SeerrLogin>>,
         currentServerId: ServerIdentity,
+        logger: Logger,
     ): CredentialStore {
         val legacy = LegacyCredentialStore(context.credentialsDataStore, cipher, io)
         val importer =
@@ -126,7 +129,7 @@ object AuthModule {
                 logins = logins.get(),
                 marker = context.serverRegistryDataStore,
                 serverId = currentServerId,
-                logger = LogcatLogger(),
+                logger = logger,
             )
         return RegistryCredentialStore(registry.get(), logins.get(), importer, currentServerId, io, legacy)
     }
@@ -160,6 +163,7 @@ object AuthModule {
         cleartext: CleartextConsent,
         localNetwork: LocalNetworkPermission,
         @ApplicationScope scope: CoroutineScope,
+        logger: Logger,
     ): SeerrApiFactory =
         SeerrApiFactory(
             logRequests = BuildConfig.DEBUG,
@@ -167,6 +171,7 @@ object AuthModule {
             onWrite = dropStatusesOnWrite(statuses, scope),
             cleartext = cleartext,
             localNetwork = localNetwork,
+            logger = logger,
         )
 
     @Provides
