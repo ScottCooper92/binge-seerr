@@ -28,7 +28,17 @@ class TvTitleStatusSheetScreenshotTest {
         mayUnblock: Boolean = false,
         canRequest: Boolean = true,
         report: TvReportTarget? = null,
-    ) = TvStatusFacts("Hero Movie", state, canRequest, requestCount, fourKOpen, remainingOpen, mayUnblock, report = report, meta = "2001")
+    ) = TvStatusFacts(
+        "Hero Movie",
+        state,
+        canRequest,
+        requestCount,
+        fourKOpen,
+        remainingOpen,
+        mayUnblock,
+        report = report,
+        meta = "2001 · 2h 10m",
+    )
 
     private val report = TvReportTarget("https://seerr.example/movie/900", "Jellyseerr", is4k = false)
 
