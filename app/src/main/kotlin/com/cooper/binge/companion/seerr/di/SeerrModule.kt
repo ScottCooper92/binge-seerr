@@ -85,7 +85,10 @@ object SeerrModule {
 
     @Provides
     @Singleton
-    fun titleCache(dao: TitleDao): TitleCache = TitleCache(dao)
+    fun titleCache(
+        dao: TitleDao,
+        @ApplicationScope scope: CoroutineScope,
+    ): TitleCache = TitleCache(dao, scope)
 
     @Provides
     @Singleton
