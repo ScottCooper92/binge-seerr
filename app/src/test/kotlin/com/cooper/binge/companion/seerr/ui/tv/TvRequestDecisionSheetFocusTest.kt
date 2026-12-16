@@ -7,6 +7,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.requestFocus
 import com.binge.designsystem.tv.testing.pressOnRoot
@@ -79,6 +80,17 @@ class TvRequestDecisionSheetFocusTest {
         composeTestRule.onNode(hasText("ana")).assertExists()
         composeTestRule.onNodeWithText(string(R.string.tv_detail_approve)).assertIsFocused()
         composeTestRule.onNodeWithText(string(AdminR.string.request_open_title)).assertExists()
+    }
+
+    @Test
+    fun upFromApproveReachesTheDetailsCardAndDownReturnsToApprove() {
+        setSheet()
+
+        composeTestRule.pressOnRoot(Key.DirectionUp)
+        composeTestRule.onNode(hasText("ana") and isFocusable()).assertIsFocused()
+
+        composeTestRule.pressOnRoot(Key.DirectionDown)
+        composeTestRule.onNodeWithText(string(R.string.tv_detail_approve)).assertIsFocused()
     }
 
     @Test
