@@ -53,7 +53,15 @@ class TvRequestSheetScreenshotTest {
 
     @Composable
     private fun Root(requests: List<RequestSummary>) {
-        SheetFrame { TvTitleStatusSheet(facts(requests), TvSheetRows.None, onRow = {}, onClose = {}) }
+        SheetFrame {
+            TvTitleStatusSheet(
+                facts(requests),
+                TvSheetRows.None,
+                onRow = {},
+                onClose = {},
+                server = TvRequestServerState.Ready("Jellyseerr", null),
+            )
+        }
     }
 
     @Composable

@@ -8,7 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
@@ -21,6 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 private const val STATE_LABEL = "Available"
@@ -132,6 +135,108 @@ class TvTitleStatusSheetFocusTest {
 
         assertEquals(1, closed)
         composeTestRule.onNode(hasText(STATE_LABEL)).assertIsFocused()
+    }
+
+    private fun reportFacts() =
+        TvStatusFacts(
+            title = "Hero Movie",
+            state = TitleState.Available,
+            canRequest = true,
+            requestCount = 1,
+            fourKOpen = false,
+            remainingOpen = false,
+            mayUnblock = false,
+            report = TvReportTarget("https://seerr.example/movie/1", "Seerr", is4k = false),
+        )
+
+    private fun closeRow() = composeTestRule.onNode(hasText(string(R.string.tv_sheet_close)))
+
+    @Test
+    fun aSheetWithAnActionHasNoCloseRowAndOpensOnItsFirstRow() {
+        setPage()
+
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        closeRow().assertDoesNotExist()
+        composeTestRule.onNode(hasText(string(DiscoverR.string.request_sheet_submit_4k))).assertIsFocused()
+    }
+
+    @Test
+    fun aSheetWithNoRowsKeepsCloseAndFocusesIt() {
+        facts = factsWith(fourKOpen = false)
+        setPage()
+
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        closeRow().assertIsFocused()
+    }
+
+    @Test
+    fun rowsThatArriveWhileTheSheetIsOpenTakeFocusFromTheClosedRow() {
+        facts = factsWith(fourKOpen = false)
+        setPage()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        closeRow().assertIsFocused()
+
+        facts = factsWith(fourKOpen = true)
+        composeTestRule.waitForIdle()
+
+        closeRow().assertDoesNotExist()
+        composeTestRule.onNode(hasText(string(DiscoverR.string.request_sheet_submit_4k))).assertIsFocused()
+    }
+
+    @Test
+    fun rowsThatLeaveWhileTheSheetIsOpenLeaveFocusOnClose() {
+        setPage()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        facts = factsWith(fourKOpen = false)
+        composeTestRule.waitForIdle()
+
+        closeRow().assertIsFocused()
+    }
+
+    @Test
+    fun reportOpensTheCodeWithFocusOnItAndBackStepsOutOneLevelAtATime() {
+        facts = reportFacts()
+        setPage()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.onNode(hasText(string(UiR.string.issue_report_title))).assertIsFocused()
+
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule
+            .onNode(
+                hasContentDescription(string(R.string.tv_detail_report_scan_hint), substring = true) and isFocused(),
+            ).assertExists()
+        assertEquals(0, closed)
+
+        pressBack()
+        assertEquals(0, closed)
+        composeTestRule.onNode(hasText(string(UiR.string.issue_report_title))).assertIsFocused()
+
+        pressBack()
+        assertEquals(1, closed)
+        composeTestRule.onNode(hasText(STATE_LABEL)).assertIsFocused()
+    }
+
+    @Test
+    fun theReportCodeNamesTheVersionWhereItIsTheFourKCopy() {
+        facts =
+            TvStatusFacts(
+                title = "Hero Movie",
+                state = TitleState.Available,
+                canRequest = true,
+                requestCount = 1,
+                fourKOpen = false,
+                remainingOpen = false,
+                mayUnblock = false,
+                report = TvReportTarget("https://seerr.example/movie/1?is4k=1", "Seerr", is4k = true),
+            )
+        setPage()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        composeTestRule.onNode(hasText(string(R.string.tv_detail_report_version_4k), substring = true)).assertExists()
     }
 
     private fun pressBack() {

@@ -2,9 +2,16 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -15,7 +22,6 @@ import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
 import com.binge.designsystem.tv.component.TvSideSheetStack
 import com.binge.designsystem.tv.component.TvSideSheetStep
-import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.binge.designsystem.tv.component.rememberTvSideSheetStackState
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.cooper.binge.companion.seerr.R
@@ -28,6 +34,7 @@ import com.cooper.binge.companion.seerr.ui.requests.LocalRequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.RequestSummary
 import com.cooper.binge.companion.seerr.ui.state.labelRes
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvReportOnPhoneStep
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageName
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPageNav
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvRequestPagesBound
@@ -52,6 +59,8 @@ internal class TvStatusFacts(
     val requests: List<RequestSummary> = emptyList(),
     /** The title as a report names it, where the account may report on it; null draws no Report row. */
     val report: TvReportTarget? = null,
+    /** The line under the title in the header, the one the request sheet shows for the same title. */
+    val meta: String? = null,
 )
 
 /**
@@ -73,8 +82,9 @@ internal fun TvStatusFacts.rows(): List<TvStatusRow> =
     )
 
 /**
- * Where a title stands, as a side sheet: its state in words, the reason a request is or is not on offer, and a row for each thing the
- * account may do about it. Close is always there, so the sheet never opens with nothing to press.
+ * Where a title stands, as a side sheet: the header the request sheet starts with, its state in words, the reason a request is or is not on
+ * offer, and a row for each thing the account may do about it. Back closes the sheet, so Close is a row only where nothing else can take
+ * focus: no request to open and nothing to do.
  */
 @Composable
 internal fun ColumnScope.TvTitleStatusSheet(
@@ -83,9 +93,11 @@ internal fun ColumnScope.TvTitleStatusSheet(
     onRow: (TvStatusRow) -> Unit,
     onClose: () -> Unit,
     onOpenRequest: (RequestSummary) -> Unit = {},
+    server: TvRequestServerState = TvRequestServerState.Loading,
 ) {
     val offered = facts.rows()
-    TvSideSheetTitle(facts.title)
+    val needsClose = offered.isEmpty() && facts.requests.isEmpty()
+    TvTitleSheetHeader(facts.title, facts.meta, server)
     TvSideSheetBody(stringResource(facts.state.labelRes(facts.canRequest)))
     facts.note()?.let { TvSideSheetBody(stringResource(it)) }
     if (facts.requestCount > 1 && facts.requests.isEmpty()) {
@@ -106,15 +118,38 @@ internal fun ColumnScope.TvTitleStatusSheet(
         offered.forEach { row ->
             TvSideSheetRow(
                 label = stringResource(row.labelRes()),
+                icon = row.icon(),
                 onClick = { onRow(row) },
                 modifier = rows.modifier(row.name),
+                opensPage = row == TvStatusRow.Report,
             )
         }
-        TvSideSheetRow(
-            label = stringResource(R.string.tv_sheet_close),
-            onClick = onClose,
-            modifier = rows.modifier(CLOSE_ROW),
-        )
+        if (needsClose) {
+            TvSideSheetRow(
+                label = stringResource(R.string.tv_sheet_close),
+                onClick = onClose,
+                modifier = rows.modifier(CLOSE_ROW),
+            )
+        }
+    }
+    KeepFocusWhenCloseToggles(needsClose, rows)
+}
+
+/**
+ * Rows that arrive or leave while the sheet is open swap Close for them or back, and the row that held focus leaves with it. Focus then
+ * goes to the page's first row again; a page that opens, or is returned to, is left to the stack.
+ */
+@Composable
+private fun KeepFocusWhenCloseToggles(
+    needsClose: Boolean,
+    rows: TvSheetRows,
+) {
+    var drawnWithClose by remember { mutableStateOf(needsClose) }
+    LaunchedEffect(needsClose) {
+        if (needsClose != drawnWithClose) {
+            drawnWithClose = needsClose
+            rows.focusEntry()
+        }
     }
 }
 
@@ -147,6 +182,13 @@ private fun RequestSummary.line(now: Long): String? =
         formatRelativeOrAbsolute(requestedAtMillis, now),
     ).joinToString(stringResource(UiR.string.hub_meta_separator)).ifBlank { null }
 
+private fun TvStatusRow.icon() =
+    when (this) {
+        TvStatusRow.RequestRemaining, TvStatusRow.RequestFourK -> Icons.Filled.Add
+        TvStatusRow.Unblock -> Icons.Filled.LockOpen
+        TvStatusRow.Report -> Icons.Filled.ReportProblem
+    }
+
 private fun TvStatusRow.labelRes() =
     when (this) {
         TvStatusRow.RequestRemaining -> DiscoverR.string.title_sheet_request_remaining
@@ -155,7 +197,7 @@ private fun TvStatusRow.labelRes() =
         TvStatusRow.Report -> UiR.string.issue_report_title
     }
 
-/** The Close row's key: the page's last row, and the only one when there is nothing to do. */
+/** The Close row's key: the page's only row when there is nothing to open and nothing to do. */
 private const val CLOSE_ROW = "close"
 
 /** The status sheet's root page, and the report page that Report opens over it. */
@@ -181,14 +223,8 @@ internal fun TvStatusOverlay(
     requestPage: @Composable ColumnScope.(page: TvRequestPageName, nav: TvRequestPageNav) -> Unit = { page, nav ->
         TvRequestPagesBound(page, nav, runs, onChanged)
     },
-    /** The report page over its [target], which a test draws over a state of its own where the real one needs the view model. */
-    reportPage: @Composable ColumnScope.(
-        target: TvReportTarget,
-        rows: TvSheetRows,
-        onClose: () -> Unit,
-    ) -> Unit = { target, rows, onClose ->
-        TvTitleReportPage(target, rows, onClose)
-    },
+    /** What the header says of the server, and where the report code is written: read once for the title's sheets. */
+    server: TvRequestServerState = TvRequestServerState.Loading,
 ) {
     val closer = rememberTvOverlayCloser(restoreTo = restoreTo, onClose = onClosed)
     val start =
@@ -201,7 +237,13 @@ internal fun TvStatusOverlay(
     TvSideSheetStack(state = stackState, onDismissRequest = closer::close, closer = closer) { nav ->
         val request = TvRequestPageName.parse(nav.page)
         if (nav.page == REPORT_PAGE && facts.report != null) {
-            reportPage(facts.report, nav.toSheetRows(), closer::close)
+            TvReportOnPhoneStep(
+                webUrl = facts.report.code,
+                serverName = facts.report.serverName,
+                title = facts.title,
+                is4k = facts.report.is4k,
+                rows = nav.toSheetRows(),
+            )
         } else if (request != null) {
             requestPage(request, TvRequestPageNav(nav.toSheetRows(), nav::push, nav::pop))
         } else {
@@ -219,6 +261,7 @@ internal fun TvStatusOverlay(
                     }
                 },
                 onClose = closer::close,
+                server = server,
                 onOpenRequest = { nav.push(requestRowKey(it.id), openedBy = requestRowKey(it.id)) },
             )
         }

@@ -41,7 +41,7 @@ class TvStatusRowsTest {
 
     @Test
     fun reportIsTheLastRowAndOnlyWhereTheTitleCanBeReported() {
-        val target = TvReportTarget("movie", 603)
+        val target = TvReportTarget("https://seerr.example/movie/603", "Seerr", is4k = false)
         val reportable =
             TvStatusFacts(
                 title = "Title",
