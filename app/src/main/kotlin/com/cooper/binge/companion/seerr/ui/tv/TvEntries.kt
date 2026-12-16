@@ -32,6 +32,7 @@ import com.cooper.binge.companion.seerr.ui.settings.SettingsUiState
 import com.cooper.binge.companion.seerr.ui.settings.SettingsViewModel
 import com.cooper.binge.companion.seerr.ui.settings.SignInKind
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvHubEntry
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvRequestServerViewModel
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvSearchEntry
 import com.cooper.binge.companion.seerr.ui.tv.requests.KEY_MY_REQUESTS
 import com.cooper.binge.companion.seerr.ui.tv.requests.TvLinkedRequestEntry
@@ -332,14 +333,16 @@ private fun detailPage(
         TvDestination.Hub -> {
             { closer ->
                 ScopedViewModels("request-decision-$id") {
-                    TvRequestDecisionEntry(requestId = id, closer = closer, onOpenTitle = onOpenTitle)
+                    val server by hiltViewModel<TvRequestServerViewModel>().uiState.collectAsStateWithLifecycle()
+                    TvRequestDecisionEntry(requestId = id, closer = closer, onOpenTitle = onOpenTitle, server = server)
                 }
             }
         }
         TvDestination.Issues -> {
             { closer ->
                 ScopedViewModels("issue-detail-$id") {
-                    TvIssueSheetEntry(issueId = id, onDone = closer::close, closer = closer)
+                    val server by hiltViewModel<TvRequestServerViewModel>().uiState.collectAsStateWithLifecycle()
+                    TvIssueSheetEntry(issueId = id, onDone = closer::close, closer = closer, server = server)
                 }
             }
         }

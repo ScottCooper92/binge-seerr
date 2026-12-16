@@ -19,6 +19,7 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestItem
 import com.cooper.binge.companion.seerr.ui.requests.RequestMediaType
 import com.cooper.binge.companion.seerr.ui.tv.TvLoadingPlate
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvRequestServerState
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
 
 /** Whether the Requests hub opens this request's card on its decision sheet: a request still awaiting a decision. Every other card opens its title. */
@@ -41,12 +42,14 @@ internal fun TvRequestDecisionEntry(
     requestId: Int,
     closer: TvOverlayCloser,
     onOpenTitle: (RequestItem) -> Unit,
+    server: TvRequestServerState = TvRequestServerState.Loading,
     viewModel: RequestDetailViewModel = requestViewModel(requestId),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val detail = (state as? RequestDetailUiState.Ready)?.detail
     TvRequestDecisionSheet(
         state = state,
+        server = server,
         events = viewModel.events,
         closer = closer,
         actions =

@@ -19,6 +19,7 @@ import com.cooper.binge.companion.seerr.ui.issues.IssueDetailViewModel
 import com.cooper.binge.companion.seerr.ui.issues.IssueFilter
 import com.cooper.binge.companion.seerr.ui.issues.IssuesUiState
 import com.cooper.binge.companion.seerr.ui.issues.IssuesViewModel
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvRequestServerState
 import com.cooper.binge.companion.seerr.ui.tv.issues.IssueRowFilters
 import com.cooper.binge.companion.seerr.ui.tv.issues.TvIssueSheet
 import com.cooper.binge.companion.seerr.ui.tv.issues.TvIssueSheetActions
@@ -98,6 +99,7 @@ internal fun TvIssueSheetEntry(
     issueId: Int,
     onDone: () -> Unit,
     closer: TvOverlayCloser? = null,
+    server: TvRequestServerState = TvRequestServerState.Loading,
     viewModel: IssueDetailViewModel =
         hiltViewModel<IssueDetailViewModel, IssueDetailViewModel.Factory>(creationCallback = { factory -> factory.create(issueId) }),
 ) {
@@ -126,6 +128,7 @@ internal fun TvIssueSheetEntry(
         }
     TvIssueSheet(
         state = state,
+        server = server,
         events = events,
         actions =
             TvIssueSheetActions(

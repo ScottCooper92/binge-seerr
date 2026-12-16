@@ -36,6 +36,8 @@ import com.cooper.binge.companion.seerr.ui.requests.labelRes
 import com.cooper.binge.companion.seerr.ui.requests.statusChip
 import com.cooper.binge.companion.seerr.ui.tv.SaveStatusLine
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvRequestServerState
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleSheetHeader
 import com.cooper.binge.companion.seerr.ui.tv.rememberTvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import kotlinx.coroutines.flow.Flow
@@ -77,6 +79,7 @@ internal fun TvRequestDecisionSheet(
     events: Flow<ModerationEvent> = emptyFlow(),
     closer: TvOverlayCloser? = null,
     initialStatus: SaveStatus = SaveStatus.Idle,
+    server: TvRequestServerState = TvRequestServerState.Loading,
 ) {
     val run = rememberTvActionRun(events, initialStatus) { settle(failed = it.isError()) }
     val ready = state as? RequestDetailUiState.Ready
@@ -93,7 +96,7 @@ internal fun TvRequestDecisionSheet(
         when {
             ready == null -> TvDecisionWaiting(pages, failed, actions.onRetry)
             nav.page == PAGE_DECLINE -> TvDecisionDeclineAsk(pages, ready.detail.actions, run, actions, refocus)
-            else -> TvRequestDecisionPage(pages, ready, run, actions, refocus)
+            else -> TvRequestDecisionPage(pages, ready, run, actions, refocus, server)
         }
     }
 }
@@ -129,6 +132,7 @@ internal fun ColumnScope.TvRequestDecisionPage(
     run: TvActionRun,
     actions: TvDecisionActions,
     refocus: MutableState<RequestActions?> = remember { mutableStateOf(null) },
+    server: TvRequestServerState = TvRequestServerState.Loading,
 ) {
     val detail = state.detail
     val item = detail.item
@@ -144,7 +148,7 @@ internal fun ColumnScope.TvRequestDecisionPage(
     val idle = !state.isActing && run.status != SaveStatus.Saving
     // The card above the actions takes focus when the row that held it goes, so the page names the row it opens on and returns to.
     nav.rows.arriveAt(if (detail.actions.canApprove) ROW_APPROVE else ROW_OPEN_TITLE)
-    TvSideSheetTitle(item.title ?: stringResource(item.mediaType.labelRes()))
+    TvTitleSheetHeader(item.title ?: stringResource(item.mediaType.labelRes()), item.year, server)
     TvSideSheetBody(stringResource(item.statusChip().labelRes))
     run.SaveStatusLine()
     TvSideSheetRows {

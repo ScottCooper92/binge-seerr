@@ -27,6 +27,7 @@ import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvWatchChoicePage
 import com.cooper.binge.companion.seerr.ui.tv.TvWatchHandOff
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvRequestServerState
 import com.cooper.binge.companion.seerr.ui.tv.rememberTvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import kotlinx.coroutines.flow.Flow
@@ -72,6 +73,7 @@ internal fun TvIssueSheet(
     initialPage: String = ISSUE_PAGE_THREAD,
     initialStatus: SaveStatus = SaveStatus.Idle,
     closer: TvOverlayCloser? = null,
+    server: TvRequestServerState = TvRequestServerState.Loading,
 ) {
     // A write's answer stands under the action that sent it until the user acts again (#1519).
     val run = rememberTvActionRun(events, initialStatus) { settle(failed = it is IssueDetailEvent.Failed) }
@@ -95,7 +97,7 @@ internal fun TvIssueSheet(
         closer = closer,
     ) { nav ->
         when {
-            state is IssueDetailUiState.Ready -> IssuePages(state, nav, actions, run, afterDelete) { afterDelete = it }
+            state is IssueDetailUiState.Ready -> IssuePages(state, nav, actions, run, afterDelete, server) { afterDelete = it }
             failed -> Failed(nav, actions.onRetry)
             else -> Loading(nav)
         }
@@ -109,6 +111,7 @@ private fun ColumnScope.IssuePages(
     actions: TvIssueSheetActions,
     run: TvActionRun,
     afterDelete: String?,
+    server: TvRequestServerState,
     onAfterDelete: (String) -> Unit,
 ) {
     val page = nav.page
@@ -127,7 +130,7 @@ private fun ColumnScope.IssuePages(
                     run.run { actions.onDeleteComment(commentId) }
                 },
             )
-        else -> TvIssueThread(state, nav, actions, run, arrival = afterDelete)
+        else -> TvIssueThread(state, nav, actions, run, arrival = afterDelete, server = server)
     }
 }
 
