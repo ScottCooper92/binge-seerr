@@ -28,12 +28,12 @@ private const val SUBTITLE_ALPHA = 0.8f
 private const val SUBTITLE_LINES = 2
 
 /**
- * The request sheet's header, on the sheet's wash in the app's accent: the server's icon beside its name, and under the name the title
- * being requested, with its meta line below. Nothing in it takes focus. The icon's place is held at its size by the app's own mark, which
+ * The header of the sheet the primary button opens, the request sheet or the status sheet, on the sheet's wash in the app's accent: the
+ * server's icon beside its name, and under the name the title, with its meta line below. Nothing in it takes focus. The icon's place is held at its size by the app's own mark, which
  * stays where the server's cannot be read, so nothing moves as it loads.
  */
 @Composable
-internal fun TvRequestSheetHeader(
+internal fun TvTitleSheetHeader(
     title: String,
     meta: String?,
     server: TvRequestServerState,

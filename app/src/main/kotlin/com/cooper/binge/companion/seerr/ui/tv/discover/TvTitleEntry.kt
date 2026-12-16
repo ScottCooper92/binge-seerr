@@ -134,6 +134,7 @@ private fun TvMovieSheets(
 ) {
     val movie = current.movie
     val actionsModel = titleActionsModel(movie.standard, movie.fourK, movie.requests, movie.mayReport)
+    val server by hiltViewModel<TvRequestServerViewModel>().uiState.collectAsStateWithLifecycle()
     if (current.blockConfirmOpen) {
         TvBlockConfirm(
             title = movie.title,
@@ -153,8 +154,12 @@ private fun TvMovieSheets(
                     fourKOpen = movie.fourK?.mayRequest == true,
                     remainingOpen = false,
                     mayUnblock = movie.mayUnblock,
-                    report = TvReportTarget("movie", movie.tmdbId).takeIf { actionsModel.canReport },
+                    report =
+                        reportTarget("movie", movie.tmdbId, reportsFourK(movie.standard, movie.fourK), server)
+                            .takeIf { actionsModel.canReport },
+                    meta = movie.year,
                 ),
+            server = server,
             restoreTo = statusRestoreTo,
             onRow = { row -> viewModel.onStatusRow(row) },
             onChanged = viewModel::reload,
@@ -285,6 +290,7 @@ private fun TvSeriesSheets(
 ) {
     val series = current.series
     val actionsModel = titleActionsModel(series.standard, series.fourK, series.requests, series.mayReport)
+    val server by hiltViewModel<TvRequestServerViewModel>().uiState.collectAsStateWithLifecycle()
     if (current.blockConfirmOpen) {
         TvBlockConfirm(
             title = series.name,
@@ -304,8 +310,12 @@ private fun TvSeriesSheets(
                     fourKOpen = series.fourK?.mayRequest == true,
                     remainingOpen = series.standard.mayRequest,
                     mayUnblock = series.mayUnblock,
-                    report = TvReportTarget("tv", series.tmdbId).takeIf { actionsModel.canReport },
+                    report =
+                        reportTarget("tv", series.tmdbId, reportsFourK(series.standard, series.fourK), server)
+                            .takeIf { actionsModel.canReport },
+                    meta = series.firstAirYear,
                 ),
+            server = server,
             restoreTo = statusRestoreTo,
             onRow = { row -> viewModel.onStatusRow(row) },
             onChanged = viewModel::reload,

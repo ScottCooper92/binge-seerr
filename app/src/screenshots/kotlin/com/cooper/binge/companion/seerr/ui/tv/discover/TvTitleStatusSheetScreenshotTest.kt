@@ -9,9 +9,11 @@ import androidx.compose.ui.Modifier
 import com.android.tools.screenshot.PreviewTest
 import com.binge.designsystem.tv.component.TvSideSheetPanel
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
+import com.cooper.binge.companion.seerr.preview.SeerrTvLargestFontScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.ui.discover.title.TitleState
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
+import com.cooper.binge.companion.seerr.ui.tv.requests.TvReportOnPhoneStep
 
 /**
  * A title's status sheet on the panel, as it stands in each state: nothing to do, more to ask for, and a blocklisted title that may be
@@ -25,13 +27,18 @@ class TvTitleStatusSheetScreenshotTest {
         remainingOpen: Boolean = false,
         mayUnblock: Boolean = false,
         canRequest: Boolean = true,
-    ) = TvStatusFacts("Hero Movie", state, canRequest, requestCount, fourKOpen, remainingOpen, mayUnblock)
+        report: TvReportTarget? = null,
+    ) = TvStatusFacts("Hero Movie", state, canRequest, requestCount, fourKOpen, remainingOpen, mayUnblock, report = report, meta = "2001")
+
+    private val report = TvReportTarget("https://seerr.example/movie/900", "Jellyseerr", is4k = false)
 
     private fun moreToAsk() = facts(TitleState.PartiallyAvailable, requestCount = 2, fourKOpen = true, remainingOpen = true)
 
     @Composable
     private fun Sheet(facts: TvStatusFacts) {
-        SheetFrame { TvTitleStatusSheet(facts, TvSheetRows.None, onRow = {}, onClose = {}) }
+        SheetFrame {
+            TvTitleStatusSheet(facts, TvSheetRows.None, onRow = {}, onClose = {}, server = TvRequestServerState.Ready("Jellyseerr", null))
+        }
     }
 
     @PreviewTest
@@ -64,6 +71,45 @@ class TvTitleStatusSheetScreenshotTest {
     @SeerrTvFontScaleScreenPreviews
     @Composable
     fun InTheLibraryWithMoreToAskLargeText() = Sheet(moreToAsk())
+
+    /** The one state with every action: more to ask for and a report. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun WithEveryAction() = Sheet(facts(TitleState.PartiallyAvailable, fourKOpen = true, remainingOpen = true, report = report))
+
+    /** Report an issue opens the code the phone scans, from the title's own page. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun ReportCode() = SheetFrame { ReportStep(is4k = false) }
+
+    @PreviewTest
+    @SeerrTvLargestFontScreenPreviews
+    @Composable
+    fun ReportCodeLargestText() = SheetFrame { ReportStep(is4k = false) }
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun ReportCodeFourK() = SheetFrame { ReportStep(is4k = true) }
+
+    /** The code focused: the whole ring is drawn, with room under the text and inside the scroll's edge. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun ReportCodeFocused() = SheetFrame { ReportStep(is4k = false, focused = true) }
+
+    @PreviewTest
+    @SeerrTvLargestFontScreenPreviews
+    @Composable
+    fun ReportCodeFocusedLargestText() = SheetFrame { ReportStep(is4k = false, focused = true) }
+
+    @Composable
+    private fun ColumnScope.ReportStep(
+        is4k: Boolean,
+        focused: Boolean? = null,
+    ) = TvReportOnPhoneStep(report.code, report.serverName, "Hero Movie", is4k, TvSheetRows.None, codeFocused = focused)
 
     @PreviewTest
     @SeerrTvScreenPreviews

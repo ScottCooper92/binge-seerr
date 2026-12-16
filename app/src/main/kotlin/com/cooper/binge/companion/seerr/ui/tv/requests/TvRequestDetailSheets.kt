@@ -1,16 +1,24 @@
 package com.cooper.binge.companion.seerr.ui.tv.requests
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.SaveStatus
@@ -38,6 +46,9 @@ import com.cooper.binge.companion.seerr.ui.tv.ScopedTo
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.ui.tv.TvWatchChoicePage
+import kotlinx.coroutines.launch
+import com.binge.designsystem.R as DesR
+import com.binge.designsystem.tv.R as TvR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -261,22 +272,43 @@ internal fun ColumnScope.TvReportOnPhoneStep(
     title: String,
     is4k: Boolean,
     rows: TvSheetRows,
+    /** Draws the code's focus ring for a frame without a focus request; production leaves it null. */
+    codeFocused: Boolean? = null,
 ) {
-    TvSideSheetTitle(stringResource(UiR.string.issue_report_title))
-    // The 4K line follows the title it qualifies, so it opens the body that the shared component draws under the title.
-    val body =
-        listOfNotNull(
-            stringResource(R.string.tv_detail_report_version_4k).takeIf { is4k },
-            stringResource(R.string.tv_detail_report_on_phone, serverName),
-            stringResource(R.string.tv_detail_report_scan_hint),
-        ).joinToString("\n")
-    TvPhoneCode(
-        title = title,
-        body = body,
-        payload = webUrl,
-        qrDescription = body,
-        modifier = rows.modifier(PHONE_CODE_ROW),
-        qrSize = dimensionResource(R.dimen.tv_bug_report_code_size),
-    )
+    // The step scrolls, so at the largest font the code stays under the text and the remote reaches it. The scroll clips at its bounds,
+    // so the content keeps the room the focus ring bleeds into on every side.
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    Column(
+        modifier = Modifier.weight(1f, fill = false).verticalScroll(scroll),
+    ) {
+        Column(
+            modifier = Modifier.padding(dimensionResource(TvR.dimen.tv_focus_ring_bleed)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(DesR.dimen.padding_s)),
+        ) {
+            TvSideSheetTitle(stringResource(UiR.string.issue_report_title))
+            // The 4K line follows the title it qualifies, so it opens the body that the shared component draws under the title.
+            val body =
+                listOfNotNull(
+                    stringResource(R.string.tv_detail_report_version_4k).takeIf { is4k },
+                    stringResource(R.string.tv_detail_report_on_phone, serverName),
+                    stringResource(R.string.tv_detail_report_scan_hint),
+                ).joinToString("\n")
+            TvPhoneCode(
+                title = title,
+                body = body,
+                payload = webUrl,
+                qrDescription = body,
+                // The code is last, so focus scrolls to the end, where the ring's room is: bringing the code's own bounds into view
+                // would leave the ring's lower edge under the scroll's.
+                modifier =
+                    rows.modifier(PHONE_CODE_ROW).onFocusChanged {
+                        if (it.hasFocus) scope.launch { scroll.animateScrollTo(scroll.maxValue) }
+                    },
+                qrSize = dimensionResource(R.dimen.tv_bug_report_code_size),
+                isFocused = codeFocused,
+            )
+        }
+    }
     ArriveOnRows(rows, PHONE_CODE_ROW)
 }
