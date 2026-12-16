@@ -260,7 +260,7 @@ private fun TvRequestFacts(
 private fun SeasonState.line(): String? =
     listOfNotNull(
         episodeCount?.let { pluralStringResourceEpisodes(it) },
-        status?.stateLabel(download)?.let { stringResource(it.labelRes) },
+        stateLabel()?.let { stringResource(it.labelRes) },
     ).joinToString(stringResource(UiR.string.hub_meta_separator)).ifBlank { null }
 
 @Composable

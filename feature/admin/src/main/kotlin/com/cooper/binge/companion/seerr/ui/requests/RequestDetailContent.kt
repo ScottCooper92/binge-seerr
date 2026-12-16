@@ -26,9 +26,9 @@ import com.binge.designsystem.component.SectionHeader
 import com.binge.designsystem.downloadEtaLabel
 import com.binge.designsystem.resolvedContentPadding
 import com.cooper.binge.companion.seerr.feature.admin.R
-import com.cooper.binge.companion.seerr.ui.state.MediaStateChip
 import com.cooper.binge.companion.seerr.ui.state.RequestStateChip
 import com.cooper.binge.companion.seerr.ui.state.formatFileSize
+import com.cooper.binge.companion.seerr.ui.state.stateLabel
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 
@@ -138,7 +138,7 @@ fun SeasonRow(season: SeasonState) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            season.status?.let { MediaStateChip(status = it, download = season.download) }
+            season.stateLabel()?.let { RequestStateChip(label = stringResource(it.labelRes), tone = it.tone) }
         }
         season.episodeCount?.let {
             Text(

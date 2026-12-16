@@ -39,7 +39,7 @@ class SeerrStatusMappingTest {
                             status = SeerrRequestStatusCode.Completed,
                             createdAt = "2026-06-12T08:30:00.000Z",
                             requestedBy = SeerrRequestUserDto(displayName = "scott@example.com", email = "scott@example.com"),
-                            seasons = listOf(SeerrSeasonStatusDto(1)),
+                            seasons = listOf(SeerrRequestSeasonDto(1)),
                         ),
                     ),
                 jellyfinMediaUrl = "https://jellyfin.local/web/#/details?id=1",

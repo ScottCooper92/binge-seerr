@@ -374,6 +374,7 @@
     <string name="title_requests_sheet_title">Solicitudes</string>
     <string name="services_plays">Reproducciones</string>
     <string name="services_added">Añadido a la biblioteca</string>
+    <string name="services_season_not_requested">Sin solicitar</string>
     <string name="services_standard">Estándar</string>
     <string name="title_page_action_manage">Gestionar</string>
     <string name="title_page_action_more">Más opciones</string>
