@@ -59,6 +59,8 @@ internal class TvRequestAction(
 /** What a title's primary says where there is nothing to ask for: where the title stands. It opens the sheet that explains it. */
 internal class TvStatusAction(
     val label: String,
+    /** Whether the label reports a request that failed, which the details line then says too. */
+    val failed: Boolean = false,
 )
 
 /** The watchlist toggle, where the server offers one: whether the title is on the list now. */
@@ -140,9 +142,10 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         movie.runtimeMinutes?.let {
             stringResource(DiscoverR.string.title_page_runtime, it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
         }
-    val status = actions.primary.state.statusLabel()
     val watch = rememberWatchHandOff(actions.primary.state, movie.mediaServer, movie.watchUrl)
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
+    val requestStatus = requestStatusAction(request, actions.primary.state, movie.requests)
+    val status = requestStatus?.label?.takeIf { requestStatus.failed } ?: actions.primary.state.statusLabel()
     val scores = extras?.ratings.toExternalScores(resources, locale)
     val info = movie.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups().withoutStudios(resources)
     return TvTitleView(
@@ -154,7 +157,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         similar = extras.similarTitles(),
         request = request,
         status = statusAction(request, actions.primary.state, movie.canRequest, alwaysShown = watch != null),
-        requestStatus = requestStatusAction(request, actions.primary.state, movie.requests),
+        requestStatus = requestStatus,
         watchlist = TvWatchlistAction(movie.onWatchlist).takeIf { movie.mayWatchlist },
         canBlock = actions.canBlock,
         collection =
@@ -178,9 +181,10 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
     val resources = LocalContext.current.resources
     val locale = LocalConfiguration.current.locales[0]
     val count = series.seasonCount?.let { pluralStringResource(DiscoverR.plurals.series_stat_seasons, it, it) }
-    val status = actions.primary.state.statusLabel()
     val watch = rememberWatchHandOff(actions.primary.state, series.mediaServer, series.watchUrl)
     val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
+    val requestStatus = requestStatusAction(request, actions.primary.state, series.requests)
+    val status = requestStatus?.label?.takeIf { requestStatus.failed } ?: actions.primary.state.statusLabel()
     val scores = extras?.ratings.toExternalScores(resources, locale)
     val info = series.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups().withoutStudios(resources)
     return TvTitleView(
@@ -193,7 +197,7 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
         request = request,
         seasons = seasonsView(),
         status = statusAction(request, actions.primary.state, series.canRequest, alwaysShown = watch != null),
-        requestStatus = requestStatusAction(request, actions.primary.state, series.requests),
+        requestStatus = requestStatus,
         watchlist = TvWatchlistAction(series.onWatchlist).takeIf { series.mayWatchlist },
         canBlock = actions.canBlock,
         genres = genreChips(series.genreTags, links.onOpenGenre),
@@ -237,7 +241,7 @@ private fun requestStatusAction(
             state == TitleState.Request || state == TitleState.Declined -> onFile.status?.labelRes() ?: state.labelRes()
             else -> state.labelRes()
         }
-    return TvStatusAction(stringResource(label))
+    return TvStatusAction(stringResource(label), failed = onFile.status == SeerrRequestStatusCode.Failed)
 }
 
 @Composable

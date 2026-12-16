@@ -136,6 +136,43 @@ class TvTitleViewTest {
         assertEquals(string(DiscoverR.string.hubs_card_processing), movieView(TitlePageUiState.Ready(movie)).requestStatus?.label)
     }
 
+    private fun failed() = listOf(TitleRequest(7, false, SeerrRequestStatusCode.Failed, 5))
+
+    private val processing = VersionState(TitleAvailability.Processing, mayRequest = false)
+    private val fourKOpen = VersionState(TitleAvailability.None, mayRequest = true)
+
+    @Test
+    fun aFilmWithAFailedRequestSaysFailedOnTheButtonAndInTheDetailsLine() {
+        val view = movieView(TitlePageUiState.Ready(movieFixture(standard = processing, fourK = fourKOpen).copy(requests = failed())))
+        assertEquals(string(UiR.string.request_state_failed), view.requestStatus?.label)
+        assertEquals(string(UiR.string.request_state_failed), view.detail.facts.first())
+    }
+
+    @Test
+    fun aShowWithAFailedRequestSaysFailedOnTheButtonAndInTheDetailsLine() {
+        val view =
+            seriesViews(
+                SeriesPageUiState.Ready(seriesFixture(standard = processing, fourK = fourKOpen).copy(requests = failed())),
+            ).single()
+        assertEquals(string(UiR.string.request_state_failed), view.requestStatus?.label)
+        assertEquals(string(UiR.string.request_state_failed), view.detail.facts.first())
+    }
+
+    @Test
+    fun aProcessingTitleWithNoFailedRequestStillSaysProcessingInTheDetailsLine() {
+        val movie =
+            movieFixture(standard = processing, fourK = fourKOpen)
+                .copy(requests = listOf(TitleRequest(7, false, SeerrRequestStatusCode.Approved, 5)))
+        assertEquals(string(DiscoverR.string.hubs_card_processing), movieView(TitlePageUiState.Ready(movie)).detail.facts.first())
+    }
+
+    @Test
+    fun anAvailableTitleStillSaysAvailableInTheDetailsLine() {
+        val available = VersionState(TitleAvailability.Available, mayRequest = false)
+        val view = movieView(TitlePageUiState.Ready(movieFixture(standard = available)))
+        assertEquals(string(DiscoverR.string.hubs_card_available), view.detail.facts.first())
+    }
+
     @Test
     fun aTitleWithNothingOnFileHasNoSecondStatus() {
         assertNull(movieView(TitlePageUiState.Ready(movieFixture())).requestStatus)
