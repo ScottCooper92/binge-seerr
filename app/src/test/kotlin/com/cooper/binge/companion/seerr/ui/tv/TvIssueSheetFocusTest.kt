@@ -15,9 +15,11 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.tv.testing.pressOnRoot
 import com.binge.designsystem.tv.theme.BingeTvTheme
 import com.cooper.binge.companion.seerr.R
@@ -36,11 +38,13 @@ import com.cooper.binge.companion.seerr.util.createSeerrKeyboardAndroidComposeRu
 import com.cooper.binge.companion.seerr.util.isFocusableLeaf
 import com.cooper.binge.companion.seerr.util.string
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
@@ -51,8 +55,8 @@ private const val GRACE_ID = 101
 private const val MINE_ID = 102
 
 /**
- * The issue sheet under a real D-pad. Focus arrives on the report. Left steps back along the action buttons and closes the
- * sheet only from the first; anywhere else it closes the sheet. A page a card or row opens hands focus back to it on Back.
+ * The issue sheet under a real D-pad. Focus arrives on the report, Down walks the rows in the order the sheet lists them, and Left
+ * closes the sheet from any of them. A page a card or row opens hands focus back to it on Back.
  * A deleted comment hands focus to the card after it, else the one before, else the reply row. Deletes ask first.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -113,22 +117,79 @@ class TvIssueSheetFocusTest {
     }
 
     @Test
-    fun leftStepsBackAlongTheButtonsAndClosesOnlyFromTheFirst() {
+    fun downWalksTheRowsInTheOrderTheSheetListsThem() {
+        setSheet(bingeAnswers = true)
+        card(REPORT).assertIsFocused()
+
+        val order =
+            listOf(
+                R.string.tv_issue_reply_on_phone,
+                AdminR.string.issue_action_resolve,
+                openInJellyfin(),
+                AdminR.string.request_open_binge,
+                AdminR.string.issue_delete,
+            )
+        order.forEach { label ->
+            composeTestRule.pressOnRoot(Key.DirectionDown)
+            if (label is Int) row(label).assertIsFocused() else button(label as String).assertIsFocused()
+        }
+    }
+
+    @Test
+    fun leftOnAnActionRowClosesTheSheet() {
         setSheet(bingeAnswers = true)
         button(AdminR.string.issue_delete).requestFocus()
         composeTestRule.waitForIdle()
 
         composeTestRule.pressOnRoot(Key.DirectionLeft)
-        button(AdminR.string.request_open_binge).assertIsFocused()
-        composeTestRule.pressOnRoot(Key.DirectionLeft)
-        button(openInJellyfin()).assertIsFocused()
-        composeTestRule.pressOnRoot(Key.DirectionLeft)
-        button(AdminR.string.issue_action_resolve).assertIsFocused()
-        assertEquals(0, dismissals)
-
-        composeTestRule.pressOnRoot(Key.DirectionLeft)
 
         assertEquals(1, dismissals)
+    }
+
+    @Test
+    fun resolveKeepsFocusAsItsLabelChanges() {
+        setSheet()
+        button(AdminR.string.issue_action_resolve).requestFocus()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        val ready = state as IssueDetailUiState.Ready
+        state = ready.copy(detail = ready.detail.copy(item = ready.detail.item.copy(status = IssueStatus.Resolved)))
+        composeTestRule.waitForIdle()
+
+        button(AdminR.string.issue_action_reopen).assertIsFocused()
+    }
+
+    /** The fullest sheet, with both hand-offs: a failed write and its Try again are on screen, and focus stays where it was. */
+    @Test
+    fun aFailedActionOnTheFullestSheetShowsItsErrorAndRetryOnScreen() {
+        setSheet(bingeAnswers = true, initialStatus = SaveStatus.Failed)
+
+        val screen = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
+        listOf(
+            hasText(string(UiR.string.action_try_again)) and isFocusableLeaf(),
+            hasText(string(DesR.string.save_status_failed)),
+        ).forEach {
+            val bounds = composeTestRule.onNode(it).fetchSemanticsNode().boundsInRoot
+            assertTrue("$bounds outside $screen", bounds.top >= screen.top && bounds.bottom <= screen.bottom)
+        }
+        card(REPORT).assertIsFocused()
+    }
+
+    @Test
+    fun cancellingTheDeleteReturnsToTheDeleteRow() {
+        setSheet()
+        button(AdminR.string.issue_delete).requestFocus()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        composeTestRule
+            .onAllNodes(hasText(string(DesR.string.action_cancel)) and isFocusableLeaf())
+            .filterToOne(hasAnyAncestor(isDialog()))
+            .requestFocus()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeTestRule.waitForIdle()
+
+        assertEquals(0, issueDeletes)
+        button(AdminR.string.issue_delete).assertIsFocused()
     }
 
     @Test
@@ -246,17 +307,17 @@ class TvIssueSheetFocusTest {
 
     /** Binge is offered only where it would answer: there is no browser on a television to fall back to. */
     @Test
-    fun whereBingeWouldNotAnswerThereIsNoBingeButton() {
+    fun whereBingeWouldNotAnswerThereIsNoBingeRow() {
         setSheet()
 
-        composeTestRule.onAllNodes(hasContentDescription(string(AdminR.string.request_open_binge))).assertCountEquals(0)
+        composeTestRule.onAllNodes(hasText(string(AdminR.string.request_open_binge))).assertCountEquals(0)
     }
 
     @Test
-    fun withNoAppToOpenThereIsNoOpenButton() {
+    fun withNoAppToOpenThereIsNoOpenRow() {
         setSheet(appInstalled = false)
 
-        composeTestRule.onAllNodes(hasContentDescription(openInJellyfin())).assertCountEquals(0)
+        composeTestRule.onAllNodes(hasText(openInJellyfin())).assertCountEquals(0)
     }
 
     private fun assertDeletingLandsOn(
@@ -283,11 +344,13 @@ class TvIssueSheetFocusTest {
     private fun setSheet(
         appInstalled: Boolean = true,
         bingeAnswers: Boolean = false,
+        initialStatus: SaveStatus = SaveStatus.Idle,
     ) {
         composeTestRule.setContent {
             BingeTvTheme {
                 TvIssueSheet(
                     state = state,
+                    initialStatus = initialStatus,
                     actions =
                         TvIssueSheetActions(
                             onDismiss = { dismissals++ },

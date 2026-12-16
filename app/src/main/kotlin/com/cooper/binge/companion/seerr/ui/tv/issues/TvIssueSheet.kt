@@ -59,7 +59,7 @@ internal fun issueCardPage(cardKey: String) = "page:$cardKey"
 
 /**
  * One issue as a side sheet over the Issues tab, read as a television comment thread: the report as a card, the issue's
- * actions as a row of round buttons, a hand-off to reply on the phone, then the comments as cards. Any card opens its whole
+ * actions as rows, a hand-off to reply on the phone, then the comments as cards. Any card opens its whole
  * text on a page of its own. Replying and editing need a keyboard, so they hand off to the issue's page on the server.
  * Each page returns focus to the card or row that opened it. [initialPage] opens on another page, for a frame.
  */
