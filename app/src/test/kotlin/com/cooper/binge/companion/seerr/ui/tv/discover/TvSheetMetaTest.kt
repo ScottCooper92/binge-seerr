@@ -10,6 +10,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 /** The line under a film's title in the TV request and status sheets is the phone's own, so the two cannot differ. */
@@ -30,7 +31,7 @@ class TvSheetMetaTest {
 
     @Test
     fun aFilmWithBothShowsTheYearAndTheRuntime() {
-        val runtime = string(DiscoverR.string.title_page_runtime, 2, 32)
+        val runtime = string(DesR.string.hero_meta_runtime, 2, 32)
         assertEquals("2008${string(DiscoverR.string.request_sheet_meta_separator)}$runtime", meta("2008", 152))
     }
 

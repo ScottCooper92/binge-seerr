@@ -8,17 +8,16 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.DetailStat
+import com.binge.designsystem.formatRuntime
 import com.binge.designsystem.formatVoteCount
 import com.cooper.binge.companion.seerr.discover.title.MovieDetails
 import com.cooper.binge.companion.seerr.feature.discover.R
 import java.util.Locale
 
-private const val MINUTES_PER_HOUR = 60
-
 /** The movie's stats, as Binge shows them: rating with its votes, release year, runtime and certification. */
 @Composable
 fun MovieDetails.titleStats(locale: Locale): List<DetailStat> {
-    val runtime = runtimeMinutes?.let { stringResource(R.string.title_page_runtime, it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR) }
+    val runtime = runtimeMinutes?.let { formatRuntime(it) }
     return listOfNotNull(
         ratingStat(voteAverage, voteCount, locale),
         year?.let { DetailStat(Icons.Filled.CalendarMonth, it, stringResource(R.string.title_page_stat_released)) },

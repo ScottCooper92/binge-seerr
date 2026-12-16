@@ -8,6 +8,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.MediaCard
 import com.binge.designsystem.component.MediaCarousel
+import com.binge.designsystem.formatRuntime
 import com.binge.designsystem.template.readingInset
 import com.binge.designsystem.theme.BingeSentiment
 import com.cooper.binge.companion.seerr.discover.TitleAvailability
@@ -18,12 +19,17 @@ import com.cooper.binge.companion.seerr.seerr.toTmdbPosterUrl
 import com.cooper.binge.companion.seerr.ui.discover.request.joinMeta
 import com.binge.designsystem.R as DesR
 
-private const val MINUTES_PER_HOUR = 60
-
 /** The line under the title in the request sheet: release year and runtime, whichever the server gave. */
 @Composable
-fun MovieDetails.requestMeta(): String? {
-    val runtime = runtimeMinutes?.let { stringResource(R.string.title_page_runtime, it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR) }
+fun MovieDetails.requestMeta(): String? = requestMeta(year, runtimeMinutes)
+
+/** The same line from a film's [year] and [runtimeMinutes], for a caller that holds them without the whole film. */
+@Composable
+fun requestMeta(
+    year: String?,
+    runtimeMinutes: Int?,
+): String? {
+    val runtime = runtimeMinutes?.let { formatRuntime(it) }
     return joinMeta(listOf(year, runtime), stringResource(R.string.request_sheet_meta_separator))
 }
 
