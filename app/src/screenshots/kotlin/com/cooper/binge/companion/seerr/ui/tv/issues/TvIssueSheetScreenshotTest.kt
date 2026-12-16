@@ -58,7 +58,8 @@ class TvIssueSheetScreenshotTest {
         Sheet(
             sampleIssueSheetState(FIXED_NOW_MILLIS),
             initialStatus = SaveStatus.Failed,
-            actions = TvIssueSheetActions(
+            actions =
+                TvIssueSheetActions(
                     onDismiss = {},
                     onRetry = {},
                     onToggleStatus = {},
