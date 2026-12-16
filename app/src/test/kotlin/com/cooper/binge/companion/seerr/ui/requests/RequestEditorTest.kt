@@ -12,6 +12,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrMediaInfoDto
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestDto
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestMediaDto
+import com.cooper.binge.companion.seerr.seerr.SeerrRequestSeasonDto
 import com.cooper.binge.companion.seerr.seerr.SeerrSeasonDto
 import com.cooper.binge.companion.seerr.seerr.SeerrSeasonStatusDto
 import com.cooper.binge.companion.seerr.ui.Choice
@@ -252,7 +253,10 @@ class RequestEditorTest {
     fun `a show on a server with partial requests off offers no seasons, and its save sends back the ones it has`() =
         runTest {
             val editor = editor()
-            val request = tvRequest().copy(seasons = listOf(SeerrSeasonStatusDto(seasonNumber = 1), SeerrSeasonStatusDto(seasonNumber = 2)))
+            val request =
+                tvRequest().copy(
+                    seasons = listOf(SeerrRequestSeasonDto(seasonNumber = 1), SeerrRequestSeasonDto(seasonNumber = 2)),
+                )
             editor.start(EditSource(request, details = showDetails(), canEditDestination = true, seasonsEditable = false))
 
             val loaded = editor.awaitLoaded()
@@ -371,7 +375,10 @@ class RequestEditorTest {
         runTest {
             val editor = editor()
             // Season 3 is on the server now, so it is locked; the request still covers it.
-            val request = tvRequest().copy(seasons = listOf(SeerrSeasonStatusDto(seasonNumber = 1), SeerrSeasonStatusDto(seasonNumber = 3)))
+            val request =
+                tvRequest().copy(
+                    seasons = listOf(SeerrRequestSeasonDto(seasonNumber = 1), SeerrRequestSeasonDto(seasonNumber = 3)),
+                )
             editor.start(EditSource(request, details = showDetails(), canEditDestination = false))
             assertTrue(
                 editor
@@ -392,7 +399,10 @@ class RequestEditorTest {
     fun `a request holding Specials keeps them after an unrelated edit`() =
         runTest {
             val editor = editor()
-            val request = tvRequest().copy(seasons = listOf(SeerrSeasonStatusDto(seasonNumber = 0), SeerrSeasonStatusDto(seasonNumber = 1)))
+            val request =
+                tvRequest().copy(
+                    seasons = listOf(SeerrRequestSeasonDto(seasonNumber = 0), SeerrRequestSeasonDto(seasonNumber = 1)),
+                )
             editor.start(EditSource(request, details = showDetails(), canEditDestination = false))
             val opened = editor.awaitLoaded()
             assertTrue(opened.seasons.single { it.number == 0 }.selected)
@@ -408,7 +418,7 @@ class RequestEditorTest {
     fun `a request for Specials alone can be saved, and a held one the checklist lacks still goes back`() =
         runTest {
             val editor = editor()
-            val request = tvRequest().copy(seasons = listOf(SeerrSeasonStatusDto(seasonNumber = 0)))
+            val request = tvRequest().copy(seasons = listOf(SeerrRequestSeasonDto(seasonNumber = 0)))
             editor.start(EditSource(request, details = showDetails(), canEditDestination = false))
             assertTrue(editor.awaitLoaded().canSave)
 
@@ -438,7 +448,7 @@ class RequestEditorTest {
     fun `a request whose seasons are all held can still change where it goes`() =
         runTest {
             val editor = editor()
-            val request = tvRequest().copy(seasons = listOf(SeerrSeasonStatusDto(seasonNumber = 3)))
+            val request = tvRequest().copy(seasons = listOf(SeerrRequestSeasonDto(seasonNumber = 3)))
             editor.start(EditSource(request, details = showDetails(), canEditDestination = true))
 
             assertTrue(editor.awaitLoaded().canSave)
@@ -529,7 +539,7 @@ class RequestEditorTest {
         SeerrRequestDto(
             id = 12,
             media = SeerrRequestMediaDto(tmdbId = 1399, mediaType = SEERR_MEDIA_TYPE_TV),
-            seasons = listOf(SeerrSeasonStatusDto(seasonNumber = 1)),
+            seasons = listOf(SeerrRequestSeasonDto(seasonNumber = 1)),
         )
 
     /** A season with no episodes is left out, and Specials unless the server allows them or the request holds them; season 3 is already on the server. */

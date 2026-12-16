@@ -8,6 +8,7 @@ import com.cooper.binge.companion.seerr.seerr.SeerrMediaInfoDto
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrNamedDto
 import com.cooper.binge.companion.seerr.seerr.SeerrPublicSettings
+import com.cooper.binge.companion.seerr.seerr.SeerrRequestSeasonDto
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestSummaryDto
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestUserDto
@@ -124,9 +125,9 @@ class SeriesMappingTest {
 
     @Test
     fun `an open request covers its seasons but a declined or completed one does not`() {
-        val open = SeerrRequestSummaryDto(1, SeerrRequestStatusCode.Pending, seasons = listOf(SeerrSeasonStatusDto(2)))
-        val declined = SeerrRequestSummaryDto(2, SeerrRequestStatusCode.Declined, seasons = listOf(SeerrSeasonStatusDto(4)))
-        val completed = SeerrRequestSummaryDto(3, SeerrRequestStatusCode.Completed, seasons = listOf(SeerrSeasonStatusDto(1)))
+        val open = SeerrRequestSummaryDto(1, SeerrRequestStatusCode.Pending, seasons = listOf(SeerrRequestSeasonDto(2)))
+        val declined = SeerrRequestSummaryDto(2, SeerrRequestStatusCode.Declined, seasons = listOf(SeerrRequestSeasonDto(4)))
+        val completed = SeerrRequestSummaryDto(3, SeerrRequestStatusCode.Completed, seasons = listOf(SeerrRequestSeasonDto(1)))
 
         val series = map(show(SeerrMediaInfoDto(requests = listOf(open, declined, completed))))
 
@@ -140,7 +141,7 @@ class SeriesMappingTest {
                 seasons = listOf(SeerrSeasonStatusDto(1, SeerrMediaStatusCode.Available, status4k = SeerrMediaStatusCode.Unknown)),
                 requests =
                     listOf(
-                        SeerrRequestSummaryDto(5, SeerrRequestStatusCode.Approved, is4k = true, seasons = listOf(SeerrSeasonStatusDto(2))),
+                        SeerrRequestSummaryDto(5, SeerrRequestStatusCode.Approved, is4k = true, seasons = listOf(SeerrRequestSeasonDto(2))),
                     ),
             )
 

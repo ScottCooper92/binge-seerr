@@ -89,7 +89,7 @@ private fun ReadySeriesPage(
     }
     val series = state.series
     val model = seriesDetailModel(state, actions)
-    val servicesState = rememberServicesState(series.requests, TitleKind.Series, series.tmdbId)
+    val servicesState = rememberServicesState(series.requests, TitleKind.Series, series.tmdbId, series.seasons)
     if (!servicesState.settled) {
         SeriesDetailScreen(
             state = DetailState.Loading(stats = LOADING_STATS, roundActions = ROUND_SLOTS, hasPrimary = true, rails = 1),
@@ -198,7 +198,7 @@ private fun SeriesOverlays(
     state.manageRequestId?.let { requestId ->
         TitleManageSheet(requestId, state.manageSheetOpen, snackbar, series.sheetFacts(), actions, state.manageFromList, state.manageScope)
     }
-    val servicesContent = rememberServicesContent(series.requests, TitleKind.Series, series.tmdbId)
+    val servicesContent = rememberServicesContent(series.requests, TitleKind.Series, series.tmdbId, series.seasons)
     TitleRequestsAndServices(
         state.requestsSheetOpen,
         state.serviceSheetOpen,

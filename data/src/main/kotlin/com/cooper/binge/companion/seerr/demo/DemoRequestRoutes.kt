@@ -7,10 +7,10 @@ import com.cooper.binge.companion.seerr.seerr.SeerrRequestCountDto
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestDto
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestMediaDto
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestResultDto
+import com.cooper.binge.companion.seerr.seerr.SeerrRequestSeasonDto
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestSummaryDto
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestsPageDto
-import com.cooper.binge.companion.seerr.seerr.SeerrSeasonStatusDto
 import com.cooper.homelab.core.server.demo.DemoAnswer
 import com.cooper.homelab.core.server.demo.DemoCall
 import com.cooper.homelab.core.server.demo.DemoRoute
@@ -145,8 +145,7 @@ internal fun DemoData.mediaOf(title: DemoTitle) =
     )
 
 /** A season is as far along as the request that holds it: a title's other requests do not move it. */
-private fun DemoData.seasonsOf(request: DemoRequest) =
-    request.seasons.map { SeerrSeasonStatusDto(it, status = seasonStatus(request.status)) }
+private fun seasonsOf(request: DemoRequest) = request.seasons.map { SeerrRequestSeasonDto(it, status = request.status) }
 
 private fun DemoData.toDto(request: DemoRequest) =
     SeerrRequestDto(
