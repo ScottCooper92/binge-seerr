@@ -7,7 +7,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -20,7 +24,9 @@ import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.seerr.isOpenableSite
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
+import com.cooper.binge.companion.seerr.telemetry.LocalAnalytics
 import com.cooper.binge.companion.seerr.ui.requests.ServiceItem
+import com.cooper.binge.companion.seerr.ui.requests.TMDB_TYPE_SHOW
 import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
 import com.cooper.binge.companion.seerr.ui.requests.WatchLabel
 import com.cooper.binge.companion.seerr.ui.requests.canResolve
@@ -77,7 +83,7 @@ fun rememberTitleWatch(
                     ServiceItem(
                         serverUrl = watchUrl?.let(::mediaServerBaseUrl),
                         itemId = watchUrl?.let(::itemIdOf),
-                        tmdbType = if (kind == TitleKind.Series) "tv" else "movie",
+                        tmdbType = if (kind == TitleKind.Series) TMDB_TYPE_SHOW else "movie",
                         tmdbId = tmdbId,
                     ),
                 launcherIntent = { context.packageManager.getLaunchIntentForPackage(it) },
@@ -167,5 +173,50 @@ fun WatchChoiceContent(
         title = stringResource(UiR.string.watch_watch),
         rows = choices.map { choice -> externalItem(choice.verb.icon, choice.rowLabel()) { onPick(choice) } },
         modifier = modifier,
+    )
+}
+
+/** A tap on [WatchPrimary] and the sheet that tap may open, which the page draws among its overlays. */
+class WatchTap(
+    val onClick: () -> Unit,
+    val sheet: @Composable () -> Unit,
+)
+
+/**
+ * What a tap on Watch does, on every page that has one: the one app that can show the title opens at once, and more than one asks
+ * which, in a sheet. Either way `watch_opened` is recorded. [watch] is null where there is nothing to open, and the tap is then a no-op.
+ */
+@Composable
+fun rememberWatchTap(
+    watch: TitleWatch?,
+    onOpenUrl: (String) -> Unit,
+): WatchTap {
+    val context = LocalContext.current
+    val analytics = LocalAnalytics.current
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    return WatchTap(
+        onClick = {
+            if (watch != null) {
+                if (watch.asks) {
+                    sheetOpen = true
+                } else {
+                    val choice = watch.choices.firstOrNull()
+                    analytics.event(AnalyticsEvents.WATCH_OPENED, watchParams(watch.analyticsAction(choice), chooser = false))
+                    watch.open(context, choice, onOpenUrl)
+                }
+            }
+        },
+        sheet = {
+            if (sheetOpen && watch != null) {
+                WatchChoiceSheet(
+                    choices = watch.choices,
+                    onPick = { choice ->
+                        analytics.event(AnalyticsEvents.WATCH_OPENED, watchParams(watch.analyticsAction(choice), chooser = true))
+                        watch.open(context, choice, onOpenUrl)
+                    },
+                    onDismiss = { sheetOpen = false },
+                )
+            }
+        },
     )
 }

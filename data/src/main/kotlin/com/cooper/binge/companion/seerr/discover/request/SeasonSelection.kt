@@ -60,6 +60,13 @@ data class SeasonSelection(
     /** Flips one season; a covered or unknown one is left as it is. */
     fun toggle(number: Int): SeasonSelection = if (partialAllowed) copy(picked = items.toggle(number).picked) else this
 
+    /**
+     * What is ticked before the user touches anything, when the sheet was opened from one season (an episode's page): that season
+     * alone, if it is open in this version, the server takes part of a show, and the quota has room for it. Otherwise nothing.
+     */
+    fun preselected(season: Int?): SeasonSelection =
+        if (season != null && partialAllowed) toggle(season).takeIf { season in it.picked } ?: this else this
+
     /** All seasons still open, or none when they are all picked already. */
     fun toggleAll(): SeasonSelection = if (partialAllowed) copy(picked = items.toggleAll().picked) else this
 }

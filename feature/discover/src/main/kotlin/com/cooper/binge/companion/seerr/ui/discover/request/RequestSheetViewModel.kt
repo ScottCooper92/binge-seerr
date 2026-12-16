@@ -56,7 +56,8 @@ sealed interface RequestSheetUiState {
         val failure: RequestProblem? = null,
         val footerFailed: Boolean = false,
         val failureDialog: Boolean = false,
-        val pickedSeasons: Set<Int> = emptySet(),
+        /** What the user ticked; null until they touch it, when the target's [RequestSheetTarget.preselectedSeason] stands. */
+        val pickedSeasons: Set<Int>? = null,
         val pickedFilms: Set<Int>? = null,
     ) : RequestSheetUiState {
         val knownQuota: RequestQuota? get() = (quota as? QuotaState.Known)?.quota
@@ -65,7 +66,8 @@ sealed interface RequestSheetUiState {
         val seasons: SeasonSelection?
             get() =
                 target.seasonChoices?.let {
-                    SeasonSelection(it.of(use4k), target.partialRequests, pickedSeasons, limit = knownQuota?.remaining)
+                    val base = SeasonSelection(it.of(use4k), target.partialRequests, limit = knownQuota?.remaining)
+                    pickedSeasons?.let { picked -> base.copy(picked = picked) } ?: base.preselected(target.preselectedSeason)
                 }
 
         /**
@@ -211,7 +213,7 @@ class RequestSheetViewModel
             val current = store.ready() ?: return
             if (current.use4k == use4k || !current.canToggle4k) return
             val pick = (current.servers as? ServersState.Ready)?.servers.orEmpty().pickFor(use4k, current.anime)
-            store.set(current.copy(use4k = use4k, pick = pick, destinationChanged = false, pickedSeasons = emptySet(), pickedFilms = null))
+            store.set(current.copy(use4k = use4k, pick = pick, destinationChanged = false, pickedSeasons = null, pickedFilms = null))
             pick?.let { reads.choices(it.serverId) }
         }
 

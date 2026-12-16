@@ -214,4 +214,21 @@ class SeriesEpisodeViewModelTest {
         assertNull(ready(vm).previous)
         assertEquals("Pilot 2", ready(vm).episode.name)
     }
+
+    @Test
+    fun `the status sheet opens over the page and a request from it closes it`() {
+        val vm = SeriesEpisodeViewModel(FakeEpisode(), 1399, seasonNumber = 2, episodeNumber = 1)
+
+        vm.openStatusSheet()
+        assertTrue(ready(vm).statusSheetOpen)
+
+        vm.openRequestSheet(fourK = true)
+        assertFalse(ready(vm).statusSheetOpen)
+        assertTrue(ready(vm).requestSheetOpen)
+        assertTrue(ready(vm).requestSheetFourK)
+
+        vm.openStatusSheet()
+        vm.closeStatusSheet()
+        assertFalse(ready(vm).statusSheetOpen)
+    }
 }
