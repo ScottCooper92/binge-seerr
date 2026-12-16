@@ -1,9 +1,8 @@
-Early access to Seerr Companion: manage your Seerr, Jellyseerr or Overseerr server from your phone or TV.
-
-New since 0.2.0:
-- Discover: Movies and TV hubs, search, filters, and pages for titles, series, people and collections
-- Request a title, season or collection, in 4K or for another user
-- Watchlist, blocklist and Watch in your media server's app
-- Search every setting
-- A refreshed look on phone, tablet and TV
+New since 0.5.1:
+- TV: browse Movies and TV, search, filter, and open pages for titles, people and collections
+- TV: request titles, report issues, and manage your watchlist, requests and account
+- TV: open available titles in the Jellyfin or Emby app
+- Phone: better episode and collection pages, and full Trending and Watchlist lists
+- Use your phone's own font
+- Clearer reasons when a sign-in or a save fails
 - Many fixes
