@@ -347,14 +347,9 @@
     <string name="series_page_episodes">Episodios</string>
     <string name="series_page_view_all_episodes">Ver todos los episodios</string>
     <string name="season_episodes_empty">Aún no hay episodios en esta temporada</string>
-    <plurals name="collection_page_films">
-        <item quantity="one">%d película</item>
-        <item quantity="many">%d de películas</item>
-        <item quantity="other">%d películas</item>
-    </plurals>
     <string name="collection_page_empty">Esta colección aún no tiene películas.</string>
     <string name="collection_page_parts_heading">Películas</string>
-    <string name="collection_page_to_request">%d por solicitar</string>
+    <string name="collection_page_stat_average">Media</string>
     <string name="request_sheet_films">Películas</string>
     <string name="request_sheet_all_films">Todas las películas</string>
     <string name="request_sheet_status_films">Elige qué películas solicitar</string>
@@ -382,4 +377,8 @@
     <string name="services_standard">Estándar</string>
     <string name="title_page_action_manage">Gestionar</string>
     <string name="title_page_action_more">Más opciones</string>
+    <string name="list_choice_today">Hoy</string>
+    <string name="list_choice_week">Esta semana</string>
+    <string name="list_choice_all">Todo</string>
+    <string name="list_action_view">Ver título</string>
 </resources>

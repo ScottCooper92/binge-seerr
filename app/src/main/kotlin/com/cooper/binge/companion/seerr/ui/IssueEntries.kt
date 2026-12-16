@@ -36,6 +36,7 @@ internal fun IssuesEntry(
         state = state,
         showBack = showBack,
         issuesFor = viewModel::issues,
+        shouldRefresh = viewModel::shouldRefresh,
         actions =
             IssuesActions(
                 onBack = onBack,

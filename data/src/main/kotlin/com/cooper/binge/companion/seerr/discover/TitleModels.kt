@@ -45,6 +45,15 @@ data class GenreTile(
     val backdropPath: String?,
 )
 
+/** How far back trending looks: today's or this week's. */
+enum class TrendingWindow(
+    /** What `timeWindow` is sent as. */
+    val wire: String,
+) {
+    Day("day"),
+    Week("week"),
+}
+
 /** Where a list of titles comes from. Each source is one call, and [supportedBy] is whether the server has it. */
 sealed interface TitleSource {
     /** The kind of every row of a list of one kind, for a row that arrives without a media type; the servers do set it. */
@@ -54,6 +63,19 @@ sealed interface TitleSource {
 
     data object Trending : TitleSource {
         override val defaultKind: TitleKind? = null
+    }
+
+    /**
+     * Trending titles of one [kind] in one [window], filtered by the server, which pages them whole. Only a server with
+     * [SeerrServerProfile.hasTrendingFilters] has it; the others are asked for [Trending] and the rows of the other kind are dropped.
+     */
+    data class TrendingOf(
+        val kind: TitleKind,
+        val window: TrendingWindow,
+    ) : TitleSource {
+        override val defaultKind: TitleKind = kind
+
+        override fun supportedBy(profile: SeerrServerProfile) = profile.hasTrendingFilters
     }
 
     data class Popular(

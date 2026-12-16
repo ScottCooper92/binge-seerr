@@ -12,6 +12,8 @@ import com.cooper.binge.companion.seerr.data.TitleStatusStore
 import com.cooper.binge.companion.seerr.data.TitleStatuses
 import com.cooper.binge.companion.seerr.data.TitleType
 import com.cooper.binge.companion.seerr.data.UserEntity
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.ContentLanguageKey
 import com.cooper.binge.companion.seerr.seerr.ManageablePermission
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
@@ -70,6 +72,9 @@ class UserDetailViewModelTest {
     private val viewModels = ViewModelStore()
     private val cache = FakeUserStore()
     private val settingsChanges = UserSettingsChanges()
+    private val contentLanguage = ContentLanguage()
+    private val english = ContentLanguageKey(locale = "en", region = "GB", streamingRegion = "GB", originalLanguage = "")
+    private val german = english.copy(locale = "de")
     private var stores = 0
 
     @Before
@@ -145,6 +150,7 @@ class UserDetailViewModelTest {
                 userId,
                 settingsChanges = settingsChanges,
                 statuses = statuses,
+                contentLanguage = contentLanguage,
             )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.uiState.collect {} }
@@ -153,6 +159,24 @@ class UserDetailViewModelTest {
 
     private suspend fun UserDetailViewModel.awaitReady(): UserDetailUiState.Ready =
         uiState.first { it is UserDetailUiState.Ready } as UserDetailUiState.Ready
+
+    /** #3232: the rows' titles are read in the account's language, so a change to it reads the list again, from its first page. */
+    @Test
+    fun `the request list is read again when the account's language changed`() =
+        runTest {
+            server(viewerId = 1, permissions = ADMIN)
+            val vm = viewModel()
+            assertEquals(1, vm.requests.asSnapshot().size)
+            val reads = received.count { it.url.encodedPath == "/api/v1/request" }
+
+            contentLanguage.read(english)
+            contentLanguage.saved(german)
+            contentLanguage.settled()
+
+            // The screen's own collector is what loads a page; the shared stream hands it the list the change made.
+            assertEquals(1, vm.requests.asSnapshot().size)
+            assertTrue(received.count { it.url.encodedPath == "/api/v1/request" } > reads)
+        }
 
     /** The record is what tells an empty list from one whose rows are still on their way (#3028). */
     @Test

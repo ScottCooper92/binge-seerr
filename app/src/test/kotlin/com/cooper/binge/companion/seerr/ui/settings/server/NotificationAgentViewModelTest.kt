@@ -6,6 +6,7 @@ import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationType
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
+import com.cooper.binge.companion.seerr.ui.users.settings.keepRecord
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.presentation.editor.EditorState
@@ -25,6 +26,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -75,11 +78,9 @@ class NotificationAgentViewModelTest {
     fun setUp() {
         seerr.start()
         seerr.viewer(id = 1, permissions = ADMIN)
-        seerr.serve("GET /api/v1/settings/notifications/email", EMAIL)
-        seerr.serve("POST /api/v1/settings/notifications/email", EMAIL)
+        seerr.keepRecord("/api/v1/settings/notifications/email", EMAIL)
         seerr.serve("POST /api/v1/settings/notifications/email/test", "", code = 204)
-        seerr.serve("GET /api/v1/settings/notifications/ntfy", NTFY)
-        seerr.serve("POST /api/v1/settings/notifications/ntfy", NTFY)
+        seerr.keepRecord("/api/v1/settings/notifications/ntfy", NTFY)
         seerr.serve("GET /api/v1/settings/notifications/pushover", PUSHOVER)
         // Saved as typed (#930): the server answers with what it was sent. A save left unanswered would be refused and
         // put the saved record back (#1475), taking the typed token with it.
@@ -276,11 +277,10 @@ class NotificationAgentViewModelTest {
     @Test
     fun `an optional number option left blank is sent as null, not an empty string`() =
         runTest {
-            seerr.serve(
-                "GET /api/v1/settings/notifications/ntfy",
+            seerr.keepRecord(
+                "/api/v1/settings/notifications/ntfy",
                 """{"enabled":false,"types":0,"options":{"url":"","topic":"","priority":5}}""",
             )
-            seerr.serve("POST /api/v1/settings/notifications/ntfy", """{"enabled":false,"types":0,"options":{}}""")
             val vm = viewModel(ServerAgent.Ntfy)
             assertEquals("5", vm.awaitReady().draft.option(AgentOption.NtfyPriority))
 
@@ -292,13 +292,28 @@ class NotificationAgentViewModelTest {
         }
 
     @Test
+    fun `a number option typed with a leading zero is kept, as the number it is sent as`() =
+        runTest {
+            seerr.keepRecord(
+                "/api/v1/settings/notifications/ntfy",
+                """{"enabled":false,"types":0,"options":{"url":"","topic":"","priority":5}}""",
+            )
+            val vm = viewModel(ServerAgent.Ntfy)
+            vm.awaitReady()
+
+            vm.setOption(AgentOption.NtfyPriority, "03")
+            awaitWritten(vm)
+
+            assertFalse(vm.awaitReady().saveFailed)
+        }
+
+    @Test
     fun `each ntfy priority level is saved as its number, and an unknown stored one is left as found`() =
         runTest {
-            seerr.serve(
-                "GET /api/v1/settings/notifications/ntfy",
+            seerr.keepRecord(
+                "/api/v1/settings/notifications/ntfy",
                 """{"enabled":false,"types":0,"options":{"url":"","topic":"","priority":7}}""",
             )
-            seerr.serve("POST /api/v1/settings/notifications/ntfy", """{"enabled":false,"types":0,"options":{}}""")
             val vm = viewModel(ServerAgent.Ntfy)
             assertEquals("7", vm.awaitReady().draft.option(AgentOption.NtfyPriority))
             assertEquals(listOf("1", "2", "3", "4", "5"), NtfyPriorityLevel.entries.map { it.value })
@@ -320,11 +335,10 @@ class NotificationAgentViewModelTest {
     @Test
     fun `a pushover sound can be put back to the device default`() =
         runTest {
-            seerr.serve(
-                "GET /api/v1/settings/notifications/pushover",
+            seerr.keepRecord(
+                "/api/v1/settings/notifications/pushover",
                 """{"enabled":false,"types":0,"options":{"accessToken":"","userToken":"","sound":"bike"}}""",
             )
-            seerr.serve("POST /api/v1/settings/notifications/pushover", """{"enabled":false,"types":0,"options":{}}""")
             val vm = viewModel(ServerAgent.Pushover)
             assertEquals("bike", vm.awaitReady().draft.option(AgentOption.PushoverSound))
 
@@ -532,15 +546,17 @@ class NotificationAgentViewModelTest {
     fun `the webhook template is sent as typed, since the server checks it parses and stores it encoded itself`() =
         runTest {
             val template = "{\n  \"subject\": \"{{subject}}\"\n}"
-            seerr.serve(
-                "GET /api/v1/settings/notifications/webhook",
+            seerr.keepRecord(
+                "/api/v1/settings/notifications/webhook",
                 """{"enabled":false,"types":0,"options":{"webhookUrl":"","jsonPayload":${Json.encodeToString(template)}}}""",
             )
             val stored = Base64.getEncoder().encodeToString(Json.encodeToString("{\"event\": \"{{event}}\"}").toByteArray())
-            seerr.serve(
-                "POST /api/v1/settings/notifications/webhook",
-                """{"enabled":false,"types":0,"options":{"webhookUrl":"","jsonPayload":"$stored"}}""",
-            )
+            // The server keeps what it is sent, and stores the template encoded itself.
+            seerr.serveFrom("POST /api/v1/settings/notifications/webhook") { request ->
+                val sent = Json.parseToJsonElement(request.body?.utf8().orEmpty()).jsonObject
+                val options = sent.getValue("options").jsonObject + ("jsonPayload" to JsonPrimitive(stored))
+                JsonObject(sent + ("options" to JsonObject(options))).toString()
+            }
             val vm = viewModel(ServerAgent.Webhook)
             assertEquals(template, vm.awaitReady().draft.option(AgentOption.WebhookJsonPayload))
 
@@ -574,11 +590,10 @@ class NotificationAgentViewModelTest {
     fun `Overseerr and Seerr before 3_3 get the webhook template JSON-encoded, on save and on test`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN, version = "1.35.0", settings = "{}")
-            seerr.serve(
-                "GET /api/v1/settings/notifications/webhook",
+            seerr.keepRecord(
+                "/api/v1/settings/notifications/webhook",
                 """{"enabled":false,"types":0,"options":{"webhookUrl":"","jsonPayload":"{}"}}""",
             )
-            seerr.serve("POST /api/v1/settings/notifications/webhook", """{"enabled":false,"types":0,"options":{}}""")
             seerr.serve("POST /api/v1/settings/notifications/webhook/test", "{}")
             val vm = viewModel(ServerAgent.Webhook)
             vm.awaitReady()
@@ -605,11 +620,10 @@ class NotificationAgentViewModelTest {
     @Test
     fun `an agent's embedPoster goes back as it was read, though no page shows it`() =
         runTest {
-            seerr.serve(
-                "GET /api/v1/settings/notifications/slack",
+            seerr.keepRecord(
+                "/api/v1/settings/notifications/slack",
                 """{"enabled":false,"embedPoster":true,"types":0,"options":{"webhookUrl":"","locale":"en"}}""",
             )
-            seerr.serve("POST /api/v1/settings/notifications/slack", """{"enabled":false,"types":0,"options":{}}""")
             val vm = viewModel(ServerAgent.Slack)
             vm.awaitReady()
 

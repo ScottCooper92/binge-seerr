@@ -97,8 +97,9 @@ class SeerrConnection(
             healthMonitor.health,
             healthMonitor.clientCertificateNeeded,
             healthMonitor.certificateRefused,
-        ) { saved, reported, certificate, refused ->
-            if (saved == null) SeerrConnectionHealth.NotConnected else reported.toSeerr(certificate, refused)
+            healthMonitor.localNetworkDenied,
+        ) { saved, reported, certificate, refused, localNetwork ->
+            if (saved == null) SeerrConnectionHealth.NotConnected else reported.toSeerr(certificate, refused, localNetwork)
         }.distinctUntilChanged()
 
     /**
@@ -189,6 +190,15 @@ class SeerrConnection(
      * to match the server asks this; a screen that needs the answer calls [profile].
      */
     fun cachedProfileOrNull(): SeerrServerProfile? = cachedProfile?.second ?: remembered.orNull()
+
+    /**
+     * The signed-in user this connection already holds for the saved server, read without a network call: null before any read
+     * has answered. A screen on an unreachable server asks this rather than [authenticatedUser], which would wait out a timeout.
+     */
+    suspend fun cachedUserOrNull(): SeerrUserDto? {
+        val saved = attempt { current() }.getOrNull() ?: return null
+        return userLock.withLock { cachedUser?.takeIf { it.credentials == saved }?.user }
+    }
 
     /**
      * The saved server's name for a message saying it did not answer (#1913), read from what is already cached and

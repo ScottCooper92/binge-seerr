@@ -36,7 +36,9 @@ import com.binge.designsystem.tv.focus.TvOverlayCloser
 import com.binge.designsystem.tv.focus.rememberTvOverlayCloser
 import com.binge.designsystem.tv.nav.TvShellTopLayer
 import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.list.TitleListKind
 import com.cooper.binge.companion.seerr.ui.DiscoverGridRoute
+import com.cooper.binge.companion.seerr.ui.TitleListRoute
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCollectionEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCollectionRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvCrewEntry
@@ -45,6 +47,7 @@ import com.cooper.binge.companion.seerr.ui.tv.discover.TvDiscoverGridEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvPersonRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleEntry
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleListEntry
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRef
 import com.cooper.binge.companion.seerr.ui.tv.discover.hasTvTitlePage
 import com.cooper.binge.companion.seerr.ui.tv.watchlist.TvWatchlistEntry
@@ -98,6 +101,9 @@ internal class TvOverlayStack(
     /** The signed-in user's watchlist, as the management screen. */
     fun openWatchlist() = open(TvWatchlistRef)
 
+    /** A "See all" of a list someone made: the watchlist is its management screen, and trending the plain grid. */
+    fun openList(route: TitleListRoute) = if (route.list == TitleListKind.Watchlist) openWatchlist() else open(route)
+
     fun openCrew(
         kind: TitleKind,
         tmdbId: Int,
@@ -122,6 +128,7 @@ private const val TITLE_PREFIX = "title:"
 private const val REQUEST_SEPARATOR = ":"
 private val TITLE_PARTS = 2..3
 private const val GRID_PREFIX = "grid:"
+private const val LIST_PREFIX = "list:"
 private const val PERSON_PREFIX = "person:"
 private const val COLLECTION_PREFIX = "collection:"
 private const val CREW_PREFIX = "crew:"
@@ -136,6 +143,7 @@ private fun encodePage(key: NavKey): String? =
         TvWatchlistRef -> WATCHLIST_PAGE
         is TvCrewRef -> CREW_PREFIX + key.kind.name + REQUEST_SEPARATOR + key.tmdbId
         is DiscoverGridRoute -> GRID_PREFIX + Json.encodeToString(serializer<DiscoverGridRoute>(), key)
+        is TitleListRoute -> LIST_PREFIX + Json.encodeToString(serializer<TitleListRoute>(), key)
         else -> null
     }
 
@@ -156,6 +164,7 @@ private fun decodePage(saved: String): NavKey? =
                 val id = parts[1].toIntOrNull()
                 if (kind != null && id != null) TvCrewRef(kind, id) else null
             }
+        saved.startsWith(LIST_PREFIX) -> Json.decodeFromString(serializer<TitleListRoute>(), saved.removePrefix(LIST_PREFIX))
         saved.startsWith(GRID_PREFIX) -> Json.decodeFromString(serializer<DiscoverGridRoute>(), saved.removePrefix(GRID_PREFIX))
         else -> null
     }
@@ -197,6 +206,9 @@ internal fun TvOverlayHost(
     gridEntry: @Composable (DiscoverGridRoute) -> Unit = { route ->
         TvDiscoverGridEntry(route = route, onOpenTitle = { stack.openTitle(it.kind, it.tmdbId) })
     },
+    listEntry: @Composable (TitleListRoute) -> Unit = { route ->
+        TvTitleListEntry(route = route, onOpenTitle = { stack.openTitle(it.kind, it.tmdbId) })
+    },
     shell: @Composable () -> Unit,
 ) {
     val currentShell by rememberUpdatedState(shell)
@@ -226,6 +238,7 @@ internal fun TvOverlayHost(
                 entry<TvCrewRef> { ref -> TvOverlaySurface(onClose = { stack.pop() }) { closer -> crewEntry(ref, closer) } }
                 entry<TvWatchlistRef> { TvOverlaySurface(onClose = { stack.pop() }) { closer -> watchlistEntry(closer) } }
                 entry<DiscoverGridRoute> { route -> TvOverlaySurface(onClose = { stack.pop() }) { gridEntry(route) } }
+                entry<TitleListRoute> { route -> TvOverlaySurface(onClose = { stack.pop() }) { listEntry(route) } }
             },
     )
 }

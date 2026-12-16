@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.formatRelativeOrAbsolute
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.cooper.binge.companion.seerr.R
+import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.labelRes
 import com.cooper.binge.companion.seerr.ui.requests.statusChip
@@ -39,7 +40,11 @@ internal fun requestInfoGroups(
         detail.media?.instances.orEmpty().mapNotNull { instance ->
             instance.status?.let { status ->
                 val version = instance.labelRes()
-                TvInfoGroup(stringResource(version), stringResource(status.stateLabel(instance.download).labelRes))
+                // A request that failed or was declined says so for its own version, as its Status does, not what the title holds there.
+                val ended = item.status == SeerrRequestStatusCode.Failed || item.status == SeerrRequestStatusCode.Declined
+                val label =
+                    if (ended && instance.is4k == item.is4k) item.statusChip().labelRes else status.stateLabel(instance.download).labelRes
+                TvInfoGroup(stringResource(version), stringResource(label))
             }
         }
     val handled =

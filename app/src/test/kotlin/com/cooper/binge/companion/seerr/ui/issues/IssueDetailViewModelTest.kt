@@ -28,6 +28,7 @@ import com.cooper.homelab.core.review.ReviewSignalSink
 import com.cooper.homelab.core.testing.RecordingAnalytics
 import com.cooper.homelab.core.testing.RecordingCrashBreadcrumbs
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -57,6 +58,8 @@ class IssueDetailViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    private val issueChanges = IssueChanges()
+    private val signals = Channel<Unit>(Channel.UNLIMITED)
     private val seerr = FakeSeerrServer()
     private val received = CopyOnWriteArrayList<FakeRequest>()
     private val responses = mutableMapOf<String, (FakeRequest) -> FakeResponse>()
@@ -134,6 +137,7 @@ class IssueDetailViewModelTest {
                 crashBreadcrumbs,
                 savedState,
                 reviewSignals = reviewSignals,
+                issueChanges = issueChanges,
             )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.uiState.collect {} }
@@ -739,6 +743,8 @@ class IssueDetailViewModelTest {
                 json("{}")
             }
             serve("DELETE /api/v1/issue/31", "{}")
+            // Subscribed before any action, and read through a channel: the signal comes from the write's own thread, so a list read would race it.
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { issueChanges.changes.collect { signals.trySend(it) } }
             cache.refresh("open:added", listOf(cachedRow(31, "Open"), cachedRow(32, "Open")), nextSkip = null)
             val vm = viewModel()
             assertTrue(vm.awaitReady().detail.canResolve)
@@ -760,6 +766,8 @@ class IssueDetailViewModelTest {
             vm.deleteIssue()
             assertEquals(IssueDetailEvent.IssueDeleted, issueDeleted.await())
             assertEquals(listOf(32), cache.rows.map { it.id })
+            repeat(3) { signals.receive() }
+            assertTrue("a resolve, a reopen and a delete each tell the list once", signals.tryReceive().isFailure)
             assertTrue(received.any { it.method == "DELETE" && it.url.encodedPath == "/api/v1/issue/31" })
             assertEquals(
                 listOf(

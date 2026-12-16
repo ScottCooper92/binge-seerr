@@ -1,6 +1,7 @@
 package com.cooper.binge.companion.seerr.ui.users.settings
 
 import androidx.lifecycle.ViewModelStore
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerListCatalog
 import com.cooper.binge.companion.seerr.ui.users.UserOrigin
 import com.cooper.binge.companion.seerr.ui.users.UserSettingsChanges
@@ -44,13 +45,12 @@ class GeneralSettingsViewModelTest {
     fun setUp() {
         seerr.start()
         seerr.serve("GET /api/v1/user/8", """{"id":8,"displayName":"Ana","permissions":$REQUEST,"userType":3}""")
-        seerr.serve(
-            "GET /api/v1/user/8/settings/main",
+        seerr.keepRecord(
+            "/api/v1/user/8/settings/main",
             """{"username":"Ana","email":"ana@example.com","discordId":"","locale":"en","region":"GB","originalLanguage":"",
                "movieQuotaLimit":5,"movieQuotaDays":7,"globalMovieQuotaLimit":10,"globalMovieQuotaDays":7,
                "globalTvQuotaLimit":0,"globalTvQuotaDays":7,"watchlistSyncMovies":true}""",
         )
-        seerr.serve("POST /api/v1/user/8/settings/main")
     }
 
     private val settingsChanges = UserSettingsChanges()
@@ -60,6 +60,8 @@ class GeneralSettingsViewModelTest {
         viewModels.clear()
         seerr.close()
     }
+
+    private val contentLanguage = ContentLanguage()
 
     private suspend fun TestScope.viewModel(): GeneralSettingsViewModel {
         val connection = seerr.connection(this)
@@ -71,6 +73,7 @@ class GeneralSettingsViewModelTest {
                 backgroundScope,
                 8,
                 settingsChanges = settingsChanges,
+                contentLanguage = contentLanguage,
             )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.state.collect {} }
@@ -109,6 +112,78 @@ class GeneralSettingsViewModelTest {
             assertNull(draft.watchlistSyncTv)
             assertTrue(draft.canEditQuotas)
             assertTrue(draft.canEditEmail)
+        }
+
+    /** A user changing their own language is the signed-in user's: what depends on it is read again once, as they leave the settings (#3225). */
+    @Test
+    fun `the signed-in user's change of language is acted on once, as the settings are left`() =
+        runTest {
+            seerr.viewer(id = 8, permissions = REQUEST)
+            val vm = viewModel()
+            vm.awaitReady()
+            val start = contentLanguage.generation.value
+
+            vm.edit { it.copy(locale = "de") }
+            awaitWritten(vm)
+            assertEquals("not while the settings are open", start, contentLanguage.generation.value)
+            vm.edit { it.copy(region = "DE") }
+            vm.edit { it.copy(originalLanguage = "de") }
+            awaitWritten(vm)
+            vm.leaveSettings()
+            vm.leaveSettings()
+
+            assertEquals(start + 1, contentLanguage.generation.value)
+        }
+
+    /** The user can leave before the write returns, and nothing else would leave the settings after it: the write acts at once, as it lands. */
+    @Test
+    fun `a change still being saved as the settings are left is acted on when it lands`() =
+        runTest {
+            seerr.viewer(id = 8, permissions = REQUEST)
+            val held = seerr.serveHeld("POST /api/v1/user/8/settings/main")
+            val vm = viewModel()
+            vm.awaitReady()
+            val start = contentLanguage.generation.value
+
+            vm.edit { it.copy(locale = "de") }
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+            seerr.awaitCount("POST", "/api/v1/user/8/settings/main", moreThan = 0)
+            vm.leaveSettings()
+            assertEquals("the write has not landed", start, contentLanguage.generation.value)
+
+            // The server keeps the change as the held write lands, so the read back after it is the record with it.
+            seerr.serve(
+                "GET /api/v1/user/8/settings/main",
+                """{"username":"Ana","email":"ana@example.com","discordId":"","locale":"de","region":"GB","originalLanguage":"",
+                   "movieQuotaLimit":5,"movieQuotaDays":7,"globalMovieQuotaLimit":10,"globalMovieQuotaDays":7,
+                   "globalTvQuotaLimit":0,"globalTvQuotaDays":7,"watchlistSyncMovies":true}""",
+            )
+            held.release()
+            vm.state.first { it is EditorState.Ready && !it.dirty }
+
+            assertEquals(start + 1, contentLanguage.generation.value)
+        }
+
+    @Test
+    fun `a save that changes none of the four, or another user's change, acts on nothing`() =
+        runTest {
+            seerr.viewer(id = 8, permissions = REQUEST)
+            val own = viewModel()
+            own.awaitReady()
+            val start = contentLanguage.generation.value
+
+            own.edit { it.copy(displayName = "Ana B") }
+            awaitWritten(own)
+            own.leaveSettings()
+            assertEquals(start, contentLanguage.generation.value)
+
+            seerr.viewer(id = 1, permissions = ADMIN)
+            val other = viewModel()
+            other.awaitReady()
+            other.edit { it.copy(locale = "fr") }
+            awaitWritten(other)
+            other.leaveSettings()
+            assertEquals("a change to another user's settings reads nothing", start, contentLanguage.generation.value)
         }
 
     @Test
@@ -186,7 +261,7 @@ class GeneralSettingsViewModelTest {
             vm.awaitReady()
 
             vm.edit { it.copy(displayName = "Ana B", movieQuotaOverride = false, tvQuotaOverride = true, tvQuotaLimit = 3) }
-            seerr.serve("GET /api/v1/user/8/settings/main", """{"username":"Ana B","tvQuotaLimit":3,"tvQuotaDays":7}""")
+            seerr.keepRecord("/api/v1/user/8/settings/main", """{"username":"Ana B","tvQuotaLimit":3,"tvQuotaDays":7}""")
             awaitWritten(vm)
 
             val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/user/8/settings/main")).jsonObject
@@ -200,6 +275,27 @@ class GeneralSettingsViewModelTest {
             assertEquals("Ana B", ready.saved.displayName)
             assertTrue(ready.saved.tvQuotaOverride)
             assertFalse(ready.dirty)
+        }
+
+    @Test
+    fun `an email typed with capitals is kept, as the lowercased one the server stores`() =
+        runTest {
+            seerr.viewer(id = 1, permissions = ADMIN)
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.copy(email = "Ana@Example.com") }
+            seerr.serve("POST /api/v1/user/8/settings/main", "{}")
+            seerr.serve(
+                "GET /api/v1/user/8/settings/main",
+                """{"username":"Ana","email":"ana@example.com","discordId":"","locale":"en","region":"GB","originalLanguage":"",
+                   "movieQuotaLimit":5,"movieQuotaDays":7,"globalMovieQuotaLimit":10,"globalMovieQuotaDays":7,
+                   "globalTvQuotaLimit":0,"globalTvQuotaDays":7,"watchlistSyncMovies":true}""",
+            )
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+            vm.state.first { it is EditorState.Ready && (it.saveStatus == WriteStatus.Saved || it.saveFailed) }
+
+            assertFalse(vm.awaitReady().saveFailed)
         }
 
     @Test
@@ -238,8 +334,8 @@ class GeneralSettingsViewModelTest {
     fun `the Jellyseerr lineage's split regions read and write, and the Discord ID this page hides survives the save`() =
         runTest {
             seerr.viewer(id = 1, permissions = ADMIN)
-            seerr.serve(
-                "GET /api/v1/user/8/settings/main",
+            seerr.keepRecord(
+                "/api/v1/user/8/settings/main",
                 """{"username":"Ana","discoverRegion":"GB","streamingRegion":"IE","locale":"en","discordId":"1234"}""",
             )
             val vm = viewModel()

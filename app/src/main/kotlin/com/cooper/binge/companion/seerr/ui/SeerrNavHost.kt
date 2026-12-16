@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -29,12 +30,14 @@ import com.cooper.binge.companion.seerr.ui.discover.title.LocalOpenTitle
 import com.cooper.binge.companion.seerr.ui.discover.title.rememberOpenTitle
 import com.cooper.binge.companion.seerr.ui.discover.title.titleEntries
 import com.cooper.binge.companion.seerr.ui.grid.DiscoverTabEntry
+import com.cooper.binge.companion.seerr.ui.grid.DiscoverTabState
 import com.cooper.binge.companion.seerr.ui.grid.discoverGridEntries
 import com.cooper.binge.companion.seerr.ui.hub.AccountBarViewModel
 import com.cooper.binge.companion.seerr.ui.hub.HubSection
 import com.cooper.binge.companion.seerr.ui.hub.ShellVisibleWhileResumed
 import com.cooper.binge.companion.seerr.ui.hub.rememberAccountRecoveries
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubEntry
+import com.cooper.binge.companion.seerr.ui.list.titleListEntries
 import com.cooper.binge.companion.seerr.ui.requests.LocalRequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetailFromViewModel
 import com.cooper.binge.companion.seerr.ui.search.title.TitleSearchEntry
@@ -75,6 +78,15 @@ fun SeerrNavHost(
     LaunchedEffect(connected, root, shell, backStack.size) { backStack.settleHome(connected, shell) }
     // A page parked on a hidden tab belongs to the session it was opened in: a sign-out starts the shell over, so the next one does not open it.
     if (tabs != null) RestartOnSessionEnd(connected, tabs, backStack)
+    // The Discover tab's grid state and the opened requests are the session's: they are not read again once it ends.
+    val discoverTab = viewModel<DiscoverTabState>()
+    val openedRequests = rememberOpenedRequests()
+    LaunchedEffect(connected) {
+        if (connected == false) {
+            discoverTab.reset()
+            openedRequests.clear()
+        }
+    }
     if (tabs != null) KeepDiscoverAcrossFold(tabs, backStack)
     // The default section is off the stack, so Back from it leaves; the host's own Back shares the once-only exit.
     val exit = rememberExitOnce(onExit)
@@ -94,7 +106,8 @@ fun SeerrNavHost(
         ) { panes ->
             homeEntries(backStack, connected = { connectedState.value }, panes = panes, onExit = exit, tabs = tabs)
             settingsEntries(backStack, connected = { connectedState.value }, panes = panes, onExit = exit)
-            discoverGridEntries(backStack, panes.motion)
+            discoverGridEntries(backStack, panes.motion, tabs?.stack(SeerrTab.Discover))
+            titleListEntries(backStack, panes.motion)
             titleEntries(backStack, panes.motion)
         }
     }
@@ -158,6 +171,7 @@ private fun EntryProviderScope<NavKey>.homeEntries(
                     DiscoverHubEntry(
                         it,
                         onOpenGrid = { grid, title -> backStack.push(DiscoverGridRoute(grid.kind, grid.preset, title)) },
+                        onOpenList = { list, title -> backStack.push(TitleListRoute(list.list, list.kind, title)) },
                         onRetryAccount = accountBar::reload,
                         onCouldNotReach = accountBar::tabCouldNotReach,
                         recoveries = recoveries,

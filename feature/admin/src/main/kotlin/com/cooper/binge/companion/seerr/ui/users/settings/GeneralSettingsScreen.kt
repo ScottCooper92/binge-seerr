@@ -160,7 +160,7 @@ private fun DiscoverGroup(
                         onOpen = { onLoadList(ServerList.StreamingRegions) },
                         onSelect = { code -> actions.onEdit { it.copy(streamingRegion = code) } },
                         serverDefault = defaults.streamingRegion,
-                    )
+                    ).copy(key = SettingRows.ACCOUNT_STREAMING_REGION)
                 },
             ),
     )

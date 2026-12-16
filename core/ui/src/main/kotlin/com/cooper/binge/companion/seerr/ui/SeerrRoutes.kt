@@ -5,6 +5,8 @@ import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
 import com.cooper.binge.companion.seerr.discover.grid.GridPreset
+import com.cooper.binge.companion.seerr.discover.grid.LenientGridPresetSerializer
+import com.cooper.binge.companion.seerr.discover.list.TitleListKind
 import com.cooper.binge.companion.seerr.ui.blocklist.BlocklistItem
 import com.cooper.binge.companion.seerr.ui.settings.ServiceType
 import com.cooper.binge.companion.seerr.ui.settings.server.ServerAgent
@@ -220,14 +222,28 @@ data object EditConnectionRoute : SeerrRoute
 /**
  * The paged grid a hub row's "see all" opens. [preset] is the row, which becomes the grid's starting filter, and [title] is its
  * name for the bar and the filter's chip. [keywordNames] are the names of the keywords in [filters] that the opener already holds, so
- * their chips are named in the first frame. Opened over the tab bar, like every other page a tab opens.
+ * their chips are named in the first frame. Opened over the tab bar, like every other page a tab opens. [fromTab] marks the one copy
+ * of the Discover tab's grid that a fold pushes above the shell: it shows the tab's own state, where every other grid starts fresh.
  */
 @Serializable
 data class DiscoverGridRoute(
     val kind: TitleKind,
-    val preset: GridPreset,
+    @Serializable(with = LenientGridPresetSerializer::class) val preset: GridPreset,
     val title: String? = null,
     val filters: DiscoverFilters? = null,
     val sort: DiscoverSort? = null,
     val keywordNames: Map<Int, String> = emptyMap(),
+    val fromTab: Boolean = false,
+) : SeerrRoute
+
+/**
+ * A list someone has already made as a plain screen, which Trending's and the watchlist's "See all" open in place of the Discover grid.
+ * [kind] is the kind the row was on, or null for the whole list: the account's own watchlist holds movies and shows together. [title] is
+ * the row's name for the bar.
+ */
+@Serializable
+data class TitleListRoute(
+    val list: TitleListKind,
+    val kind: TitleKind? = null,
+    val title: String? = null,
 ) : SeerrRoute

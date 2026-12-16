@@ -307,6 +307,7 @@
     <string name="user_settings_page_notifications">Notifications</string>
     <string name="user_settings_page_linked">Linked accounts</string>
     <string name="user_settings_page_linked_desc">Plex and media server sign-ins</string>
+    <string name="user_settings_page_linked_desc_media_server">Media server sign-in</string>
     <string name="user_settings_display_name">Display name</string>
     <string name="user_settings_email">Email</string>
     <string name="user_settings_email_invalid">Enter an address like name@example.com</string>
@@ -324,6 +325,7 @@
     <string name="user_settings_linked_group">External accounts</string>
     <string name="user_settings_linked_hint">These external accounts are linked to this account.</string>
     <string name="user_settings_unlink_primary_admin">The primary administrator\'s Plex and media server sign-ins cannot be unlinked.</string>
+    <string name="user_settings_unlink_primary_admin_media_server">The primary administrator\'s media server sign-in cannot be unlinked.</string>
     <string name="user_settings_password_none">This account has no password yet. Setting one lets it sign in locally.</string>
     <string name="user_settings_password_current">Current password</string>
     <string name="user_settings_password_new">New password</string>

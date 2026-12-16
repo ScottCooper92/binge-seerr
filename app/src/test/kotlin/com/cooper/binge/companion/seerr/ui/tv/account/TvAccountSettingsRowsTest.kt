@@ -1,9 +1,11 @@
 package com.cooper.binge.companion.seerr.ui.tv.account
 
+import com.cooper.binge.companion.seerr.ui.users.settings.AgentField
 import com.cooper.binge.companion.seerr.ui.users.settings.AgentSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.GeneralSettings
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationAgent
 import com.cooper.binge.companion.seerr.ui.users.settings.NotificationSettings
+import com.cooper.binge.companion.seerr.ui.users.settings.NotificationType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,51 +14,102 @@ import org.junit.Test
 /** Which of the account's own settings the sheet offers, and how its notification agents read. */
 class TvAccountSettingsRowsTest {
     private val always =
-        listOf(AccountSettingRow.DisplayLanguage, AccountSettingRow.DiscoverRegion, AccountSettingRow.OriginalLanguage)
+        listOf(
+            AccountSettingRow.DisplayLanguage,
+            AccountSettingRow.DiscoverRegion,
+            AccountSettingRow.OriginalLanguage,
+            AccountSettingRow.Notifications,
+        )
 
     @Test
-    fun everyAccountHasItsLanguageRegionAndDiscoverLanguage() {
-        assertEquals(always, accountSettingRows(GeneralSettings(), notifications = null))
+    fun everyAccountHasItsLanguageRegionDiscoverLanguageAndNotifications() {
+        assertEquals(always, accountSettingRows(GeneralSettings()))
     }
 
     @Test
     fun aStreamingRegionIsOfferedOnlyWhereTheServerKeepsOne() {
-        val rows = accountSettingRows(GeneralSettings(streamingRegion = "GB"), notifications = null)
+        val rows = accountSettingRows(GeneralSettings(streamingRegion = "GB"))
 
         assertTrue(AccountSettingRow.StreamingRegion in rows)
-        assertFalse(AccountSettingRow.StreamingRegion in accountSettingRows(GeneralSettings(streamingRegion = null), null))
+        assertFalse(AccountSettingRow.StreamingRegion in accountSettingRows(GeneralSettings(streamingRegion = null)))
     }
 
     @Test
     fun theWatchlistSyncSwitchesAreOfferedOnlyWhereTheServerSyncsOne() {
-        val rows = accountSettingRows(GeneralSettings(watchlistSyncMovies = false, watchlistSyncTv = null), null)
+        val rows = accountSettingRows(GeneralSettings(watchlistSyncMovies = false, watchlistSyncTv = null))
 
         assertTrue(AccountSettingRow.WatchlistSyncMovies in rows)
         assertFalse(AccountSettingRow.WatchlistSyncTv in rows)
     }
 
     @Test
-    fun notificationsIsARowOnceItsOwnReadHasAnswered() {
-        assertFalse(AccountSettingRow.Notifications in accountSettingRows(GeneralSettings(), null))
-        assertEquals(AccountSettingRow.Notifications, accountSettingRows(GeneralSettings(), NotificationSettings()).last())
+    fun notificationsIsARowWhateverItsOwnReadDid() {
+        assertEquals(AccountSettingRow.Notifications, accountSettingRows(GeneralSettings()).last())
+    }
+
+    private val phoneSetUp =
+        NotificationSettings(
+            agents =
+                NotificationAgent.entries.associateWith { AgentSettings(serverEnabled = true) },
+            discordIds = listOf("1234"),
+        ).set(AgentField.TelegramChatId, "99").set(AgentField.PushbulletToken, "token")
+
+    private fun NotificationSettings.standing(agent: NotificationAgent) = accountAgentRows(this).first { it.agent == agent }.standing
+
+    @Test
+    fun theAgentsListedAreThoseOnThePage() {
+        assertEquals(NotificationAgent.entries.filter { it.onPage }, accountAgentRows(NotificationSettings()).map { it.agent })
     }
 
     @Test
-    fun theAgentsListedAreThoseOnThePageWithASwitchWhereTheyHaveOne() {
-        val rows = accountAgentRows(NotificationSettings())
-
-        assertEquals(NotificationAgent.entries.filter { it.onPage }, rows.map { it.agent })
-        assertTrue(rows.first { it.agent == NotificationAgent.Email }.switchable)
-        assertFalse(rows.first { it.agent == NotificationAgent.Pushover }.switchable)
-    }
-
-    @Test
-    fun anAgentIsOnWhereItsSwitchIsOnOrItsKeyIsSet() {
+    fun anAgentToldAboutSomeEventsSaysHowManyOfThoseOffered() {
         val settings =
-            NotificationSettings(agents = mapOf(NotificationAgent.Email to AgentSettings(enabled = true)))
+            phoneSetUp.update(NotificationAgent.Email) {
+                it.copy(
+                    types =
+                        NotificationType.MediaApproved.bit or NotificationType.IssueComment.bit,
+                )
+            }
 
-        assertTrue(accountAgentRows(settings).first { it.agent == NotificationAgent.Email }.on)
-        assertFalse(accountAgentRows(settings).first { it.agent == NotificationAgent.Discord }.on)
+        // A user who is not a moderator is offered the 7 events that are not for one.
+        assertEquals(AgentStanding.Events(on = 2, offered = 7), settings.standing(NotificationAgent.Email))
+        assertEquals(AgentStanding.Events(on = 2, offered = 11), settings.copy(isModerator = true).standing(NotificationAgent.Email))
+    }
+
+    @Test
+    fun anAgentToldAboutNothingIsOnWithNoEvents() {
+        assertEquals(AgentStanding.Events(on = 0, offered = 7), phoneSetUp.standing(NotificationAgent.Email))
+    }
+
+    @Test
+    fun anAgentTheServerHasOffSaysSoWhateverTheChoicesAre() {
+        val off =
+            phoneSetUp.update(NotificationAgent.Email) { it.copy(serverEnabled = false, types = NotificationType.MediaApproved.bit) }
+
+        assertEquals(AgentStanding.OffOnServer, off.standing(NotificationAgent.Email))
+    }
+
+    @Test
+    fun anAgentThatStillNeedsATypedValueIsSetUpOnThePhone() {
+        val blank = NotificationSettings(agents = NotificationAgent.entries.associateWith { AgentSettings(serverEnabled = true) })
+
+        listOf(NotificationAgent.Discord, NotificationAgent.Telegram, NotificationAgent.Pushbullet, NotificationAgent.Pushover)
+            .forEach { assertEquals(it.name, AgentStanding.SetUpOnPhone, blank.standing(it)) }
+        assertEquals(AgentStanding.Events(on = 0, offered = 7), blank.standing(NotificationAgent.Email))
+    }
+
+    @Test
+    fun anAgentWithAServerSwitchSaysItIsOffBeforeItAsksForAValue() {
+        val settings =
+            NotificationSettings(
+                agents = NotificationAgent.entries.associateWith { AgentSettings(serverEnabled = false) },
+            )
+
+        // A phone cannot turn the server's switch on, so it is said first for the agents that have one.
+        assertEquals(AgentStanding.OffOnServer, settings.standing(NotificationAgent.Discord))
+        assertEquals(AgentStanding.OffOnServer, settings.standing(NotificationAgent.Telegram))
+        assertEquals(AgentStanding.SetUpOnPhone, settings.standing(NotificationAgent.Pushbullet))
+        assertEquals(AgentStanding.SetUpOnPhone, settings.standing(NotificationAgent.Pushover))
     }
 
     private val order = listOf("en", "fr", "ja", "ko")

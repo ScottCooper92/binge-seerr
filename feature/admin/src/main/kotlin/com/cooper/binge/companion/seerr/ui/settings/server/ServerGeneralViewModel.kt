@@ -4,10 +4,14 @@ import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.di.IoDispatcher
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.ContentLanguageKey
 import com.cooper.binge.companion.seerr.feature.admin.R
 import com.cooper.binge.companion.seerr.notifications.ApplicationScope
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.seerr.SeerrMainSettingsDto
+import com.cooper.binge.companion.seerr.seerr.SeerrUserMainSettingsDto
 import com.cooper.binge.companion.seerr.ui.users.settings.PageEvent
 import com.cooper.binge.companion.seerr.ui.users.settings.SettingsEditorViewModel
 import com.cooper.binge.companion.seerr.ui.users.settings.WriteReporting
@@ -37,12 +41,17 @@ class ServerGeneralViewModel
         @IoDispatcher private val dispatcher: CoroutineDispatcher,
         @ApplicationScope appScope: CoroutineScope,
         private val analytics: Analytics = NoOpAnalytics,
+        private val contentLanguage: ContentLanguage = ContentLanguage(),
     ) : SettingsEditorViewModel<ServerGeneralSettings, ServerGeneralExtras>(
             ServerGeneralExtras(),
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "server_general_save"),
+            serverGeneralReadBackCheck(),
         ) {
+        /** The server's display language, regions and Discover language as last read or saved, for what a save changes in them. */
+        private var serverDefaults = ContentLanguageKey.Blank
+
         init {
             reload()
         }
@@ -54,6 +63,7 @@ class ServerGeneralViewModel
                 val main = api.mainSettings()
                 val server = profile.await()
                 val variant = server.variant
+                serverDefaults = main.toContentDefaults()
                 editExtras { current ->
                     current.copy(
                         apiKey = current.apiKey.copy(key = main.apiKey.orEmpty()),
@@ -66,8 +76,26 @@ class ServerGeneralViewModel
         override suspend fun write(draft: ServerGeneralSettings): ServerGeneralSettings {
             val answered = connection.api().updateMainSettings(draft.toBody())
             analytics.serverSettingChanged("general")
+            tellContentLanguage(answered)
             val server = connection.profile()
             return answered.toServerGeneral(server.variant, server.hasStreamingRegion)
+        }
+
+        /**
+         * The defaults the server answers in changed under every user who has no choice of their own (#3232), so what shows titles
+         * reads again, as it does when the account's own choice is saved. Whether this user has one is read from the server if the
+         * account page has not already; a failed read leaves it, since nothing says what they chose.
+         */
+        private suspend fun tellContentLanguage(answered: SeerrMainSettingsDto) {
+            val saved = answered.toContentDefaults()
+            if (!contentLanguage.isRead) {
+                attempt {
+                    val own = connection.api().userMainSettings(connection.authenticatedUser().id)
+                    contentLanguage.readQuietly(own.toContentKey(), serverDefaults)
+                }
+            }
+            serverDefaults = saved
+            contentLanguage.serverDefaultsSaved(saved)
         }
 
         override fun canSave(draft: ServerGeneralSettings): Boolean = draft.valid
@@ -155,3 +183,19 @@ class ServerGeneralViewModel
 
 /** How long the tags page waits after the last keystroke before it searches. */
 const val KEYWORD_SEARCH_DEBOUNCE_MILLIS = 300L
+
+private fun SeerrMainSettingsDto.toContentDefaults(): ContentLanguageKey =
+    ContentLanguageKey(
+        locale = locale.orEmpty().trim(),
+        region = (discoverRegion ?: region).orEmpty().trim(),
+        streamingRegion = streamingRegion.orEmpty().trim(),
+        originalLanguage = originalLanguage.orEmpty().trim(),
+    )
+
+private fun SeerrUserMainSettingsDto.toContentKey(): ContentLanguageKey =
+    ContentLanguageKey(
+        locale = locale.orEmpty().trim(),
+        region = (region ?: discoverRegion).orEmpty().trim(),
+        streamingRegion = streamingRegion.orEmpty().trim(),
+        originalLanguage = originalLanguage.orEmpty().trim(),
+    )

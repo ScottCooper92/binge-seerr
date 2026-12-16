@@ -28,11 +28,13 @@ import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.discover.sliders.seeAll
+import com.cooper.binge.companion.seerr.discover.sliders.seeAllList
 import com.cooper.binge.companion.seerr.discover.sliders.titleKind
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
 import com.cooper.binge.companion.seerr.ui.hubs.DiscoverHubUiState
 import com.cooper.binge.companion.seerr.ui.hubs.HubRowUi
 import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasState
+import com.cooper.binge.companion.seerr.ui.hubs.parseTitleKey
 import com.cooper.binge.companion.seerr.ui.hubs.title
 import com.cooper.binge.companion.seerr.ui.hubs.titleExtrasKey
 import com.cooper.binge.companion.seerr.ui.hubs.toHeroItems
@@ -185,7 +187,11 @@ internal fun tvHubRows(
                 }
             val title = row.row.title(tab)
             // A poster row that has a grid ends in See all; a tile row's tiles are its grids, and the server's own lists have none.
-            val seeAll = (row as? HubRowUi.Cards)?.takeIf { row.row.seeAll() != null }?.let { { onSeeAll(row.row, title) } }
+            val seeAll =
+                (row as? HubRowUi.Cards)
+                    ?.takeIf {
+                        row.row.seeAll() != null || row.row.seeAllList() != null
+                    }?.let { { onSeeAll(row.row, title) } }
             TvHubRow(key = SLIDER_KEY + row.row.sliderId, title = title, items = items, onSeeAll = seeAll, tiles = row is HubRowUi.Tiles)
         }
     val pending = List(ready.pending) { TvHubRow<TvHubTitle>(key = PENDING_KEY + it, title = "", items = emptyList(), isLoading = true) }

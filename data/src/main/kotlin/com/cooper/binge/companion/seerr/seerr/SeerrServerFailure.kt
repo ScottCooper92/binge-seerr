@@ -85,6 +85,7 @@ private object SeerrTransport : TransportFailureReader {
     override fun read(failure: Throwable): ServerFailure? =
         when (failure) {
             is NotConnectedException -> ServerFailure.NotConnected
+            is UnusableCredentialException -> ServerFailure.SessionRejected
             is SerializationException -> ServerFailure.Unreadable
             // A failure of the app's own storage: no retry of the server's can mend it.
             is CorruptionException -> ServerFailure.Unknown

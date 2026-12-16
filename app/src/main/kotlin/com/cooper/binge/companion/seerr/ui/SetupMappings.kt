@@ -17,8 +17,11 @@ import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.seerr.isBlockedByLocalNetwork
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
+import com.cooper.binge.companion.seerr.seerr.toServerFailure
 import com.cooper.binge.companion.seerr.seerr.wantsClientCertificate
 import com.cooper.binge.companion.seerr.telemetry.reportSignIn
+import com.cooper.binge.companion.seerr.telemetry.reportSignInFailed
+import com.cooper.binge.companion.seerr.telemetry.signInFailureReason
 import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.server.network.AddressLocality
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
@@ -160,8 +163,13 @@ internal suspend fun SeerrConnection.adoptHandedSession(
 ): Boolean {
     crashBreadcrumbs.log("signing in with a phone's session")
     val result = adoptSession(baseUrl, session)
-    analytics.reportSignIn(HAND_OFF_SESSION_MODE, result.isSuccess)
-    return result.isSuccess
+    val failure = result.exceptionOrNull()
+    if (failure == null) {
+        analytics.reportSignIn(HAND_OFF_SESSION_MODE)
+    } else {
+        analytics.reportSignInFailed(HAND_OFF_SESSION_MODE, failure.toServerFailure().signInFailureReason())
+    }
+    return failure == null
 }
 
 internal fun SetupError.messageRes(): Int =

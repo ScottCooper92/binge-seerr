@@ -48,6 +48,17 @@ class TvDiscoverGridPresetPaneTest {
     }
 
     @Test
+    fun aStudioGridIsItsNameAloneSoALongNameIsNotCutOffByAKind() {
+        show(ActiveFilterChip(ChipKind.Company, "Twentieth Century Fox"))
+
+        composeTestRule.onNodeWithText("Twentieth Century Fox").assertIsDisplayed()
+        assertEquals(
+            0,
+            composeTestRule.onAllNodes(hasText(string(DiscoverR.string.grid_chip_company), substring = true)).fetchSemanticsNodes().size,
+        )
+    }
+
+    @Test
     fun aGridWithNoFilterOfItsOwnStillSaysNoFilters() {
         show(chip = null)
 

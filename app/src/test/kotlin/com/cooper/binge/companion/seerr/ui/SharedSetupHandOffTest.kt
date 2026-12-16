@@ -23,6 +23,7 @@ import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.server.network.DataStoreCleartextConsent
 import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import com.cooper.homelab.core.testing.InMemoryDataStore
+import com.cooper.homelab.core.testing.RecordingAnalytics
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -58,6 +59,7 @@ class SharedSetupHandOffTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val seerr = FakeSeerrServer()
+    private val analytics = RecordingAnalytics()
     private val viewModels = ViewModelStore()
 
     /** Each ViewModel gets a store file of its own: DataStore refuses two on one file. */
@@ -110,6 +112,7 @@ class SharedSetupHandOffTest {
                 cleartext = cleartext,
                 localNetwork = LocalNetworkPermission.AlwaysGranted,
                 dispatcher = mainDispatcherRule.dispatcher,
+                analytics = analytics,
             )
         viewModels.put(vm.hashCode().toString(), vm)
         backgroundScope.launch { vm.connectUi.collect {} }

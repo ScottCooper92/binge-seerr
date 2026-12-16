@@ -4,9 +4,12 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import com.binge.designsystem.theme.BingeExpressiveTheme
+import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.ui.users.UserOrigin
 import com.cooper.binge.companion.seerr.util.createSeerrComposeRule
 import kotlinx.coroutines.flow.emptyFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,5 +87,73 @@ class LinkedAccountsPrimaryAdminTest {
 
         rule.onAllNodesWithContentDescription("Link").assertCountEquals(1)
         rule.onAllNodesWithText(note).assertCountEquals(0)
+    }
+
+    private fun showJellyfin(plex: LinkedAccount?) =
+        rule.setContent {
+            BingeExpressiveTheme(dynamicColor = false) {
+                LinkedAccountsScreen(
+                    state =
+                        LinkedAccountsUiState.Ready(
+                            plex = plex,
+                            mediaServer = LinkedAccount(UserOrigin.Jellyfin, linked = false),
+                            canQuickConnect = false,
+                        ),
+                    events = emptyFlow(),
+                    actions = LinkedAccountsActions({}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}),
+                )
+            }
+        }
+
+    @Test
+    fun `a Jellyfin server's page has no Plex row, and so no Plex link`() {
+        showJellyfin(plex = null)
+
+        rule.onAllNodesWithText("Plex").assertCountEquals(0)
+        rule.onAllNodesWithContentDescription("Link").assertCountEquals(1)
+    }
+
+    @Test
+    fun `a Plex account linked on a Jellyfin server is listed with no button the server would refuse`() {
+        showJellyfin(plex = LinkedAccount(UserOrigin.Plex, linked = true, linkedAs = "ana_plex", manageable = false))
+
+        rule.onAllNodesWithText("Plex").assertCountEquals(1)
+        rule.onAllNodesWithContentDescription("Unlink").assertCountEquals(0)
+        rule.onAllNodesWithContentDescription("Link").assertCountEquals(1)
+    }
+
+    @Test
+    fun `where no Plex row is drawn the note names only the media server sign-in`() {
+        rule.setContent {
+            BingeExpressiveTheme(dynamicColor = false) {
+                LinkedAccountsScreen(
+                    state =
+                        LinkedAccountsUiState.Ready(
+                            plex = null,
+                            mediaServer = LinkedAccount(UserOrigin.Jellyfin, linked = true, linkedAs = "ana"),
+                            canQuickConnect = false,
+                            canUnlink = false,
+                        ),
+                    events = emptyFlow(),
+                    actions = LinkedAccountsActions({}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}),
+                )
+            }
+        }
+
+        rule.onAllNodesWithText("The primary administrator's media server sign-in cannot be unlinked.").assertCountEquals(1)
+        rule.onAllNodesWithText(note).assertCountEquals(0)
+    }
+
+    @Test
+    fun `the hub row for the page names Plex only where the server may link it`() {
+        val plexAndMediaServer = UserSettingsPage.LinkedAccounts.descriptionRes(SeerrMediaServer.Plex)
+
+        assertEquals(plexAndMediaServer, UserSettingsPage.LinkedAccounts.descriptionRes(SeerrMediaServer.Unknown))
+        assertEquals(plexAndMediaServer, UserSettingsPage.LinkedAccounts.descriptionRes(SeerrMediaServer.NotConfigured))
+        assertNotEquals(plexAndMediaServer, UserSettingsPage.LinkedAccounts.descriptionRes(SeerrMediaServer.Jellyfin))
+        assertEquals(
+            UserSettingsPage.LinkedAccounts.descriptionRes(SeerrMediaServer.Jellyfin),
+            UserSettingsPage.LinkedAccounts.descriptionRes(SeerrMediaServer.Emby),
+        )
     }
 }

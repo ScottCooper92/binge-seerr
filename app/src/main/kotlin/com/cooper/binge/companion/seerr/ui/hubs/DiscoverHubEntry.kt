@@ -7,6 +7,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cooper.binge.companion.seerr.discover.sliders.HubGrid
+import com.cooper.binge.companion.seerr.discover.sliders.HubList
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.ui.discover.title.LocalOpenTitle
 
@@ -19,6 +20,7 @@ import com.cooper.binge.companion.seerr.ui.discover.title.LocalOpenTitle
 internal fun DiscoverHubEntry(
     tab: HubTab,
     onOpenGrid: (HubGrid, String) -> Unit,
+    onOpenList: (HubList, String) -> Unit,
     onOpenRequests: () -> Unit,
     onRetryAccount: () -> Unit,
     /** The tab could not reach the server: the account bar's backoff reads the account again, and the tab reads again when it answers. */
@@ -46,6 +48,7 @@ internal fun DiscoverHubEntry(
         },
         onOpenTitle = { card -> openTitle(card.kind, card.tmdbId, card.webUrl) },
         onOpenGrid = onOpenGrid,
+        onOpenList = onOpenList,
         onOpenRequests = onOpenRequests,
     )
 }

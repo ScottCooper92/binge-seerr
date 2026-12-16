@@ -18,6 +18,7 @@ private const val MADE_UP_SEASONS = 10
 private const val WATCHLIST_SEED = 3
 private const val ADMIN = 2
 private const val LOCAL_USER = 2
+private const val JELLYFIN_USER = 3
 
 /** One request in the demo. [download] is set while it is being fetched, which is what the hub's strip and the request page show. */
 internal class DemoRequest(
@@ -237,7 +238,16 @@ internal class DemoData(
 internal fun seedUsers() =
     listOf(
         SeerrUserDto(id = DEMO_USER_ID, displayName = "Alex", email = "alex@example.com", permissions = ADMIN, userType = LOCAL_USER),
-        SeerrUserDto(id = 2, displayName = "Sam", email = "sam@example.com", permissions = 0, userType = LOCAL_USER),
+        // Sam's account is linked to the demo's Jellyfin, so the administrator has a link to take off: the signed-in user's own is refused.
+        SeerrUserDto(
+            id = 2,
+            displayName = "Sam",
+            jellyfinUsername = "Sam",
+            email = "sam@example.com",
+            permissions = 0,
+            userType = JELLYFIN_USER,
+            jellyfinUserId = "demo-sam",
+        ),
         SeerrUserDto(id = 3, displayName = "Jordan", email = "jordan@example.com", permissions = 0, userType = LOCAL_USER),
     )
 

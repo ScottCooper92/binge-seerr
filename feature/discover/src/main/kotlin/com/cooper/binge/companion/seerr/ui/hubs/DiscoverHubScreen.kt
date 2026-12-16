@@ -50,10 +50,12 @@ import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubGrid
 import com.cooper.binge.companion.seerr.discover.sliders.HubHero
+import com.cooper.binge.companion.seerr.discover.sliders.HubList
 import com.cooper.binge.companion.seerr.discover.sliders.HubRow
 import com.cooper.binge.companion.seerr.discover.sliders.HubTab
 import com.cooper.binge.companion.seerr.discover.sliders.HubTile
 import com.cooper.binge.companion.seerr.discover.sliders.seeAll
+import com.cooper.binge.companion.seerr.discover.sliders.seeAllList
 import com.cooper.binge.companion.seerr.discover.sliders.tileGrid
 import com.cooper.binge.companion.seerr.discover.sliders.titleKind
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
@@ -85,6 +87,8 @@ fun DiscoverHubScreen(
     onOpenTitle: (HubCard) -> Unit,
     onOpenGrid: (HubGrid, String) -> Unit,
     onOpenRequests: () -> Unit,
+    /** A row of a list someone already made (trending, the watchlist) opens it as a plain list, not a grid. */
+    onOpenList: (HubList, String) -> Unit = { _, _ -> },
 ) {
     val title = stringResource(if (tab == HubTab.Movies) R.string.hubs_title_movies else R.string.hubs_title_tv)
     val hasHero = (state as? DiscoverHubUiState.Ready)?.hero?.isNotEmpty() == true
@@ -113,7 +117,7 @@ fun DiscoverHubScreen(
             is DiscoverHubUiState.Error -> ErrorScreen(state.error, Modifier.padding(inner), onRetry = onRefresh)
             is DiscoverHubUiState.Ready ->
                 BingePullToRefresh(isRefreshing = state.refreshing, onRefresh = onRefresh, indicatorTopInset = statusBar) {
-                    HubRows(tab, state, rowsPadding, statusBar, onOpenTitle, onOpenGrid, onOpenRequests)
+                    HubRows(tab, state, rowsPadding, statusBar, onOpenTitle, onOpenGrid, onOpenRequests, onOpenList)
                 }
         }
         if (hasHero) {
@@ -187,6 +191,7 @@ private fun HubRows(
     onOpenTitle: (HubCard) -> Unit,
     onOpenGrid: (HubGrid, String) -> Unit,
     onOpenRequests: () -> Unit,
+    onOpenList: (HubList, String) -> Unit,
 ) {
     val discoverTab = showDiscoverTab()
     val listState = rememberLazyListState()
@@ -210,7 +215,7 @@ private fun HubRows(
         itemsIndexed(state.rows, key = { _, row -> row.row.sliderId }) { index, row ->
             val anchor = Modifier.firstCarouselAnchor(index)
             when (row) {
-                is HubRowUi.Cards -> CardRow(tab, row, onOpenTitle, onOpenGrid, onOpenRequests, anchor)
+                is HubRowUi.Cards -> CardRow(tab, row, onOpenTitle, onOpenGrid, onOpenList, onOpenRequests, anchor)
                 is HubRowUi.Tiles -> TileRow(tab, row, onOpenGrid, anchor)
             }
         }
@@ -266,17 +271,20 @@ private fun CardRow(
     row: HubRowUi.Cards,
     onOpenTitle: (HubCard) -> Unit,
     onOpenGrid: (HubGrid, String) -> Unit,
+    onOpenList: (HubList, String) -> Unit,
     onOpenRequests: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val title = row.row.title(tab)
     val grid = row.row.seeAll()
+    val list = row.row.seeAllList()
     MediaCarousel(
         title = title,
         modifier = modifier,
         onMoreClick =
             when {
                 grid != null -> ({ onOpenGrid(grid, title) })
+                list != null -> ({ onOpenList(list, title) })
                 row.row is HubRow.RecentRequests -> onOpenRequests
                 else -> null
             },

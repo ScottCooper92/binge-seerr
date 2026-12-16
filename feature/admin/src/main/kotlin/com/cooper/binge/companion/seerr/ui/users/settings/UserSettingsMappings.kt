@@ -3,15 +3,19 @@ package com.cooper.binge.companion.seerr.ui.users.settings
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.BookmarkAdded
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.Security
@@ -20,6 +24,7 @@ import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.cooper.binge.companion.seerr.feature.admin.R
+import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 
 @StringRes
 fun UserSettingsPage.titleRes(): Int =
@@ -33,10 +38,16 @@ fun UserSettingsPage.titleRes(): Int =
 
 /** The line under a page's row where its title alone doesn't say what is in it; null where it does. */
 @StringRes
-fun UserSettingsPage.descriptionRes(): Int? =
+fun UserSettingsPage.descriptionRes(mediaServer: SeerrMediaServer = SeerrMediaServer.Unknown): Int? =
     when (this) {
         UserSettingsPage.General -> R.string.user_settings_page_general_desc
-        UserSettingsPage.LinkedAccounts -> R.string.user_settings_page_linked_desc
+        // The page draws a Plex account only where the server would link one, so a Jellyfin or Emby server's row says only what it holds.
+        UserSettingsPage.LinkedAccounts ->
+            if (mediaServer == SeerrMediaServer.Jellyfin || mediaServer == SeerrMediaServer.Emby) {
+                R.string.user_settings_page_linked_desc_media_server
+            } else {
+                R.string.user_settings_page_linked_desc
+            }
         UserSettingsPage.Password, UserSettingsPage.Notifications, UserSettingsPage.Permissions -> null
     }
 
@@ -110,6 +121,19 @@ fun NotificationType.labelRes(): Int =
         NotificationType.IssueResolved -> R.string.user_settings_type_issue_resolved
         NotificationType.IssueReopened -> R.string.user_settings_type_issue_reopened
         NotificationType.MediaAutoRequested -> R.string.user_settings_type_media_auto_requested
+    }
+
+/**
+ * Each agent's own glyph: the server's agent pages' for Email, Discord, Telegram and Pushover, and a pin for Pushbullet, which
+ * those pages draw as a bell like Pushover.
+ */
+fun NotificationAgent.icon(): ImageVector =
+    when (this) {
+        NotificationAgent.Email -> Icons.Filled.Email
+        NotificationAgent.Discord -> Icons.Filled.Forum
+        NotificationAgent.Telegram -> Icons.AutoMirrored.Filled.Send
+        NotificationAgent.Pushbullet -> Icons.Filled.PushPin
+        NotificationAgent.Pushover, NotificationAgent.WebPush -> Icons.Filled.Notifications
     }
 
 /**

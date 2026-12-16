@@ -32,18 +32,23 @@ fun interface HubTitleExtrasSource {
         kind: TitleKind,
         tmdbId: Int,
     ): HubTitleExtras?
+
+    /** Drops what was kept, for when the language the server answers in changed; a source that keeps nothing has nothing to drop. */
+    fun forget() {}
 }
 
 /**
- * [HubTitleExtrasSource] over the title pages' own detail reads, so a hub and a title page agree. A read that worked is kept for the life of
- * the loader, so a title focused again is not fetched twice; a failed read is not kept and is asked again. The loader is not a singleton:
- * each hub gets its own, so nothing read from one server or language outlives its screen.
+ * [HubTitleExtrasSource] over the title pages' own detail reads, so a hub and a title page agree. A read that worked is kept, so a title
+ * focused again is not fetched twice; a failed read is not kept and is asked again. What is kept is in the language the account had when
+ * it was read, so [forget] drops it when that changes (#3225): a loader kept for a screen's life outlives a change made in the settings.
  */
 class SeerrHubTitleExtras(
     private val movies: TitleDetailsRepository,
     private val series: SeriesDetailsRepository,
 ) : HubTitleExtrasSource {
     private val kept = ConcurrentHashMap<Pair<TitleKind, Int>, HubTitleExtras>()
+
+    override fun forget() = kept.clear()
 
     override suspend fun load(
         kind: TitleKind,

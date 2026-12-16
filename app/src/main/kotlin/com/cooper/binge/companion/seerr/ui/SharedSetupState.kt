@@ -2,6 +2,8 @@ package com.cooper.binge.companion.seerr.ui
 
 import com.cooper.binge.companion.seerr.seerr.SeerrSignInMode
 import com.cooper.binge.companion.seerr.telemetry.reportSignIn
+import com.cooper.binge.companion.seerr.telemetry.reportSignInFailed
+import com.cooper.binge.companion.seerr.telemetry.signInFailureReason
 import com.cooper.homelab.core.presentation.connect.ConnectEvent
 import com.cooper.homelab.core.presentation.connect.ConnectState
 import com.cooper.homelab.core.presentation.connect.LinkState
@@ -32,10 +34,17 @@ internal data class SharedSetupApp(
     val resetCoolingDown: Boolean = false,
 )
 
-/** The machine's sign-in finished: counted under the mode's name, or as the demo. Never an address, a host or a user. */
+/**
+ * What the machine reports: a success from [ConnectEvent.SignedIn], a failure from [ConnectEvent.SignInFailed] with its reason. The
+ * machine sends one [ConnectEvent.SignInFailed] after every failed [ConnectEvent.SignedIn], so a failed attempt is counted once, from
+ * the event that says why. Never an address, a host or a user.
+ */
 internal fun ConnectEvent.report(analytics: Analytics) {
-    if (this !is ConnectEvent.SignedIn) return
-    analytics.reportSignIn(mode, success)
+    when (this) {
+        is ConnectEvent.SignedIn -> if (success) analytics.reportSignIn(mode)
+        is ConnectEvent.SignInFailed -> analytics.reportSignInFailed(mode, error.signInFailureReason())
+        is ConnectEvent.LinkStarted -> Unit
+    }
 }
 
 /** What the screens call: the phone's, or the television's, which also offers the hand-off and asks Plex for its short PIN. */

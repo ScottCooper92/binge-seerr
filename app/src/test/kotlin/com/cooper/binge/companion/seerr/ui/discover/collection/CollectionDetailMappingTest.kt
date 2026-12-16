@@ -61,21 +61,36 @@ class CollectionDetailMappingTest {
     }
 
     @Test
-    fun `a collection keeps its films in order with the count and no poster beside the title`() {
-        val detail = content(CollectionPageUiState.Ready(collectionFixture()))
+    fun `a collection keeps its films in order and says what it has in its facts, not in a line under the title`() {
+        val detail = content(CollectionPageUiState.Ready(collectionFixture(), mayRequest = true))
 
         assertEquals("The Collection", detail.title)
-        assertEquals("2 films \u00b7 2001\u20132002 \u00b7 \u2605 7.5", detail.metaText)
-        assertNull(detail.posterUrl)
+        assertEquals("", detail.metaText)
+        assertEquals(
+            listOf("7.5" to "Average", "2001\u20132002" to "Released", "2" to "Films"),
+            detail.stats.map { it.value to it.label },
+        )
         assertEquals(listOf("1", "2"), detail.parts.map { it.key })
     }
 
     @Test
-    fun `the count says how many are left to request only for a viewer who may request`() {
+    fun `a fact the films cannot give is left out`() {
+        val films = listOf(partFixture(1).copy(year = null, rating = null), partFixture(2).copy(year = null, rating = null))
+
         assertEquals(
-            "2 films \u00b7 2001\u20132002 \u00b7 \u2605 7.5 \u00b7 2 to request",
-            content(CollectionPageUiState.Ready(collectionFixture(), mayRequest = true)).metaText,
+            listOf("2" to "Films"),
+            content(CollectionPageUiState.Ready(collectionFixture(films))).stats.map { it.value to it.label },
         )
+    }
+
+    @Test
+    fun `the loading page says what the loaded page will have`() {
+        val loading = CollectionPageUiState.Loading.toDetailState(resources) as CollectionDetailState.Loading
+
+        assertTrue(loading.hasPoster)
+        assertTrue(loading.hasPartsHeading)
+        assertTrue(loading.genres)
+        assertEquals(3, loading.stats)
     }
 
     @Test
@@ -92,14 +107,23 @@ class CollectionDetailMappingTest {
     }
 
     @Test
-    fun `the genres the films share are named under the title when the names are known, and left off when they are not`() {
+    fun `the genres the films share are listed under the title when the names are known, and left off when they are not`() {
         val films = listOf(partFixture(1).copy(genreIds = listOf(878, 12)), partFixture(2).copy(genreIds = listOf(878)))
         val state = CollectionPageUiState.Ready(collectionFixture(films))
 
+        assertEquals(listOf("Science Fiction", "Adventure"), content(state, mapOf(878 to "Science Fiction", 12 to "Adventure")).genres)
+        assertEquals(emptyList<String>(), content(state).genres)
+    }
+
+    @Test
+    fun `a film carries its backdrop for the card, and the collection its poster for the wide header`() {
+        val film = partFixture(1).copy(backdropPath = "/b.jpg")
+
+        assertEquals("https://image.tmdb.org/t/p/w1280/b.jpg", film.toResult().backdropUrl)
+        assertNull(partFixture(2).copy(backdropPath = null).toResult().backdropUrl)
         assertEquals(
-            "2 films \u00b7 2001\u20132002 \u00b7 Science Fiction, Adventure \u00b7 \u2605 7.5",
-            content(state, mapOf(878 to "Science Fiction", 12 to "Adventure")).metaText,
+            "https://p/c.jpg",
+            content(CollectionPageUiState.Ready(collectionFixture().copy(posterUrl = "https://p/c.jpg"))).posterUrl,
         )
-        assertEquals("2 films \u00b7 2001\u20132002 \u00b7 \u2605 7.5", content(state).metaText)
     }
 }

@@ -2,6 +2,7 @@ package com.cooper.binge.companion.seerr.ui.users.settings
 
 import androidx.lifecycle.ViewModelStore
 import com.cooper.binge.companion.seerr.util.MainDispatcherRule
+import com.cooper.homelab.core.presentation.editor.ReadBackCheck
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +24,7 @@ private class AccountEditorViewModel(
     private val loaded: Account,
     dispatcher: CoroutineDispatcher,
     appScope: CoroutineScope,
-) : SettingsEditorViewModel<Account, Unit>(Unit, dispatcher, appScope, WriteReporting {}) {
+) : SettingsEditorViewModel<Account, Unit>(Unit, dispatcher, appScope, WriteReporting {}, ReadBackCheck.everything()) {
     val written = mutableListOf<Account>()
 
     override suspend fun load() = loaded

@@ -10,13 +10,11 @@ import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.auth.SeerrConnectionHealth
 import com.cooper.binge.companion.seerr.di.IoDispatcher
 import com.cooper.binge.companion.seerr.seerr.SeerrCredentials
-import com.cooper.binge.companion.seerr.seerr.isBlockedByLocalNetwork
 import com.cooper.binge.companion.seerr.ui.Ticker
 import com.cooper.homelab.core.flags.FeatureFlags
 import com.cooper.homelab.core.flags.FixedFeatureFlags
 import com.cooper.homelab.core.flags.Flags
 import com.cooper.homelab.core.flags.SharedFlags
-import com.cooper.homelab.core.server.network.LocalNetworkPermission
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,7 +54,6 @@ class HubViewModel
         private val pollerTicker: Ticker = Ticker(),
         private val installCheck: BingeInstallCheck = NoBingeInstallCheck,
         private val bingeConnection: BingeConnectionStore = NoBingeConnectionStore,
-        private val localNetwork: LocalNetworkPermission = LocalNetworkPermission.AlwaysGranted,
         featureFlags: FeatureFlags = FixedFeatureFlags(Flags.of(SharedFlags.BingePromotion to true, SharedFlags.ReviewPrompt to true)),
     ) : ViewModel() {
         private val recheckTrigger = MutableStateFlow(0)
@@ -113,11 +110,11 @@ class HubViewModel
             combine(isProbing, recheckTrigger, overviewReadFor) { probing, recheck, read -> probing || read < recheck }
 
         private val health: Flow<ConnectionHealth> =
-            combine(connection.health, rechecking, connection.credentials) { health, probing, credentials ->
+            combine(connection.health, rechecking) { health, probing ->
                 if (probing) {
                     ConnectionHealth.Checking
                 } else {
-                    health.toConnectionHealth().orLocalNetworkDenied(credentials?.baseUrl, localNetwork)
+                    health.toConnectionHealth()
                 }
             }
 
@@ -371,24 +368,10 @@ internal fun SeerrConnectionHealth.toConnectionHealth(): ConnectionHealth =
         SeerrConnectionHealth.Unauthorized -> ConnectionHealth.Unauthorized
         SeerrConnectionHealth.ClientCertificateNeeded -> ConnectionHealth.ClientCertificateNeeded
         SeerrConnectionHealth.CertificateRefused -> ConnectionHealth.CertificateRefused
+        SeerrConnectionHealth.LocalNetworkDenied -> ConnectionHealth.LocalNetworkDenied
         // Unchecked is every cold start: the credentials are saved and the overview has not landed
         // yet. NotConnected means they vanished mid-check, and the shell swaps to setup on it.
         SeerrConnectionHealth.Unchecked, SeerrConnectionHealth.NotConnected -> ConnectionHealth.Checking
-    }
-
-/**
- * An unreachable server on the user's own network, while the platform refuses this app that network,
- * is the permission and not the server. Judged when the health is read, so granting it in Settings and
- * retrying clears it; any other health, and any public server, is left as it was.
- */
-internal fun ConnectionHealth.orLocalNetworkDenied(
-    baseUrl: String?,
-    permission: LocalNetworkPermission,
-): ConnectionHealth =
-    if (this == ConnectionHealth.Unreachable && baseUrl?.isBlockedByLocalNetwork(permission) == true) {
-        ConnectionHealth.LocalNetworkDenied
-    } else {
-        this
     }
 
 /**

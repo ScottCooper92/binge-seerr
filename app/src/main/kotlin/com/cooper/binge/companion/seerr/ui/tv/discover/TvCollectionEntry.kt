@@ -18,6 +18,7 @@ import com.cooper.binge.companion.seerr.ui.discover.collection.CollectionPageUiS
 import com.cooper.binge.companion.seerr.ui.discover.collection.CollectionPageViewModel
 import com.cooper.binge.companion.seerr.ui.hubs.GenreNamesViewModel
 import com.cooper.binge.companion.seerr.ui.hubs.TitleExtrasViewModel
+import com.cooper.binge.companion.seerr.ui.hubs.parseTitleKey
 import com.cooper.binge.companion.seerr.ui.hubs.titleExtrasKey
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.state.titleRes

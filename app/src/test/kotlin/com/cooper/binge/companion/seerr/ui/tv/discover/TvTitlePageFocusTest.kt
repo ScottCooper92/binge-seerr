@@ -42,6 +42,7 @@ class TvTitlePageFocusTest {
     private val requests = mutableListOf<TvRequestAction>()
     private val opened = mutableListOf<TvTitleRef>()
     private var statuses = 0
+    private var requestStatuses = 0
     private var retries = 0
     private var view by mutableStateOf(previewTitleView())
     private var notice by mutableStateOf<TvPageNotice?>(null)
@@ -51,7 +52,13 @@ class TvTitlePageFocusTest {
             BingeTvTheme {
                 TvTitlePage(
                     view = view,
-                    actions = TvTitlePageActions(onRequest = { requests += it }, onOpenTitle = { opened += it }, onStatus = { statuses++ }),
+                    actions =
+                        TvTitlePageActions(
+                            onRequest = { requests += it },
+                            onOpenTitle = { opened += it },
+                            onStatus = { statuses++ },
+                            onOpenRequestStatus = { requestStatuses++ },
+                        ),
                     actionsFocus = remember { FocusRequester() },
                     notice = notice,
                 )
@@ -153,6 +160,30 @@ class TvTitlePageFocusTest {
 
         assertEquals(1, retries)
         composeTestRule.onNode(hasText(NOTICE, substring = true)).assertDoesNotExist()
+        composeTestRule.onNode(hasText(STATE_LABEL)).assertIsFocused()
+    }
+
+    @Test
+    fun aRequestWithAnotherVersionOpenKeepsArrivalOnTheRequestAndItsStatusIsOneStepAlong() {
+        view = previewTitleView(request = TvRequestAction("Request in 4K", fourK = true), requestStatus = TvStatusAction("Failed"))
+        setPage()
+
+        composeTestRule.onNode(hasText("Request in 4K")).assertIsFocused()
+        composeTestRule.pressOnRoot(Key.DirectionRight)
+        composeTestRule.onNode(hasText("Failed")).assertIsFocused()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+
+        assertEquals(1, requestStatuses)
+        assertTrue(requests.isEmpty())
+        assertEquals(0, statuses)
+    }
+
+    @Test
+    fun aTitleWithNothingLeftToAskForKeepsOneActionAndNoSecondStatus() {
+        view = previewTitleView(request = null, status = TvStatusAction(STATE_LABEL), requestStatus = TvStatusAction("Failed"))
+        setPage()
+
+        composeTestRule.onNode(hasText("Failed")).assertDoesNotExist()
         composeTestRule.onNode(hasText(STATE_LABEL)).assertIsFocused()
     }
 }

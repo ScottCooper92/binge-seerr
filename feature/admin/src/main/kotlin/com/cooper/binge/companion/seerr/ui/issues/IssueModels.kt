@@ -90,6 +90,8 @@ sealed interface IssuesUiState {
         val scope: IssueListScope,
         /** Each filter's latest finished network refresh; a filter is missing while its refresh runs. */
         val refreshes: Map<IssueFilter, ListRefresh> = emptyMap(),
+        /** Moves on when an issue's status changed elsewhere or the screen came back; a list refreshes once per version, keeping its rows. */
+        val listVersion: Int = 0,
         /** What the rows' relative times are worded against: moved on each minute while the list shows (#1239). */
         val now: Long = System.currentTimeMillis(),
     ) : IssuesUiState

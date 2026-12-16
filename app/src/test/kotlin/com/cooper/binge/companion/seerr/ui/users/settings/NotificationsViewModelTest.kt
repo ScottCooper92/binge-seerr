@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -34,19 +35,21 @@ class NotificationsViewModelTest {
 
     private val seerr = ScriptedSeerr(folder)
     private val viewModels = ViewModelStore()
+    private lateinit var served: ServedUserNotificationSettings
 
     @Before
     fun setUp() {
         seerr.start()
         seerr.viewer(id = 1, permissions = ADMIN)
         seerr.serve("GET /api/v1/user/8", """{"id":8,"displayName":"Ana","permissions":$REQUEST,"userType":3}""")
-        seerr.serve(
-            "GET /api/v1/user/8/settings/notifications",
-            """{"emailEnabled":true,"pgpKey":null,"discordEnabled":false,"discordId":"1234","telegramEnabled":true,
+        served =
+            ServedUserNotificationSettings(
+                seerr,
+                8,
+                """{"emailEnabled":true,"pgpKey":null,"discordEnabled":false,"discordId":"1234","telegramEnabled":true,
                "telegramBotUsername":"seerr_bot","telegramChatId":"99","telegramSendSilently":true,
                "pushbulletAccessToken":"pb-token","notificationTypes":{"email":12,"telegram":4}}""",
-        )
-        seerr.serve("POST /api/v1/user/8/settings/notifications")
+            )
     }
 
     @After
@@ -62,10 +65,10 @@ class NotificationsViewModelTest {
         return vm
     }
 
-    private suspend fun NotificationsViewModel.awaitReady(): EditorState.Ready<NotificationSettings, Unit> =
+    private suspend fun NotificationsViewModel.awaitReady(): EditorState.Ready<NotificationSettings, NotificationExtras> =
         state.first {
             it is EditorState.Ready<*, *> && it.saveStatus != WriteStatus.Saving
-        } as EditorState.Ready<NotificationSettings, Unit>
+        } as EditorState.Ready<NotificationSettings, NotificationExtras>
 
     @Test
     fun `each agent reads with its fields and its bitmask, and a keyed agent without a toggle reads as on`() =
@@ -73,12 +76,12 @@ class NotificationsViewModelTest {
             val draft = viewModel().awaitReady().draft
 
             assertEquals(
-                AgentSettings(enabled = true, fields = mapOf(AgentField.PgpKey to ""), types = 12),
+                AgentSettings(serverEnabled = true, fields = mapOf(AgentField.PgpKey to ""), types = 12),
                 draft.agent(NotificationAgent.Email),
             )
             assertEquals(
                 AgentSettings(
-                    enabled = true,
+                    serverEnabled = true,
                     fields = mapOf(AgentField.TelegramChatId to "99", AgentField.TelegramThreadId to ""),
                     sendSilently = true,
                     types = 4,
@@ -110,7 +113,7 @@ class NotificationsViewModelTest {
 
             vm.edit { settings ->
                 settings
-                    .update(NotificationAgent.Discord) { it.copy(enabled = true, types = NotificationType.MediaApproved.bit) }
+                    .update(NotificationAgent.Discord) { it.copy(types = NotificationType.MediaApproved.bit) }
                     .update(NotificationAgent.Email) { it.copy(types = it.types or NotificationType.IssueComment.bit) }
             }
             // Notifications save as they change: the edit goes out once the delay has passed.
@@ -118,7 +121,6 @@ class NotificationsViewModelTest {
             vm.state.first { it is EditorState.Ready<*, *> && !it.dirty }
 
             val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/user/8/settings/notifications")).jsonObject
-            assertEquals("true", sent.getValue("discordEnabled").jsonPrimitive.content)
             assertEquals("1234", sent.getValue("discordId").jsonPrimitive.content)
             assertEquals("", sent.getValue("pgpKey").jsonPrimitive.content)
             assertEquals("true", sent.getValue("telegramSendSilently").jsonPrimitive.content)
@@ -126,6 +128,48 @@ class NotificationsViewModelTest {
             assertEquals("4", types.getValue("discord").jsonPrimitive.content)
             assertEquals("${12 or (1 shl 9)}", types.getValue("email").jsonPrimitive.content)
             assertEquals("0", types.getValue("webpush").jsonPrimitive.content)
+        }
+
+    /** The agents' own switches are the server's: the real one ignores them in a save, so none is sent and none is changed (#3224). */
+    @Test
+    fun `a save sends no agent switch, and the events chosen are kept by the server`() =
+        runTest {
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.edit { it.update(NotificationAgent.Email) { email -> email.copy(types = email.types or NotificationType.IssueComment.bit) } }
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+            vm.state.first { it is EditorState.Ready<*, *> && !it.dirty }
+
+            val sent = Json.parseToJsonElement(seerr.body("POST", "/api/v1/user/8/settings/notifications")).jsonObject
+            listOf("emailEnabled", "discordEnabled", "telegramEnabled", "webPushEnabled").forEach { assertFalse(it in sent) }
+            val ready = vm.awaitReady()
+            assertEquals(12 or NotificationType.IssueComment.bit, ready.draft.agent(NotificationAgent.Email).types)
+            assertEquals(
+                12 or NotificationType.IssueComment.bit,
+                served
+                    .stored()
+                    .getValue("notificationTypes")
+                    .jsonObject
+                    .getValue("email")
+                    .jsonPrimitive.int,
+            )
+            assertFalse(ready.saveFailed)
+        }
+
+    /** "Saved" has to mean the server kept it: a record read back without the change is a save that failed. */
+    @Test
+    fun `a save the server did not keep is reported as not saved`() =
+        runTest {
+            val vm = viewModel()
+            vm.awaitReady()
+            seerr.serve("POST /api/v1/user/8/settings/notifications")
+
+            vm.edit { it.update(NotificationAgent.Email) { email -> email.copy(types = email.types or NotificationType.IssueComment.bit) } }
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+
+            val ready = vm.state.first { it is EditorState.Ready<*, *> && it.saveFailed } as EditorState.Ready<*, *>
+            assertTrue(ready.dirty)
         }
 
     /** The server keeps a key the body leaves out, so a cleared token goes out as "", as the web client sends it (#1020). */

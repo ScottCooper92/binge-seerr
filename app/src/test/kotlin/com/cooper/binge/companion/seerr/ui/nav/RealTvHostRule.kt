@@ -3,9 +3,13 @@ package com.cooper.binge.companion.seerr.ui.nav
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.KeyEvent
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onRoot
@@ -14,6 +18,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
+import com.binge.designsystem.testing.KeyboardComposeUiTestConfig
 import com.cooper.binge.companion.seerr.MainActivity
 import com.cooper.binge.companion.seerr.auth.CredentialStore
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
@@ -38,6 +43,9 @@ import java.util.concurrent.TimeUnit
 /** Long enough for a cold start's first reads; a pass takes a fraction of it. */
 private const val AWAIT_MILLIS = 10_000L
 private const val POLL_MILLIS = 25L
+private const val BAR_STEPS = 10
+private const val BACK_PRESSES = 3
+private const val BACK_WAIT_MILLIS = 2_000L
 
 /**
  * The television counterpart of [RealNavHostRule]: it launches the real [MainActivity] on a television configuration, so
@@ -53,7 +61,7 @@ internal class RealTvHostRule(
 ) : TestRule {
     private val hilt = HiltAndroidRule(test)
     private val folder = TemporaryFolder()
-    val compose: ComposeTestRule = createEmptyComposeRule()
+    val compose: ComposeTestRule = createEmptyComposeRule(KeyboardComposeUiTestConfig)
     val seerr by lazy { ScriptedSeerr(folder) }
     private var scenario: ActivityScenario<MainActivity>? = null
 
@@ -90,6 +98,87 @@ internal class RealTvHostRule(
         val intent = Intent(context, MainActivity::class.java).apply { link?.let { data = Uri.parse(it) } }
         scenario = ActivityScenario.launch(intent)
         compose.waitForIdle()
+    }
+
+    /** A D-pad key pressed on the running activity, down and up, as the remote sends it. */
+    fun press(keyCode: Int) {
+        scenario?.onActivity {
+            val decor = it.window.decorView
+            decor.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            decor.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        }
+        compose.waitForIdle()
+    }
+
+    /** Back, as the remote's key: the activity's own handling, which the shell's back handlers are part of. */
+    fun pressBack() = press(KeyEvent.KEYCODE_BACK)
+
+    /** Back until [text] is off screen: the page it closes registers its back handling as it arrives, so a press made then can be early. */
+    fun pressBackUntilGone(text: String) {
+        repeat(BACK_PRESSES) {
+            if (!isShowing(text)) return
+            pressBack()
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(BACK_WAIT_MILLIS)
+            while (isShowing(text) && System.nanoTime() < deadline) Thread.sleep(POLL_MILLIS)
+        }
+        check(!isShowing(text)) { "\"$text\" stayed after Back" }
+    }
+
+    /** What the nodes that hold focus say, by description and text, so a test names a card or a tab by what it is called. */
+    fun focusedWords(): List<String> =
+        settled()
+            .onAllNodes(isFocused(), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .map { node ->
+                val description =
+                    node.config
+                        .getOrNull(SemanticsProperties.ContentDescription)
+                        .orEmpty()
+                        .joinToString(" ")
+                val text =
+                    node.config
+                        .getOrNull(SemanticsProperties.Text)
+                        .orEmpty()
+                        .joinToString(" ") { it.text }
+                "$description $text"
+            }
+
+    /** Whether focus is on a node that says [words] now. */
+    fun isFocusedOn(words: String): Boolean = focusedWords().any { it.contains(words) }
+
+    /** Waits, in real time, until focus is on a node that says [words]. */
+    fun awaitFocusedOn(words: String) = await("focus on \"$words\" (focused: ${focusedWords()})") { isFocusedOn(words) }
+
+    /** Walks focus along the top bar to the tab described [label] with Right, as the D-pad reaches it; it is not chosen until OK. */
+    fun focusTab(label: String) {
+        val tabs = listOf("Search", "Movies", "TV", "Requests", "Issues")
+        repeat(BAR_STEPS) {
+            when {
+                isFocusedOn(label) -> Unit
+                // A page that finished loading takes focus into itself, so Up brings it back to the bar before Right walks along it.
+                focusedWords().none { words -> tabs.any { words.trim() == it } } -> press(KeyEvent.KEYCODE_DPAD_UP)
+                else -> press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            }
+        }
+        check(isFocusedOn(label)) { "focus did not reach the $label tab (focused: ${focusedWords()})" }
+    }
+
+    /**
+     * Presses OK on the focused tab until focus is on a node that says [words]. A tab the server gates is there before it has said it is
+     * on offer, so an OK before then does nothing; each press is made only while focus is still on the tab.
+     */
+    fun chooseTab(
+        label: String,
+        words: String,
+    ) {
+        await("focus on \"$words\" after OK on the $label tab (focused: ${focusedWords()})") {
+            if (isFocusedOn(words)) {
+                true
+            } else {
+                if (isFocusedOn(label)) press(KeyEvent.KEYCODE_DPAD_CENTER)
+                false
+            }
+        }
     }
 
     /** A link handed to the running app, through the same channel the activity feeds. */

@@ -121,6 +121,7 @@ class EditOverrideRuleViewModel
             dispatcher,
             appScope,
             WriteReporting(analytics, connection, "override_rule_save"),
+            overrideRuleReadBackCheck(),
         ),
         RuleHost {
         override val editing =

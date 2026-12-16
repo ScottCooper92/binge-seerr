@@ -6,6 +6,8 @@ import androidx.paging.testing.asSnapshot
 import com.cooper.binge.companion.seerr.auth.LegacyCredentialStore
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.data.FakeIssueStore
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
+import com.cooper.binge.companion.seerr.discover.ContentLanguageKey
 import com.cooper.binge.companion.seerr.seerr.SeerrApiFactory
 import com.cooper.binge.companion.seerr.seerr.SeerrAuth
 import com.cooper.binge.companion.seerr.seerr.SeerrError
@@ -54,6 +56,7 @@ class IssuesViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    private val issueChanges = IssueChanges()
     private val seerr = FakeSeerrServer()
     private val received = CopyOnWriteArrayList<FakeRequest>()
     private val viewModels = ViewModelStore()
@@ -70,6 +73,10 @@ class IssuesViewModelTest {
 
     /** The server's issue total, which a test can change mid-run to tell a fresh count from the last one. */
     private val countTotal = AtomicInteger(3)
+
+    /** The one issue's status on the server (1 open, 2 resolved), which a test changes as a resolve from its sheet does. */
+    private val issueStatus = AtomicInteger(1)
+    private val contentLanguage = ContentLanguage()
 
     /** Set, a count read waits here until the test lets it go, so a test can act while one is running. */
     private val heldCount = AtomicReference<CountDownLatch?>(null)
@@ -101,11 +108,19 @@ class IssuesViewModelTest {
                     }
                     json("""{"total":${countTotal.get()},"open":2,"closed":1}""")
                 }
-                "/api/v1/issue" ->
-                    json(
-                        """{"pageInfo":{"pages":1,"results":1},"results":[{"id":31,"issueType":3,"status":1,
-                           "createdBy":{"displayName":"ana"},"media":{"tmdbId":100,"mediaType":"movie"}}]}""",
-                    )
+                "/api/v1/issue" -> {
+                    val status = issueStatus.get()
+                    val listed =
+                        when (request.url.queryParameter("filter")) {
+                            "open" -> status == 1
+                            "resolved" -> status == 2
+                            else -> true
+                        }
+                    val row =
+                        """{"id":31,"issueType":3,"status":$status,
+                           "createdBy":{"displayName":"ana"},"media":{"tmdbId":100,"mediaType":"movie"}}"""
+                    json("""{"pageInfo":{"pages":1,"results":1},"results":[${if (listed) row else ""}]}""")
+                }
                 "/api/v1/movie/100" -> json("""{"title":"Heat","posterPath":"/heat.jpg","releaseDate":"1995-12-15"}""")
                 else -> FakeResponse(code = 404)
             }
@@ -142,6 +157,8 @@ class IssuesViewModelTest {
                 FakeIssueStore(),
                 mainDispatcherRule.dispatcher,
                 minuteTicker = ticker,
+                contentLanguage = contentLanguage,
+                issueChanges = issueChanges,
             )
         viewModels.put("issues", vm)
         backgroundScope.launch { vm.uiState.collect {} }
@@ -310,6 +327,78 @@ class IssuesViewModelTest {
             val listed = received.last { it.url.encodedPath == "/api/v1/issue" }.url
             assertNull("Seerr's validator refuses createdBy", listed.queryParameter("createdBy"))
             assertEquals("all", listed.queryParameter("filter"))
+        }
+
+    /** #3238: a resolve moves the issue to the Resolved list, a reopen moves it back, and each list reads again in place. */
+    @Test
+    fun `a resolve and a reopen stale the lists, so the issue is in the row it moved to`() =
+        runTest {
+            server(ADMIN)
+            val vm = viewModel()
+            val first = vm.awaitReady { it.counts != null }
+            assertEquals(1, vm.issues(IssueFilter.Open).asSnapshot().size)
+            assertEquals(0, vm.issues(IssueFilter.Resolved).asSnapshot().size)
+
+            issueStatus.set(2)
+            vm.listChanged()
+            val resolved = vm.awaitReady { it.listVersion > first.listVersion }
+            assertTrue(vm.shouldRefresh(IssueFilter.Resolved, resolved.listVersion))
+            assertFalse("a list refreshes once per version", vm.shouldRefresh(IssueFilter.Resolved, resolved.listVersion))
+            assertEquals(listOf(IssueStatus.Resolved), vm.issues(IssueFilter.Resolved).asSnapshot { refresh() }.map { it.status })
+
+            issueStatus.set(1)
+            vm.listChanged()
+            val reopened = vm.awaitReady { it.listVersion > resolved.listVersion }
+            assertTrue(vm.shouldRefresh(IssueFilter.Open, reopened.listVersion))
+            assertEquals(listOf(IssueStatus.Open), vm.issues(IssueFilter.Open).asSnapshot { refresh() }.map { it.status })
+        }
+
+    @Test
+    fun `coming back to the screen stales the lists, and the first showing does not`() =
+        runTest {
+            server(ADMIN)
+            val vm = viewModel()
+            assertEquals(0, vm.awaitReady { it.counts != null }.listVersion)
+
+            vm.setScreenVisible(true)
+
+            assertEquals(1, vm.awaitReady { it.listVersion == 1 }.listVersion)
+        }
+
+    /** #3233: the rows' titles are read in the account's language, so a change to it stales the lists, and the counts stay. */
+    @Test
+    fun `a change of the account's language stales the lists, in place`() =
+        runTest {
+            server(ADMIN)
+            val vm = viewModel()
+            val first = vm.awaitReady { it.counts != null }
+            val key = ContentLanguageKey(locale = "en", region = "GB", streamingRegion = "GB", originalLanguage = "")
+            val reads = countReads()
+
+            contentLanguage.read(key)
+            contentLanguage.saved(key.copy(locale = "de"))
+            contentLanguage.settled()
+
+            val later = vm.awaitReady { it.listVersion > first.listVersion }
+            assertTrue(vm.shouldRefresh(IssueFilter.Open, later.listVersion))
+            assertEquals("the counts do not depend on the language", reads, countReads())
+        }
+
+    /** #3244: in two panes the list never stops showing, so an issue's own page tells it through [IssueChanges]. */
+    @Test
+    fun `a change signalled from the issue's page stales the lists and rereads the counts`() =
+        runTest {
+            server(ADMIN)
+            val vm = viewModel()
+            val first = vm.awaitReady { it.counts?.total == 3 }
+
+            issueStatus.set(2)
+            countTotal.set(4)
+            issueChanges.changed()
+
+            val resolved = vm.awaitReady { it.listVersion > first.listVersion && it.counts?.total == 4 }
+            assertTrue(vm.shouldRefresh(IssueFilter.Resolved, resolved.listVersion))
+            assertEquals(listOf(IssueStatus.Resolved), vm.issues(IssueFilter.Resolved).asSnapshot { refresh() }.map { it.status })
         }
 
     private fun countReads() = received.count { it.url.encodedPath == "/api/v1/issue/count" }

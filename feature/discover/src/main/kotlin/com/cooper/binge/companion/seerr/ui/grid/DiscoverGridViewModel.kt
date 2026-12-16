@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.binge.companion.sdk.attempt
 import com.cooper.binge.companion.seerr.data.TitleStatusStore
+import com.cooper.binge.companion.seerr.discover.ContentLanguage
 import com.cooper.binge.companion.seerr.discover.TitleKind
-import com.cooper.binge.companion.seerr.discover.TitleStatusMap
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverFilters
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverGridRepository
 import com.cooper.binge.companion.seerr.discover.grid.DiscoverSort
@@ -15,17 +15,16 @@ import com.cooper.binge.companion.seerr.discover.grid.GridPreset
 import com.cooper.binge.companion.seerr.discover.grid.GridRequest
 import com.cooper.binge.companion.seerr.discover.grid.cleared
 import com.cooper.binge.companion.seerr.discover.grid.clearedKeeping
-import com.cooper.binge.companion.seerr.discover.grid.isFilterable
 import com.cooper.binge.companion.seerr.discover.grid.keeps
 import com.cooper.binge.companion.seerr.discover.grid.setGroups
 import com.cooper.binge.companion.seerr.discover.grid.startingFilters
 import com.cooper.binge.companion.seerr.discover.grid.startingSort
 import com.cooper.binge.companion.seerr.discover.grid.without
+import com.cooper.binge.companion.seerr.discover.onSettled
 import com.cooper.binge.companion.seerr.discover.overlaid
 import com.cooper.binge.companion.seerr.discover.sliders.HubCard
 import com.cooper.binge.companion.seerr.discover.sliders.HubMediaSource
 import com.cooper.binge.companion.seerr.discover.sliders.toCard
-import com.cooper.binge.companion.seerr.discover.withoutOffWatchlist
 import com.cooper.binge.companion.seerr.seerr.toSeerrError
 import com.cooper.binge.companion.seerr.seerr.toServerFailure
 import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
@@ -75,6 +74,7 @@ class DiscoverGridViewModel
         @Assisted private val keywordNames: Map<Int, String> = emptyMap(),
         statuses: TitleStatusStore = TitleStatusStore(),
         private val analytics: Analytics = NoOpAnalytics,
+        contentLanguage: ContentLanguage = ContentLanguage(),
     ) : ViewModel() {
         private val starting = preset.startingFilters(upcomingFrom)
         private val sortFilter = SortFilterState(initialFilters ?: starting, initialSort ?: preset.startingSort(kind))
@@ -100,25 +100,32 @@ class DiscoverGridViewModel
 
         val uiState: StateFlow<DiscoverGridUiState> =
             combine(
-                list.state.combine(statuses.statuses) { page, held -> page.overlaid(held).onlyWhileOn(preset, held) },
+                list.state.combine(statuses.statuses) { page, held -> page.overlaid(held) },
                 sortFilter.query,
                 refinable,
                 loader.vocabulary,
             ) { page, query, canRefine, words ->
                 val controls = controls(query, canRefine, words)
-                toUiState(page, controls, emptyReason(preset, controls))
+                toUiState(page, controls, emptyReason(controls))
             }.stateIn(
                 viewModelScope,
                 SharingStarted.Lazily,
                 DiscoverGridUiState.Loading(
-                    controls(sortFilter.query.value, null, FilterVocabulary(keywordNames = keywordNames + preset.keywordName(title))),
+                    controls(
+                        sortFilter.query.value,
+                        null,
+                        FilterVocabulary(keywordNames = keywordNames + preset.keywordName(title), settled = false),
+                    ),
                 ),
             )
 
         init {
+            // The titles are listed in the account's language: a change to it reads the list again, from the same filter and order.
+            contentLanguage.onSettled(viewModelScope) { list.refresh() }
             viewModelScope.launch {
                 val canRefine = attempt { grid.canRefine(preset) }.getOrDefault(false)
                 refinable.value = canRefine
+                if (!canRefine) loader.settle()
                 if (canRefine) {
                     loader.load(
                         starting.keywords + starting.excludeKeywords +
@@ -136,7 +143,7 @@ class DiscoverGridViewModel
             val loaded = grid.load(GridRequest(kind, preset, query.filters, query.sort), page)
             pagesLoaded.incrementAndGet()
             val serverUrl = media.serverUrl()
-            val cards = loaded.results.filter { preset == GridPreset.OwnWatchlist || it.kind == kind }.map { it.toCard(serverUrl) }
+            val cards = loaded.results.filter { it.kind == kind }.map { it.toCard(serverUrl) }
             return numberedPage(cards, loaded.page, loaded.totalPages)
         }
 
@@ -145,9 +152,9 @@ class DiscoverGridViewModel
             refinableAnswer: Boolean?,
             words: FilterVocabulary,
         ): GridControls {
-            // Before the server has answered, a list that takes filters at all is taken to refine, so the bar is in the first frame; the
-            // rare server that cannot refine takes it away once it says so.
-            val canRefine = refinableAnswer ?: preset.isFilterable
+            // Before the server has answered, the list is taken to refine, so the bar is in the first frame; the rare server that cannot
+            // refine takes it away once it says so.
+            val canRefine = refinableAnswer ?: true
             return GridControls(
                 sort = query.sort.takeIf { canRefine },
                 filters = query.filters,
@@ -246,20 +253,13 @@ fun toUiState(
         is GridState.Ready -> DiscoverGridUiState.Ready(controls, grid.items, grid.hasMore, grid.appending, grid.appendFailed)
     }
 
-/** A watchlist's own emptiness, or filters the user added matching nothing, or the list being empty by itself. */
-private fun emptyReason(
-    preset: GridPreset,
-    controls: GridControls,
-): GridEmptyReason =
-    when {
-        controls.groups.isNotEmpty() -> GridEmptyReason.Filtered
-        preset == GridPreset.Watchlist || preset == GridPreset.OwnWatchlist -> GridEmptyReason.Watchlist
-        else -> GridEmptyReason.Nothing
-    }
+/** Filters the user added matching nothing, or the list being empty by itself. */
+private fun emptyReason(controls: GridControls): GridEmptyReason =
+    if (controls.groups.isNotEmpty()) GridEmptyReason.Filtered else GridEmptyReason.Nothing
 
 private fun GridPreset.toChip(title: String?): ActiveFilterChip? =
     when (this) {
-        GridPreset.Popular, GridPreset.Trending, GridPreset.Watchlist, GridPreset.OwnWatchlist -> null
+        GridPreset.Popular -> null
         GridPreset.Upcoming -> ActiveFilterChip(ChipKind.Upcoming, null)
         is GridPreset.Genre -> ActiveFilterChip(ChipKind.Genre, title)
         is GridPreset.Company -> ActiveFilterChip(ChipKind.Company, title)
@@ -267,12 +267,6 @@ private fun GridPreset.toChip(title: String?): ActiveFilterChip? =
         is GridPreset.Keyword -> ActiveFilterChip(ChipKind.Keyword, title)
         is GridPreset.Provider -> ActiveFilterChip(ChipKind.Provider, title)
     }
-
-/** A watchlist grid loses the titles taken off the list since it was read; every other grid keeps its cards. */
-private fun PagedListState<HubCard>.onlyWhileOn(
-    preset: GridPreset,
-    held: TitleStatusMap,
-): PagedListState<HubCard> = if (preset == GridPreset.Watchlist || preset == GridPreset.OwnWatchlist) withoutOffWatchlist(held) else this
 
 /** Seerr counts its pages from one. */
 private const val FIRST_PAGE = 1
@@ -282,9 +276,6 @@ private fun GridPreset.analyticsName(): String =
     when (this) {
         GridPreset.Popular -> "popular"
         GridPreset.Upcoming -> "upcoming"
-        GridPreset.Trending -> "trending"
-        GridPreset.Watchlist -> "watchlist"
-        GridPreset.OwnWatchlist -> "own_watchlist"
         is GridPreset.Genre -> "genre"
         is GridPreset.Company -> "company"
         is GridPreset.Language -> "language"

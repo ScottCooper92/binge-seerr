@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.util.MainDispatcherRule
 import com.cooper.binge.companion.seerr.util.awaitEvent
 import com.cooper.homelab.core.presentation.editor.EditorState
 import com.cooper.homelab.core.presentation.editor.SAVE_AS_MADE_DELAY_MILLIS
+import com.cooper.homelab.core.presentation.editor.SaveFailure
 import com.cooper.homelab.core.presentation.editor.WriteStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -112,6 +113,8 @@ class DiscoverSlidersViewModelTest {
     @Test
     fun `moving and switching sliders writes the whole list once, in the new order, every field carried`() =
         runTest {
+            // The server keeps the list it is sent, as a real one does.
+            seerr.serveFrom("POST /api/v1/settings/discover") { request -> request.body?.utf8().orEmpty() }
             val vm = viewModel()
             vm.awaitReady()
             vm.move(from = 2, to = 1)
@@ -140,6 +143,33 @@ class DiscoverSlidersViewModelTest {
             // Seerr 3.5.1 refuses a built-in slider whose title key is missing: it must go as an explicit null (#1876).
             assertEquals(JsonNull, sent[1].getValue("title"))
             assertEquals(JsonNull, sent[1].getValue("data"))
+        }
+
+    @Test
+    fun `a list the server kept as sent is a saved one`() =
+        runTest {
+            seerr.serveFrom("POST /api/v1/settings/discover") { request -> request.body?.utf8().orEmpty() }
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.toggle(2)
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+            val ready = vm.state.first { it is EditorState.Ready<*, *> && !it.dirty } as EditorState.Ready<*, *>
+
+            assertFalse(ready.saveFailed)
+        }
+
+    @Test
+    fun `a list the server answered unchanged is a save it did not keep`() =
+        runTest {
+            val vm = viewModel()
+            vm.awaitReady()
+
+            vm.move(from = 2, to = 1)
+            advanceTimeBy(SAVE_AS_MADE_DELAY_MILLIS + 1)
+            val ready = vm.state.first { it is EditorState.Ready<*, *> && it.saveFailed } as EditorState.Ready<*, *>
+
+            assertEquals(SaveFailure.NotKept, ready.saveFailure)
         }
 
     @Test

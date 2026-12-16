@@ -613,11 +613,14 @@ interface SeerrApi {
         @Body body: SeerrMetadataSettingsDto,
     ): SeerrMetadataSettingsDto
 
-    /** TMDB's genres for [type] (`movie` or `tv`), named in [language], for an override rule's genre condition. */
+    /**
+     * TMDB's genres for [type] (`movie` or `tv`). Named in [language] where it is given, and in the signed-in account's own where it is
+     * not: the server answers a request with no language in the account's, which a device's tag would override (#3225).
+     */
     @GET("api/v1/genres/{type}")
     suspend fun genres(
         @Path("type") type: String,
-        @Query("language") language: String,
+        @Query("language") language: String? = null,
     ): List<SeerrGenreDto>
 
     /** TMDB's keywords matching [query], for the blocklisted tags picker. */
@@ -684,6 +687,10 @@ interface SeerrApi {
     @GET("api/v1/discover/trending")
     suspend fun discoverTrending(
         @Query("page") page: Int = 1,
+        /** `all`, `movie` or `tv`; sent only to a server with [SeerrServerProfile.hasTrendingFilters]. */
+        @Query("mediaType") mediaType: String? = null,
+        /** `day` or `week`; sent only to a server with [SeerrServerProfile.hasTrendingFilters]. */
+        @Query("timeWindow") timeWindow: String? = null,
     ): SeerrTitlePageDto
 
     /** Movies narrowed and ordered by [query], the parameters the server's `discover/movies` route takes; see `DiscoverFilters`. */

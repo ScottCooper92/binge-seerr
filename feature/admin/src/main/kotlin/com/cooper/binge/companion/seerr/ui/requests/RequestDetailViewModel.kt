@@ -67,6 +67,7 @@ class RequestDetailViewModel
         private val queueGates: DownloadQueueGates = DownloadQueueGates(connection),
         private val reviewSignals: ReviewSignalSink = NoReviewSignals,
         private val statuses: TitleStatusStore = TitleStatusStore(),
+        private val requestChanges: RequestChanges = RequestChanges(),
     ) : ViewModel() {
         private val state = MutableStateFlow<RequestDetailUiState>(RequestDetailUiState.Loading)
 
@@ -327,6 +328,7 @@ class RequestDetailViewModel
         }
 
         private fun reloadAfterAction() {
+            requestChanges.changed()
             reloadingAfterAction.value = true
             reload()
         }

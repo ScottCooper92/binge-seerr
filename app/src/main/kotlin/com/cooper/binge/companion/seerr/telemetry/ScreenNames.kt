@@ -33,6 +33,7 @@ import com.cooper.binge.companion.seerr.ui.SliderStudioPickerRoute
 import com.cooper.binge.companion.seerr.ui.ThisAppRoute
 import com.cooper.binge.companion.seerr.ui.TitleCreditsRoute
 import com.cooper.binge.companion.seerr.ui.TitleDetailRoute
+import com.cooper.binge.companion.seerr.ui.TitleListRoute
 import com.cooper.binge.companion.seerr.ui.UserDetailRoute
 import com.cooper.binge.companion.seerr.ui.UserSettingsPageRoute
 import com.cooper.binge.companion.seerr.ui.UserSettingsRoute
@@ -77,6 +78,7 @@ fun SeerrRoute.screenName(): String =
         is DvrInstanceRoute -> "dvr_instance"
         is DiscoverSliderRoute -> "discover_slider"
         is DiscoverGridRoute -> "discover_grid"
+        is TitleListRoute -> "title_list"
         is NotificationAgentRoute -> "notification_agent"
         is OverrideRuleRoute -> "override_rule"
         is SliderStudioPickerRoute -> "slider_studio_picker"

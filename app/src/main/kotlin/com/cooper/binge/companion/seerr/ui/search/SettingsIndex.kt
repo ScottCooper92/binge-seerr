@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Cached
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Info
@@ -24,8 +25,10 @@ import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
+import com.cooper.binge.companion.seerr.seerr.SeerrPermissions
 import com.cooper.binge.companion.seerr.seerr.SeerrServerProfile
 import com.cooper.binge.companion.seerr.ui.DiagnosticsRoute
+import com.cooper.binge.companion.seerr.ui.EditConnectionRoute
 import com.cooper.binge.companion.seerr.ui.LicencesRoute
 import com.cooper.binge.companion.seerr.ui.NotificationAgentRoute
 import com.cooper.binge.companion.seerr.ui.SeerrRoute
@@ -51,6 +54,10 @@ internal data class SearchAccess(
     val userId: Int,
     val isAdmin: Boolean,
     val profile: SeerrServerProfile,
+    /** What the viewer may do, for a setting that follows a permission and not the admin role alone, such as a feed they may poll. */
+    val permissions: SeerrPermissions = SeerrPermissions(isAdmin = isAdmin, canManageRequests = isAdmin, canManageIssues = isAdmin),
+    /** Whether the connection is the built-in demo, which has no server of its own to edit. */
+    val isDemo: Boolean = false,
 )
 
 /**
@@ -94,6 +101,14 @@ internal sealed interface SearchTarget {
         ): SeerrRoute = UserSettingsPageRoute(userId, page, row)
     }
 
+    /** The page that edits the connection: the server's address and the sign-in. */
+    data object Connection : SearchTarget {
+        override fun route(
+            userId: Int,
+            row: String?,
+        ): SeerrRoute = EditConnectionRoute
+    }
+
     /** The This app page. */
     data object ThisApp : SearchTarget {
         override fun route(
@@ -135,6 +150,8 @@ internal class IndexEntry(
     val row: String? = null,
     /** A gate of the entry's own, for a page the server has only on some versions or media servers; the target's own gate applies besides. */
     val shown: (SearchAccess) -> Boolean = { true },
+    /** Tells apart two entries for one page and row that differ in gate and keywords, such as the words a server type has. */
+    val variant: String = "",
 )
 
 /** A name for the target that holds across builds, unlike a resource's number: the enum's own name. */
@@ -144,6 +161,7 @@ private val SearchTarget.key: String
             is SearchTarget.Server -> "server.${page.name}"
             is SearchTarget.Agent -> "agent.${agent.name}"
             is SearchTarget.Account -> "account.${page.name}"
+            SearchTarget.Connection -> "connection"
             SearchTarget.ThisApp -> "this-app"
             SearchTarget.Licences -> "licences"
             SearchTarget.Diagnostics -> "diagnostics"
@@ -153,7 +171,7 @@ private val SearchTarget.key: String
  * A stable name for an entry, to remember it by: its target and, for a setting, its row. Never a label, which is translated, and never
  * a resource's number, which changes from build to build. A test holds that every id is the one entry's.
  */
-internal val IndexEntry.id: String get() = "${target.key}|${row.orEmpty()}"
+internal val IndexEntry.id: String get() = "${target.key}|${row.orEmpty()}" + variant.let { if (it.isEmpty()) "" else "|$it" }
 
 /** Whether the search may offer this entry: its page is one this viewer can open, and its own gate passes. */
 internal fun IndexEntry.available(access: SearchAccess): Boolean = target.opensFor(access) && shown(access)
@@ -164,7 +182,7 @@ internal fun SearchTarget.opensFor(access: SearchAccess): Boolean =
         is SearchTarget.Server -> access.isAdmin && page.shownFor(access)
         is SearchTarget.Agent -> access.isAdmin
         is SearchTarget.Account -> page.opensFor(access)
-        SearchTarget.ThisApp, SearchTarget.Licences, SearchTarget.Diagnostics -> true
+        SearchTarget.Connection, SearchTarget.ThisApp, SearchTarget.Licences, SearchTarget.Diagnostics -> true
     }
 
 /** What the connected server has: a page of a feature only some servers have is offered, with every setting on it, only where this passes. */
@@ -212,6 +230,34 @@ private fun agent(agent: ServerAgent) =
     )
 
 /**
+ * The linked accounts page, once for each kind of server, so its keywords name only the account the page offers. The server refuses
+ * a Plex link unless Plex is its media server, and a Jellyfin or Emby link unless it is one of those, so the page draws one of the two.
+ */
+private val linkedAccountsEntries: List<IndexEntry> =
+    listOf(
+        IndexEntry(
+            SearchTarget.Account(UserSettingsPage.LinkedAccounts),
+            UserSettingsPage.LinkedAccounts.titleRes(),
+            Icons.Filled.Link,
+            R.string.search_section_account,
+            R.string.search_kw_linked_plex,
+            shown = { access -> !access.profile.mediaServer.isJellyfinOrEmby() },
+            variant = "plex",
+        ),
+        IndexEntry(
+            SearchTarget.Account(UserSettingsPage.LinkedAccounts),
+            UserSettingsPage.LinkedAccounts.titleRes(),
+            Icons.Filled.Link,
+            R.string.search_section_account,
+            R.string.search_kw_linked_media_server,
+            shown = { access -> access.profile.mediaServer.isJellyfinOrEmby() },
+            variant = "media-server",
+        ),
+    )
+
+internal fun SeerrMediaServer.isJellyfinOrEmby() = this == SeerrMediaServer.Jellyfin || this == SeerrMediaServer.Emby
+
+/**
  * Everything the search knows: each page of the console the signed-in user can open, once, with where it is. A new page adds its
  * line, and a test holds that every page an enum lists has one. An entry shows only where [available] says its page does.
  */
@@ -219,7 +265,7 @@ internal val settingsIndex: List<IndexEntry> =
     buildList {
         add(account(UserSettingsPage.General, Icons.Filled.Tune, R.string.search_kw_account))
         add(account(UserSettingsPage.Password, Icons.Filled.Password, R.string.search_kw_password))
-        add(account(UserSettingsPage.LinkedAccounts, Icons.Filled.Link, R.string.search_kw_linked))
+        addAll(linkedAccountsEntries)
         add(account(UserSettingsPage.Notifications, Icons.Filled.Notifications, R.string.search_kw_notifications))
         add(server(ServerSettingsPage.General, AdminR.string.settings_group_general, Icons.Filled.Tune, R.string.search_kw_general))
         add(
@@ -293,7 +339,18 @@ internal val settingsIndex: List<IndexEntry> =
         add(server(ServerSettingsPage.Logs, AdminR.string.server_settings_logs, Icons.AutoMirrored.Filled.Article, R.string.search_kw_logs))
         add(server(ServerSettingsPage.About, AdminR.string.settings_about, Icons.Filled.Info, R.string.search_kw_about))
         addAll(settingRowEntries)
+        addAll(moreSettingRowEntries)
         addAll(agentOptionEntries)
+        add(
+            IndexEntry(
+                SearchTarget.Connection,
+                R.string.settings_edit_connection,
+                Icons.Filled.Edit,
+                R.string.hub_section_settings,
+                R.string.search_kw_connection,
+                shown = { access -> !access.isDemo },
+            ),
+        )
         add(
             IndexEntry(
                 SearchTarget.ThisApp,
