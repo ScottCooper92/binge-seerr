@@ -15,13 +15,14 @@ import com.binge.designsystem.SaveStatus
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.seerr.SeerrError
 import com.cooper.binge.companion.seerr.ui.FIXED_NOW_MILLIS
+import com.cooper.binge.companion.seerr.ui.issues.IssueAction
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.issues.IssueStatus
 import com.binge.designsystem.R as DesR
 import com.binge.designsystem.tv.R as TvR
 
 /**
- * An issue's sheet over the Issues tab: the thread with its report, its actions and its comments, a resolved issue's
+ * An issue's sheet over the Issues tab: the thread with its report, its action rows and its comments, a resolved issue's
  * Reopen, a write that failed, a card's own page, the phone hand-off, and the loading and failed sheet. The cards
  * themselves, at rest and focused, the user's own and someone else's, are framed apart.
  */
@@ -39,6 +40,12 @@ class TvIssueSheetScreenshotTest {
         val state = sampleIssueSheetState(FIXED_NOW_MILLIS)
         Sheet(state.copy(detail = state.detail.copy(item = state.detail.item.copy(status = IssueStatus.Resolved))))
     }
+
+    /** Resolve in progress: its row spins in place and Delete is disabled, with every action still listed. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun ResolveInProgress() = Sheet(sampleIssueSheetState(FIXED_NOW_MILLIS).copy(action = IssueAction.UpdatingStatus))
 
     /** A write the server refused: the line under the actions says so, with a Retry to reach (#1519). */
     @PreviewTest
