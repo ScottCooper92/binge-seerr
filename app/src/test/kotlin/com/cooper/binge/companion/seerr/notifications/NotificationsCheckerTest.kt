@@ -3,11 +3,13 @@ package com.cooper.binge.companion.seerr.notifications
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.cooper.binge.companion.seerr.seerr.TitleCache
 import com.cooper.binge.companion.seerr.telemetry.DiscardLogger
+import com.cooper.binge.companion.seerr.telemetry.NoLogger
 import com.cooper.binge.companion.seerr.ui.requests.REQUESTS_PAGE_SIZE
 import com.cooper.binge.companion.seerr.ui.users.settings.ADMIN
 import com.cooper.binge.companion.seerr.ui.users.settings.REQUEST
 import com.cooper.binge.companion.seerr.ui.users.settings.ScriptedSeerr
 import com.cooper.binge.companion.seerr.util.FakeTitleDao
+import com.cooper.homelab.core.foundation.Logger
 import com.cooper.homelab.core.foundation.ServerId
 import com.cooper.homelab.core.notifications.DataStoreFeedCursorStore
 import com.cooper.homelab.core.notifications.FeedCursorKey
@@ -85,6 +87,7 @@ class NotificationsCheckerTest {
     private suspend fun TestScope.checker(
         prefs: NotificationPrefs,
         vararg on: NotificationSignal,
+        logger: Logger = NoLogger,
     ): NotificationsChecker {
         on.forEach { prefs.setEnabled(it, true) }
         val connection = seerr.connection(this)
@@ -94,8 +97,26 @@ class NotificationsCheckerTest {
             NotificationFeeds(connection, TitleCache(FakeTitleDao()), DiscardLogger),
             notifier,
             SharedCursorFeeds(cursors, { SERVER }, pollUser, DiscardLogger),
+            logger,
         )
     }
+
+    private fun recording(into: MutableList<String>) =
+        Logger { _, _, event, fields, _ -> into += "$event ${fields.joinToString { it.toString() }}" }
+
+    @Test
+    fun `a skipped check says why and a finished one says its result`() =
+        runTest {
+            val log = mutableListOf<String>()
+            val prefs = prefs()
+            checker(prefs, logger = recording(log)).check()
+            assertEquals(listOf("the check was skipped Text(name=why, value=no signal is on)"), log)
+
+            log.clear()
+            seerr.serve("GET /api/v1/request", requestsPage(listOf(1)))
+            checker(prefs, NotificationSignal.PendingRequests, logger = recording(log)).check()
+            assertEquals(1, log.count { it.startsWith("the check finished Case(name=result, case=Ok)") })
+        }
 
     @Test
     fun `nothing runs while every signal is off, or while nothing could be shown`() =

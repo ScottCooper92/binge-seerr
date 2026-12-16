@@ -3,6 +3,7 @@ package com.cooper.binge.companion.seerr.ui
 import com.cooper.binge.companion.seerr.auth.SeerrConnection
 import com.cooper.binge.companion.seerr.handoff.HAND_OFF_SESSION_MODE
 import com.cooper.binge.companion.seerr.handoff.HandOffCredentials
+import com.cooper.homelab.core.foundation.Logger
 import com.cooper.homelab.core.foundation.ServerFailure
 import com.cooper.homelab.core.presentation.connect.ConnectError
 import com.cooper.homelab.core.presentation.connect.ConnectViewModel
@@ -29,6 +30,7 @@ internal class SharedHandedSession(
     private val connection: SeerrConnection,
     private val analytics: Analytics,
     private val crashBreadcrumbs: CrashBreadcrumbs,
+    private val logger: Logger,
     private val inspect: () -> Unit,
 ) {
     /** The address a phone sent, with its session when it had one: the field takes it, and a session goes straight to the read. */
@@ -59,7 +61,7 @@ internal class SharedHandedSession(
         app.update { it.copy(handedSession = null, awaitingPermission = false) }
         // A server that is not set up has been read but cannot judge a session, so it is not kept for a later read (#1994).
         if (!server.setUp) return false
-        val adopted = connection.adoptHandedSession(server.preview.baseUrl, session, analytics, crashBreadcrumbs)
+        val adopted = connection.adoptHandedSession(server.preview.baseUrl, session, analytics, crashBreadcrumbs, logger)
         if (!adopted) app.update { it.copy(handOffRejected = true) }
         return adopted
     }
