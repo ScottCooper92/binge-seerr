@@ -74,7 +74,7 @@ class SeerrTitleListRepository(
         return withContext(io) {
             val api = api()
             val tiles: List<SeerrGenreSliderDto> = if (kind == TitleKind.Series) api.tvGenreSlider() else api.movieGenreSlider()
-            tiles.map { GenreTile(it.id, it.name, it.backdrops.firstOrNull()) }
+            tiles.withDistinctBackdrops()
         }
     }
 
@@ -171,3 +171,17 @@ private suspend fun TitleResult.hydrated(
 
 /** The TMDB `posterPath` behind a poster URL the title cache built, or null for a URL that is not one of those. */
 private fun String.toTmdbPosterPath(): String? = takeIf { startsWith(TMDB_POSTER_BASE) }?.removePrefix(TMDB_POSTER_BASE)
+
+/**
+ * The tiles with each genre's first backdrop that no earlier genre was given, in the server's order. A popular title is first in several
+ * genres, so the server's own first pick would repeat. When every backdrop of a genre is taken it keeps its first, so a card is never
+ * blank because of this, and a genre with none stays without one.
+ */
+internal fun List<SeerrGenreSliderDto>.withDistinctBackdrops(): List<GenreTile> {
+    val given = mutableSetOf<String>()
+    return map { genre ->
+        val pick = genre.backdrops.firstOrNull { it !in given } ?: genre.backdrops.firstOrNull()
+        pick?.let(given::add)
+        GenreTile(genre.id, genre.name, pick)
+    }
+}
