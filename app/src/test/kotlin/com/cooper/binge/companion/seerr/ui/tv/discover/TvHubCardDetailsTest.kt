@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import com.binge.designsystem.tv.component.TvImageKind
 import com.binge.designsystem.tv.template.TvHubItem
 import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import org.junit.Assert.assertEquals
@@ -83,4 +84,23 @@ class TvHubCardDetailsTest {
         assertNull(shown.overview)
         assertEquals("https://image.test/poster.jpg", shown.posterUrl)
     }
+
+    @Test
+    fun aFilmsCardGainsItsRuntimeFromTheDetails() {
+        assertEquals(RUNTIME, bare().withDetailsOf(read().copy(runtimeMinutes = RUNTIME)).runtimeMinutes)
+    }
+
+    @Test
+    fun aCardWithoutARuntimeInTheDetailsShowsNone() {
+        assertNull(bare().withDetailsOf(read().copy(runtimeMinutes = null)).runtimeMinutes)
+    }
+
+    @Test
+    fun aSeriesCardStaysAsItIsWithNoRuntime() {
+        val series = bare().copy(key = "Series-5", posterKind = TvImageKind.TvShow)
+
+        assertNull(series.withDetailsOf(read().copy(runtimeMinutes = null, seasons = 3)).runtimeMinutes)
+    }
 }
+
+private const val RUNTIME = 152

@@ -15,6 +15,7 @@ import com.cooper.binge.companion.seerr.discover.request.RequestResult
 import com.cooper.binge.companion.seerr.discover.title.WatchlistEntry
 import com.cooper.binge.companion.seerr.discover.title.WatchlistTitleFacts
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
+import com.cooper.binge.companion.seerr.ui.discover.title.requestMeta
 import com.cooper.binge.companion.seerr.ui.tv.TvPagedRows
 import com.cooper.binge.companion.seerr.ui.tv.toRows
 import kotlinx.coroutines.flow.Flow
@@ -107,7 +108,7 @@ internal fun TvWatchlistScreen(
                     state.removalFailed == key -> TvWatchlistRemoval.Failed
                     else -> TvWatchlistRemoval.Idle
                 },
-            requestTarget = entry.requestTarget(facts),
+            requestTarget = entry.requestTarget(facts, watchlistRequestMeta(entry, facts)),
             actions =
                 TvWatchlistSheetActions(
                     onDismiss = closer::close,
@@ -125,7 +126,10 @@ internal fun TvWatchlistScreen(
 }
 
 /** What the request sheet is for, where this title can be requested now by this account; null otherwise. */
-internal fun WatchlistEntry.requestTarget(facts: WatchlistTitleFacts?): RequestSheetTarget? =
+internal fun WatchlistEntry.requestTarget(
+    facts: WatchlistTitleFacts?,
+    meta: String? = facts?.year,
+): RequestSheetTarget? =
     facts?.takeIf { it.requestable }?.let {
         RequestSheetTarget(
             kind = kind,
@@ -136,6 +140,13 @@ internal fun WatchlistEntry.requestTarget(facts: WatchlistTitleFacts?): RequestS
             seasonChoices = it.seasonChoices,
             partialRequests = it.partialRequests,
             posterUrl = it.posterUrl,
-            meta = it.year,
+            meta = meta,
         )
     }
+
+/** The line under the title in the request sheet from here: a film's year and runtime, as the title page's has them; a show's year. */
+@Composable
+private fun watchlistRequestMeta(
+    entry: WatchlistEntry,
+    facts: WatchlistTitleFacts?,
+): String? = if (entry.kind == TitleKind.Movie) requestMeta(facts?.year, facts?.runtimeMinutes) else facts?.year

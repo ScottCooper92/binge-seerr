@@ -60,6 +60,7 @@ internal fun TvHubItem.withDetailsOf(read: HubTitleExtras?): TvHubItem =
             backdropUrl = backdropUrl?.takeIf { it.isNotBlank() } ?: read.backdropUrl,
             overview = overview?.takeIf { it.isNotBlank() } ?: read.overview,
             genres = genres.ifEmpty { read.genres },
+            runtimeMinutes = runtimeMinutes ?: read.runtimeMinutes,
         )
     }
 

@@ -8,6 +8,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.ExternalScore
 import com.binge.designsystem.component.WatchProviderUi
+import com.binge.designsystem.formatRuntime
 import com.binge.designsystem.tv.component.TvDetailProviderFilter
 import com.binge.designsystem.tv.component.TvInfoGroup
 import com.binge.designsystem.tv.template.TvDetailEpisode
@@ -47,7 +48,6 @@ import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
-private const val MINUTES_PER_HOUR = 60
 private const val YEAR_LENGTH = 4
 
 /** What a title's primary does: ask the server for [fourK] or the standard version, under [label]. Absent where there is nothing to ask for. */
@@ -138,10 +138,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
     val actions = titleActionsModel(movie.standard, movie.fourK, movie.requests, movie.mayReport, movie.mayBlock)
     val resources = LocalContext.current.resources
     val locale = LocalConfiguration.current.locales[0]
-    val runtime =
-        movie.runtimeMinutes?.let {
-            stringResource(DiscoverR.string.title_page_runtime, it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
-        }
+    val runtime = movie.runtimeMinutes?.let { formatRuntime(it) }
     val watch = rememberWatchHandOff(actions.primary.state, movie.mediaServer, movie.watchUrl)
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
     val requestStatus = requestStatusAction(request, actions.primary.state, movie.requests)

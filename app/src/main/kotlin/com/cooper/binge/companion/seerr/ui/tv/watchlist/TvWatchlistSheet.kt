@@ -25,6 +25,7 @@ import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import com.cooper.binge.companion.seerr.ui.tv.discover.REQUEST_PAGE_ROOT
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleRequestSheet
 import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
+import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
 /** What the sheet may ask of its host: close, open the title's page, take the title off, and hear that a request was answered. */
 internal class TvWatchlistSheetActions(
@@ -69,6 +70,7 @@ internal fun TvWatchlistSheet(
                 facts = facts,
                 removal = removal,
                 canRequest = requestTarget != null,
+                fourKOnly = requestTarget?.let { !it.standardOpen && it.fourKOpen } == true,
                 onRequest = { nav.push(REQUEST_PAGE_ROOT, ROW_REQUEST) },
                 actions = actions,
                 now = now,
@@ -88,6 +90,7 @@ internal fun ColumnScope.TvWatchlistPage(
     onRequest: () -> Unit,
     actions: TvWatchlistSheetActions,
     now: Long,
+    fourKOnly: Boolean = false,
 ) {
     TvSideSheetTitle(entry.title ?: facts?.name.orEmpty())
     TvSideSheetBody(watchlistMeta(entry, facts))
@@ -110,7 +113,7 @@ internal fun ColumnScope.TvWatchlistPage(
         )
         if (canRequest) {
             TvSideSheetRow(
-                label = stringResource(R.string.tv_watchlist_request),
+                label = stringResource(if (fourKOnly) DiscoverR.string.title_page_request_4k else R.string.tv_watchlist_request),
                 icon = Icons.Filled.Add,
                 onClick = onRequest,
                 opensPage = true,
