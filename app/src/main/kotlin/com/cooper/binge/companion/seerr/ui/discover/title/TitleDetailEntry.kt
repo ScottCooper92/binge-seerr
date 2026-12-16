@@ -30,6 +30,7 @@ internal fun TitleDetailEntry(
     onBack: () -> Unit,
     onOpenCredits: () -> Unit,
     onOpenSeason: (seasonNumber: Int, seriesName: String) -> Unit,
+    onOpenEpisode: (seasonNumber: Int, episodeNumber: Int, seriesName: String) -> Unit,
     onOpenCompany: (TitleCompany) -> Unit,
     onOpenKeyword: (TitleKeyword) -> Unit,
     onOpenUser: (Int) -> Unit,
@@ -54,6 +55,7 @@ internal fun TitleDetailEntry(
                 onBack,
                 onOpenCredits,
                 onOpenSeason,
+                onOpenEpisode,
                 onOpenCompany,
                 onOpenKeyword,
                 onOpenUser,
@@ -135,6 +137,7 @@ private fun SeriesPageEntry(
     onBack: () -> Unit,
     onOpenCredits: () -> Unit,
     onOpenSeason: (Int, String) -> Unit,
+    onOpenEpisode: (Int, Int, String) -> Unit,
     onOpenCompany: (TitleCompany) -> Unit,
     onOpenKeyword: (TitleKeyword) -> Unit,
     onOpenUser: (Int) -> Unit,
@@ -191,7 +194,7 @@ private fun SeriesPageEntry(
                         viewModel::toggleWatchlist,
                     ),
             ),
-        seasonActions = SeasonActions(viewModel::selectSeason, viewModel::retryEpisodes, onOpenSeason),
+        seasonActions = SeasonActions(viewModel::selectSeason, viewModel::retryEpisodes, onOpenSeason, onOpenEpisode),
     )
 }
 

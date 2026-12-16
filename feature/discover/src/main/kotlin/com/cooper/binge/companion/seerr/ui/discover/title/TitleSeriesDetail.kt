@@ -17,11 +17,15 @@ import com.cooper.binge.companion.seerr.ui.state.messageRes
 import java.util.Locale
 import com.binge.designsystem.template.EpisodesState as DesEpisodesState
 
-/** What the season list does: select a season, read its episodes again, and open every season's episodes at the chosen one. */
+/**
+ * What the season list does: select a season, read its episodes again, open every season's episodes at the chosen one, and open
+ * one episode's own page.
+ */
 class SeasonActions(
     val onSelect: (Int) -> Unit,
     val onRetry: () -> Unit,
     val onViewAll: (seasonNumber: Int, seriesName: String) -> Unit,
+    val onOpenEpisode: (seasonNumber: Int, episodeNumber: Int, seriesName: String) -> Unit,
 )
 
 /** The series' page as plain values, drawn from the same sections as a film's. */
@@ -89,11 +93,22 @@ fun SeasonActions.callbacks(
     onSelectSeason = onSelect,
     onRetryEpisodes = onRetry,
     onViewAllEpisodes = { seasonNumber?.let { onViewAll(it, seriesName) } },
+    onOpenEpisode = { key ->
+        val episode = key.toIntOrNull()
+        if (seasonNumber != null && episode != null) onOpenEpisode(seasonNumber, episode, seriesName)
+    },
 )
 
-/** An episode on the page: plain content, since an episode here opens nothing. */
+/** An episode on the page, keyed by its number, which a tap hands back to open the episode's own page. */
 private fun SeasonEpisode.toRow(locale: Locale) =
-    EpisodeRow(number = number, name = name, stillUrl = stillUrl, rating = rating, airDate = airDate.toDisplayDate(locale))
+    EpisodeRow(
+        number = number,
+        name = name,
+        stillUrl = stillUrl,
+        rating = rating,
+        airDate = airDate.toDisplayDate(locale),
+        key = number.toString(),
+    )
 
 /** A season in the picker: its name, and its episode count, year and, where the server holds or has been asked for it, its status. */
 @Composable
