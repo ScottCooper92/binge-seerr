@@ -89,6 +89,7 @@ private fun TvMovieEntry(
                     },
                 )
             val view = current.toTvView(tvDetailLinks(TitleKind.Movie, onOpenGrid))
+            val titleWatch = rememberTvTitleWatch(view.watch)
             TvTitlePage(
                 view = view,
                 rows = rememberTvRowExtras("tv-movie-extras-$tmdbId"),
@@ -109,14 +110,16 @@ private fun TvMovieEntry(
                             viewModel.toggleWatchlist()
                         },
                         onBlock = { viewModel.blocklist(BlocklistStep.Ask) },
+                        onWatch = titleWatch.open,
                     ),
                 actionsFocus = actionsFocus,
                 notice = notice,
                 statusFocus = statusFocus,
             )
             OpenRequestOnce(openRequestId) { viewModel.openStatusSheet() }
+            if (titleWatch.asking) view.watch?.let { TvWatchChoiceOverlay(it, actionsFocus, titleWatch.dismiss) }
             // Focus goes back to the status action when the sheet came from it and the action is still there, else to the row's entry.
-            val statusRestoreTo = if (statusFromRow && view.requestStatus != null && view.request != null) statusFocus else actionsFocus
+            val statusRestoreTo = if (statusFromRow && view.hasStatusButton) statusFocus else actionsFocus
             TvMovieSheets(current, viewModel, actionsFocus, statusRestoreTo, openRequestId) { statusFromRow = false }
         }
     }
@@ -228,6 +231,7 @@ private fun TvSeriesEntry(
                     },
                 )
             val view = current.toTvView(tvDetailLinks(TitleKind.Series, onOpenGrid))
+            val titleWatch = rememberTvTitleWatch(view.watch)
             TvTitlePage(
                 view = view,
                 rows = rememberTvRowExtras("tv-series-extras-$tmdbId"),
@@ -256,6 +260,7 @@ private fun TvSeriesEntry(
                             viewModel.toggleWatchlist()
                         },
                         onBlock = { viewModel.blocklist(BlocklistStep.Ask) },
+                        onWatch = titleWatch.open,
                     ),
                 actionsFocus = actionsFocus,
                 notice = notice,
@@ -263,8 +268,9 @@ private fun TvSeriesEntry(
                 statusFocus = statusFocus,
             )
             OpenRequestOnce(openRequestId) { viewModel.openStatusSheet() }
+            if (titleWatch.asking) view.watch?.let { TvWatchChoiceOverlay(it, actionsFocus, titleWatch.dismiss) }
             val requestRestoreTo = if (requestFromEpisode) episodesFocus else actionsFocus
-            val statusRestoreTo = if (statusFromRow && view.requestStatus != null && view.request != null) statusFocus else actionsFocus
+            val statusRestoreTo = if (statusFromRow && view.hasStatusButton) statusFocus else actionsFocus
             TvSeriesSheets(current, viewModel, statusRestoreTo, openRequestId, requestRestoreTo, { statusFromRow = false }) {
                 requestFromEpisode = false
             }

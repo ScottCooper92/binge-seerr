@@ -17,6 +17,7 @@ import com.cooper.binge.companion.seerr.discover.title.TitleCompany
 import com.cooper.binge.companion.seerr.discover.title.TitleCredits
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.tv.TvWatchHandOff
 
 internal const val PREVIEW_TITLE_NAME = "Hero Movie"
 internal const val PREVIEW_SIMILAR_ID = 7
@@ -50,6 +51,7 @@ internal fun previewTitleView(
     keywords: List<TvKeyword> = emptyList(),
     withProviders: Boolean = false,
     onlyBuy: Boolean = false,
+    watch: TvWatchHandOff? = null,
 ) = TvTitleView(
     detail =
         TvDetailTitle(
@@ -80,6 +82,7 @@ internal fun previewTitleView(
     scores = previewScores(withRatings),
     providers = if (withProviders) previewProviders().filter { !onlyBuy || it.key == "Buy" } else emptyList(),
     providersCredit = PREVIEW_PROVIDERS_CREDIT.takeIf { withProviders },
+    watch = watch,
 )
 
 /** A title the list gave nothing but its name for, with nothing to request: the page keeps its name and tabs. */

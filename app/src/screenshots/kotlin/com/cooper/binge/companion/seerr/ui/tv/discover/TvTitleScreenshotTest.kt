@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
@@ -8,10 +9,14 @@ import com.cooper.binge.companion.seerr.discover.TitleAvailability
 import com.cooper.binge.companion.seerr.preview.BACKDROP_HEIGHT_PX
 import com.cooper.binge.companion.seerr.preview.BACKDROP_WIDTH_PX
 import com.cooper.binge.companion.seerr.preview.SeerrTvFontScaleScreenPreviews
+import com.cooper.binge.companion.seerr.preview.SeerrTvLargestFontScreenPreviews
 import com.cooper.binge.companion.seerr.preview.SeerrTvScreenPreviews
 import com.cooper.binge.companion.seerr.preview.WithPreviewArtwork
 import com.cooper.binge.companion.seerr.seerr.SeerrError
+import com.cooper.binge.companion.seerr.ui.requests.WatchChoice
+import com.cooper.binge.companion.seerr.ui.requests.WatchVerb
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
+import com.cooper.binge.companion.seerr.ui.tv.tvWatchHandOff
 
 /**
  * A title's page on television: at rest with every field, with only its name and nothing to request, loading, a show's seasons, and the
@@ -40,6 +45,42 @@ class TvTitleScreenshotTest {
 
     private fun requested(facts: List<String> = listOf("Requested", "2024", "2h 11m")) =
         previewTitleView(request = null, status = TvStatusAction("Requested"), facts = facts)
+
+    private fun openInJellyfin() = tvWatchHandOff(listOf(WatchChoice("Jellyfin", WatchVerb.Open, Intent("preview.OPEN")))) {}
+
+    /** An available title with its app installed: Open leads, then what can still be requested, the status, the watchlist and Block. */
+    private fun withEveryButton() =
+        previewTitleView(
+            request = TvRequestAction("Request remaining seasons", fourK = false),
+            status = TvStatusAction("Partial"),
+            watchlist = TvWatchlistAction(onList = false),
+            canBlock = true,
+            watch = openInJellyfin(),
+        )
+
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun OpenWithEveryButton() = Page(withEveryButton())
+
+    @PreviewTest
+    @SeerrTvLargestFontScreenPreviews
+    @Composable
+    fun OpenWithEveryButtonLargestText() = Page(withEveryButton())
+
+    /** Nothing left to request: Open leads and the status keeps its button. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
+    @Composable
+    fun OpenWithNothingToRequest() =
+        Page(
+            previewTitleView(
+                request = null,
+                status = TvStatusAction("Available"),
+                watch = openInJellyfin(),
+                watchlist = TvWatchlistAction(false),
+            ),
+        )
 
     @PreviewTest
     @SeerrTvScreenPreviews

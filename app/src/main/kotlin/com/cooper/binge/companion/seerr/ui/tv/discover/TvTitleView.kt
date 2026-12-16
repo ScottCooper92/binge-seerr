@@ -42,6 +42,7 @@ import com.cooper.binge.companion.seerr.ui.discover.title.toAvailability
 import com.cooper.binge.companion.seerr.ui.discover.title.toExternalScores
 import com.cooper.binge.companion.seerr.ui.discover.title.toManage
 import com.cooper.binge.companion.seerr.ui.state.labelRes
+import com.cooper.binge.companion.seerr.ui.tv.TvWatchHandOff
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
@@ -122,7 +123,12 @@ internal class TvTitleView(
     val providers: List<TvDetailProviderFilter> = emptyList(),
     /** The line crediting the source of [providers], drawn under them. */
     val providersCredit: String? = null,
-)
+    /** Opening the title in the media server's TV app, where the title is in the library and an app answers; null leaves the page as it was. */
+    val watch: TvWatchHandOff? = null,
+) {
+    /** Whether the row has a button for the status sheet, which the sheet hands focus back to as it closes. */
+    val hasStatusButton: Boolean get() = if (watch != null) (requestStatus ?: status) != null else requestStatus != null && request != null
+}
 
 /** The film as the page draws it. A status the server holds of the title leads the meta line, since the page has no mark for one. */
 @Composable
@@ -135,6 +141,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
             stringResource(DiscoverR.string.title_page_runtime, it / MINUTES_PER_HOUR, it % MINUTES_PER_HOUR)
         }
     val status = actions.primary.state.statusLabel()
+    val watch = rememberWatchHandOff(actions.primary.state, movie.mediaServer, movie.watchUrl)
     val request = requestAction(movie.canRequest, actions.primary.state, movie.standard, movie.fourK, series = false)
     val scores = extras?.ratings.toExternalScores(resources, locale)
     val info = movie.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups().withoutStudios(resources)
@@ -146,7 +153,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         crewSeeAll = crewTabHasMore(movie.keyCrew, movie.otherCrew),
         similar = extras.similarTitles(),
         request = request,
-        status = statusAction(request, actions.primary.state, movie.canRequest),
+        status = statusAction(request, actions.primary.state, movie.canRequest, alwaysShown = watch != null),
         requestStatus = requestStatusAction(request, actions.primary.state, movie.requests),
         watchlist = TvWatchlistAction(movie.onWatchlist).takeIf { movie.mayWatchlist },
         canBlock = actions.canBlock,
@@ -160,6 +167,7 @@ internal fun TitlePageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLink
         scores = scores,
         providers = movie.providers.providerFilters(resources),
         providersCredit = movie.providers.creditLine(resources),
+        watch = watch,
     )
 }
 
@@ -171,6 +179,7 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
     val locale = LocalConfiguration.current.locales[0]
     val count = series.seasonCount?.let { pluralStringResource(DiscoverR.plurals.series_stat_seasons, it, it) }
     val status = actions.primary.state.statusLabel()
+    val watch = rememberWatchHandOff(actions.primary.state, series.mediaServer, series.watchUrl)
     val request = requestAction(series.canRequest, actions.primary.state, series.standard, series.fourK, series = true)
     val scores = extras?.ratings.toExternalScores(resources, locale)
     val info = series.detailEntries(resources, locale, onOpenCompany = null, onOpenPerson = null).toInfoGroups().withoutStudios(resources)
@@ -183,7 +192,7 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
         similar = extras.similarTitles(),
         request = request,
         seasons = seasonsView(),
-        status = statusAction(request, actions.primary.state, series.canRequest),
+        status = statusAction(request, actions.primary.state, series.canRequest, alwaysShown = watch != null),
         requestStatus = requestStatusAction(request, actions.primary.state, series.requests),
         watchlist = TvWatchlistAction(series.onWatchlist).takeIf { series.mayWatchlist },
         canBlock = actions.canBlock,
@@ -193,16 +202,21 @@ internal fun SeriesPageUiState.Ready.toTvView(links: TvDetailLinks = TvDetailLin
         scores = scores,
         providers = series.providers.providerFilters(resources),
         providersCredit = series.providers.creditLine(resources),
+        watch = watch,
     )
 }
 
-/** The primary where there is no request to make: the title's state, so the page always has one action and it says where things stand. */
+/**
+ * The primary where there is no request to make: the title's state, so the page always has one action and it says where things stand.
+ * With Open leading the row, the status is an action of its own whatever there is to request ([alwaysShown]), so no action is lost.
+ */
 @Composable
 private fun statusAction(
     request: TvRequestAction?,
     state: TitleState,
     canRequest: Boolean,
-): TvStatusAction? = if (request == null) TvStatusAction(stringResource(state.labelRes(canRequest))) else null
+    alwaysShown: Boolean = false,
+): TvStatusAction? = if (request == null || alwaysShown) TvStatusAction(stringResource(state.labelRes(canRequest))) else null
 
 /**
  * The status as an action of its own, where the main action is a request and the title has one on file, so that request can still be
