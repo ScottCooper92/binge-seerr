@@ -11,7 +11,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
@@ -33,6 +32,7 @@ import com.cooper.binge.companion.seerr.ui.tv.SaveStatusLine
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvRequestServerState
 import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleSheetHeader
+import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.ui.requests.labelRes as mediaTypeLabelRes
@@ -64,7 +64,6 @@ internal fun ColumnScope.TvIssueThread(
     val detail = state.detail
     val item = detail.item
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-    var lastToggled by remember { mutableStateOf(false) }
     if (confirmingDelete) {
         TvConfirmDialog(
             title = stringResource(AdminR.string.issue_delete_confirm_title),
@@ -72,7 +71,7 @@ internal fun ColumnScope.TvIssueThread(
             confirmLabel = stringResource(AdminR.string.issue_delete),
             onConfirm = {
                 confirmingDelete = false
-                run.run { actions.onDeleteIssue() }
+                run.run(KEY_DELETE) { actions.onDeleteIssue() }
             },
             onDismissRequest = { confirmingDelete = false },
             destructive = true,
@@ -98,26 +97,9 @@ internal fun ColumnScope.TvIssueThread(
             )
         }
         // Before the actions, as the decision sheet has it, so a failed write and its Retry are on screen however many rows follow.
-        // A retry that works puts focus on the row the action belongs to, Reopen after a resolve and Resolve after a reopen.
-        run.SaveStatusLine(
-            onSaved = {
-                if (lastToggled) {
-                    nav.arriveAt(KEY_TOGGLE)
-                    nav.focusEntry()
-                }
-            },
-        )
-        IssueActionRows(
-            detail,
-            state.action,
-            nav,
-            actions,
-            onToggle = {
-                lastToggled = true
-                run.run { actions.onToggleStatus() }
-            },
-        ) {
-            lastToggled = false
+        // Try again puts focus on the action's own row, so it is never on another row while the retry runs.
+        run.SaveStatusLine(nav.toSheetRows())
+        IssueActionRows(detail, state.action, nav, actions, onToggle = { run.run(KEY_TOGGLE) { actions.onToggleStatus() } }) {
             confirmingDelete = true
         }
         detail.comments.forEach { comment ->

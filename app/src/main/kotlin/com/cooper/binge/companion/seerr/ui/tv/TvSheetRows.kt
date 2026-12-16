@@ -15,6 +15,12 @@ internal class TvSheetRows(
     val arriveAt: (key: String) -> Unit,
     val focusEntry: () -> Boolean,
 ) {
+    /** Puts focus on the row [key], which is named the page's arrival row for this one move. */
+    val focus: (key: String) -> Unit = { key ->
+        arriveAt(key)
+        focusEntry()
+    }
+
     companion object {
         val None = TvSheetRows(modifier = { Modifier }, arriveAt = {}, focusEntry = { false })
     }

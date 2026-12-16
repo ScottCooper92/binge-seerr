@@ -31,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 
 /**
@@ -112,6 +113,26 @@ class TvRequestDecisionSheetFocusTest {
 
         assertEquals(1, approves)
         assertEquals("nothing closed: the answer is read in place", 0, dismissed)
+    }
+
+    /** Try again hands focus to Approve, the row of the action, in the press: not the card above it, while the retry is held open. */
+    @Test
+    fun tryAgainPutsFocusOnApproveWhileTheRetrySavesAndAfterItFailsAgain() {
+        setSheet()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        events.tryEmit(ModerationEvent.BlockFailed)
+        composeTestRule.waitForIdle()
+
+        val tryAgain = composeTestRule.onNode(hasText(string(UiR.string.action_try_again)) and isFocusable())
+        focus(tryAgain)
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.waitForIdle()
+        assertEquals(2, approves)
+        composeTestRule.onNodeWithText(string(R.string.tv_detail_approve)).assertIsFocused()
+
+        events.tryEmit(ModerationEvent.BlockFailed)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(string(R.string.tv_detail_approve)).assertIsFocused()
     }
 
     @Test

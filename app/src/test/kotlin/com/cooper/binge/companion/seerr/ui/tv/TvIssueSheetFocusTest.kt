@@ -358,12 +358,20 @@ class TvIssueSheetFocusTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Try again steps focus off itself, so the answer to the retry is what puts it back: on the action's row, or on the new Try again. */
+    /** Try again hands focus to the action's own row in the press, so it is never on another row while the retry is held open. */
     @Test
-    fun aRetryThatWorksLandsOnTheRowOfTheAction() {
+    fun tryAgainPutsFocusOnTheActionsRowAtOnceAndWhileTheRetrySaves() {
         failAResolve()
         pressTryAgain()
+
         assertEquals(2, toggles)
+        button(AdminR.string.issue_action_resolve).assertIsFocused()
+    }
+
+    @Test
+    fun aRetryThatWorksLeavesFocusOnTheRowWhoseLabelChanges() {
+        failAResolve()
+        pressTryAgain()
 
         val ready = state as IssueDetailUiState.Ready
         state = ready.copy(detail = ready.detail.copy(item = ready.detail.item.copy(status = IssueStatus.Resolved)))
@@ -374,13 +382,13 @@ class TvIssueSheetFocusTest {
     }
 
     @Test
-    fun aRetryThatFailsAgainLeavesFocusOnTryAgain() {
+    fun aRetryThatFailsAgainLeavesFocusOnTheActionsRow() {
         failAResolve()
         pressTryAgain()
         events.tryEmit(IssueDetailEvent.Failed(SeerrError.Unreachable))
         composeTestRule.waitForIdle()
 
-        button(UiR.string.action_try_again).assertIsFocused()
+        button(AdminR.string.issue_action_resolve).assertIsFocused()
     }
 
     @Test

@@ -150,7 +150,7 @@ internal fun ColumnScope.TvRequestDecisionPage(
     nav.rows.arriveAt(if (detail.actions.canApprove) ROW_APPROVE else ROW_OPEN_TITLE)
     TvTitleSheetHeader(item.title ?: stringResource(item.mediaType.labelRes()), item.year, server)
     TvSideSheetBody(stringResource(item.statusChip().labelRes))
-    run.SaveStatusLine()
+    run.SaveStatusLine(nav.rows)
     TvSideSheetRows {
         TvInfoCard(
             title = item.requestedBy ?: stringResource(UiR.string.requests_requester_unknown),
@@ -164,7 +164,7 @@ internal fun ColumnScope.TvRequestDecisionPage(
                 onClick = {
                     if (idle) {
                         refocus.value = detail.actions
-                        run.run(actions.onApprove)
+                        run.run(ROW_APPROVE, actions.onApprove)
                     }
                 },
                 modifier = nav.rows.modifier(ROW_APPROVE),
@@ -211,7 +211,7 @@ private fun ColumnScope.TvDecisionDeclineAsk(
             icon = Icons.Filled.Check,
             onClick = {
                 refocus.value = current
-                run.run(actions.onDecline)
+                run.run(ROW_DECLINE, actions.onDecline)
                 nav.pop()
             },
             modifier = nav.rows.modifier(ROW_CONFIRM),

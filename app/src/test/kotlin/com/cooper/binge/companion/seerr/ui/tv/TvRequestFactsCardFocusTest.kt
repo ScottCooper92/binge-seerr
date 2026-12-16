@@ -195,6 +195,24 @@ class TvRequestFactsCardFocusTest {
         composeTestRule.onNodeWithText(string(R.string.tv_detail_approve)).assertIsFocused()
     }
 
+    /** Try again hands focus to the action's own row in the press, and it stays there while the retry saves and when it fails again. */
+    @Test
+    fun tryAgainPutsFocusOnTheActionsRowWhileTheRetrySavesAndAfterItFailsAgain() {
+        setPage()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        events.tryEmit(ModerationEvent.BlockFailed)
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNode(hasText(string(UiR.string.action_try_again)) and isFocusable()).requestFocus()
+        composeTestRule.pressOnRoot(Key.DirectionCenter)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(string(R.string.tv_detail_approve)).assertIsFocused()
+
+        events.tryEmit(ModerationEvent.BlockFailed)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(string(R.string.tv_detail_approve)).assertIsFocused()
+    }
+
     @Test
     fun aPageWithNoActionRestsOnTheCard() {
         detail = pending(RequestActions(), marksAs = false)

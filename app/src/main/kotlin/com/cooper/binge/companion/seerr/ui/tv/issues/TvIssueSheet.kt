@@ -127,7 +127,7 @@ private fun ColumnScope.IssuePages(
                 run = run,
                 onDeleteComment = { commentId, next ->
                     onAfterDelete(next)
-                    run.run { actions.onDeleteComment(commentId) }
+                    run.run(KEY_DELETE_COMMENT) { actions.onDeleteComment(commentId) }
                 },
             )
         else -> TvIssueThread(state, nav, actions, run, arrival = afterDelete, server = server)

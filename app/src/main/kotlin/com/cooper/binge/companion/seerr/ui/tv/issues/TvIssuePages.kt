@@ -23,12 +23,13 @@ import com.cooper.binge.companion.seerr.ui.issues.IssueDetail
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetailUiState
 import com.cooper.binge.companion.seerr.ui.tv.SaveStatusLine
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
+import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.ui.requests.labelRes as mediaTypeLabelRes
 
 private const val KEY_TEXT = "text"
 private const val KEY_EDIT = "edit"
-private const val KEY_DELETE_COMMENT = "delete"
+internal const val KEY_DELETE_COMMENT = "delete"
 private const val KEY_CODE = "code"
 
 /**
@@ -94,7 +95,7 @@ internal fun ColumnScope.TvIssueCardPage(
                 onClick = { confirmingDelete = true },
                 modifier = nav.row(KEY_DELETE_COMMENT),
             )
-            run.SaveStatusLine()
+            run.SaveStatusLine(nav.toSheetRows())
         }
     }
 }

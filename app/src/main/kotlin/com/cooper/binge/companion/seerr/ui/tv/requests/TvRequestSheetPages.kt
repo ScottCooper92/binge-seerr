@@ -170,7 +170,7 @@ private fun ColumnScope.TvRequestReadyPage(
     var confirming by rememberSaveable { mutableStateOf<DetailSheet?>(null) }
     val item = detail.item
     TvSideSheetTitle(item.title ?: stringResource(item.mediaType.labelRes()))
-    run.SaveStatusLine()
+    run.SaveStatusLine(nav.rows)
     val offered =
         availableRequestActions(
             detail = detail,
