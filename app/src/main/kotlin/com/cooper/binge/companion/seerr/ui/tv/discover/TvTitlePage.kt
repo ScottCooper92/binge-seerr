@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +19,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import com.binge.companion.sdk.attempt
@@ -35,7 +37,9 @@ import com.binge.designsystem.tv.template.TvTitleDetailPage
 import com.binge.designsystem.tv.template.tvDetailLoadingTabs
 import com.binge.designsystem.tv.theme.TvButtonStyle
 import com.cooper.binge.companion.seerr.R
+import com.cooper.binge.companion.seerr.ui.requests.text
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
+import kotlinx.coroutines.android.awaitFrame
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.discover.R as DiscoverR
 
@@ -69,6 +73,8 @@ internal class TvTitlePageActions(
     val onRetryEpisodes: () -> Unit = {},
     val onToggleWatchlist: () -> Unit = {},
     val onBlock: () -> Unit = {},
+    /** The Open button that leads the row where the title opens in the media server's app. */
+    val onWatch: () -> Unit = {},
     /** A request asked for from an episode: the sheet it opens hands focus back to that episode, not to the primary. */
     val onRequestFromEpisode: (TvRequestAction) -> Unit = onRequest,
 )
@@ -126,46 +132,16 @@ internal fun TvTitlePage(
             view.collection?.let { collection -> TvDetailTab(COLLECTION, collectionLabel) { TvCollectionTab(collection, actions, rows) } },
             view.similar.takeIf { it.isNotEmpty() }?.let { TvDetailTab(MORE_LIKE_THIS, moreLabel) { TvSimilarTab(view, actions, rows) } },
         )
-    val primary =
-        view.request?.let { request -> TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true) }
-            ?: view.status?.let { status -> TvDetailAction(status.label, Icons.Filled.Info, actions.onStatus, isPrimary = true) }
-    // After the primary, so arrival still lands on it; the status sheet hands focus back to this one when it was opened from here.
-    val requestStatus =
-        view.requestStatus?.takeIf { view.request != null }?.let { status ->
-            TvDetailAction(status.label, Icons.Filled.Info, actions.onOpenRequestStatus, showLabel = true, focusRequester = statusFocus)
-        }
-    val watchlist =
-        view.watchlist?.let { list ->
-            val label =
-                stringResource(
-                    if (list.onList) DiscoverR.string.title_page_watchlist_remove else DiscoverR.string.title_page_watchlist_add,
-                )
-            TvDetailAction(label, if (list.onList) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, actions.onToggleWatchlist)
-        }
-    // Block is reversible, so it is an outline, and it comes last among the actions; a confirm stands between it and the server.
-    val block =
-        TvDetailAction(
-            stringResource(DiscoverR.string.title_page_action_block),
-            Icons.Filled.Block,
-            actions.onBlock,
-            showLabel = true,
-            style = TvButtonStyle.DestructiveOutline,
-        ).takeIf { view.canBlock }
-    val focusManager = LocalFocusManager.current
-    val retry =
-        notice?.let { n ->
-            TvDetailAction(
-                stringResource(UiR.string.action_try_again),
-                Icons.Filled.Refresh,
-                { retryFromHere(focusManager, hasPrimary = listOfNotNull(primary, requestStatus, watchlist, block).isNotEmpty(), n) },
-            )
-        }
-    val row = listOfNotNull(primary, requestStatus, watchlist, block, retry)
-    // Block leaves the row once it has gone through, and focus on it would go with it, so focus is handed to the row's entry as it goes.
-    var hadBlock by remember { mutableStateOf(view.canBlock) }
-    LaunchedEffect(view.canBlock) {
-        if (hadBlock && !view.canBlock) attempt { actionsFocus.requestFocus() }
-        hadBlock = view.canBlock
+    val row = titleActionRow(view, actions, statusFocus, notice)
+    // A button that leaves the row (Block once it has gone through, a request once all is asked for) takes focus with it. When the row's
+    // buttons change while focus was in the row and it is no longer there once they have, it goes to the row's entry. Focus on a button
+    // that is still there is left alone.
+    var rowFocused by remember { mutableStateOf(false) }
+    val buttons = row.map { it.label }
+    val focusedBeforeChange = remember(buttons) { rowFocused }
+    LaunchedEffect(buttons) {
+        awaitFrame()
+        if (focusedBeforeChange && !rowFocused) attempt { actionsFocus.requestFocus() }
     }
     TvTitleDetailPage(
         title = view.detail.withNotice(notice),
@@ -177,7 +153,9 @@ internal fun TvTitlePage(
         initialTabKey = initialTabKey,
         loadingHasActions = false,
     ) {
-        if (row.isNotEmpty()) TvDetailActionRow(actions = row, entryFocus = actionsFocus)
+        if (row.isNotEmpty()) {
+            TvDetailActionRow(actions = row, entryFocus = actionsFocus, modifier = Modifier.onFocusChanged { rowFocused = it.hasFocus })
+        }
     }
 }
 
@@ -256,4 +234,79 @@ private fun TvSeasonsTab(
         // focus on the JVM lands on the first season pill, which is why no test covers the return.
         modifier = Modifier.focusRequester(episodesFocus),
     )
+}
+
+/**
+ * The buttons of the page's action row, in order: the primary (Open where the title opens in the media server's app, else the request or
+ * the status), what can still be requested, the status, the watchlist, Block, and Try again after a failed call.
+ */
+@Composable
+private fun titleActionRow(
+    view: TvTitleView,
+    actions: TvTitlePageActions,
+    statusFocus: FocusRequester,
+    notice: TvPageNotice?,
+): List<TvDetailAction> {
+    val watchHandOff = view.watch
+    val primary =
+        if (watchHandOff != null) {
+            TvDetailAction(watchHandOff.label.text(), Icons.Filled.PlayArrow, actions.onWatch, isPrimary = true)
+        } else {
+            view.request?.let { request ->
+                TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, isPrimary = true)
+            }
+                ?: view.status?.let { status -> TvDetailAction(status.label, Icons.Filled.Info, actions.onStatus, isPrimary = true) }
+        }
+    // With Open leading, what can still be asked for follows it as a button of its own.
+    val request =
+        view.request?.takeIf { watchHandOff != null }?.let { request ->
+            TvDetailAction(request.label, Icons.Filled.Add, { actions.onRequest(request) }, showLabel = true)
+        }
+    // After the primary, so arrival still lands on it; the status sheet hands focus back to this one when it was opened from here. With Open
+    // leading it is always there, so a title with nothing left to ask for keeps the sheet.
+    val requestStatus =
+        (
+            if (watchHandOff !=
+                null
+            ) {
+                view.requestStatus ?: view.status
+            } else {
+                view.requestStatus?.takeIf { view.request != null }
+            }
+        )?.let { status ->
+            TvDetailAction(status.label, Icons.Filled.Info, actions.onOpenRequestStatus, showLabel = true, focusRequester = statusFocus)
+        }
+    val watchlist =
+        view.watchlist?.let { list ->
+            val label =
+                stringResource(
+                    if (list.onList) DiscoverR.string.title_page_watchlist_remove else DiscoverR.string.title_page_watchlist_add,
+                )
+            TvDetailAction(label, if (list.onList) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, actions.onToggleWatchlist)
+        }
+    // Block is reversible, so it is an outline, and it comes last among the actions; a confirm stands between it and the server.
+    val block =
+        TvDetailAction(
+            stringResource(DiscoverR.string.title_page_action_block),
+            Icons.Filled.Block,
+            actions.onBlock,
+            showLabel = true,
+            style = TvButtonStyle.DestructiveOutline,
+        ).takeIf { view.canBlock }
+    val focusManager = LocalFocusManager.current
+    val retry =
+        notice?.let { n ->
+            TvDetailAction(
+                stringResource(UiR.string.action_try_again),
+                Icons.Filled.Refresh,
+                {
+                    retryFromHere(
+                        focusManager,
+                        hasPrimary = listOfNotNull(primary, request, requestStatus, watchlist, block).isNotEmpty(),
+                        n,
+                    )
+                },
+            )
+        }
+    return listOfNotNull(primary, request, requestStatus, watchlist, block, retry)
 }
