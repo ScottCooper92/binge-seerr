@@ -20,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.SaveStatus
 import com.binge.designsystem.formatRelativeOrAbsolute
 import com.binge.designsystem.tv.component.TvInfoCard
-import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetReadout
 import com.binge.designsystem.tv.component.TvSideSheetRow
@@ -35,7 +34,10 @@ import com.cooper.binge.companion.seerr.ui.requests.RequestDetailUiState
 import com.cooper.binge.companion.seerr.ui.requests.isError
 import com.cooper.binge.companion.seerr.ui.requests.labelRes
 import com.cooper.binge.companion.seerr.ui.requests.statusChip
+import com.cooper.binge.companion.seerr.ui.tv.SaveStatusLine
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvRequestServerState
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleSheetHeader
 import com.cooper.binge.companion.seerr.ui.tv.rememberTvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import kotlinx.coroutines.flow.Flow
@@ -77,6 +79,7 @@ internal fun TvRequestDecisionSheet(
     events: Flow<ModerationEvent> = emptyFlow(),
     closer: TvOverlayCloser? = null,
     initialStatus: SaveStatus = SaveStatus.Idle,
+    server: TvRequestServerState = TvRequestServerState.Loading,
 ) {
     val run = rememberTvActionRun(events, initialStatus) { settle(failed = it.isError()) }
     val ready = state as? RequestDetailUiState.Ready
@@ -93,7 +96,7 @@ internal fun TvRequestDecisionSheet(
         when {
             ready == null -> TvDecisionWaiting(pages, failed, actions.onRetry)
             nav.page == PAGE_DECLINE -> TvDecisionDeclineAsk(pages, ready.detail.actions, run, actions, refocus)
-            else -> TvRequestDecisionPage(pages, ready, run, actions, refocus)
+            else -> TvRequestDecisionPage(pages, ready, run, actions, refocus, server)
         }
     }
 }
@@ -129,6 +132,7 @@ internal fun ColumnScope.TvRequestDecisionPage(
     run: TvActionRun,
     actions: TvDecisionActions,
     refocus: MutableState<RequestActions?> = remember { mutableStateOf(null) },
+    server: TvRequestServerState = TvRequestServerState.Loading,
 ) {
     val detail = state.detail
     val item = detail.item
@@ -144,9 +148,9 @@ internal fun ColumnScope.TvRequestDecisionPage(
     val idle = !state.isActing && run.status != SaveStatus.Saving
     // The card above the actions takes focus when the row that held it goes, so the page names the row it opens on and returns to.
     nav.rows.arriveAt(if (detail.actions.canApprove) ROW_APPROVE else ROW_OPEN_TITLE)
-    TvSideSheetTitle(item.title ?: stringResource(item.mediaType.labelRes()))
+    TvTitleSheetHeader(item.title ?: stringResource(item.mediaType.labelRes()), item.year, server)
     TvSideSheetBody(stringResource(item.statusChip().labelRes))
-    TvSaveStatus(status = run.status, onRetry = run::again)
+    run.SaveStatusLine(nav.rows)
     TvSideSheetRows {
         TvInfoCard(
             title = item.requestedBy ?: stringResource(UiR.string.requests_requester_unknown),
@@ -160,7 +164,7 @@ internal fun ColumnScope.TvRequestDecisionPage(
                 onClick = {
                     if (idle) {
                         refocus.value = detail.actions
-                        run.run(actions.onApprove)
+                        run.run(ROW_APPROVE, actions.onApprove)
                     }
                 },
                 modifier = nav.rows.modifier(ROW_APPROVE),
@@ -207,7 +211,7 @@ private fun ColumnScope.TvDecisionDeclineAsk(
             icon = Icons.Filled.Check,
             onClick = {
                 refocus.value = current
-                run.run(actions.onDecline)
+                run.run(ROW_DECLINE, actions.onDecline)
                 nav.pop()
             },
             modifier = nav.rows.modifier(ROW_CONFIRM),

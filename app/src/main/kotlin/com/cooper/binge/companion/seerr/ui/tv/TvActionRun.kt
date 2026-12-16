@@ -9,7 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.binge.designsystem.SaveStatus
+import com.binge.designsystem.tv.component.TvSaveStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
@@ -32,19 +34,31 @@ internal class TvActionRun(
     var status by mutableStateOf(initial)
         private set
 
+    /** The key of the row the last run belongs to, where Try again puts focus: the action's own row, so focus is never on another one. */
+    var row: String? = null
+        private set
+
     private var attempt: (() -> Unit)? = null
 
-    /** Starts [attempt], and keeps it for [again]. Does nothing while a run is saving: a run is not replaced mid-flight. */
-    fun run(attempt: () -> Unit) {
+    /**
+     * Starts [attempt], and keeps it for [again]. [row] is the row of the page the action belongs to, which Try again hands focus to.
+     * Does nothing while a run is saving: a run is not replaced mid-flight.
+     */
+    fun run(
+        row: String? = null,
+        attempt: () -> Unit,
+    ) {
         if (status == SaveStatus.Saving) return
         this.attempt = attempt
+        this.row = row
         status = SaveStatus.Saving
         attempt()
     }
 
     /** Runs the last attempt once more: the Try again of a failure. */
     fun again() {
-        attempt?.let(::run)
+        val last = attempt ?: return
+        run(row, last)
     }
 
     /** The run's answer. A failure may name what Try again should run, where the action that failed is not the one that ran. */
@@ -60,6 +74,7 @@ internal class TvActionRun(
     /** Nothing to show: the status cleared once it has been read. */
     fun clear() {
         status = SaveStatus.Idle
+        row = null
         attempt = null
     }
 
@@ -114,4 +129,24 @@ internal fun TvActionRun.ClearWhenSaved() {
             clear()
         }
     }
+}
+
+/**
+ * The design system's save line for this run. The line steps focus off Try again as it is pressed, since the button leaves, which sends
+ * it to the row above; so the press hands it on to the row of the action being retried, in the same press. It stays there while the
+ * save runs, and after the answer, whichever it is.
+ */
+@Composable
+internal fun TvActionRun.SaveStatusLine(
+    rows: TvSheetRows,
+    modifier: Modifier = Modifier,
+) {
+    TvSaveStatus(
+        status = status,
+        onRetry = {
+            row?.let(rows.focus)
+            again()
+        },
+        modifier = modifier,
+    )
 }

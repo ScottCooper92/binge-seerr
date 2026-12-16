@@ -16,11 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.formatRelativeOrAbsolute
 import com.binge.designsystem.tv.component.TvConfirmDialog
-import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetNav
 import com.binge.designsystem.tv.component.TvSideSheetRow
 import com.binge.designsystem.tv.component.TvSideSheetRows
-import com.binge.designsystem.tv.component.TvSideSheetTitle
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.ui.issues.IssueAction
 import com.cooper.binge.companion.seerr.ui.issues.IssueDetail
@@ -30,7 +28,11 @@ import com.cooper.binge.companion.seerr.ui.issues.issueAffectedLabel
 import com.cooper.binge.companion.seerr.ui.issues.labelRes
 import com.cooper.binge.companion.seerr.ui.requests.icon
 import com.cooper.binge.companion.seerr.ui.requests.text
+import com.cooper.binge.companion.seerr.ui.tv.SaveStatusLine
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvRequestServerState
+import com.cooper.binge.companion.seerr.ui.tv.discover.TvTitleSheetHeader
+import com.cooper.binge.companion.seerr.ui.tv.toSheetRows
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
 import com.cooper.binge.companion.seerr.feature.admin.R as AdminR
 import com.cooper.binge.companion.seerr.ui.requests.labelRes as mediaTypeLabelRes
@@ -57,6 +59,7 @@ internal fun ColumnScope.TvIssueThread(
     actions: TvIssueSheetActions,
     run: TvActionRun,
     arrival: String?,
+    server: TvRequestServerState = TvRequestServerState.Loading,
 ) {
     val detail = state.detail
     val item = detail.item
@@ -68,14 +71,14 @@ internal fun ColumnScope.TvIssueThread(
             confirmLabel = stringResource(AdminR.string.issue_delete),
             onConfirm = {
                 confirmingDelete = false
-                run.run { actions.onDeleteIssue() }
+                run.run(KEY_DELETE) { actions.onDeleteIssue() }
             },
             onDismissRequest = { confirmingDelete = false },
             destructive = true,
         )
     }
     val report = reportCard(state)
-    TvSideSheetTitle(item.title ?: stringResource(item.mediaType.mediaTypeLabelRes()))
+    TvTitleSheetHeader(item.title ?: stringResource(item.mediaType.mediaTypeLabelRes()), item.year, server)
     TvSideSheetRows {
         report?.let { card ->
             TvIssueCard(
@@ -94,8 +97,9 @@ internal fun ColumnScope.TvIssueThread(
             )
         }
         // Before the actions, as the decision sheet has it, so a failed write and its Retry are on screen however many rows follow.
-        TvSaveStatus(status = run.status, onRetry = run::again)
-        IssueActionRows(detail, state.action, nav, actions, onToggle = { run.run { actions.onToggleStatus() } }) {
+        // Try again puts focus on the action's own row, so it is never on another row while the retry runs.
+        run.SaveStatusLine(nav.toSheetRows())
+        IssueActionRows(detail, state.action, nav, actions, onToggle = { run.run(KEY_TOGGLE) { actions.onToggleStatus() } }) {
             confirmingDelete = true
         }
         detail.comments.forEach { comment ->

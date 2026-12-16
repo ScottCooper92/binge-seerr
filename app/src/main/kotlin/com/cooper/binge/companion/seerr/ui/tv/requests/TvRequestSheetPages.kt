@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.downloadEtaLabel
 import com.binge.designsystem.tv.component.TvInfoCard
-import com.binge.designsystem.tv.component.TvSaveStatus
 import com.binge.designsystem.tv.component.TvSideSheetBody
 import com.binge.designsystem.tv.component.TvSideSheetReadout
 import com.binge.designsystem.tv.component.TvSideSheetRow
@@ -37,6 +36,7 @@ import com.cooper.binge.companion.seerr.ui.state.formatFileSize
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.state.stateLabel
 import com.cooper.binge.companion.seerr.ui.tv.ClearWhenSaved
+import com.cooper.binge.companion.seerr.ui.tv.SaveStatusLine
 import com.cooper.binge.companion.seerr.ui.tv.TvActionRun
 import com.cooper.binge.companion.seerr.ui.tv.TvSheetRows
 import kotlinx.coroutines.flow.Flow
@@ -170,7 +170,7 @@ private fun ColumnScope.TvRequestReadyPage(
     var confirming by rememberSaveable { mutableStateOf<DetailSheet?>(null) }
     val item = detail.item
     TvSideSheetTitle(item.title ?: stringResource(item.mediaType.labelRes()))
-    TvSaveStatus(status = run.status, onRetry = run::again)
+    run.SaveStatusLine(nav.rows)
     val offered =
         availableRequestActions(
             detail = detail,

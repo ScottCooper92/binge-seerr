@@ -23,6 +23,7 @@ import com.cooper.binge.companion.seerr.ui.discover.title.SeriesPageViewModel
 import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageUiState
 import com.cooper.binge.companion.seerr.ui.discover.title.TitlePageViewModel
 import com.cooper.binge.companion.seerr.ui.discover.title.TitleSheet
+import com.cooper.binge.companion.seerr.ui.discover.title.requestMeta
 import com.cooper.binge.companion.seerr.ui.discover.title.titleActionsModel
 import com.cooper.binge.companion.seerr.ui.tv.TvSeerrErrorPage
 
@@ -160,7 +161,7 @@ private fun TvMovieSheets(
                     report =
                         reportTarget("movie", movie.tmdbId, reportsFourK(movie.standard, movie.fourK), server)
                             .takeIf { actionsModel.canReport },
-                    meta = movie.year,
+                    meta = movie.requestMeta(),
                 ),
             server = server,
             restoreTo = statusRestoreTo,
@@ -184,7 +185,7 @@ private fun TvMovieSheets(
                     standardOpen = movie.standard.mayRequest && !current.requestSheetFourK,
                     fourKOpen = movie.fourK?.mayRequest == true,
                     posterUrl = movie.posterUrl,
-                    meta = movie.year,
+                    meta = movie.requestMeta(),
                 ),
             restoreTo = actionsFocus,
             onClosed = { result -> if (result != null) viewModel.requested(result) else viewModel.closeRequestSheet() },

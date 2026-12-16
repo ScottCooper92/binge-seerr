@@ -36,10 +36,16 @@ internal fun TvRequestDetailActions.running(
     run: TvActionRun,
     isActing: Boolean,
 ) = copy(
-    onApprove = { if (!isActing) run.run { onApprove() } },
-    onRetryRequest = { if (!isActing) run.run { onRetryRequest() } },
-    onDecline = { block -> if (!isActing) run.run { onDecline(block) } },
-    onRemove = { block -> if (!isActing) run.run { onRemove(block) } },
-    onBlock = { if (!isActing) run.run { onBlock() } },
-    onSetMediaStatus = { mediaId, status, is4k -> if (!isActing) run.run { onSetMediaStatus(mediaId, status, is4k) } },
+    onApprove = { if (!isActing) run.run(TvRequestAction.Approve.name) { onApprove() } },
+    onRetryRequest = { if (!isActing) run.run(TvRequestAction.Retry.name) { onRetryRequest() } },
+    onDecline = { block -> if (!isActing) run.run(TvRequestAction.Decline.name) { onDecline(block) } },
+    onRemove = { block -> if (!isActing) run.run(TvRequestAction.Remove.name) { onRemove(block) } },
+    onBlock = { if (!isActing) run.run(TvRequestAction.Block.name) { onBlock() } },
+    onSetMediaStatus = {
+        mediaId,
+        status,
+        is4k,
+        ->
+        if (!isActing) run.run(TvRequestAction.MarkAs.name) { onSetMediaStatus(mediaId, status, is4k) }
+    },
 )
