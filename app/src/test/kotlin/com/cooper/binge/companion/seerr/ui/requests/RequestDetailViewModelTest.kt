@@ -378,8 +378,8 @@ class RequestDetailViewModelTest {
             assertEquals(7, detail.item.requestedById)
             assertEquals(
                 listOf(
-                    SeasonState(1, "Season 1", 9, SeerrMediaStatusCode.Available, DownloadActivity.Downloading),
-                    SeasonState(2, "Season 2", 10, SeerrMediaStatusCode.Processing, DownloadActivity.Downloading),
+                    SeasonState(1, "Season 1", 9, null, DownloadActivity.Downloading, SeerrRequestStatusCode.Completed),
+                    SeasonState(2, "Season 2", 10, null, DownloadActivity.Downloading, SeerrRequestStatusCode.Declined),
                 ),
                 detail.seasons,
             )
@@ -393,6 +393,55 @@ class RequestDetailViewModelTest {
             assertEquals(seerr.url("/") + "tv/200", detail.webUrl)
             assertEquals("https://jellyfin.example.com/item/1", detail.mediaServerUrl)
             assertEquals(MediaServerItem(SeerrMediaServer.Jellyfin, "a1b2"), detail.mediaServerItem)
+        }
+
+    @Test
+    fun `a season the media lists reads as the media has it, whatever its request says`() =
+        runTest {
+            server(ADMIN)
+            serve(
+                "/api/v1/tv/200",
+                """{"name":"Severance","seasons":[{"seasonNumber":1,"name":"Season 1","episodeCount":9},{"seasonNumber":2,"name":"Season 2","episodeCount":10}],
+                   "mediaInfo":{"id":900,"status":4,"status4k":3,"seasons":[{"seasonNumber":1,"status":5,"status4k":2}]}}""",
+            )
+            serve(
+                "/api/v1/request/11",
+                """{"id":11,"status":2,"requestedBy":{"id":7,"displayName":"scott"},
+                   "seasons":[{"seasonNumber":1,"status":2},{"seasonNumber":2,"status":2}],
+                   "media":{"id":900,"tmdbId":200,"mediaType":"tv","status":4}}""",
+            )
+
+            val seasons = viewModel().awaitReady().detail.seasons
+
+            assertEquals(SeerrMediaStatusCode.Available, seasons[0].status)
+            assertEquals(SeerrRequestStatusCode.Approved, seasons[0].requestStatus)
+            assertNull("a season the media does not list keeps only its request's word", seasons[1].status)
+            assertEquals(SeerrRequestStatusCode.Approved, seasons[1].requestStatus)
+        }
+
+    @Test
+    fun `a 4K request reads the season's 4K status`() =
+        runTest {
+            server(ADMIN)
+            serve(
+                "/api/v1/tv/200",
+                """{"name":"Severance","seasons":[{"seasonNumber":1,"name":"Season 1","episodeCount":9}],
+                   "mediaInfo":{"id":900,"status":5,"status4k":3,"seasons":[{"seasonNumber":1,"status":5,"status4k":3}]}}""",
+            )
+            serve(
+                "/api/v1/request/11",
+                """{"id":11,"status":2,"is4k":true,"requestedBy":{"id":7,"displayName":"scott"},
+                   "seasons":[{"seasonNumber":1,"status":2}],
+                   "media":{"id":900,"tmdbId":200,"mediaType":"tv","status":5,"status4k":3}}""",
+            )
+
+            val season =
+                viewModel()
+                    .awaitReady()
+                    .detail.seasons
+                    .single()
+
+            assertEquals(SeerrMediaStatusCode.Processing, season.status)
         }
 
     @Test

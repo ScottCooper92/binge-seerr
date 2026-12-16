@@ -11,6 +11,7 @@ import com.cooper.binge.companion.seerr.core.ui.R
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.seerr.SeerrRequestStatusCode
 import com.cooper.binge.companion.seerr.theme.SeerrTheme
+import com.cooper.binge.companion.seerr.ui.requests.SeasonState
 
 /**
  * Colour roles for a status chip, named for what the state means: amber waiting, blue in motion,
@@ -77,6 +78,20 @@ fun SeerrMediaStatusCode.stateLabel(download: DownloadActivity): MediaStateLabel
     } else {
         MediaStateLabel(labelRes(), tone())
     }
+
+/**
+ * Where a requested season stands: the season's own media status where the server lists one, else the request's word for it. An
+ * approved request reads as a processing title does, so a season being downloaded says Downloading. Null where there is neither.
+ */
+fun SeasonState.stateLabel(): MediaStateLabel? =
+    status?.takeIf { it != SeerrMediaStatusCode.Unknown }?.stateLabel(download)
+        ?: requestStatus?.let { request ->
+            if (request == SeerrRequestStatusCode.Approved) {
+                SeerrMediaStatusCode.Processing.stateLabel(download)
+            } else {
+                MediaStateLabel(request.labelRes(), request.tone())
+            }
+        }
 
 private fun SeerrMediaStatusCode.tone(): RequestStateTone =
     when (this) {

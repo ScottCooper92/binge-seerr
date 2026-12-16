@@ -9,8 +9,10 @@ import com.cooper.binge.companion.seerr.ui.MediaServerItem
 import com.cooper.binge.companion.seerr.ui.state.DownloadActivity
 
 /**
- * One season of a requested show: the request asked for it, and this is where the server has it. [download] is the
- * version's own queue, which Seerr does not split by season.
+ * One season of a requested show: the request asked for it, and this is where the server has it. [status] is the season's own media
+ * status from the title's `mediaInfo`, null where the server lists none; [requestStatus] is the request's own word for the season, which
+ * stands in then. The two are different kinds of status and never share a field. [download] is the version's own queue, which Seerr
+ * does not split by season.
  */
 data class SeasonState(
     val number: Int,
@@ -18,6 +20,7 @@ data class SeasonState(
     val episodeCount: Int?,
     val status: SeerrMediaStatusCode?,
     val download: DownloadActivity = DownloadActivity.Untracked,
+    val requestStatus: SeerrRequestStatusCode? = null,
 )
 
 /** Where the request was sent, named where the server's service lists still know the ids. */

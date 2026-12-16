@@ -122,7 +122,7 @@ data class SeerrRequestSummaryDto(
     @SerialName("requestedBy") val requestedBy: SeerrRequestUserDto? = null,
     @SerialName("is4k") val is4k: Boolean = false,
     /** The seasons this request covers; empty for movie requests. */
-    @SerialName("seasons") val seasons: List<SeerrSeasonStatusDto> = emptyList(),
+    @SerialName("seasons") val seasons: List<SeerrRequestSeasonDto> = emptyList(),
     /** The destination the request was sent with; ids into the `service/{radarr,sonarr}` lists. */
     @SerialName("serverId") val serverId: Int? = null,
     @SerialName("profileId") val profileId: Int? = null,
@@ -148,6 +148,17 @@ data class SeerrSeasonDto(
     @SerialName("episodeCount") val episodeCount: Int = 0,
 )
 
+/**
+ * One season of a request. Its [status] is the request's own kind (`MediaRequestStatus`: 1 pending, 2 approved, 3 declined, 4 failed,
+ * 5 completed), not a media status: the two share no values, so this is not [SeerrSeasonStatusDto], which is a season of `mediaInfo`.
+ */
+@Serializable
+data class SeerrRequestSeasonDto(
+    @SerialName("seasonNumber") val seasonNumber: Int,
+    @SerialName("status") val status: SeerrRequestStatusCode? = null,
+)
+
+/** One season of a title's `mediaInfo`: where the server has it, as a media status, in each version. */
 @Serializable
 data class SeerrSeasonStatusDto(
     @SerialName("seasonNumber") val seasonNumber: Int,

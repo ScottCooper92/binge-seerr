@@ -41,7 +41,7 @@ data class SeerrRequestDto(
     @SerialName("requestedBy") val requestedBy: SeerrRequestUserDto? = null,
     @SerialName("modifiedBy") val modifiedBy: SeerrRequestUserDto? = null,
     @SerialName("is4k") val is4k: Boolean = false,
-    @SerialName("seasons") val seasons: List<SeerrSeasonStatusDto> = emptyList(),
+    @SerialName("seasons") val seasons: List<SeerrRequestSeasonDto> = emptyList(),
     /** The destination the request was sent with; ids into the `service/{radarr,sonarr}` lists. */
     @SerialName("serverId") val serverId: Int? = null,
     @SerialName("profileId") val profileId: Int? = null,
