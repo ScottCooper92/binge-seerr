@@ -7,8 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.binge.designsystem.component.DetailStat
+import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.title.SeriesDetails
 import com.cooper.binge.companion.seerr.feature.discover.R
+import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
 import com.cooper.binge.companion.seerr.ui.discover.request.joinMeta
 import java.text.NumberFormat
 import java.util.Locale
@@ -39,3 +41,24 @@ fun SeriesDetails.titleStats(locale: Locale): List<DetailStat> {
         ratedStat(certification),
     )
 }
+
+/**
+ * The request sheet for the whole show, as the show's page and an episode's page both open it. [fourK] starts it on 4K by leaving
+ * the standard version out; [preselectedSeason] is the season an episode's page has ticked, and the show's page passes none.
+ */
+@Composable
+fun SeriesDetails.requestTarget(
+    fourK: Boolean,
+    preselectedSeason: Int? = null,
+) = RequestSheetTarget(
+    kind = TitleKind.Series,
+    tmdbId = tmdbId,
+    title = name,
+    standardOpen = standard.mayRequest && !fourK,
+    fourKOpen = this.fourK?.mayRequest == true,
+    seasonChoices = seasonChoices,
+    partialRequests = partialRequests,
+    posterUrl = posterUrl,
+    meta = requestMeta(),
+    preselectedSeason = preselectedSeason,
+)

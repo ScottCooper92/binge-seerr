@@ -12,8 +12,6 @@ import com.binge.designsystem.component.DetailRoundAction
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaServer
 import com.cooper.binge.companion.seerr.seerr.isOpenableSite
-import com.cooper.binge.companion.seerr.telemetry.AnalyticsEvents
-import com.cooper.binge.companion.seerr.telemetry.LocalAnalytics
 
 /** What a title page's actions are drawn from, whichever page it is. */
 class TitleChromeFacts(
@@ -56,9 +54,7 @@ fun rememberTitlePageSlots(
     actions: TitlePageActions,
 ): TitlePageSlots {
     val context = LocalContext.current
-    val analytics = LocalAnalytics.current
     var moreOpen by rememberSaveable { mutableStateOf(false) }
-    var watchSheetOpen by rememberSaveable { mutableStateOf(false) }
     val watch =
         rememberTitleWatch(
             actionsModel.primary.state,
@@ -67,6 +63,7 @@ fun rememberTitlePageSlots(
             facts.kind,
             facts.tmdbId,
         )
+    val watchTap = rememberWatchTap(watch, actions.onOpenUrl)
     val openInBrowser: (() -> Unit)? = { actions.onOpenUrl(facts.webUrl) }.takeIf { isOpenableSite(facts.webUrl) }
     val manageHasContent = actionsModel.primary.tap is PrimaryTap.ManageRequest || facts.moreToRequest || facts.requestCount > 1
     val watchlist = WatchlistButton(facts.onWatchlist, actions.onToggleWatchlist).takeIf { facts.mayWatchlist }
@@ -83,19 +80,7 @@ fun rememberTitlePageSlots(
     return TitlePageSlots(
         primary = { modifier ->
             if (watch != null) {
-                WatchPrimary(
-                    watch,
-                    {
-                        if (watch.asks) {
-                            watchSheetOpen = true
-                        } else {
-                            val choice = watch.choices.firstOrNull()
-                            analytics.event(AnalyticsEvents.WATCH_OPENED, watchParams(watch.analyticsAction(choice), chooser = false))
-                            watch.open(context, choice, actions.onOpenUrl)
-                        }
-                    },
-                    modifier,
-                )
+                WatchPrimary(watch, watchTap.onClick, modifier)
             } else {
                 PrimaryAction(actionsModel.primary, facts.canRequest, actions.onRequest, modifier)
             }
@@ -114,16 +99,7 @@ fun rememberTitlePageSlots(
             )
         },
         overlays = {
-            if (watchSheetOpen && watch != null) {
-                WatchChoiceSheet(
-                    choices = watch.choices,
-                    onPick = { choice ->
-                        analytics.event(AnalyticsEvents.WATCH_OPENED, watchParams(watch.analyticsAction(choice), chooser = true))
-                        watch.open(context, choice, actions.onOpenUrl)
-                    },
-                    onDismiss = { watchSheetOpen = false },
-                )
-            }
+            watchTap.sheet()
             if (moreOpen) {
                 TitleMoreSheet(
                     onTrailer = placement.moreTrailer(spill),

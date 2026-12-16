@@ -25,11 +25,10 @@ data class RequestFilm(
 
 /**
  * The title a request sheet is for. [seasons] is empty for a movie, and for a series means the whole show. [standardOpen] and
- * [fourKOpen] say which versions the server holds nothing of, so the sheet never offers one that is already requested.
- * [seasonChoices] is a show's seasons per version, and [partialRequests] is the server's setting for sending only some.
- * [posterUrl] and [meta] ("2023 · 2h 1m") head the sheet. [films] is the films of a collection, in release order: a collection is
- * requested one film at a time in the chosen version, so its [tmdbId] is the collection's; [standardOpen] and [fourKOpen] say whether any
- * film is open in each version.
+ * [fourKOpen] say which versions the server holds nothing of, so the sheet never offers one already requested. [seasonChoices] is a
+ * show's seasons per version, [partialRequests] the server's setting for sending only some, and [preselectedSeason] the one ticked on
+ * open where it is open and the quota has room (the show's page leaves it null). [posterUrl] and [meta] head the sheet. [films] is a
+ * collection's films in release order, requested one at a time, so [tmdbId] is the collection's.
  */
 data class RequestSheetTarget(
     val kind: TitleKind,
@@ -43,6 +42,7 @@ data class RequestSheetTarget(
     val posterUrl: String? = null,
     val meta: String? = null,
     val films: List<RequestFilm> = emptyList(),
+    val preselectedSeason: Int? = null,
 ) {
     val isCollection: Boolean get() = films.isNotEmpty()
 }
