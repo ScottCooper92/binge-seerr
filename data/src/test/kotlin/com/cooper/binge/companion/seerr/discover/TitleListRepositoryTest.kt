@@ -284,6 +284,47 @@ class TitleListRepositoryTest {
         assertEquals("/api/v1/discover/genreslider/tv", lastCall().encodedPath)
     }
 
+    private fun sliders(vararg genres: Pair<Int, List<String>>): String =
+        genres.joinToString(prefix = "[", postfix = "]") { (id, backdrops) ->
+            val urls = backdrops.joinToString(",") { "\"$it\"" }
+            "{\"id\":$id,\"name\":\"G$id\",\"backdrops\":[$urls]}"
+        }
+
+    private fun backdrops(json: String): List<String?> {
+        answer(json)
+        return withRepository { it.genres(TitleKind.Movie) }.map { it.backdropPath }
+    }
+
+    @Test
+    fun `genres that share a first backdrop get different ones, in order`() {
+        val picked = backdrops(sliders(1 to listOf("/x", "/y"), 2 to listOf("/x", "/z"), 3 to listOf("/x", "/y", "/w")))
+
+        assertEquals(listOf("/x", "/z", "/y"), picked)
+    }
+
+    @Test
+    fun `a genre whose backdrops are all taken keeps its first`() {
+        val picked = backdrops(sliders(1 to listOf("/x"), 2 to listOf("/y"), 3 to listOf("/x", "/y")))
+
+        assertEquals(listOf("/x", "/y", "/x"), picked)
+    }
+
+    @Test
+    fun `a genre with no backdrops has none and the ones after it are unaffected`() {
+        val picked = backdrops(sliders(1 to listOf("/x"), 2 to emptyList(), 3 to listOf("/x", "/y")))
+
+        assertEquals(listOf("/x", null, "/y"), picked)
+    }
+
+    @Test
+    fun `the same response gives the same pictures each time and keeps the order`() {
+        val json = sliders(5 to listOf("/x", "/y"), 3 to listOf("/x", "/y"), 9 to listOf("/y", "/x"))
+
+        assertEquals(backdrops(json), backdrops(json))
+        answer(json)
+        assertEquals(listOf(5, 3, 9), withRepository { it.genres(TitleKind.Movie) }.map { it.id })
+    }
+
     @Test
     fun `a server with no genre row gives no tiles and is not asked`() {
         profile = SeerrServerProfile(variant = SeerrVariant.Overseerr, version = ServerVersion.of(1, 21, 0))
