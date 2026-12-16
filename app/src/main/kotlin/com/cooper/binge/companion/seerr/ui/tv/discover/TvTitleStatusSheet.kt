@@ -121,6 +121,7 @@ internal fun ColumnScope.TvTitleStatusSheet(
                 icon = row.icon(),
                 onClick = { onRow(row) },
                 modifier = rows.modifier(row.name),
+                opensPage = row == TvStatusRow.Report,
             )
         }
         if (needsClose) {

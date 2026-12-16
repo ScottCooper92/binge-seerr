@@ -94,9 +94,22 @@ class TvTitleStatusSheetScreenshotTest {
     @Composable
     fun ReportCodeFourK() = SheetFrame { ReportStep(is4k = true) }
 
+    /** The code focused: the whole ring is drawn, with room under the text and inside the scroll's edge. */
+    @PreviewTest
+    @SeerrTvScreenPreviews
     @Composable
-    private fun ColumnScope.ReportStep(is4k: Boolean) =
-        TvReportOnPhoneStep(report.code, report.serverName, "Hero Movie", is4k, TvSheetRows.None)
+    fun ReportCodeFocused() = SheetFrame { ReportStep(is4k = false, focused = true) }
+
+    @PreviewTest
+    @SeerrTvLargestFontScreenPreviews
+    @Composable
+    fun ReportCodeFocusedLargestText() = SheetFrame { ReportStep(is4k = false, focused = true) }
+
+    @Composable
+    private fun ColumnScope.ReportStep(
+        is4k: Boolean,
+        focused: Boolean? = null,
+    ) = TvReportOnPhoneStep(report.code, report.serverName, "Hero Movie", is4k, TvSheetRows.None, codeFocused = focused)
 
     @PreviewTest
     @SeerrTvScreenPreviews
