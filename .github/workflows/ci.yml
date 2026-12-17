@@ -257,7 +257,10 @@ jobs:
         # The one job that saves the Gradle cache. The jobs below restore it, so a push writes one copy of
         # the Gradle home (1 to 3.5 GB) rather than one per job.
         with:
-          cache-cleanup: on-success
+          # Our own runners keep their Gradle home between jobs, so saving it to GitHub is gigabytes of upload for nothing: it took 23
+          # minutes of this job's 30. Its cleanup also deletes what the other jobs left in that home.
+          cache-disabled: ${{ runner.environment != 'github-hosted' }}
+          cache-cleanup: ${{ runner.environment == 'github-hosted' && 'on-success' || 'never' }}
 
       # --continue surfaces every failure in one run rather than stopping at the first,
       # which matters most to author-ci-fix: it gets exactly one repair attempt per
