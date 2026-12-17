@@ -72,7 +72,7 @@ room = "2.8.5"
 workManager = "2.12.0"
 # The version binge-design-system pins: its components load their artwork with it, and a consumer
 # that includes that build has to agree with it or resolution silently picks one of the two.
-coil = "3.6.3"
+coil = "3.7.0"
 # Drag-to-reorder for LazyColumn, built on Modifier.animateItem() rather than a hand-rolled
 # animation. Published as a Kotlin Multiplatform artifact; this module resolves its Android variant.
 reorderable = "3.1.0"
