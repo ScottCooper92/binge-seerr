@@ -48,6 +48,7 @@ import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.title.SeasonInfo
 import com.cooper.binge.companion.seerr.discover.title.TitleRequest
 import com.cooper.binge.companion.seerr.feature.discover.R
+import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
 import com.cooper.binge.companion.seerr.ui.discover.request.seasonLabel
 import com.cooper.binge.companion.seerr.ui.openInBrowser
 import com.cooper.binge.companion.seerr.ui.requests.DetailDownload
@@ -171,6 +172,13 @@ sealed interface ServiceRow {
     ) : ServiceRow
 }
 
+/**
+ * Seerr dates a media record when it creates it, so a title that is only requested already has an added date. Only a version
+ * that is available, or partly so, has reached the library.
+ */
+private fun SeerrMediaStatusCode?.isInLibrary(): Boolean =
+    this == SeerrMediaStatusCode.Available || this == SeerrMediaStatusCode.PartiallyAvailable
+
 /** Radarr or Sonarr, or the media server, with the rows it has. A group with no rows is never made. */
 class ServiceGroup(
     val kind: ServiceKind,
@@ -227,7 +235,7 @@ fun servicesContent(
         listOfNotNull(
             detail.media
                 ?.instances
-                ?.firstNotNullOfOrNull { it.addedAt }
+                ?.firstNotNullOfOrNull { if (it.status.isInLibrary()) it.addedAt else null }
                 ?.let { ServiceRow.AddedAt(it) },
             detail.media
                 ?.instances
