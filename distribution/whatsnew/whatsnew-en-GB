@@ -3,6 +3,7 @@ New since 0.5.1:
 - TV: request titles, report issues, and manage your watchlist, requests and account
 - TV: open available titles in the Jellyfin or Emby app
 - Phone: better episode and collection pages, and full Trending and Watchlist lists
+- Request a season from any of its episodes
 - Use your phone's own font
 - Clearer reasons when a sign-in or a save fails
 - Many fixes
