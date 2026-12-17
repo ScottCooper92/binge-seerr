@@ -64,7 +64,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: ScottCooper92/binge-ci/.github/workflows/submodule-pins.yml@ecc60dc42705d32072a1903e9c9c16bd9ab5440d # v1.0.72
+    uses: ScottCooper92/binge-ci/.github/workflows/submodule-pins.yml@c8ddc7d88fa027466cc53bab5e55dfbfc7376d6b # v1.0.73
     with:
       private_submodules: homelab-core,binge-design-system,binge-ci
       runner: ${{ needs.runner-light.outputs.runner }}
@@ -74,7 +74,7 @@ jobs:
 
   # Picks the runner for the light jobs: the classifier, the gate, actionlint, the pin check and the nightly report.
   runner-light:
-    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@ecc60dc42705d32072a1903e9c9c16bd9ab5440d # v1.0.72
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@c8ddc7d88fa027466cc53bab5e55dfbfc7376d6b # v1.0.73
     with:
       own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
       pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
@@ -192,7 +192,7 @@ jobs:
   runner:
     needs: changes
     if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.changes.outputs.product == 'true' || needs.changes.outputs.release == 'true') }}
-    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@ecc60dc42705d32072a1903e9c9c16bd9ab5440d # v1.0.72
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@c8ddc7d88fa027466cc53bab5e55dfbfc7376d6b # v1.0.73
     with:
       own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
       pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
@@ -204,7 +204,7 @@ jobs:
   runner-own:
     needs: changes
     if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.screens == 'true' }}
-    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@ecc60dc42705d32072a1903e9c9c16bd9ab5440d # v1.0.72
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@c8ddc7d88fa027466cc53bab5e55dfbfc7376d6b # v1.0.73
     with:
       own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
       pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
@@ -580,7 +580,7 @@ jobs:
 
       # binge-ci's shared step: a pinned release verified against its published checksum, with
       # shellcheck at warning severity.
-      - uses: ScottCooper92/binge-ci/.github/actions/actionlint@ecc60dc42705d32072a1903e9c9c16bd9ab5440d # v1.0.72
+      - uses: ScottCooper92/binge-ci/.github/actions/actionlint@c8ddc7d88fa027466cc53bab5e55dfbfc7376d6b # v1.0.73
 
   # A red nightly has no PR or push to carry it, so without this it is a red mark in the
   # Actions tab that nothing points at. One issue stays open while the canary is red and
@@ -595,7 +595,7 @@ jobs:
     permissions:
       issues: write
     steps:
-      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@ecc60dc42705d32072a1903e9c9c16bd9ab5440d # v1.0.72
+      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@c8ddc7d88fa027466cc53bab5e55dfbfc7376d6b # v1.0.73
         with:
           result: ${{ needs.build.result }}
           title: Nightly CI is failing on main
@@ -613,7 +613,7 @@ jobs:
     permissions:
       issues: write
     steps:
-      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@ecc60dc42705d32072a1903e9c9c16bd9ab5440d # v1.0.72
+      - uses: ScottCooper92/binge-ci/.github/actions/nightly-report@c8ddc7d88fa027466cc53bab5e55dfbfc7376d6b # v1.0.73
         with:
           result: ${{ needs.screenshots.result }}
           title: Nightly screenshot frames are failing

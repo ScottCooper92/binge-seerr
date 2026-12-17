@@ -24,5 +24,5 @@ jobs:
   collect:
     # Fork PRs only; the called workflow checks this too. A same-repository PR is the bots' business.
     if: github.event.pull_request.head.repo.full_name != github.repository
-    uses: ScottCooper92/binge-ci/.github/workflows/fork-review.yml@ecc60dc42705d32072a1903e9c9c16bd9ab5440d # v1.0.72
+    uses: ScottCooper92/binge-ci/.github/workflows/fork-review.yml@c8ddc7d88fa027466cc53bab5e55dfbfc7376d6b # v1.0.73
     # No secrets: a fork's run is handed none, and this stage has no use for one.

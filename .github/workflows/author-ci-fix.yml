@@ -41,7 +41,7 @@ jobs:
       (github.event.workflow_run.event != 'schedule') &&
       (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) &&
       (!github.event.workflow_run || github.event.workflow_run.head_repository.full_name == github.repository)
-    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@ecc60dc42705d32072a1903e9c9c16bd9ab5440d # v1.0.72
+    uses: ScottCooper92/binge-ci/.github/workflows/pick-runner.yml@c8ddc7d88fa027466cc53bab5e55dfbfc7376d6b # v1.0.73
     with:
       own: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.OWN_RUNNER || '["ubuntu-latest"]' }}
       pick_on: ${{ (github.event.pull_request.head.repo.full_name || github.event.workflow_run.head_repository.full_name || github.repository) != github.repository && '["ubuntu-latest"]' || vars.LIGHT_RUNNER || '["ubuntu-latest"]' }}
@@ -60,7 +60,7 @@ jobs:
       (github.event.workflow_run.event != 'schedule') &&
       (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) &&
       (!github.event.workflow_run || github.event.workflow_run.head_repository.full_name == github.repository)
-    uses: ScottCooper92/binge-ci/.github/workflows/author-ci-fix.yml@ecc60dc42705d32072a1903e9c9c16bd9ab5440d # v1.0.72
+    uses: ScottCooper92/binge-ci/.github/workflows/author-ci-fix.yml@c8ddc7d88fa027466cc53bab5e55dfbfc7376d6b # v1.0.73
     with:
       runner: ${{ needs.runner.outputs.runner }}
       author_bot_id: ${{ vars.AUTHOR_BOT_ID }}
