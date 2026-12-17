@@ -62,12 +62,11 @@ class HandOffPageScriptTest {
     }
 
     /**
-     * Runs the sealing half of the script under Node and returns what [expression] prints; skips the test where Node is
-     * not installed. The rest of the script drives a page, which Node has none of.
+     * Runs the sealing half of the script under Node and returns what [expression] prints; see [usableNodeOrSkip] where Node is
+     * missing or too old. The rest of the script drives a page, which Node has none of.
      */
     private fun runSealHalf(expression: String): String? {
-        val node = nodeOrNull()
-        assumeTrue("Node is not installed here", node != null)
+        val node = usableNodeOrSkip()
         val program = PAGE_SCRIPT.substringBefore(CONTROLLER_START) + "})();\nprocess.stdout.write($expression);"
         val file = File.createTempFile("seal", ".js").apply { writeText(program) }
         return try {
@@ -78,6 +77,47 @@ class HandOffPageScriptTest {
             file.delete()
         }
     }
+
+    /**
+     * The Node to run the script with. The script needs `TextEncoder`, `atob` and `btoa` as globals, which [MIN_NODE_MAJOR]
+     * has. Where Node is missing or older, CI fails with the message and a developer's machine skips the test, so the
+     * coverage cannot vanish from CI unnoticed.
+     */
+    private fun usableNodeOrSkip(): String {
+        val node = nodeOrNull()
+        val found = node?.let(::nodeMajor)
+        val problem =
+            when {
+                node == null -> "Node is not installed here; the page script tests need Node $MIN_NODE_MAJOR or newer"
+                found == null -> "Could not read the version of $node; the page script tests need Node $MIN_NODE_MAJOR or newer"
+                found < MIN_NODE_MAJOR -> "Node $found is too old for the page script tests; they need Node $MIN_NODE_MAJOR or newer"
+                else -> null
+            }
+        if (problem != null) {
+            check(System.getenv("CI").isNullOrEmpty()) { problem }
+            assumeTrue(problem, false)
+        }
+        return checkNotNull(node)
+    }
+
+    private fun nodeMajor(node: String): Int? =
+        try {
+            val process = ProcessBuilder(node, "--version").redirectErrorStream(true).start()
+            if (process.waitFor(NODE_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                process.inputStream
+                    .readBytes()
+                    .decodeToString()
+                    .trim()
+                    .removePrefix("v")
+                    .substringBefore('.')
+                    .toIntOrNull()
+            } else {
+                process.destroy()
+                null
+            }
+        } catch (_: java.io.IOException) {
+            null
+        }
 
     private fun nodeOrNull(): String? =
         System
@@ -104,5 +144,6 @@ class HandOffPageScriptTest {
         const val NONCE_START = 200
         const val CONTROLLER_START = "})();\n(function(){"
         const val NODE_TIMEOUT_SECONDS = 20L
+        const val MIN_NODE_MAJOR = 18
     }
 }
