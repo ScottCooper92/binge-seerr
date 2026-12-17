@@ -119,7 +119,7 @@ class TitleExtrasViewModel
         /**
          * The account's language changed. What was kept is in the old one, so the source drops it and the titles the user was last looking at
          * (the slide on screen, the card in focus) are read again, with the old text shown until the new answer lands: a slide does not blink
-         * or change height. A read that fails keeps the old text. The rest are dropped, to be read when next asked for.
+         * or change height. A read that fails keeps the old text, or answers null where there is none, so the key is not left asking. The rest are dropped, to be read when next asked for.
          */
         private fun readAgain() {
             source.forget()
@@ -132,8 +132,15 @@ class TitleExtrasViewModel
             keys.forEach { key ->
                 val (kind, id) = parseTitleKey(key) ?: return@forEach
                 viewModelScope.launch {
-                    val read = attempt { source.load(kind, id) }.getOrNull() ?: return@launch
-                    if (started == generation) state.update { it.copy(answers = it.answers + (key to read)) }
+                    val read = attempt { source.load(kind, id) }.getOrNull()
+                    if (started != generation) return@launch
+                    state.update { held ->
+                        when {
+                            read != null -> held.copy(answers = held.answers + (key to read))
+                            key in held.answers -> held
+                            else -> held.copy(answers = held.answers + (key to null))
+                        }
+                    }
                 }
             }
         }

@@ -123,6 +123,30 @@ class TitleExtrasViewModelTest {
             )
         }
 
+    /** The first read is dropped as stale and the second fails: the key answers null instead of staying asked and never answered. */
+    @Test
+    fun aReadInFlightWhenTheLanguageChangesAndThenFailsStillAnswers() =
+        runTest {
+            val model = model()
+            language.read(english)
+            gate = CompletableDeferred()
+            model.onNeedExtras(TitleKind.Movie, 1)
+            runCurrent()
+
+            fail = true
+            language.saved(english.copy(locale = "de"))
+            language.settled()
+            runCurrent()
+            gate?.complete(Unit)
+            runCurrent()
+
+            assertTrue(
+                model.uiState.value.answers
+                    .containsKey("Movie-1"),
+            )
+            assertEquals(null, model.uiState.value.answers["Movie-1"])
+        }
+
     @Test
     fun aTitleIsLoadedOnceHoweverOftenItIsAskedFor() =
         runTest {
