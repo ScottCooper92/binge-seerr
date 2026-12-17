@@ -14,6 +14,7 @@ import com.binge.designsystem.tv.template.TvCollectionPage
 import com.binge.designsystem.tv.template.TvCollectionPageState
 import com.cooper.binge.companion.seerr.R
 import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.ui.discover.collection.CollectionPageUiState
 import com.cooper.binge.companion.seerr.ui.discover.collection.CollectionPageViewModel
 import com.cooper.binge.companion.seerr.ui.hubs.GenreNamesViewModel
@@ -46,14 +47,12 @@ internal fun TvCollectionEntry(
     val inOrder = films.inReleaseOrder()
     val extrasModel = hiltViewModel<TitleExtrasViewModel>(key = "tv-collection-extras-${ref.collectionId}")
     val extras by extrasModel.uiState.collectAsStateWithLifecycle()
-    // The rating a film's own details carry, which its title page shows, in place of the list's once focus has read it.
-    val ratings = remember(extras) { extras.answers.detailRatings() }
     val genreNames by hiltViewModel<GenreNamesViewModel>(
         key = "tv-collection-genres-${ref.collectionId}",
     ).uiState.collectAsStateWithLifecycle()
     val years = remember(films) { films.associate { titleExtrasKey(it.kind, it.tmdbId) to it.year } }
     TvCollectionPage(
-        state = state.toTvState(genreNames, onRetry = viewModel::load).withDetailRatings(ratings),
+        state = state.toTvState(genreNames, onRetry = viewModel::load).withDetails(extras.answers),
         closer = closer,
         extras = { key -> extras.answers.tvExtrasFor(key, years[key]) },
         onNeedExtras = { key -> parseTitleKey(key)?.let { (kind, id) -> extrasModel.onNeedExtras(kind, id) } },
@@ -65,11 +64,11 @@ internal fun TvCollectionEntry(
 /** A collection's films oldest first, the order its row shows them in; a film with no year goes last, and ties keep the server's order. */
 internal fun List<TitleResult>.inReleaseOrder(): List<TitleResult> = sortedBy { it.year?.toIntOrNull() ?: Int.MAX_VALUE }
 
-/** The page's film cards with the ratings their titles' details gave; any other state is as it was. */
-internal fun TvCollectionPageState.withDetailRatings(ratings: Map<String, Float>): TvCollectionPageState =
+/** The page's film cards filled from the details their titles gave (the rating, genres, runtime and synopsis); any other state is as it was. */
+internal fun TvCollectionPageState.withDetails(answers: Map<String, HubTitleExtras?>): TvCollectionPageState =
     if (this is TvCollectionPageState.Ready) {
         TvCollectionPageState.Ready(
-            collection = collection.copy(parts = collection.parts.withDetailRatings(ratings)),
+            collection = collection.copy(parts = collection.parts.withDetails(answers)),
             noPartsMessage = noPartsMessage,
         )
     } else {

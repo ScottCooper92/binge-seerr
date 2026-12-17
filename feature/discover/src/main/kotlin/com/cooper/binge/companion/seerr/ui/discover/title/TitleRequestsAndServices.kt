@@ -45,16 +45,17 @@ import com.binge.designsystem.component.ListItemDestination
 import com.binge.designsystem.downloadEtaLabel
 import com.binge.designsystem.formatRanges
 import com.cooper.binge.companion.seerr.discover.TitleKind
+import com.cooper.binge.companion.seerr.discover.title.SeasonInfo
 import com.cooper.binge.companion.seerr.discover.title.TitleRequest
 import com.cooper.binge.companion.seerr.feature.discover.R
 import com.cooper.binge.companion.seerr.seerr.SeerrMediaStatusCode
+import com.cooper.binge.companion.seerr.ui.discover.request.seasonLabel
 import com.cooper.binge.companion.seerr.ui.openInBrowser
 import com.cooper.binge.companion.seerr.ui.requests.DetailDownload
 import com.cooper.binge.companion.seerr.ui.requests.LocalRequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.OpenTarget
 import com.cooper.binge.companion.seerr.ui.requests.RequestDetail
 import com.cooper.binge.companion.seerr.ui.requests.RequestSummary
-import com.cooper.binge.companion.seerr.ui.requests.SeasonState
 import com.cooper.binge.companion.seerr.ui.requests.ServiceItem
 import com.cooper.binge.companion.seerr.ui.requests.ServiceKind
 import com.cooper.binge.companion.seerr.ui.requests.WatchStats
@@ -67,8 +68,6 @@ import com.cooper.binge.companion.seerr.ui.requests.toServiceKind
 import com.cooper.binge.companion.seerr.ui.state.RequestStateChip
 import com.cooper.binge.companion.seerr.ui.state.externalItem
 import com.cooper.binge.companion.seerr.ui.state.formatFileSize
-import com.cooper.binge.companion.seerr.ui.state.labelRes
-import com.cooper.binge.companion.seerr.ui.state.stateLabel
 import kotlinx.coroutines.delay
 import com.binge.designsystem.R as DesR
 import com.cooper.binge.companion.seerr.core.ui.R as UiR
@@ -155,8 +154,9 @@ sealed interface ServiceRow {
         val download: DetailDownload,
     ) : ServiceRow
 
+    /** One season of the show as its page lists it, with where the server has it in each version. */
     data class Season(
-        val season: SeasonState,
+        val season: SeasonInfo,
     ) : ServiceRow
 
     data class AddedAt(
@@ -187,12 +187,14 @@ class ServiceGroup(
 
 /**
  * What the Services sheet shows for a title, from its newest request's page: the groups that have a row. The page asks the same
- * function whether the Services action is there at all, so the action and the sheet cannot disagree.
+ * function whether the Services action is there at all, so the action and the sheet cannot disagree. A show lists every one of its
+ * [seasons] as its page does, not only those of the newest request; those rows are never what makes the action appear.
  */
 fun servicesContent(
     details: List<RequestDetail>,
     kind: TitleKind,
     tmdbId: Int,
+    seasons: List<SeasonInfo> = emptyList(),
     resolves: (Intent) -> Boolean,
 ): List<ServiceGroup> {
     val detail = details.maxByOrNull { it.item.id } ?: return emptyList()
@@ -213,8 +215,14 @@ fun servicesContent(
                     }?.takeIf { it.names.isNotEmpty() }
             } +
             detail.downloads.map { ServiceRow.Download(it) } +
-            detail.seasons.map { ServiceRow.Season(it) } +
             listOfNotNull(arrKind.openTarget(ServiceItem(), detail.serviceUrl, serviceApps()) { false }?.let { ServiceRow.Open(it) })
+    val arrRowsWithSeasons =
+        if (arrRows.isEmpty()) {
+            arrRows
+        } else {
+            arrRows.filterNot { it is ServiceRow.Open } + seasons.map { ServiceRow.Season(it) } +
+                arrRows.filterIsInstance<ServiceRow.Open>()
+        }
     val item =
         ServiceItem(
             serverUrl = mediaServerBaseUrl(detail.mediaServerUrl),
@@ -236,7 +244,7 @@ fun servicesContent(
             serverKind.openTarget(item, detail.mediaServerUrl, serviceApps(), resolves)?.let { ServiceRow.Open(it) },
         )
     return listOfNotNull(
-        ServiceGroup(arrKind, arrRows).takeIf { arrRows.isNotEmpty() },
+        ServiceGroup(arrKind, arrRowsWithSeasons).takeIf { arrRows.isNotEmpty() },
         ServiceGroup(serverKind, serverRows).takeIf { serverRows.isNotEmpty() },
     )
 }
@@ -250,7 +258,8 @@ fun rememberServicesContent(
     requests: List<TitleRequest>,
     kind: TitleKind,
     tmdbId: Int,
-): List<ServiceGroup> = rememberServicesState(requests, kind, tmdbId).groups
+    seasons: List<SeasonInfo> = emptyList(),
+): List<ServiceGroup> = rememberServicesState(requests, kind, tmdbId, seasons).groups
 
 /** The services the page's action is drawn from, and whether they are known: the requests' pages have all come back, or the wait for them is over. */
 class ServicesState(
@@ -267,6 +276,7 @@ fun rememberServicesState(
     requests: List<TitleRequest>,
     kind: TitleKind,
     tmdbId: Int,
+    seasons: List<SeasonInfo> = emptyList(),
 ): ServicesState {
     val context = LocalContext.current
     // A preview has no activity to build a view model in, so a frame draws a title with no services.
@@ -277,7 +287,13 @@ fun rememberServicesState(
         delay(SERVICES_SETTLE_MS)
         waited = true
     }
-    val groups = remember(details, kind, tmdbId) { servicesContent(details.filterNotNull(), kind, tmdbId) { context.canResolve(it) } }
+    val groups =
+        remember(
+            details,
+            kind,
+            tmdbId,
+            seasons,
+        ) { servicesContent(details.filterNotNull(), kind, tmdbId, seasons) { context.canResolve(it) } }
     return ServicesState(groups, settled = waited || details.all { it != null })
 }
 
@@ -353,8 +369,8 @@ private fun serviceListItem(
         is ServiceRow.Season ->
             ListItem(
                 icon = Icons.Filled.Movie,
-                label = row.season.name ?: stringResource(UiR.string.request_season_number, row.season.number),
-                detail = row.season.status?.let { stringResource(it.stateLabel(row.season.download).labelRes) },
+                label = seasonLabel(row.season.number, row.season.name),
+                detail = row.season.servicesStatus(),
                 clickable = false,
                 destination = ListItemDestination.Action,
                 trailingContent = {},
@@ -397,3 +413,22 @@ private fun serviceListItem(
 }
 
 private const val PERCENT = 100
+
+/**
+ * Where the server has a season, in the words the season picker uses: the standard version's, with 4K's after it where 4K holds
+ * something different. A season nobody asked for in either version reads "Not requested".
+ */
+@Composable
+private fun SeasonInfo.servicesStatus(): String {
+    val standardLabel = standard.label()?.first
+    val fourKLabel = fourK?.takeIf { it != standard }?.label()?.first
+    return when {
+        standardLabel == null && fourKLabel == null -> stringResource(R.string.services_season_not_requested)
+        fourKLabel == null -> standardLabel.orEmpty()
+        else -> {
+            val first = standardLabel ?: stringResource(R.string.services_season_not_requested)
+            val second = stringResource(UiR.string.settings_service_4k) + " " + fourKLabel
+            listOf(first, second).joinToString(stringResource(UiR.string.hub_meta_separator))
+        }
+    }
+}

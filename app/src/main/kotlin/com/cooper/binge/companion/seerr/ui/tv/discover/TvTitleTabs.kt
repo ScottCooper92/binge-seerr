@@ -1,5 +1,6 @@
 package com.cooper.binge.companion.seerr.ui.tv.discover
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -13,6 +14,7 @@ import com.binge.designsystem.tv.template.TvDetailCast
 import com.binge.designsystem.tv.template.TvExpandingSingleRow
 import com.binge.designsystem.tv.template.TvHubItem
 import com.cooper.binge.companion.seerr.discover.TitleResult
+import com.cooper.binge.companion.seerr.discover.sliders.HubTitleExtras
 import com.cooper.binge.companion.seerr.discover.title.TitlePerson
 import com.binge.designsystem.tv.R as TvR
 
@@ -78,6 +80,12 @@ internal fun TvSimilarTab(
     TvTitleRow(titles = view.similar, rows = rows, onOpen = { actions.onOpenTitle(TvTitleRef(it.kind, it.tmdbId)) })
 }
 
+/** The cards of a title row: the one card mapping, then filled from the details the cache holds. */
+internal fun List<TitleResult>.toRowItems(
+    resources: Resources,
+    answers: Map<String, HubTitleExtras?>,
+): List<TvHubItem> = map { it.toTitleCard().toHubItem(resources) }.withDetails(answers)
+
 /** Titles as the single row the hubs and a person's credits use, built through the one card mapping, so a card reads the same on every page. */
 @Composable
 private fun TvTitleRow(
@@ -89,8 +97,8 @@ private fun TvTitleRow(
 ) {
     val resources = LocalResources.current
     val items =
-        remember(titles, rows.ratings, resources) {
-            titles.map { it.toTitleCard().toHubItem(resources) }.withDetailRatings(rows.ratings)
+        remember(titles, rows.answers, resources) {
+            titles.toRowItems(resources, rows.answers)
         }
     TvExpandingSingleRow(
         title = "",

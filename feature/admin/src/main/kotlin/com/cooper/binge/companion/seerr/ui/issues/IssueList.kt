@@ -206,7 +206,7 @@ private fun IssueByline(
             text =
                 listOfNotNull(
                     item.reportedBy ?: stringResource(UiR.string.requests_requester_unknown),
-                    item.commentCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.issue_comments, it, it) },
+                    item.replyCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.issue_comments, it, it) },
                     formatRelativeOrAbsolute(item.createdAtMillis, now),
                 ).joinToString(stringResource(UiR.string.hub_meta_separator)),
             style = MaterialTheme.typography.bodySmall,

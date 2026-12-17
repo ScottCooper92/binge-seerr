@@ -299,6 +299,7 @@
     <string name="season_name">Season %1$d</string>
     <string name="season_specials">Specials</string>
     <string name="episode_request_season">Request %1$s</string>
+    <string name="episode_request_season_4k">Request %1$s in 4K</string>
     <string name="episode_page_number">S%1$02d · E%2$02d</string>
     <string name="episode_page_aired">Aired</string>
     <string name="episode_page_previous">Previous</string>
@@ -373,6 +374,7 @@
     <string name="title_requests_sheet_title">Requests</string>
     <string name="services_plays">Plays</string>
     <string name="services_added">Added to the library</string>
+    <string name="services_season_not_requested">Not requested</string>
     <string name="services_standard">Standard</string>
     <string name="title_page_action_manage">Manage</string>
     <string name="title_page_action_more">More options</string>

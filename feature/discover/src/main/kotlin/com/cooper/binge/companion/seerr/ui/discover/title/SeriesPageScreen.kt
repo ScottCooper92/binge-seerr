@@ -23,7 +23,6 @@ import com.cooper.binge.companion.seerr.discover.title.trailerUrl
 import com.cooper.binge.companion.seerr.feature.discover.R
 import com.cooper.binge.companion.seerr.ui.discover.links.ExternalLinksSection
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheet
-import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
 import com.cooper.binge.companion.seerr.ui.discover.request.messageRes
 import com.cooper.binge.companion.seerr.ui.state.messageRes
 import com.cooper.binge.companion.seerr.ui.state.rememberErrorReporter
@@ -89,7 +88,7 @@ private fun ReadySeriesPage(
     }
     val series = state.series
     val model = seriesDetailModel(state, actions)
-    val servicesState = rememberServicesState(series.requests, TitleKind.Series, series.tmdbId)
+    val servicesState = rememberServicesState(series.requests, TitleKind.Series, series.tmdbId, series.seasons)
     if (!servicesState.settled) {
         SeriesDetailScreen(
             state = DetailState.Loading(stats = LOADING_STATS, roundActions = ROUND_SLOTS, hasPrimary = true, rails = 1),
@@ -156,18 +155,7 @@ private fun SeriesOverlays(
     val series = state.series
     if (state.requestSheetOpen) {
         RequestSheet(
-            target =
-                RequestSheetTarget(
-                    kind = TitleKind.Series,
-                    tmdbId = series.tmdbId,
-                    title = series.name,
-                    standardOpen = series.standard.mayRequest && !state.requestSheetFourK,
-                    fourKOpen = series.fourK?.mayRequest == true,
-                    seasonChoices = series.seasonChoices,
-                    partialRequests = series.partialRequests,
-                    posterUrl = series.posterUrl,
-                    meta = series.requestMeta(),
-                ),
+            target = series.requestTarget(fourK = state.requestSheetFourK),
             onDismiss = actions.onCloseRequest,
             onResult = actions.onRequested,
         )
@@ -198,7 +186,7 @@ private fun SeriesOverlays(
     state.manageRequestId?.let { requestId ->
         TitleManageSheet(requestId, state.manageSheetOpen, snackbar, series.sheetFacts(), actions, state.manageFromList, state.manageScope)
     }
-    val servicesContent = rememberServicesContent(series.requests, TitleKind.Series, series.tmdbId)
+    val servicesContent = rememberServicesContent(series.requests, TitleKind.Series, series.tmdbId, series.seasons)
     TitleRequestsAndServices(
         state.requestsSheetOpen,
         state.serviceSheetOpen,

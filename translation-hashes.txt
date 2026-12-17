@@ -1309,6 +1309,7 @@ feature/discover:episode_page_previous  a57b08a480b8
 feature/discover:episode_page_up_next  e31da5b25f8b
 feature/discover:episode_page_view_show  097891a38ae3
 feature/discover:episode_request_season  c2012f4d09b0
+feature/discover:episode_request_season_4k  a8c0f95a3904
 feature/discover:external_link_imdb  061f3a4e4a30
 feature/discover:external_link_tmdb  d48b09a78b6d
 feature/discover:external_link_website  b5a229ac8bec
@@ -1533,6 +1534,7 @@ feature/discover:series_status_pilot  383e2d946278
 feature/discover:series_status_returning  9522cc426365
 feature/discover:services_added  a86dfb4307f2
 feature/discover:services_plays  725b66fb9f52
+feature/discover:services_season_not_requested  2bb186b55caf
 feature/discover:services_standard  ef6691545d2c
 feature/discover:title_block_confirm_message  9b9e2f6a5cf6
 feature/discover:title_block_confirm_title  2cf38885c065

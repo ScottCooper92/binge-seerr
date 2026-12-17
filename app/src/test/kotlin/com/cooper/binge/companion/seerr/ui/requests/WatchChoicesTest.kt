@@ -17,12 +17,15 @@ class WatchChoicesTest {
     private val ephyra = "com.cooper.homelab.ephyra"
     private val launcher = Intent("test.LAUNCH")
 
+    private val show = item.copy(tmdbType = TMDB_TYPE_SHOW)
+
     private fun choices(
         debug: Boolean = false,
         kind: ServiceKind? = ServiceKind.Jellyfin,
         launcherFor: Set<String> = emptySet(),
+        title: ServiceItem = item,
         answers: (Intent) -> Boolean,
-    ) = watchChoices(kind, item, debug, { launcher.takeIf { _ -> it in launcherFor } }, answers)
+    ) = watchChoices(kind, title, debug, { launcher.takeIf { _ -> it in launcherFor } }, answers)
 
     private fun answering(vararg actions: String): (Intent) -> Boolean = { it.action in actions }
 
@@ -43,6 +46,34 @@ class WatchChoicesTest {
 
         assertEquals(listOf(WatchVerb.Open), found.map { it.verb })
         assertEquals(EPHYRA_ACTION_OPEN_ITEM, found.single().intent.action)
+    }
+
+    @Test
+    fun `a show is never played, so an Ephyra that answers both opens it`() {
+        val found = choices(title = show, answers = answering(EPHYRA_ACTION_PLAY_ITEM, EPHYRA_ACTION_OPEN_ITEM))
+
+        assertEquals(listOf(WatchVerb.Open), found.map { it.verb })
+        assertEquals(EPHYRA_ACTION_OPEN_ITEM, found.single().intent.action)
+    }
+
+    @Test
+    fun `an Ephyra that only answers the play contract gets no choice for a show`() {
+        assertEquals(emptyList<WatchChoice>(), choices(title = show, answers = answering(EPHYRA_ACTION_PLAY_ITEM)))
+    }
+
+    @Test
+    fun `a show with Ephyra and the official app offers two opens, labelled as the shared open`() {
+        val found = choices(title = show, launcherFor = setOf(JELLYFIN_MOBILE_PACKAGE), answers = answering(EPHYRA_ACTION_OPEN_ITEM))
+
+        assertEquals(listOf(WatchVerb.Open, WatchVerb.Open), found.map { it.verb })
+        assertEquals(WatchLabel.Shared(WatchVerb.Open), found.watchLabel())
+    }
+
+    @Test
+    fun `a show with one app is labelled Open in that app`() {
+        val found = choices(title = show, answers = answering(EPHYRA_ACTION_PLAY_ITEM, EPHYRA_ACTION_OPEN_ITEM))
+
+        assertEquals(WatchLabel.InApp(WatchVerb.Open, "Ephyra"), found.watchLabel())
     }
 
     @Test

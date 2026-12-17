@@ -55,6 +55,7 @@ data class IssueItem(
     val reportedBy: String?,
     val reportedById: Int?,
     val reportedByAvatarUrl: String? = null,
+    /** Every comment Seerr holds for the issue, the report itself included: it is stored as the first one. [replyCount] is what a list shows. */
     val commentCount: Int,
     val createdAtMillis: Long?,
     val updatedAtMillis: Long?,
@@ -67,7 +68,10 @@ data class IssueItem(
     /** TMDB's score out of ten and the first genre TMDB lists, from the title lookup the row is hydrated by. */
     val rating: Float? = null,
     val genre: String? = null,
-)
+) {
+    /** The replies under the report, which the detail page lists: every comment but the first. The delete rule reads [commentCount] instead. */
+    val replyCount: Int get() = (commentCount - 1).coerceAtLeast(0)
+}
 
 /** Who is looking: the permissions decide whether the list is everyone's issues or only the user's own. */
 data class IssueListScope(

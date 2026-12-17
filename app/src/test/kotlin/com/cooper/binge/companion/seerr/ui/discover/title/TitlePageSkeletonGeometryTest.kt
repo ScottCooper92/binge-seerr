@@ -102,7 +102,7 @@ class TitlePageSkeletonGeometryTest {
                     },
                     emptyFlow(),
                     TitlePageActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
-                    SeasonActions({}, {}, { _, _ -> }),
+                    SeasonActions({}, {}, { _, _ -> }, { _, _, _ -> }),
                 )
             }
         }

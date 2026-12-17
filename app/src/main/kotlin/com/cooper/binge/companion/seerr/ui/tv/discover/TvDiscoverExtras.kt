@@ -2,7 +2,6 @@ package com.cooper.binge.companion.seerr.ui.tv.discover
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.binge.designsystem.tv.template.TvHubItem
@@ -41,9 +40,12 @@ internal fun Map<String, HubTitleExtras?>.tvExtrasFor(
 internal fun Map<String, HubTitleExtras?>.detailRatings(): Map<String, Float> =
     mapNotNull { (key, read) -> read?.voteAverage?.let { key to it } }.toMap()
 
-/** The cards with the rating each title's details gave, once they have it: the title page shows that value, and the list's can differ. */
-internal fun List<TvHubItem>.withDetailRatings(ratings: Map<String, Float>): List<TvHubItem> =
-    map { item -> ratings[item.key]?.let { item.copy(rating = it) } ?: item }
+/**
+ * The cards of an expanding row, each filled from the details the cache holds for its key ([answers]): the one path every such row takes, so a
+ * new row cannot miss it. A card whose read has not answered, or failed, stays as the list drew it.
+ */
+internal fun List<TvHubItem>.withDetails(answers: Map<String, HubTitleExtras?>): List<TvHubItem> =
+    map { item -> item.withDetailsOf(answers[item.key]) }
 
 /**
  * A card with what its title's own details add: the rating they carry (the title page shows that value), and a backdrop, a synopsis and
@@ -66,17 +68,16 @@ internal fun TvHubItem.withDetailsOf(read: HubTitleExtras?): TvHubItem =
 
 /**
  * What the single rows of a title's page draw for a card beyond the list's own: the extras the cache holds ([extras], asked through
- * [onNeed]) and the rating each title's own details carry ([ratings]). [None] is a page drawn alone, as a frame or a test draws it.
+ * [onNeed]) and the raw details it holds by title key ([answers]), for a card to take what its list lacked. [None] is a page drawn alone,
+ * as a frame or a test draws it.
  */
 internal class TvRowExtras(
     val extras: (String) -> TvTitleExtras?,
     val onNeed: (String) -> Unit,
-    val ratings: Map<String, Float>,
-    /** The raw details the cache holds for a title, by its key, for a card to take what its list lacked; null while it has none. */
-    val details: (String) -> HubTitleExtras? = { null },
+    val answers: Map<String, HubTitleExtras?> = emptyMap(),
 ) {
     companion object {
-        val None = TvRowExtras(extras = { null }, onNeed = {}, ratings = emptyMap())
+        val None = TvRowExtras(extras = { null }, onNeed = {})
     }
 }
 
@@ -85,11 +86,9 @@ internal class TvRowExtras(
 internal fun rememberTvRowExtras(key: String): TvRowExtras {
     val model = hiltViewModel<TitleExtrasViewModel>(key = key)
     val extras by model.uiState.collectAsStateWithLifecycle()
-    val ratings = remember(extras) { extras.answers.detailRatings() }
     return TvRowExtras(
         extras = { rowKey -> extras.answers.tvExtrasFor(rowKey, listYear = null) },
         onNeed = { rowKey -> parseTitleKey(rowKey)?.let { (kind, id) -> model.onNeedExtras(kind, id) } },
-        ratings = ratings,
-        details = { rowKey -> extras.answers[rowKey] },
+        answers = extras.answers,
     )
 }

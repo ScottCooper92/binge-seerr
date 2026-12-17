@@ -138,14 +138,25 @@ class DetailSources(
         )
     }
 
-    /** The season the request asked for, named from the title's own list where that loaded. */
+    /**
+     * The seasons the request asked for, named from the title's own list where that loaded. Each reads as the server has it in the
+     * request's version (`mediaInfo.seasons`), and where it lists none, as the request's own status for the season.
+     */
     private fun seasons(): List<SeasonState> {
         val download =
             (if (dto.is4k) dto.media.downloadStatus4k else dto.media.downloadStatus)
                 .downloadActivity(queueGate.sees(dto.media, dto.is4k))
         return dto.seasons.map { requested ->
             val season = details?.seasons?.firstOrNull { it.seasonNumber == requested.seasonNumber }
-            SeasonState(requested.seasonNumber, season?.name, season?.episodeCount, requested.status, download)
+            val held = details?.mediaInfo?.seasons?.firstOrNull { it.seasonNumber == requested.seasonNumber }
+            SeasonState(
+                requested.seasonNumber,
+                season?.name,
+                season?.episodeCount,
+                held?.let { if (dto.is4k) it.status4k else it.status },
+                download,
+                requested.status,
+            )
         }
     }
 

@@ -33,17 +33,22 @@ import com.binge.designsystem.template.readingInset
 import com.binge.designsystem.theme.BingeSentiment
 import com.cooper.binge.companion.seerr.discover.TitleKind
 import com.cooper.binge.companion.seerr.discover.request.RequestResult
-import com.cooper.binge.companion.seerr.discover.request.SeasonChoices
 import com.cooper.binge.companion.seerr.feature.discover.R
 import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheet
-import com.cooper.binge.companion.seerr.ui.discover.request.RequestSheetTarget
 import com.cooper.binge.companion.seerr.ui.discover.request.seasonLabel
+import com.cooper.binge.companion.seerr.ui.discover.title.TitleSheetHeaderFacts
+import com.cooper.binge.companion.seerr.ui.discover.title.TitleStatusSheet
+import com.cooper.binge.companion.seerr.ui.discover.title.TitleWatch
+import com.cooper.binge.companion.seerr.ui.discover.title.WatchPrimary
 import com.cooper.binge.companion.seerr.ui.discover.title.companyEntry
 import com.cooper.binge.companion.seerr.ui.discover.title.ratingStat
-import com.cooper.binge.companion.seerr.ui.discover.title.requestMeta
+import com.cooper.binge.companion.seerr.ui.discover.title.rememberTitleWatch
+import com.cooper.binge.companion.seerr.ui.discover.title.rememberWatchTap
+import com.cooper.binge.companion.seerr.ui.discover.title.requestTarget
 import com.cooper.binge.companion.seerr.ui.discover.title.statusStyle
 import com.cooper.binge.companion.seerr.ui.discover.title.titleFailedState
 import com.cooper.binge.companion.seerr.ui.discover.title.toDisplayDate
+import com.cooper.binge.companion.seerr.ui.discover.title.toState
 import java.util.Locale
 
 /** What the episode page reports back: its own taps, and the hand-offs to the show's page and to another episode. */
@@ -52,6 +57,9 @@ class SeriesEpisodeActions(
     val onRetry: () -> Unit,
     val onRequest: (fourK: Boolean) -> Unit,
     val onRequestSheetClose: () -> Unit,
+    val onOpenStatus: () -> Unit,
+    val onCloseStatus: () -> Unit,
+    val onOpenUrl: (String) -> Unit,
     val onRequested: (RequestResult) -> Unit,
     val onOpenShow: () -> Unit,
     val onOpenEpisode: (seasonNumber: Int, episodeNumber: Int) -> Unit,
@@ -59,8 +67,8 @@ class SeriesEpisodeActions(
 
 /**
  * One episode, on the same title template as its show's page, as Binge's episode page is: the still as the hero under the show's name
- * and the episode's number, the rating and air date, the season's request or status as the primary, the overview, the details, and
- * the episode after it. The request asks for this episode's season only, through the same sheet the show's page uses.
+ * and the episode's number, the rating and air date, the season's request, Watch or status as the primary, the overview, the details,
+ * and the episode after it. The request is the show's own sheet with this episode's season ticked, since the server takes seasons.
  */
 @Composable
 fun SeriesEpisodeScreen(
@@ -85,26 +93,51 @@ fun SeriesEpisodeScreen(
                 modifier = modifier,
                 snackbarHostState = snackbar,
             )
-        is SeriesEpisodeUiState.Ready ->
-            MovieDetailScreen(
-                state = DetailState.Content(episodeDetail(state, actions)),
-                callbacks = MediaDetailCallbacks(onBack = actions.onBack),
-                modifier = modifier,
-                primary = { primaryModifier -> SeasonPrimary(state, actions, primaryModifier) },
-                atEnd = adjacentSections(state, actions),
-                overlays = {
-                    if (state.requestSheetOpen) {
-                        RequestSheet(
-                            target = state.requestTarget(),
-                            onDismiss = actions.onRequestSheetClose,
-                            onResult = actions.onRequested,
-                        )
-                    }
-                },
-                snackbarHostState = snackbar,
-                scrollState = scrollState,
-            )
+        is SeriesEpisodeUiState.Ready -> ReadyEpisode(state, snackbar, actions, modifier, scrollState)
     }
+}
+
+@Composable
+private fun ReadyEpisode(
+    state: SeriesEpisodeUiState.Ready,
+    snackbar: SnackbarHostState,
+    actions: SeriesEpisodeActions,
+    modifier: Modifier,
+    scrollState: ScrollState,
+) {
+    val series = state.series
+    val season = state.held.toState()
+    val watch = rememberTitleWatch(season, series.watchUrl, series.mediaServer, TitleKind.Series, series.tmdbId)
+    val watchTap = rememberWatchTap(watch, actions.onOpenUrl)
+    MovieDetailScreen(
+        state = DetailState.Content(episodeDetail(state, actions)),
+        callbacks = MediaDetailCallbacks(onBack = actions.onBack),
+        modifier = modifier,
+        primary = { primaryModifier -> SeasonPrimary(state, watch, watchTap.onClick, actions, primaryModifier) },
+        atEnd = adjacentSections(state, actions),
+        overlays = {
+            if (state.requestSheetOpen) {
+                RequestSheet(
+                    target = series.requestTarget(fourK = state.requestSheetFourK, preselectedSeason = state.seasonNumber),
+                    onDismiss = actions.onRequestSheetClose,
+                    onResult = actions.onRequested,
+                )
+            }
+            if (state.statusSheetOpen) {
+                TitleStatusSheet(
+                    state = season,
+                    canRequest = series.canRequest,
+                    onDismiss = actions.onCloseStatus,
+                    fourKOpen = state.fourKOpen,
+                    onRequestFourK = { actions.onRequest(true) },
+                    header = TitleSheetHeaderFacts(series.name, series.posterUrl),
+                )
+            }
+            watchTap.sheet()
+        },
+        snackbarHostState = snackbar,
+        scrollState = scrollState,
+    )
 }
 
 /** A rating and an air date, as the loaded page has for an aired episode. */
@@ -161,32 +194,36 @@ private fun episodeStats(
 private const val YEAR_LENGTH = 4
 
 /**
- * The season's request or where it stands. Open, it is Request for this season, filled, and opens the sheet on it. Held, it is the
- * season's status, tonal with its dot. With nothing held and nothing this viewer may ask for here (the server takes whole shows, or
- * the account cannot request), it opens the show's page, where the show's own actions are.
+ * The season's request, Watch or where it stands, decided from this season and not the show. Open, it is Request for this season,
+ * filled, and opens the show's sheet with it ticked. In the library with somewhere to open, it is Watch. Held otherwise, it is the
+ * season's status, tonal with its dot, and opens the status sheet over this page. With nothing held and nothing this viewer may ask
+ * for here (the server takes whole shows, or the account cannot request), it opens the show's page, where the show's own actions are.
  */
 @Composable
 private fun SeasonPrimary(
     state: SeriesEpisodeUiState.Ready,
+    watch: TitleWatch?,
+    onWatch: () -> Unit,
     actions: SeriesEpisodeActions,
     modifier: Modifier,
 ) {
-    val held = (state.standard?.availability?.statusStyle() ?: state.fourK?.availability?.statusStyle())
+    val held = state.held.statusStyle()
     when {
-        state.canRequest ->
+        state.requestsFirst ->
             BingeStatusButton(
-                label = stringResource(R.string.episode_request_season, seasonName(state)),
-                // Only 4K still has this season open: the sheet opens on that version rather than the standard one.
-                onClick = { actions.onRequest(state.fourKOpen && !state.standardOpen) },
+                // Only 4K still has this season open: the sheet opens on that version rather than the standard one, and the label says so.
+                label = stringResource(seasonRequestLabel(state.onlyFourKOpen()), seasonName(state)),
+                onClick = { actions.onRequest(state.onlyFourKOpen()) },
                 sentiment = BingeSentiment.Neutral,
                 modifier = modifier.fillMaxWidth(),
                 icon = Icons.Filled.Add,
                 emphasis = BingeStatusButtonEmphasis.Filled,
             )
+        watch != null -> WatchPrimary(watch, onWatch, modifier)
         held != null ->
             BingeStatusButton(
                 label = stringResource(held.label),
-                onClick = actions.onOpenShow,
+                onClick = actions.onOpenStatus,
                 sentiment = held.sentiment,
                 modifier = modifier.fillMaxWidth(),
             )
@@ -200,6 +237,10 @@ private fun SeasonPrimary(
             )
     }
 }
+
+internal fun seasonRequestLabel(fourKOnly: Boolean) = if (fourKOnly) R.string.episode_request_season_4k else R.string.episode_request_season
+
+internal fun SeriesEpisodeUiState.Ready.onlyFourKOpen() = fourKOpen && !standardOpen
 
 /** The previous and the next episode under the page, null where there is neither. */
 private fun adjacentSections(
@@ -246,19 +287,4 @@ private fun seasonName(state: SeriesEpisodeUiState.Ready): String =
             .firstOrNull { it.number == state.seasonNumber }
             ?.name
             .orEmpty(),
-    )
-
-/** The sheet for this one season: only its choice in each version is listed, so the request can ask for nothing else. */
-@Composable
-private fun SeriesEpisodeUiState.Ready.requestTarget(): RequestSheetTarget =
-    RequestSheetTarget(
-        kind = TitleKind.Series,
-        tmdbId = series.tmdbId,
-        title = series.name,
-        standardOpen = standardOpen && !requestSheetFourK,
-        fourKOpen = fourKOpen,
-        seasonChoices = SeasonChoices(standard = listOfNotNull(standard), fourK = listOfNotNull(fourK)),
-        partialRequests = series.partialRequests,
-        posterUrl = series.posterUrl,
-        meta = series.requestMeta(),
     )

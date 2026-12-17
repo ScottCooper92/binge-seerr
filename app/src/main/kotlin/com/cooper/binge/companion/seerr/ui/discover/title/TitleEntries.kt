@@ -47,6 +47,9 @@ internal fun EntryProviderScope<NavKey>.titleEntries(
                 onBack = { backStack.popIfTop(route) },
                 onOpenCredits = { backStack.add(TitleCreditsRoute(route.kind, route.tmdbId)) },
                 onOpenSeason = { number, seriesName -> backStack.add(SeriesEpisodesRoute(route.tmdbId, seriesName, number)) },
+                onOpenEpisode = { season, episode, seriesName ->
+                    backStack.add(SeriesEpisodeRoute(route.tmdbId, seriesName, season, episode))
+                },
                 onOpenCompany = { company ->
                     backStack.add(DiscoverGridRoute(route.kind, GridPreset.Company(company.id), company.name))
                 },
